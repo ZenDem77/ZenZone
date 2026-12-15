@@ -1,0 +1,51 @@
+import { CONFIG } from '../data/config.js';
+import { DamageSystem } from './DamageSystem.js';
+
+export class CombatSystem {
+  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null }) {
+    if (target.isInvincible?.(clock)) {
+      target.onDashAvoid?.(attackType, clock, world);
+      return { outcome: 'avoided', amount: 0 };
+    }
+    if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
+    const amount = DamageSystem.deal(attacker, target, { attackType, clock });
+    if (attacker === world?.player && target !== attacker) attacker.heal(CONFIG.combat.healPerHit);
+    const effects = CONFIG.combat.hitEffects[attackType];
+    const targetIsPlayer = target === world?.player;
+    world?.sound(targetIsPlayer ? 'hurt' : 'hit');
+    if (effects.stagger > 0 && target.applyStagger) {
+      target.applyStagger(clock, effects.stagger);
+      if (targetIsPlayer) world?.sound('stagger');
+    }
+    if (effects.knockback) target.applyKnockback?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
+    return { outcome: 'hit', amount };
+  }
+
+  static resolveMiss(attackType, target, { clock, world }) {
+    if (attackType === 'normal' || !target.alive || !target.dashedRecently?.(clock)) return;
+    target.onDashAvoid(attackType, clock, world);
+  }
+
+  static directionBetween(from, to) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    return length === 0 ? { x: 1, y: 0 } : { x: dx / length, y: dy / length };
+  }
+
+  static circlesOverlap(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius;
+  }
+
+  static circleInArc(origin, facing, reach, arcDegrees, target) {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance - target.radius > reach) return false;
+    if (distance <= target.radius) return true;
+    const angleToTarget = Math.atan2(dy, dx);
+    const offset = Math.abs(Math.atan2(Math.sin(angleToTarget - facing), Math.cos(angleToTarget - facing)));
+    const halfArc = (arcDegrees * Math.PI) / 360;
+    return offset <= halfArc + Math.asin(Math.min(1, target.radius / distance));
+  }
+}

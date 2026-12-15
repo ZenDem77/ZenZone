@@ -1,0 +1,117 @@
+import { CONFIG } from '../data/config.js';
+import { Enemy } from './Enemy.js';
+import { Projectile } from './Projectile.js';
+
+export class Boss extends Enemy {
+  constructor(x, y, scale = 1) {
+    const settings = CONFIG.boss;
+    const tier = {
+      name: settings.name,
+      sides: settings.sides,
+      radius: settings.radius,
+      color: settings.color,
+      hp: { base: Math.round(settings.hp * scale), perLevel: 0 },
+      damage: { base: settings.damage * scale, perLevel: 0 },
+      defense: settings.defense,
+      moveSpeed: settings.moveSpeed,
+      windups: settings.windups,
+      recovery: settings.recovery,
+      detectionRange: Infinity,
+      exp: 0,
+    };
+    super('boss', tier, Math.round(settings.level * scale), x, y, settings.behavior);
+    this.settings = settings;
+    this.lastAttackKey = null;
+    this.normalsSinceRed = 0;
+    this.redsSinceGold = 0;
+  }
+
+  planAttack() {
+    this.attackStyle = null;
+    this.attackType = 'normal';
+  }
+
+  attackSettings() {
+    if (this.attackType === 'gold' && this.attackStyle === 'slash') return this.behavior.goldSlash;
+    if (this.attackType === 'gold' && this.attackStyle === 'projectile') return this.behavior.goldProjectile;
+    return this.behavior[this.attackStyle];
+  }
+
+  tooCloseForColoredProjectile() {
+    return false;
+  }
+
+  updateChase(dt, player, distance) {
+    if (!this.attackStyle) this.selectAttack(distance);
+    super.updateChase(dt, player, distance);
+  }
+
+  goldStyleFor(distance) {
+    return distance < this.settings.goldCloseRange ? 'slash' : 'projectile';
+  }
+
+  selectAttack(distance) {
+    this.attackType = this.pickType(distance);
+    this.attackStyle = this.pickStyle(this.attackType, distance);
+  }
+
+  pickType(distance) {
+    const { typeWeights, redGuaranteeAfterNormals, goldGuaranteeAfterReds } = this.settings;
+    if (this.redsSinceGold >= goldGuaranteeAfterReds) return 'gold';
+    const goldRepeats = `gold-${this.goldStyleFor(distance)}` === this.lastAttackKey;
+    const options = Object.entries(typeWeights).filter(([type]) => !(type === 'gold' && goldRepeats));
+    const rolled = this.weightedPick(options);
+    if (this.normalsSinceRed >= redGuaranteeAfterNormals && rolled !== 'gold') return 'red';
+    return rolled;
+  }
+
+  pickStyle(type, distance) {
+    if (type === 'gold') return this.goldStyleFor(distance);
+    const pool = this.settings.attackPool[type];
+    const fresh = pool.filter((style) => `${type}-${style}` !== this.lastAttackKey);
+    const choices = fresh.length ? fresh : pool;
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  weightedPick(entries) {
+    const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+    let roll = Math.random() * total;
+    for (const [value, weight] of entries) {
+      roll -= weight;
+      if (roll < 0) return value;
+    }
+    return entries[entries.length - 1][0];
+  }
+
+  beginWindup() {
+    super.beginWindup();
+    this.lastAttackKey = `${this.attackType}-${this.attackStyle}`;
+    if (this.attackType === 'normal') this.normalsSinceRed++;
+    if (this.attackType === 'red') {
+      this.normalsSinceRed = 0;
+      this.redsSinceGold++;
+    }
+    if (this.attackType === 'gold') this.redsSinceGold = 0;
+  }
+
+  fireProjectile(world) {
+    const settings = this.attackSettings();
+    const count = settings.count ?? 1;
+    const spread = ((settings.spreadDegrees ?? 0) * Math.PI) / 180;
+    for (let i = 0; i < count; i++) {
+      const angle = this.angle + (i - (count - 1) / 2) * spread;
+      world.projectiles.push(new Projectile({
+        x: this.x + Math.cos(angle) * this.radius,
+        y: this.y + Math.sin(angle) * this.radius,
+        angle,
+        speed: settings.speed,
+        radius: settings.radius,
+        lifetime: settings.range / settings.speed,
+        owner: this,
+        hits: 'player',
+        color: this.tier.color,
+        attackType: this.attackType,
+      }));
+    }
+  }
+}

@@ -1,0 +1,92 @@
+import { CONFIG } from '../data/config.js';
+import { CombatSystem } from '../systems/CombatSystem.js';
+import { CueRing } from '../ui/CueRing.js';
+
+export class Projectile {
+  constructor({ x, y, angle, speed, radius, lifetime, owner, hits, color, attackType = 'normal' }) {
+    this.x = x;
+    this.y = y;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.radius = radius;
+    this.lifetime = lifetime;
+    this.age = 0;
+    this.owner = owner;
+    this.hits = hits;
+    this.color = color;
+    this.attackType = attackType;
+    this.flashing = false;
+    this.cueRemaining = Infinity;
+    this.passedThrough = new Set();
+    this.dodgeResolved = false;
+    this.cueShown = false;
+    this.alive = true;
+  }
+
+  get telegraphed() {
+    return this.attackType !== 'normal';
+  }
+
+  targetsIn(world) {
+    return this.hits === 'enemies' ? world.enemies : [world.player];
+  }
+
+  timeToReach(target) {
+    const dx = target.x - this.x;
+    const dy = target.y - this.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance === 0) return 0;
+    const closingSpeed = (this.vx * dx + this.vy * dy) / distance;
+    if (closingSpeed <= 0) return Infinity;
+    return Math.max(0, distance - this.radius - target.radius) / closingSpeed;
+  }
+
+  update(dt, clock, world) {
+    const timeScale = this.hits === 'player' ? world.timeScale(clock) : 1;
+    dt *= timeScale;
+    this.age += dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    if (this.age >= this.lifetime - CONFIG.loop.timeEpsilon || world.map.blocksCircle(this)) {
+      this.alive = false;
+      return;
+    }
+
+    for (const target of this.targetsIn(world)) {
+      if (!target.alive || this.passedThrough.has(target) || !CombatSystem.circlesOverlap(this, target)) continue;
+      const direction = CombatSystem.directionBetween({ x: 0, y: 0 }, { x: this.vx, y: this.vy });
+      const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction });
+      if (result.outcome === 'avoided') {
+        this.passedThrough.add(target);
+        this.dodgeResolved = true;
+        continue;
+      }
+      this.alive = false;
+      return;
+    }
+
+    this.cueRemaining = this.timeToReach(world.player) / timeScale;
+    this.flashing = this.telegraphed && this.hits === 'player' && world.player.alive && !this.passedThrough.has(world.player)
+      && this.cueRemaining <= CONFIG.combat.flashDuration + CONFIG.loop.timeEpsilon;
+    if (this.flashing && !this.cueShown) world.sound(`${this.attackType}Cue`);
+    if (this.flashing) this.cueShown = true;
+    if (this.cueShown && this.cueRemaining === Infinity && !this.dodgeResolved) {
+      this.dodgeResolved = true;
+      CombatSystem.resolveMiss(this.attackType, world.player, { clock, world });
+    }
+  }
+
+  render(ctx) {
+    ctx.fillStyle = this.color;
+    ctx.strokeStyle = CONFIG.theme.outline;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (this.flashing) {
+      CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining);
+    }
+  }
+}

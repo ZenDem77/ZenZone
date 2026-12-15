@@ -1,0 +1,51 @@
+export class InputSystem {
+  constructor(canvas, getClock) {
+    this.canvas = canvas;
+    this.getClock = getClock;
+    this.keysDown = new Set();
+    this.pressed = [];
+    this.mouse = { x: 0, y: 0, buttons: new Set() };
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    window.addEventListener('keydown', (event) => {
+      if (event.repeat) return;
+      this.keysDown.add(event.code);
+      this.pressed.push({ code: event.code, time: this.getClock() });
+      if (event.code === 'Space') event.preventDefault();
+    });
+    window.addEventListener('keyup', (event) => this.keysDown.delete(event.code));
+    window.addEventListener('blur', () => {
+      this.keysDown.clear();
+      this.mouse.buttons.clear();
+    });
+    this.canvas.addEventListener('mousemove', (event) => this.updateMouse(event));
+    this.canvas.addEventListener('mousedown', (event) => {
+      this.updateMouse(event);
+      const code = `Mouse${event.button}`;
+      this.mouse.buttons.add(code);
+      this.pressed.push({ code, time: this.getClock() });
+    });
+    window.addEventListener('mouseup', (event) => this.mouse.buttons.delete(`Mouse${event.button}`));
+    window.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+
+  updateMouse(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * this.canvas.width;
+    this.mouse.y = ((event.clientY - rect.top) / rect.height) * this.canvas.height;
+  }
+
+  isDown(code) {
+    return this.keysDown.has(code) || this.mouse.buttons.has(code);
+  }
+
+  wasPressed(code) {
+    return this.pressed.find((press) => press.code === code) ?? null;
+  }
+
+  endTick() {
+    this.pressed.length = 0;
+  }
+}
