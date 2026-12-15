@@ -9,6 +9,7 @@ export class AudioSystem {
     this.master = null;
     this.library = null;
     this.lastPlayed = new Map();
+    this.samples = new Map();
   }
 
   unlock() {
@@ -20,8 +21,26 @@ export class AudioSystem {
       this.master.connect(this.context.destination);
       this.library = new SoundLibrary(this.context);
       this.applyVolume();
+      this.loadSamples();
     }
     if (this.context.state === 'suspended') this.context.resume();
+  }
+
+  loadSamples() {
+    for (const [name, path] of Object.entries(CONFIG.audio.samples)) {
+      fetch(path)
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(path))))
+        .then((data) => this.context.decodeAudioData(data))
+        .then((buffer) => this.samples.set(name, buffer))
+        .catch(() => {});
+    }
+  }
+
+  playSample(buffer) {
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.master);
+    source.start();
   }
 
   get settings() {
@@ -50,10 +69,12 @@ export class AudioSystem {
   }
 
   play(name) {
-    if (!this.context || this.context.state !== 'running' || this.muted || !this.library[name]) return;
+    if (!this.context || this.context.state !== 'running' || this.muted) return;
+    if (!this.samples.has(name) && !this.library[name]) return;
     const now = this.context.currentTime;
     if (now - (this.lastPlayed.get(name) ?? -Infinity) < CONFIG.audio.repeatGap) return;
     this.lastPlayed.set(name, now);
-    this.library[name](this.master);
+    if (this.samples.has(name)) this.playSample(this.samples.get(name));
+    else this.library[name](this.master);
   }
 }

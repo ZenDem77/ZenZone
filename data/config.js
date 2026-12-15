@@ -166,6 +166,9 @@ export const CONFIG = {
     volumeStep: 0.2,
     maxGain: 0.8,
     repeatGap: 0.03,
+    samples: {
+      parry: 'assets/audio/parry.m4a',
+    },
   },
   save: {
     slotKeyPrefix: 'zenzone.save.',
