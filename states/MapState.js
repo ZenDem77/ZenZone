@@ -4,12 +4,14 @@ import { getClass } from '../data/classes.js';
 import { SpawnSystem } from '../systems/SpawnSystem.js';
 import { BossEntrance } from '../world/BossEntrance.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { Minimap } from '../ui/Minimap.js';
 
 export class MapState extends CombatState {
   constructor(game) {
     super(game, CONFIG.map);
     this.spawner = new SpawnSystem(this.map);
     this.entrance = new BossEntrance(CONFIG.map.bossEntrance);
+    this.minimap = new Minimap(CONFIG.canvas.width);
   }
 
   enter(params) {
@@ -42,6 +44,16 @@ export class MapState extends CombatState {
     if (this.entrance.touches(this.player)) {
       this.game.changeState('BossRoom', { player: this.player });
     }
+  }
+
+  renderHud(ctx) {
+    this.minimap.render(ctx, {
+      player: this.player,
+      enemies: this.enemies,
+      map: this.map,
+      entrance: this.entrance,
+      camera: this.camera,
+    });
   }
 
   renderArea(ctx, clock) {

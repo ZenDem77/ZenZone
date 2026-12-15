@@ -7,6 +7,7 @@ import { MapState } from './states/MapState.js';
 import { BossRoomState } from './states/BossRoomState.js';
 import { EndState } from './states/EndState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
+import { TutorialState } from './states/TutorialState.js';
 import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
@@ -40,6 +41,7 @@ export class Game {
       Map: new MapState(this),
       BossRoom: new BossRoomState(this),
       End: new EndState(this),
+      Tutorial: new TutorialState(this),
     };
     this.currentState = null;
     this.currentStateName = '';
@@ -75,6 +77,11 @@ export class Game {
     this.changeState('Map', { classId });
   }
 
+  startTutorial() {
+    this.run = new Run('melee', null);
+    this.changeState('Tutorial');
+  }
+
   continueRun(slot) {
     const data = SaveSystem.load(slot);
     if (!data) return false;
@@ -87,6 +94,16 @@ export class Game {
 
   saveRun() {
     return SaveSystem.save(this.run);
+  }
+
+  recordDeath() {
+    if (!this.run?.player) return;
+    SaveSystem.saveCheckpoint(this.run);
+    this.run.player = null;
+  }
+
+  reviveRun() {
+    if (!this.continueRun(this.run.slot)) this.exitRun(false);
   }
 
   exitRun(save) {
@@ -148,11 +165,11 @@ export class Game {
   renderDebug(ctx) {
     ctx.fillStyle = CONFIG.theme.textMuted;
     ctx.font = `14px ${CONFIG.theme.font}`;
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(`State: ${this.currentStateName}`, 10, 10);
-    ctx.fillText(`Clock: ${this.clock.toFixed(2)}s`, 10, 28);
-    ctx.fillText(`UPS: ${this.measuredUps.toFixed(1)}`, 10, 46);
+    ctx.fillText(`State: ${this.currentStateName}`, CONFIG.canvas.width / 2, 10);
+    ctx.fillText(`Clock: ${this.clock.toFixed(2)}s`, CONFIG.canvas.width / 2, 28);
+    ctx.fillText(`UPS: ${this.measuredUps.toFixed(1)}`, CONFIG.canvas.width / 2, 46);
   }
 
   setPointer(active) {

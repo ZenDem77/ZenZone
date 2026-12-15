@@ -60,14 +60,19 @@ export class CombatState extends State {
     this.camera.follow(this.player, this.map);
 
     if (!this.player.alive) {
-      this.sound('defeat');
-      this.game.changeState('End', { result: 'loss' });
+      this.onPlayerDefeated();
       return;
     }
     this.updateArea(dt, clock);
   }
 
   updateArea() {}
+
+  onPlayerDefeated() {
+    this.sound('defeat');
+    this.game.recordDeath();
+    this.game.changeState('End', { result: 'loss' });
+  }
 
   pause() {
     this.paused = true;
@@ -236,9 +241,10 @@ export class CombatState extends State {
     this.expBar.render(ctx, this.expFraction(), this.expLabel());
     this.statPanel.render(ctx, this.player, this.game.input.mouse);
     this.renderRunInfo(ctx);
+    this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
     this.effects.renderScreen(ctx);
-    if (this.paused) this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse);
+    if (this.paused) this.renderPaused(ctx);
   }
 
   renderRunInfo(ctx) {
@@ -249,6 +255,12 @@ export class CombatState extends State {
     ctx.textBaseline = 'top';
     ctx.fillText(`Difficulty ${this.game.run.difficulty} · ${this.game.run.formattedPlaytime}`, CONFIG.canvas.width - 16, 60);
   }
+
+  renderPaused(ctx) {
+    this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse);
+  }
+
+  renderHud() {}
 
   renderArea() {}
 

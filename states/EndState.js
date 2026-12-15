@@ -27,7 +27,7 @@ export class EndState extends State {
 
   lossButtons() {
     return this.layout([
-      { label: 'Retry', action: () => this.game.startRun(this.game.run.classId, this.game.run.slot) },
+      { label: 'Revive', action: () => this.game.reviveRun() },
       { label: 'Main Menu', action: () => this.game.exitRun(false) },
     ]);
   }

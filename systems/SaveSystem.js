@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
+import { LevelSystem } from './LevelSystem.js';
 
 export class SaveSystem {
   static slotKey(slot) {
@@ -21,7 +22,30 @@ export class SaveSystem {
       unspentPoints: player.unspentPoints,
       difficulty: run.difficulty,
       playtime: Math.floor(run.playtime),
+      checkpoint: {
+        level: player.checkpoint.level,
+        statPoints: { ...player.checkpoint.statPoints },
+        unspentPoints: player.checkpoint.unspentPoints,
+      },
     };
+  }
+
+  static saveCheckpoint(run) {
+    if (!run?.player || !run.slot) return false;
+    const data = SaveSystem.serialize(run);
+    const { checkpoint } = data;
+    return SaveSystem.write(run.slot, {
+      ...data,
+      level: checkpoint.level,
+      exp: 0,
+      statPoints: { ...checkpoint.statPoints },
+      unspentPoints: checkpoint.unspentPoints,
+    });
+  }
+
+  static legacyCheckpoint(level) {
+    const checkpointLevel = LevelSystem.checkpointLevel(level);
+    return { level: checkpointLevel, statPoints: {}, unspentPoints: (checkpointLevel - 1) * CONFIG.progression.pointsPerLevel };
   }
 
   static save(run) {
@@ -43,6 +67,7 @@ export class SaveSystem {
       const raw = localStorage.getItem(key);
       if (!raw) return null;
       const data = JSON.parse(raw);
+      if (data && typeof data === 'object' && !data.checkpoint && Number.isInteger(data.level)) data.checkpoint = SaveSystem.legacyCheckpoint(data.level);
       return SaveSystem.isValid(data) ? data : null;
     } catch {
       return null;
@@ -87,17 +112,25 @@ export class SaveSystem {
     if (!SaveSystem.isWholeNumber(data.difficulty, 1, levels.length)) return false;
     if (!SaveSystem.isWholeNumber(data.level, 1, levels[data.difficulty - 1].levelCap)) return false;
     if (!SaveSystem.isWholeNumber(data.exp, 0)) return false;
-    if (!SaveSystem.isWholeNumber(data.unspentPoints, 0)) return false;
     if (!SaveSystem.isWholeNumber(data.playtime, 0)) return false;
-    if (!data.statPoints || typeof data.statPoints !== 'object') return false;
+    if (!SaveSystem.isValidAllocation(data)) return false;
+    const { checkpoint } = data;
+    if (!checkpoint || typeof checkpoint !== 'object') return false;
+    if (!SaveSystem.isWholeNumber(checkpoint.level, 1, data.level)) return false;
+    if (checkpoint.level !== LevelSystem.checkpointLevel(checkpoint.level)) return false;
+    return SaveSystem.isValidAllocation(checkpoint);
+  }
 
+  static isValidAllocation({ level, statPoints, unspentPoints }) {
+    if (!SaveSystem.isWholeNumber(unspentPoints, 0)) return false;
+    if (!statPoints || typeof statPoints !== 'object') return false;
     let spent = 0;
-    for (const [key, points] of Object.entries(data.statPoints)) {
+    for (const [key, points] of Object.entries(statPoints)) {
       const stat = CONFIG.stats.find((entry) => entry.key === key);
       if (!stat || !SaveSystem.isWholeNumber(points, 0, stat.cap)) return false;
       spent += points;
     }
-    return spent + data.unspentPoints === (data.level - 1) * CONFIG.progression.pointsPerLevel;
+    return spent + unspentPoints === (level - 1) * CONFIG.progression.pointsPerLevel;
   }
 
   static loadSettings() {
@@ -126,6 +159,7 @@ export class SaveSystem {
     player.exp = data.exp;
     player.statPoints = { ...data.statPoints };
     player.unspentPoints = data.unspentPoints;
+    player.checkpoint = { ...data.checkpoint, statPoints: { ...data.checkpoint.statPoints } };
     player.hp = player.maxHp;
   }
 }

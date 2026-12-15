@@ -52,6 +52,30 @@ export const ENEMY_TIERS = {
   },
 };
 
+const TRAINER_BASE = {
+  name: 'Trainer',
+  sides: 5,
+  radius: 30,
+  color: '#8a8a8a',
+  levelRange: [1, 1],
+  hp: { base: 100000, perLevel: 0 },
+  damage: { base: 2, perLevel: 0 },
+  defense: 0,
+  moveSpeed: 120,
+  windups: { normal: 0.6, red: 0.9, gold: 1.1 },
+  recovery: 1.2,
+  detectionRange: 2000,
+  exp: 0,
+  attackStyles: ['lunge', 'projectile', 'slash'],
+};
+
+export const TUTORIAL_TRAINERS = {
+  dummy: { ...TRAINER_BASE, name: 'Dummy', moveSpeed: 0, detectionRange: 0, attackStyles: ['lunge'], attackTypeWeights: { normal: 1 } },
+  dodge: { ...TRAINER_BASE, attackTypeWeights: { red: 0.5, gold: 0.5 } },
+  parry: { ...TRAINER_BASE, attackTypeWeights: { gold: 1 } },
+  evade: { ...TRAINER_BASE, attackTypeWeights: { gold: 1 } },
+};
+
 export const ENEMY_BEHAVIOR = {
   leashMultiplier: 1.5,
   homeTolerance: 6,

@@ -11,6 +11,7 @@ export class MenuState extends State {
     const x = (CONFIG.canvas.width - width) / 2;
     this.newGameButton = new Button({ x, y: 380, width, height, label: 'New Game' });
     this.loadButton = new Button({ x, y: 460, width, height, label: 'Load Save', enabled: false });
+    this.tutorialButton = new Button({ x, y: 540, width, height, label: 'Tutorial' });
   }
 
   enter() {
@@ -21,7 +22,8 @@ export class MenuState extends State {
     const { input } = this.game;
     if (this.newGameButton.isClicked(input)) this.game.changeState('ClassSelect');
     else if (this.loadButton.isClicked(input)) this.game.changeState('SlotSelect', { mode: 'load' });
-    this.game.setPointer([this.newGameButton, this.loadButton].some((button) => button.isHovered(input.mouse)));
+    else if (this.tutorialButton.isClicked(input)) this.game.startTutorial();
+    this.game.setPointer([this.newGameButton, this.loadButton, this.tutorialButton].some((button) => button.isHovered(input.mouse)));
   }
 
   render(ctx) {
@@ -30,5 +32,6 @@ export class MenuState extends State {
     this.drawCenteredText(ctx, 'Only One Walks Out', 290, 28, CONFIG.theme.textMuted);
     this.newGameButton.render(ctx, mouse);
     this.loadButton.render(ctx, mouse);
+    this.tutorialButton.render(ctx, mouse);
   }
 }

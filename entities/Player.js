@@ -9,6 +9,7 @@ export class Player {
     this.level = 1;
     this.levelCap = CONFIG.difficulty.levels[0].levelCap;
     this.statPoints = {};
+    this.checkpoint = { level: 1, statPoints: {}, unspentPoints: 0 };
     this.aimAngle = 0;
     this.nextAttackAt = -Infinity;
 
