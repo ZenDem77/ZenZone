@@ -136,6 +136,13 @@ export class Game {
       this.updatesThisSecond++;
       return;
     }
+    if (this.currentState.cinematic) {
+      this.currentState.updateCinematic(this.step);
+      this.currentState.updateRealtime(this.step);
+      this.input.endTick();
+      this.updatesThisSecond++;
+      return;
+    }
     const gameStep = this.step * this.time.scale();
     this.time.advance(this.step);
     if (gameStep > 0) {

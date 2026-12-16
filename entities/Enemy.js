@@ -33,6 +33,7 @@ export class Enemy {
     this.slashShownUntil = -Infinity;
     this.lastSlash = null;
     this.hitFlashUntil = -Infinity;
+    this.dormantUntil = -Infinity;
   }
 
   stat(key) {
@@ -60,6 +61,7 @@ export class Enemy {
   }
 
   update(dt, clock, world) {
+    if (clock < this.dormantUntil - CONFIG.loop.timeEpsilon) return;
     this.timeScale = world.timeScale(clock);
     this.time += dt * this.timeScale;
     dt *= this.timeScale;

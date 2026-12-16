@@ -9,6 +9,7 @@ import { TutorialCard } from '../ui/TutorialCard.js';
 export class TutorialState extends CombatState {
   constructor(game) {
     super(game, CONFIG.tutorial.arena);
+    this.showsReachIndicator = false;
     this.settings = CONFIG.tutorial;
     this.card = new TutorialCard();
     this.lessonIndex = 0;

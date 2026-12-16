@@ -14,6 +14,7 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
 import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
 import { DamageNumberSystem } from '../effects/DamageNumberSystem.js';
+import { ReachIndicator } from '../ui/ReachIndicator.js';
 import { VignetteEffect } from '../effects/VignetteEffect.js';
 
 export class CombatState extends State {
@@ -32,6 +33,8 @@ export class CombatState extends State {
     this.pauseMenu = new PauseMenu();
     this.effects = new EffectsSystem();
     this.damageNumbers = new DamageNumberSystem(this.camera);
+    this.reachIndicator = new ReachIndicator();
+    this.showsReachIndicator = true;
     this.player = null;
     this.enemies = [];
     this.projectiles = [];
@@ -44,6 +47,7 @@ export class CombatState extends State {
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
     this.effects.clear();
     this.damageNumbers.clear();
+    this.reachIndicator.reset();
     this.camera.reset();
     this.camera.follow(this.player, this.map);
   }
@@ -58,6 +62,7 @@ export class CombatState extends State {
     this.handleStatInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
     this.player.update(dt, clock, input, aimPoint, this);
+    this.reachIndicator.update(dt, this.player, clock);
     this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
     this.projectiles.forEach((projectile) => projectile.update(dt, clock, this));
     this.projectiles = this.projectiles.filter((projectile) => projectile.alive);
@@ -285,6 +290,7 @@ export class CombatState extends State {
     this.camera.apply(ctx);
     this.map.render(ctx, this.camera);
     this.renderArea(ctx, clock);
+    if (this.showsReachIndicator) this.reachIndicator.render(ctx, this.player, this, clock);
     const dim = this.dimAmount(clock);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
@@ -299,6 +305,12 @@ export class CombatState extends State {
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
     ctx.restore();
+    this.renderHudLayer(ctx, clock);
+    this.effects.renderScreen(ctx);
+    if (this.paused) this.renderPaused(ctx);
+  }
+
+  renderHudLayer(ctx, clock) {
     this.skillIndicator.render(ctx, this.player, clock);
     this.dashIndicator.render(ctx, this.player, clock);
     this.healthBar.render(ctx, this.player.hp / this.player.maxHp, `HP ${Math.ceil(this.player.hp)} / ${Math.round(this.player.maxHp)}`);
@@ -307,8 +319,6 @@ export class CombatState extends State {
     this.renderRunInfo(ctx);
     this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
-    this.effects.renderScreen(ctx);
-    if (this.paused) this.renderPaused(ctx);
   }
 
   renderRunInfo(ctx) {
