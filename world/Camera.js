@@ -11,6 +11,7 @@ export class Camera {
 
   reset() {
     this.zoom = 1;
+    this.baseZoom = 1;
     this.punchAge = Infinity;
     this.zoomProfile = null;
     this.shakeRemaining = 0;
@@ -24,6 +25,12 @@ export class Camera {
   follow(target, bounds) {
     this.x = this.clampAxis(target.x - this.viewWidth / 2, bounds.width, this.viewWidth);
     this.y = this.clampAxis(target.y - this.viewHeight / 2, bounds.height, this.viewHeight);
+  }
+
+  frame(centerX, centerY, zoom) {
+    this.baseZoom = zoom;
+    this.x = centerX - this.viewWidth / 2;
+    this.y = centerY - this.viewHeight / 2;
   }
 
   clampAxis(value, worldSize, viewSize) {
@@ -66,6 +73,8 @@ export class Camera {
     } else {
       this.zoom = 1;
     }
+
+    this.zoom *= this.baseZoom;
 
     this.shakeRemaining = Math.max(0, this.shakeRemaining - realDt);
     this.kickAge += realDt;

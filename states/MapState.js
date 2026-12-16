@@ -9,14 +9,14 @@ import { Minimap } from '../ui/Minimap.js';
 export class MapState extends CombatState {
   constructor(game) {
     super(game, CONFIG.map);
-    this.spawner = new SpawnSystem(this.map);
     this.entrance = new BossEntrance(CONFIG.map.bossEntrance);
+    this.spawner = new SpawnSystem(this.map, this.entrance);
     this.minimap = new Minimap(CONFIG.canvas.width);
   }
 
   enter(params) {
     const { settings } = this.game.run;
-    this.spawner.setEnemyScale(settings.enemyScale);
+    this.spawner.setEnemyScale(settings.enemyScale, settings.enemyDefenseScale);
     if (params.resume) {
       this.player = params.player;
       const exit = this.entrance.exitPoint;

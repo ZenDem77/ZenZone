@@ -2,12 +2,16 @@ import { CombatState } from './CombatState.js';
 import { CONFIG } from '../data/config.js';
 import { Boss } from '../entities/Boss.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
+import { BossIntro } from '../cinematics/BossIntro.js';
 
 export class BossRoomState extends CombatState {
   constructor(game) {
     super(game, CONFIG.bossRoom);
     this.room = CONFIG.bossRoom;
-    this.bossBar = new ProgressBar(CONFIG.canvas.width / 2, 28, 560, 20, CONFIG.theme.bossBar);
+    const bar = CONFIG.bossRoom.bossHpBar;
+    this.bossBar = new ProgressBar(CONFIG.canvas.width / 2, bar.y, bar.width, bar.height, CONFIG.theme.bossBar);
+    this.intro = new BossIntro(this);
+    this.barFillStart = Infinity;
     this.boss = null;
     this.locked = true;
     this.victoryAt = null;
@@ -17,13 +21,60 @@ export class BossRoomState extends CombatState {
     this.player = params.player;
     this.player.x = this.room.playerSpawn.x;
     this.player.y = this.room.playerSpawn.y;
-    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale);
+    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.settings.enemyDefenseScale);
     this.enemies = [this.boss];
     this.locked = true;
     this.victoryAt = null;
+    this.barFillStart = Infinity;
     this.resetCombat();
-    this.player.showFeedback('Locked in!', CONFIG.theme.text, this.game.clock);
     this.sound('bossLock');
+    this.intro.start(this.boss);
+  }
+
+  get cinematic() {
+    return this.intro.playing;
+  }
+
+  updateCinematic() {
+    if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.intro.skip();
+  }
+
+  updateRealtime(realDt) {
+    this.intro.update(realDt);
+    super.updateRealtime(realDt);
+  }
+
+  startBattle() {
+    const { clock } = this.game;
+    this.boss.dormantUntil = clock + CONFIG.boss.bossStartGraceTime;
+    this.boss.hitFlashUntil = clock + CONFIG.boss.startFlashDuration;
+    this.barFillStart = clock;
+  }
+
+  barFill(clock) {
+    return Math.min(1, Math.max(0, (clock - this.barFillStart) / CONFIG.boss.bossStartGraceTime));
+  }
+
+  render(ctx) {
+    if (!this.intro.playing) {
+      super.render(ctx);
+      if (this.intro.fadingIn) this.intro.renderScreen(ctx);
+      return;
+    }
+    const { clock } = this.game;
+    ctx.save();
+    this.camera.apply(ctx);
+    this.map.render(ctx, this.camera);
+    this.renderArea(ctx, clock);
+    this.player.render(ctx, clock);
+    this.intro.renderWorld(ctx, clock);
+    this.effects.renderWorld(ctx);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = this.intro.hudAlpha();
+    this.renderHudLayer(ctx, clock);
+    ctx.restore();
+    this.intro.renderScreen(ctx);
   }
 
   onEnemyDefeated(enemy) {
@@ -49,7 +100,9 @@ export class BossRoomState extends CombatState {
 
   renderArea(ctx) {
     const { theme } = CONFIG;
-    const door = this.doorRect();
+    const fullDoor = this.doorRect();
+    const sealed = fullDoor.width * this.intro.sealProgress();
+    const door = { ...fullDoor, x: fullDoor.x + (fullDoor.width - sealed) / 2, width: sealed };
     ctx.fillStyle = this.locked ? theme.doorLocked : theme.doorOpen;
     ctx.strokeStyle = theme.outline;
     ctx.lineWidth = 4;
@@ -62,9 +115,15 @@ export class BossRoomState extends CombatState {
     ctx.fillText(this.locked ? 'LOCKED' : 'OPEN', door.x + door.width / 2, door.y - 6);
   }
 
-  renderOverlay(ctx) {
+  renderOverlay(ctx, clock) {
     if (!this.boss.alive) return;
-    const label = `${CONFIG.boss.name} · Lv ${this.boss.level} · ${Math.ceil(this.boss.hp)} / ${this.boss.maxHp}`;
-    this.bossBar.render(ctx, this.boss.hp / this.boss.maxHp, label);
+    const bar = CONFIG.bossRoom.bossHpBar;
+    const { theme } = CONFIG;
+    this.bossBar.render(ctx, Math.min(this.boss.hp / this.boss.maxHp, this.barFill(clock)), '');
+    ctx.fillStyle = theme.text;
+    ctx.font = `bold ${bar.labelSize}px ${theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(bar.label, CONFIG.canvas.width / 2, bar.y - bar.labelGap);
   }
 }

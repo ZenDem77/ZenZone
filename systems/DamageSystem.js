@@ -8,6 +8,11 @@ export class DamageSystem {
     return amount;
   }
 
+  static compensatedHp(hp, baseDefense, scaledDefense) {
+    const { defenseScale } = CONFIG.damage;
+    return hp * (defenseScale + baseDefense) / (defenseScale + scaledDefense);
+  }
+
   static calculate(attacker, target, attackType) {
     const rules = CONFIG.damage;
     const effectiveDefense = target.stat('defense') * (1 - attacker.stat('penetration'));

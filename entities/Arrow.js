@@ -11,8 +11,8 @@ export class Arrow extends Projectile {
   }
 
   static endSpeed() {
-    const { launchSpeed, deceleration, range, cruiseDistance } = CONFIG.classAttacks.ranged.arrow;
-    return Math.sqrt(Math.max(0, launchSpeed ** 2 - 2 * deceleration * (range - cruiseDistance)));
+    const { launchSpeed, deceleration, arrowMaxRange, cruiseDistance } = CONFIG.classAttacks.ranged.arrow;
+    return Math.sqrt(Math.max(0, launchSpeed ** 2 - 2 * deceleration * (arrowMaxRange - cruiseDistance)));
   }
 
   static lifetime() {
@@ -21,11 +21,11 @@ export class Arrow extends Projectile {
   }
 
   static distanceAt(age) {
-    const { launchSpeed, deceleration, cruiseDistance, range } = CONFIG.classAttacks.ranged.arrow;
+    const { launchSpeed, deceleration, cruiseDistance, arrowMaxRange } = CONFIG.classAttacks.ranged.arrow;
     const cruiseTime = cruiseDistance / launchSpeed;
     if (age <= cruiseTime) return launchSpeed * Math.max(0, age);
     const braking = Math.min(age, Arrow.lifetime()) - cruiseTime;
-    return Math.min(range, cruiseDistance + launchSpeed * braking - 0.5 * deceleration * braking ** 2);
+    return Math.min(arrowMaxRange, cruiseDistance + launchSpeed * braking - 0.5 * deceleration * braking ** 2);
   }
 
   static speedAt(age) {

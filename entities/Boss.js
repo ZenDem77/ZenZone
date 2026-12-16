@@ -1,18 +1,20 @@
 import { CONFIG } from '../data/config.js';
 import { Enemy } from './Enemy.js';
 import { Projectile } from './Projectile.js';
+import { DamageSystem } from '../systems/DamageSystem.js';
 
 export class Boss extends Enemy {
-  constructor(x, y, scale = 1) {
+  constructor(x, y, scale = 1, defenseScale = 1) {
     const settings = CONFIG.boss;
+    const defense = settings.defense * defenseScale;
     const tier = {
       name: settings.name,
       sides: settings.sides,
       radius: settings.radius,
       color: settings.color,
-      hp: { base: Math.round(settings.hp * scale), perLevel: 0 },
+      hp: { base: Math.round(DamageSystem.compensatedHp(settings.hp * scale, settings.defense, defense)), perLevel: 0 },
       damage: { base: settings.damage * scale, perLevel: 0 },
-      defense: settings.defense,
+      defense,
       moveSpeed: settings.moveSpeed,
       windups: settings.windups,
       recovery: settings.recovery,
