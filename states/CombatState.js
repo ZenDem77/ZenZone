@@ -11,6 +11,10 @@ import { SkillIndicator } from '../ui/SkillIndicator.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { DamageSystem } from '../systems/DamageSystem.js';
+import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
+import { DamageNumberSystem } from '../effects/DamageNumberSystem.js';
+import { VignetteEffect } from '../effects/VignetteEffect.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -27,17 +31,19 @@ export class CombatState extends State {
     this.paused = false;
     this.pauseMenu = new PauseMenu();
     this.effects = new EffectsSystem();
+    this.damageNumbers = new DamageNumberSystem(this.camera);
     this.player = null;
     this.enemies = [];
     this.projectiles = [];
-    this.slow = { until: -Infinity, factor: 1 };
+    this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
   }
 
   resetCombat() {
     this.paused = false;
     this.projectiles = [];
-    this.slow = { until: -Infinity, factor: 1 };
+    this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
     this.effects.clear();
+    this.damageNumbers.clear();
     this.camera.reset();
     this.camera.follow(this.player, this.map);
   }
@@ -48,6 +54,7 @@ export class CombatState extends State {
       this.pause();
       return;
     }
+    this.effects.updateGame(dt);
     this.handleStatInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
     this.player.update(dt, clock, input, aimPoint, this);
@@ -122,7 +129,9 @@ export class CombatState extends State {
   updateRealtime(realDt) {
     this.game.run.addPlaytime(realDt);
     this.effects.update(realDt);
+    this.damageNumbers.update(realDt);
     this.camera.updateFeel(realDt);
+    this.healthBar.update(realDt);
   }
 
   playDefenseFeedback(player, withSlowMo) {
@@ -133,6 +142,36 @@ export class CombatState extends State {
     this.effects.burst(player.x, player.y, CONFIG.theme.telegraph.gold);
     this.camera.zoomPunch(CONFIG.feel.zoom.defend);
     this.camera.shake();
+  }
+
+  playGoldImpact(player, direction, amount) {
+    if (player !== this.player) return;
+    const impact = CONFIG.feel.goldImpact;
+    const gold = CONFIG.theme.telegraph.gold;
+    this.game.time.play([
+      { type: 'stop', duration: impact.hitStop },
+      { type: 'slow', duration: impact.slowMo.duration, factor: impact.slowMo.factor },
+    ]);
+    const effect = this.effects.add(new GoldImpactEffect(player.x, player.y, player.radius, gold));
+    this.effects.ring(player.x, player.y, gold, impact.shockwave);
+    this.effects.addScreen(new VignetteEffect(gold, impact.vignette));
+    this.camera.shake(impact.shake);
+    this.camera.kick(direction, impact.kick);
+    this.camera.zoomPunch(impact.zoom);
+    this.healthBar.impact((player.hp + amount) / player.maxHp, impact.hpBar);
+    player.applyKnockback(direction, this.game.clock, effect);
+  }
+
+  playWallSlam(player, direction) {
+    const { wallSlam, wallSlamDamage } = CONFIG.combat;
+    const { clock } = this.game;
+    this.game.time.interrupt({ type: 'stop', duration: wallSlam.hitStop });
+    this.camera.shake(wallSlam.shake);
+    const contactX = player.x + direction.x * player.radius;
+    const contactY = player.y + direction.y * player.radius;
+    this.effects.fanSparks(contactX, contactY, Math.atan2(-direction.y, -direction.x), CONFIG.theme.telegraph.gold, wallSlam.sparks);
+    this.sound('hit');
+    if (wallSlamDamage > 0) DamageSystem.deal(null, player, { attackType: 'wallSlam', clock, flat: wallSlamDamage, world: this });
   }
 
   playDashFeedback(player, attackType) {
@@ -151,8 +190,28 @@ export class CombatState extends State {
     return clock < this.slow.until - CONFIG.loop.timeEpsilon ? this.slow.factor : 1;
   }
 
-  startTimeSlow(clock, duration, factor) {
-    this.slow = { until: clock + duration, factor };
+  startTimeSlow(clock, duration, factor, focus = null) {
+    this.slow = { startedAt: clock, until: clock + duration, factor, focus };
+  }
+
+  dimAmount(clock) {
+    const { brightness, fadeIn, fadeOut } = CONFIG.feel.evadeDim;
+    const { startedAt, until, focus } = this.slow;
+    if (!focus) return 0;
+    const elapsed = clock - startedAt;
+    const remaining = until - clock;
+    if (remaining <= 0) return 0;
+    return (1 - brightness) * Math.max(0, Math.min(1, elapsed / fadeIn, remaining / fadeOut));
+  }
+
+  renderDim(ctx, amount) {
+    const { color, margin } = CONFIG.feel.evadeDim;
+    const view = this.camera.visibleBounds();
+    ctx.save();
+    ctx.globalAlpha = amount;
+    ctx.fillStyle = color;
+    ctx.fillRect(view.left - margin, view.top - margin, view.right - view.left + margin * 2, view.bottom - view.top + margin * 2);
+    ctx.restore();
   }
 
   separateEnemies() {
@@ -226,15 +285,20 @@ export class CombatState extends State {
     this.camera.apply(ctx);
     this.map.render(ctx, this.camera);
     this.renderArea(ctx, clock);
-    this.enemies.forEach((enemy) => enemy.render(ctx, clock));
-    this.projectiles.forEach((projectile) => projectile.render(ctx));
+    const dim = this.dimAmount(clock);
+    const focus = dim > 0 ? this.slow.focus : null;
+    const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
+    this.enemies.filter((enemy) => enemy !== focus).forEach((enemy) => enemy.render(ctx, clock));
+    this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
     this.effects.renderWorld(ctx);
+    if (dim > 0) this.renderDim(ctx, dim);
+    if (focus && this.enemies.includes(focus)) focus.render(ctx, clock);
+    playerArrows.forEach((projectile) => projectile.render(ctx));
+    this.effects.renderGame(ctx);
     this.player.render(ctx, clock);
+    this.effects.renderOver(ctx);
+    this.damageNumbers.render(ctx);
     ctx.restore();
-    if (this.timeScale(clock) < 1) {
-      ctx.fillStyle = CONFIG.theme.slowOverlay;
-      ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
-    }
     this.skillIndicator.render(ctx, this.player, clock);
     this.dashIndicator.render(ctx, this.player, clock);
     this.healthBar.render(ctx, this.player.hp / this.player.maxHp, `HP ${Math.ceil(this.player.hp)} / ${Math.round(this.player.maxHp)}`);

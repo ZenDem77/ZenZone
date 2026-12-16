@@ -28,7 +28,7 @@ export const TUTORIAL_LESSONS = [
     target: goals.hits,
     instruction: 'Hold left mouse and hit the training dummy.',
     info: [
-      'Hold left mouse to attack toward the cursor, once per attack-speed interval. Melee swings a sword across the area in front of you; Ranged fires shots.',
+      'Hold left mouse to attack toward the cursor, once per attack-speed interval. Melee swings a sword across the area in front of you; Ranged draws the bow and looses an arrow toward the cursor.',
       `Every hit you land heals you ${combat.healPerHit} HP.`,
     ],
   },

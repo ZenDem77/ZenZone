@@ -63,7 +63,21 @@ export class MeleePlayer extends Player {
       CombatSystem.resolveHit(this, attacker, { attackType: 'parry', clock, world });
       attacker.applyParryStagger?.();
     }
+    const { push } = this.skillConfig;
+    const direction = CombatSystem.directionBetween(attacker, this);
+    this.guard(clock, push.invincibility);
+    this.startForcedMove(clock, direction, push, { skid: true });
+    this.startSquash(clock, Math.atan2(direction.y, direction.x), push.squash);
     world.playDefenseFeedback(this, true);
+  }
+
+  onForcedMoveProgress(move, world) {
+    if (!move.skid) return;
+    move.skid = false;
+    const back = Math.atan2(-move.direction.y, -move.direction.x);
+    const x = this.x - move.direction.x * this.radius;
+    const y = this.y - move.direction.y * this.radius;
+    world.effects.skidSparks(x, y, back, CONFIG.theme.telegraph.gold, this.skillConfig.push.sparks);
   }
 
   renderEffects(ctx, clock) {

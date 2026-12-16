@@ -14,7 +14,11 @@ export class Camera {
     this.punchAge = Infinity;
     this.zoomProfile = null;
     this.shakeRemaining = 0;
+    this.shakeSettings = CONFIG.feel.shake;
     this.shakeOffset = { x: 0, y: 0 };
+    this.kickAge = Infinity;
+    this.kickSettings = null;
+    this.kickDirection = { x: 0, y: 0 };
   }
 
   follow(target, bounds) {
@@ -32,12 +36,25 @@ export class Camera {
     this.punchAge = 0;
   }
 
-  shake() {
-    this.shakeRemaining = CONFIG.feel.shake.duration;
+  shake(settings = CONFIG.feel.shake) {
+    this.shakeSettings = settings;
+    this.shakeRemaining = settings.duration;
+  }
+
+  kick(direction, settings) {
+    this.kickDirection = direction;
+    this.kickSettings = settings;
+    this.kickAge = 0;
+  }
+
+  kickOffset() {
+    if (!this.kickSettings || this.kickAge >= this.kickSettings.returnTime) return { x: 0, y: 0 };
+    const strength = this.kickSettings.distance * (1 - this.kickAge / this.kickSettings.returnTime);
+    return { x: -this.kickDirection.x * strength, y: -this.kickDirection.y * strength };
   }
 
   updateFeel(realDt) {
-    const { shake } = CONFIG.feel;
+    const shake = this.shakeSettings;
     const zoom = this.zoomProfile;
     this.punchAge += realDt;
     if (!zoom) {
@@ -51,10 +68,13 @@ export class Camera {
     }
 
     this.shakeRemaining = Math.max(0, this.shakeRemaining - realDt);
-    const magnitude = this.shakeRemaining > 0 ? shake.magnitude : 0;
+    this.kickAge += realDt;
+    const decay = shake.decay ? this.shakeRemaining / shake.duration : 1;
+    const magnitude = this.shakeRemaining > 0 ? shake.magnitude * decay : 0;
+    const kick = this.kickOffset();
     this.shakeOffset = {
-      x: (Math.random() * 2 - 1) * magnitude,
-      y: (Math.random() * 2 - 1) * magnitude,
+      x: (Math.random() * 2 - 1) * magnitude + kick.x,
+      y: (Math.random() * 2 - 1) * magnitude + kick.y,
     };
   }
 
@@ -76,7 +96,7 @@ export class Camera {
   }
 
   visibleBounds() {
-    const pad = CONFIG.feel.shake.magnitude + 2;
+    const pad = Math.abs(this.shakeOffset.x) + Math.abs(this.shakeOffset.y) + 2;
     return {
       left: this.x - pad,
       top: this.y - pad,

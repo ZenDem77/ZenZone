@@ -27,6 +27,12 @@ export class GameMap {
     });
   }
 
+  blocksEntity(circle) {
+    const { x, y, radius } = circle;
+    const outside = x < radius || y < radius || x > this.width - radius || y > this.height - radius;
+    return outside || this.blocksCircle(circle);
+  }
+
   pushOutOfRect(entity, rect) {
     const closestX = Math.min(Math.max(entity.x, rect.x), rect.x + rect.width);
     const closestY = Math.min(Math.max(entity.y, rect.y), rect.y + rect.height);

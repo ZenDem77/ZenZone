@@ -1,7 +1,14 @@
 import { CONFIG } from '../data/config.js';
 
 export class DamageSystem {
-  static deal(attacker, target, { attackType = 'normal', clock }) {
+  static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null }) {
+    const amount = flat ?? DamageSystem.calculate(attacker, target, attackType);
+    target.takeDamage(amount, clock, attacker);
+    world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });
+    return amount;
+  }
+
+  static calculate(attacker, target, attackType) {
     const rules = CONFIG.damage;
     const effectiveDefense = target.stat('defense') * (1 - attacker.stat('penetration'));
     const levelFactor = Math.min(
@@ -10,8 +17,6 @@ export class DamageSystem {
     );
     const raw = attacker.stat('damage') * rules.multipliers[attackType] * levelFactor
       * rules.defenseScale / (rules.defenseScale + effectiveDefense);
-    const amount = Math.max(rules.minDamage, raw);
-    target.takeDamage(amount, clock, attacker);
-    return amount;
+    return Math.max(rules.minDamage, raw);
   }
 }
