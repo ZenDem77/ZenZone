@@ -9,6 +9,10 @@ export class TimeSystem {
     this.phases = phases.map((phase) => ({ ...phase, remaining: phase.duration }));
   }
 
+  interrupt(phase) {
+    this.phases.unshift({ ...phase, remaining: phase.duration });
+  }
+
   clear() {
     this.phases = [];
   }

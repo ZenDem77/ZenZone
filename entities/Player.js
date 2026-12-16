@@ -21,14 +21,18 @@ export class Player {
     this.dashOrigin = { x, y };
     this.lastDashAt = -Infinity;
     this.invincibleUntil = -Infinity;
+    this.guardUntil = -Infinity;
+    this.forcedMove = null;
+    this.squash = null;
+    this.moveInput = { x: 0, y: 0 };
 
     this.exp = 0;
     this.unspentPoints = 0;
     this.hp = this.maxHp;
     this.hitFlashUntil = -Infinity;
     this.staggeredUntil = -Infinity;
-    this.knockbackUntil = -Infinity;
-    this.knockbackDirection = { x: 0, y: 0 };
+    this.staggerDuration = 0;
+    this.staggerEndPending = false;
 
     this.skillActiveUntil = null;
     this.whiffUntil = -Infinity;
@@ -59,19 +63,47 @@ export class Player {
 
   applyStagger(clock, duration) {
     this.staggeredUntil = clock + duration;
+    this.staggerDuration = duration;
+    this.staggerEndPending = true;
   }
 
-  applyKnockback(direction, clock) {
-    this.knockbackDirection = direction;
-    this.knockbackUntil = clock + CONFIG.combat.knockback.duration;
+  applyKnockback(direction, clock, impact) {
+    this.startForcedMove(clock, direction, CONFIG.combat.knockback, { knockback: true, impact, launched: false, nextDustAt: CONFIG.combat.knockback.dust.spacing });
+  }
+
+  updateKnockback(move, world) {
+    const { knockback } = CONFIG.combat;
+    const angle = Math.atan2(move.direction.y, move.direction.x);
+    if (!move.launched) {
+      move.launched = true;
+      this.squash = { startedAt: move.startedAt, angle, settings: { ...knockback.stretch, hold: Infinity } };
+      world.effects.fanSparks(this.x, this.y, angle, CONFIG.theme.telegraph.gold, knockback.sparks);
+    }
+    move.impact.addScrapePoint(this.x, this.y);
+    while (move.traveled >= move.nextDustAt - CONFIG.loop.timeEpsilon) {
+      const point = this.pointAlong(move, move.nextDustAt);
+      world.effects.fanSparks(point.x, point.y, angle + Math.PI, knockback.dust.color, knockback.dust);
+      move.nextDustAt += knockback.dust.spacing;
+    }
+  }
+
+  landKnockback(move, blocked, clock, world) {
+    const { stretch } = CONFIG.combat.knockback;
+    if (this.squash) this.squash = { ...this.squash, startedAt: clock, settings: { ...stretch, hold: 0 } };
+    if (blocked) world.playWallSlam(this, move.direction);
+  }
+
+  updateStaggerEnd(clock, world) {
+    if (!this.staggerEndPending || this.isStaggered(clock)) return;
+    this.staggerEndPending = false;
+    const invincibility = CONFIG.combat.postStaggerInvincibility;
+    if (invincibility > 0) this.guard(clock, invincibility);
+    const { pulse } = CONFIG.combat.staggerIndicator;
+    world.effects.ring(this.x, this.y, pulse.color, pulse);
   }
 
   isStaggered(clock) {
     return clock < this.staggeredUntil - CONFIG.loop.timeEpsilon;
-  }
-
-  isKnockedBack(clock) {
-    return clock < this.knockbackUntil - CONFIG.loop.timeEpsilon;
   }
 
   stat(key) {
@@ -84,7 +116,15 @@ export class Player {
   }
 
   isInvincible(clock) {
+    return clock < Math.max(this.invincibleUntil, this.guardUntil) - CONFIG.loop.timeEpsilon;
+  }
+
+  isDashInvincible(clock) {
     return clock < this.invincibleUntil - CONFIG.loop.timeEpsilon;
+  }
+
+  guard(clock, duration) {
+    this.guardUntil = Math.max(this.guardUntil, clock + duration);
   }
 
   isWhiffing(clock) {
@@ -133,6 +173,7 @@ export class Player {
   }
 
   onDashAvoid(attackType, clock, world) {
+    if (!this.isDashInvincible(clock) && clock < this.guardUntil - CONFIG.loop.timeEpsilon) return;
     if (attackType !== 'normal') this.showFeedback('Perfect dodge!', CONFIG.theme.telegraph[attackType], clock);
     world.playDashFeedback(this, attackType);
   }
@@ -157,11 +198,10 @@ export class Player {
   update(dt, clock, input, aimPoint, world) {
     this.refreshDash(clock);
     this.expireSkill(clock);
+    this.updateStaggerEnd(clock, world);
     this.aimAngle = Math.atan2(aimPoint.y - this.y, aimPoint.x - this.x);
 
-    if (this.isKnockedBack(clock)) {
-      this.move(this.knockbackDirection, CONFIG.combat.knockback.speed * dt);
-    }
+    this.updateForcedMove(clock, world);
     if (!this.isStaggered(clock)) this.updateActions(dt, clock, input, aimPoint, world);
     this.updateWeapon(clock, world);
     world.map.resolveCircle(this);
@@ -172,6 +212,7 @@ export class Player {
     if (skillPress && this.canUseSkill(clock)) this.useSkill(skillPress);
 
     const moveDirection = this.readMoveDirection(input);
+    this.moveInput = moveDirection;
     const dashPress = input.wasPressed('Mouse2');
     if (dashPress && this.canDash(clock)) {
       this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint));
@@ -181,7 +222,7 @@ export class Player {
     if (this.isDashing(clock)) {
       this.recordDashTrail();
       this.move(this.dashDirection, CONFIG.dash.speed * dt);
-    } else {
+    } else if (!this.forcedMove) {
       this.move(moveDirection, this.stat('moveSpeed') * dt);
     }
 
@@ -220,6 +261,7 @@ export class Player {
   }
 
   startDash(time, direction) {
+    this.forcedMove = null;
     this.dashTrail = [];
     this.dashOrigin = { x: this.x, y: this.y };
     this.lastDashAt = time;
@@ -243,6 +285,101 @@ export class Player {
     return 1 - (this.dashCooldownEndsAt - clock) / CONFIG.dash.cooldown;
   }
 
+  startForcedMove(clock, direction, settings, extras = {}) {
+    this.forcedMove = {
+      from: { x: this.x, y: this.y },
+      direction,
+      distance: settings.distance,
+      duration: settings.duration,
+      easePower: settings.easePower,
+      startedAt: clock,
+      traveled: 0,
+      ...extras,
+    };
+  }
+
+  updateForcedMove(clock, world) {
+    const move = this.forcedMove;
+    if (!move) return;
+    const progress = Math.min(1, Math.max(0, (clock - move.startedAt) / move.duration));
+    const target = move.distance * (1 - (1 - progress) ** move.easePower);
+    const blocked = this.advanceForcedMove(move, target, world);
+    if (move.traveled > 0) {
+      if (move.knockback) this.updateKnockback(move, world);
+      this.onForcedMoveProgress(move, world);
+    }
+    if (!blocked && progress < 1) return;
+    this.forcedMove = null;
+    if (move.knockback) this.landKnockback(move, blocked, clock, world);
+  }
+
+  advanceForcedMove(move, target, world) {
+    const step = CONFIG.feel.forcedMoveProbeStep;
+    let reached = move.traveled;
+    let blocked = false;
+    while (reached < target) {
+      const next = Math.min(target, reached + step);
+      const point = this.pointAlong(move, next);
+      if (world.map.blocksEntity({ ...point, radius: this.radius })) {
+        blocked = true;
+        break;
+      }
+      reached = next;
+    }
+    move.traveled = reached;
+    const position = this.pointAlong(move, reached);
+    this.x = position.x;
+    this.y = position.y;
+    return blocked;
+  }
+
+  pointAlong(move, distance) {
+    return { x: move.from.x + move.direction.x * distance, y: move.from.y + move.direction.y * distance };
+  }
+
+  freeDistance(direction, maxDistance, world) {
+    const step = CONFIG.feel.forcedMoveProbeStep;
+    let free = 0;
+    while (free < maxDistance) {
+      const next = Math.min(maxDistance, free + step);
+      const point = { x: this.x + direction.x * next, y: this.y + direction.y * next, radius: this.radius };
+      if (world.map.blocksEntity(point)) break;
+      free = next;
+    }
+    return free;
+  }
+
+  onForcedMoveProgress() {}
+
+  startSquash(clock, angle, settings) {
+    this.squash = { startedAt: clock, angle, settings };
+  }
+
+  squashAmount(clock) {
+    if (!this.squash) return 0;
+    const { hold, release } = this.squash.settings;
+    const elapsed = clock - this.squash.startedAt;
+    if (elapsed < hold) return 1;
+    if (elapsed < hold + release) return 1 - (elapsed - hold) / release;
+    return 0;
+  }
+
+  traceBody(ctx, clock) {
+    ctx.beginPath();
+    const amount = this.squashAmount(clock);
+    if (amount <= 0) {
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      return;
+    }
+    const { along, across } = this.squash.settings;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.squash.angle);
+    ctx.scale(1 + (along - 1) * amount, 1 + (across - 1) * amount);
+    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+    ctx.restore();
+  }
+
   move(direction, distance) {
     this.x += direction.x * distance;
     this.y += direction.y * distance;
@@ -255,15 +392,16 @@ export class Player {
 
   render(ctx, clock) {
     ctx.save();
-    ctx.globalAlpha = this.isInvincible(clock) ? 0.45 : 1;
+    ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
     this.renderWeapon(ctx, clock);
     ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.classDef.color;
     ctx.strokeStyle = CONFIG.theme.outline;
     ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    this.traceBody(ctx, clock);
     ctx.fill();
     ctx.stroke();
+    if (this.isStaggered(clock)) this.shadeBody(ctx);
+    this.renderWeaponFront(ctx, clock);
     ctx.restore();
     if (this.isStaggered(clock)) this.renderStagger(ctx, clock);
     this.renderEffects(ctx, clock);
@@ -287,19 +425,31 @@ export class Player {
     ctx.restore();
   }
 
-  renderStagger(ctx, clock) {
+  shadeBody(ctx) {
+    const { brightness, shadeColor } = CONFIG.combat.staggerIndicator;
     ctx.save();
-    ctx.strokeStyle = CONFIG.theme.stagger;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 6]);
-    ctx.lineDashOffset = -clock * 60;
+    ctx.globalAlpha *= 1 - brightness;
+    ctx.fillStyle = shadeColor;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  renderStagger(ctx, clock) {
+    const { arcOffset, arcWidth } = CONFIG.combat.staggerIndicator;
+    const remaining = Math.max(0, Math.min(1, (this.staggeredUntil - clock) / this.staggerDuration));
+    const top = -Math.PI / 2;
+    ctx.save();
+    ctx.strokeStyle = CONFIG.theme.telegraph.gold;
+    ctx.lineWidth = arcWidth;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
+    ctx.arc(this.x, this.y, this.radius + arcOffset, top + Math.PI * 2 * (1 - remaining), top + Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
   renderWeapon() {}
+
+  renderWeaponFront() {}
 
   renderEffects() {}
 }

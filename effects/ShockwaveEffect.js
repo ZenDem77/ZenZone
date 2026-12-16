@@ -1,19 +1,20 @@
 import { CONFIG } from '../data/config.js';
 
 export class ShockwaveEffect {
-  constructor(x, y, color) {
+  constructor(x, y, color, settings = CONFIG.feel.shockwave) {
     this.x = x;
     this.y = y;
     this.color = color;
+    this.settings = settings;
     this.age = 0;
   }
 
   get progress() {
-    return Math.min(1, this.age / CONFIG.feel.shockwave.duration);
+    return Math.min(1, this.age / this.settings.duration);
   }
 
   get alive() {
-    return this.age < CONFIG.feel.shockwave.duration;
+    return this.age < this.settings.duration;
   }
 
   update(realDt) {
@@ -21,7 +22,7 @@ export class ShockwaveEffect {
   }
 
   render(ctx) {
-    const { startRadius, endRadius, lineWidth } = CONFIG.feel.shockwave;
+    const { startRadius, endRadius, lineWidth } = this.settings;
     const progress = this.progress;
     ctx.save();
     ctx.globalAlpha = 1 - progress;

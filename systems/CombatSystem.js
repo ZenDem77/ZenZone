@@ -8,7 +8,7 @@ export class CombatSystem {
       return { outcome: 'avoided', amount: 0 };
     }
     if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
-    const amount = DamageSystem.deal(attacker, target, { attackType, clock });
+    const amount = DamageSystem.deal(attacker, target, { attackType, clock, world });
     if (attacker === world?.player && target !== attacker) attacker.heal(CONFIG.combat.healPerHit);
     const effects = CONFIG.combat.hitEffects[attackType];
     const targetIsPlayer = target === world?.player;
@@ -17,7 +17,9 @@ export class CombatSystem {
       target.applyStagger(clock, effects.stagger);
       if (targetIsPlayer) world?.sound('stagger');
     }
-    if (effects.knockback) target.applyKnockback?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
+    if (effects.knockback && target.alive) {
+      world?.playGoldImpact?.(target, direction ?? CombatSystem.directionBetween(attacker, target), amount);
+    }
     return { outcome: 'hit', amount };
   }
 

@@ -44,9 +44,7 @@ export class Projectile {
   update(dt, clock, world) {
     const timeScale = this.hits === 'player' ? world.timeScale(clock) : 1;
     dt *= timeScale;
-    this.age += dt;
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    this.advance(dt);
 
     if (this.age >= this.lifetime - CONFIG.loop.timeEpsilon || world.map.blocksCircle(this)) {
       this.alive = false;
@@ -57,11 +55,12 @@ export class Projectile {
       if (!target.alive || this.passedThrough.has(target) || !CombatSystem.circlesOverlap(this, target)) continue;
       const direction = CombatSystem.directionBetween({ x: 0, y: 0 }, { x: this.vx, y: this.vy });
       const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction });
-      if (result.outcome === 'avoided') {
+      if (result.outcome === 'avoided' || (result.outcome === 'defended' && target.skillConfig?.letsAttackPass)) {
         this.passedThrough.add(target);
         this.dodgeResolved = true;
         continue;
       }
+      this.onHit(world);
       this.alive = false;
       return;
     }
@@ -76,6 +75,14 @@ export class Projectile {
       CombatSystem.resolveMiss(this.attackType, world.player, { clock, world });
     }
   }
+
+  advance(dt) {
+    this.age += dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+  }
+
+  onHit() {}
 
   render(ctx) {
     ctx.fillStyle = this.color;

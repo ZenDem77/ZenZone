@@ -17,13 +17,13 @@ export class SparkEffect {
     return this.age < this.settings.duration;
   }
 
-  update(realDt) {
-    this.age += realDt;
-    const drag = 1 - Math.min(1, realDt * 6);
+  update(dt) {
+    this.age += dt;
+    const drag = 1 - Math.min(1, dt * 6);
     this.vx *= drag;
     this.vy *= drag;
-    this.x += this.vx * realDt;
-    this.y += this.vy * realDt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
   }
 
   render(ctx) {

@@ -9,11 +9,13 @@ export class EffectsSystem {
   constructor() {
     this.worldEffects = [];
     this.screenEffects = [];
+    this.gameEffects = [];
   }
 
   clear() {
     this.worldEffects = [];
     this.screenEffects = [];
+    this.gameEffects = [];
   }
 
   burst(x, y, color) {
@@ -46,6 +48,43 @@ export class EffectsSystem {
     });
   }
 
+  sparks(x, y, color, settings) {
+    for (let i = 0; i < settings.count; i++) {
+      const angle = (i / settings.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      this.worldEffects.push(new SparkEffect(x, y, angle, color, settings));
+    }
+  }
+
+  ghost(x, y, radius, color, settings) {
+    this.gameEffects.push(new AfterimageEffect(x, y, radius, color, 1, settings));
+  }
+
+  skidSparks(x, y, angle, color, settings) {
+    this.fanSparks(x, y, angle, color, settings, this.gameEffects);
+  }
+
+  fanSparks(x, y, angle, color, settings, list = this.worldEffects) {
+    const fan = (settings.fanDegrees * Math.PI) / 180;
+    for (let i = 0; i < settings.count; i++) {
+      const offset = settings.count === 1 ? 0 : (i / (settings.count - 1) - 0.5) * fan;
+      list.push(new SparkEffect(x, y, angle + offset, color, settings));
+    }
+  }
+
+  ring(x, y, color, settings) {
+    this.worldEffects.push(new ShockwaveEffect(x, y, color, settings));
+  }
+
+  add(effect) {
+    this.worldEffects.push(effect);
+    return effect;
+  }
+
+  addScreen(effect) {
+    this.screenEffects.push(effect);
+    return effect;
+  }
+
   dodgeBurst(x, y, color) {
     const settings = CONFIG.feel.dodgeBurst;
     for (let i = 0; i < settings.count; i++) {
@@ -61,8 +100,21 @@ export class EffectsSystem {
     this.screenEffects = this.screenEffects.filter((effect) => effect.alive);
   }
 
+  updateGame(dt) {
+    this.gameEffects.forEach((effect) => effect.update(dt));
+    this.gameEffects = this.gameEffects.filter((effect) => effect.alive);
+  }
+
+  renderGame(ctx) {
+    this.gameEffects.forEach((effect) => effect.render(ctx));
+  }
+
   renderWorld(ctx) {
-    this.worldEffects.forEach((effect) => effect.render(ctx));
+    this.worldEffects.forEach((effect) => effect.render?.(ctx));
+  }
+
+  renderOver(ctx) {
+    this.worldEffects.forEach((effect) => effect.renderOver?.(ctx));
   }
 
   renderScreen(ctx) {
