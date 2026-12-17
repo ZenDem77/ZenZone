@@ -56,8 +56,7 @@ export class MeleePlayer extends Player {
       if (!enemy.alive || hit.has(enemy)) continue;
       if (CombatSystem.circleInArc(this, facing, this.reach, sweptDegrees, enemy)) {
         hit.add(enemy);
-        CombatSystem.resolveHit(this, enemy, { clock, world });
-        this.emitHitSparks(enemy, world);
+        if (CombatSystem.resolveHit(this, enemy, { clock, world }).outcome === 'hit') this.emitHitSparks(enemy, world);
       }
     }
     if (this.sweepProgress(clock) >= 1) this.swing.done = true;

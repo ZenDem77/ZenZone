@@ -752,6 +752,20 @@ export const CONFIG = {
   feedback: {
     textDuration: 0.6,
   },
+  aiDebug: false,
+  aiDebugView: {
+    font: 11,
+    labelOffset: 28,
+    labelColor: '#ffffff',
+    labelOutline: '#2b1d2b',
+    rangeColor: '#ffffff',
+    rangeOpacity: 0.35,
+    rangeWidth: 1,
+    lockColor: '#ff6bd6',
+    lockSize: 8,
+    lockWidth: 2,
+    lockMarkerTime: 0.4,
+  },
   pathfinding: {
     cellSize: 40,
     padding: 4,

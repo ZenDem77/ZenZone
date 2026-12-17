@@ -1,7 +1,9 @@
 import { StunIndicator } from '../effects/StunIndicator.js';
 import { CONFIG } from '../data/config.js';
 import { RegenGlow } from '../effects/RegenGlow.js';
-import { ENEMY_BEHAVIOR } from '../data/enemies.js';
+import { ENEMY_BEHAVIOR, ENEMY_PROFILES } from '../data/enemies.js';
+import { EnemyBrain } from '../ai/EnemyBrain.js';
+import { AiDebugView } from '../ai/AiDebugView.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
 import { CueRing } from '../ui/CueRing.js';
@@ -29,6 +31,9 @@ export class Enemy {
     this.timeScale = 1;
     this.state = 'idle';
     this.angle = Math.random() * Math.PI * 2;
+    this.windupStartedAt = 0;
+    this.feintCancelAt = null;
+    this.brain = ENEMY_PROFILES[tierId] ? new EnemyBrain(this, ENEMY_PROFILES[tierId]) : null;
     this.planAttack();
     this.hitAt = 0;
     this.lungeStart = null;
@@ -40,6 +45,7 @@ export class Enemy {
     this.slashShownUntil = -Infinity;
     this.lastSlash = null;
     this.hitFlashUntil = -Infinity;
+    this.invincibleUntil = -Infinity;
     this.dormantUntil = -Infinity;
     this.knockback = null;
     this.squash = null;
@@ -76,6 +82,10 @@ export class Enemy {
       amount = 1 - (1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2);
     }
     return { angle: squash.angle, along: 1 + (squash.along - 1) * amount, across: 1 + (squash.across - 1) * amount };
+  }
+
+  isInvincible(clock) {
+    return clock < this.invincibleUntil - CONFIG.loop.timeEpsilon;
   }
 
   takeDamage(amount, clock) {
@@ -118,34 +128,39 @@ export class Enemy {
     this.updateKnockback(world);
     this.regenerating = false;
     const { player } = world;
-    const distance = Math.hypot(player.x - this.x, player.y - this.y);
-    const detects = player.alive && distance <= this.tier.detectionRange;
+    this.brain?.sense(player);
+    const seen = this.brain ? this.brain.perceived() : player;
+    const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
+    const detects = seen.alive && distance <= this.tier.detectionRange;
 
-    switch (this.state) {
-      case 'idle':
-        if (detects) this.state = 'chasing';
-        else this.regenerate(dt);
-        break;
-      case 'returning':
-        this.regenerate(dt);
-        if (detects) {
-          this.state = 'chasing';
-        } else if (this.navigateTo(this.home, this.tier.moveSpeed * world.water.speedMultiplier(this) * dt, 0, world) <= this.behavior.homeTolerance) {
-          this.state = 'idle';
-        }
-        break;
-      case 'chasing':
-        this.updateChase(dt * world.water.speedMultiplier(this), player, distance, world);
-        break;
-      case 'windup':
-        this.updateWindup(clock, world);
-        break;
-      case 'staggered':
-        if (this.time >= this.staggerEndsAt - CONFIG.loop.timeEpsilon) this.state = 'chasing';
-        break;
-      case 'recovery':
-        if (this.time >= this.recoveryEndsAt - CONFIG.loop.timeEpsilon) this.state = 'chasing';
-        break;
+    if (!this.brain?.heavyDodge.update(dt, clock, world)) {
+      switch (this.state) {
+        case 'idle':
+          if (detects) this.state = 'chasing';
+          else this.regenerate(dt);
+          break;
+        case 'returning':
+          this.regenerate(dt);
+          if (detects) {
+            this.state = 'chasing';
+          } else if (this.returnHome(dt, world) <= this.behavior.homeTolerance) {
+            this.state = 'idle';
+          }
+          break;
+        case 'chasing':
+          if (this.brain) this.brain.update(dt, world);
+          else this.updateChase(dt * world.water.speedMultiplier(this), player, distance, world);
+          break;
+        case 'windup':
+          this.updateWindup(clock, world, dt);
+          break;
+        case 'staggered':
+          if (this.time >= this.staggerEndsAt - CONFIG.loop.timeEpsilon) this.state = 'chasing';
+          break;
+        case 'recovery':
+          if (this.time >= this.recoveryEndsAt - CONFIG.loop.timeEpsilon) this.state = 'chasing';
+          break;
+      }
     }
 
     const fade = dt / CONFIG.regenGlow.fadeTime;
@@ -158,11 +173,23 @@ export class Enemy {
     return world.pathfinding?.clearPath(this, player, CONFIG.pathfinding.attackClearance) ?? true;
   }
 
+  returnHome(dt, world) {
+    if (this.brain) return this.brain.returnHome(dt, world);
+    return this.navigateTo(this.home, this.tier.moveSpeed * world.water.speedMultiplier(this) * dt, 0, world);
+  }
+
   navigateTo(target, step, stopDistance, world) {
+    const waypoint = this.waypointToward(target, world);
+    if (waypoint === target) return this.moveToward(target, step, stopDistance);
+    this.moveToward(waypoint, step);
+    return Math.hypot(target.x - this.x, target.y - this.y);
+  }
+
+  waypointToward(target, world) {
     const nav = world.pathfinding;
     if (!nav || nav.clearPath(this, target, this.radius)) {
       this.path = null;
-      return this.moveToward(target, step, stopDistance);
+      return target;
     }
     const settings = CONFIG.pathfinding;
     const goalMoved = !this.pathGoal || Math.hypot(this.pathGoal.x - target.x, this.pathGoal.y - target.y) > settings.repathDistance;
@@ -172,9 +199,7 @@ export class Enemy {
       this.repathAt = this.time + settings.repathInterval + Math.random() * settings.repathJitter;
     }
     while (this.path?.length && Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) <= settings.waypointTolerance) this.path.shift();
-    if (!this.path?.length) return this.moveToward(target, step, stopDistance);
-    this.moveToward(this.path[0], step);
-    return Math.hypot(target.x - this.x, target.y - this.y);
+    return this.path?.length ? this.path[0] : target;
   }
 
   regenerate(dt) {
@@ -196,9 +221,14 @@ export class Enemy {
     this.navigateTo(player, this.tier.moveSpeed * dt, this.radius + player.radius, world);
   }
 
-  beginWindup() {
+  beginWindup({ feint = false } = {}) {
+    const variation = this.attackType === 'normal' ? 0 : this.brain?.profile.neutralVariation ?? 0;
+    const windup = this.tier.windups[this.attackType] + (Math.random() * 2 - 1) * variation;
     this.state = 'windup';
-    this.hitAt = this.time + this.tier.windups[this.attackType];
+    this.windupStartedAt = this.time;
+    this.aimLocked = false;
+    this.hitAt = this.time + windup;
+    this.feintCancelAt = feint ? this.brain.feint.cancelTime(this, windup) : null;
     this.cuePlayed = false;
     this.lungeStart = null;
     this.lungeEnd = null;
@@ -220,8 +250,9 @@ export class Enemy {
   }
 
   planAttack() {
-    this.attackStyle = this.chooseStyle();
+    this.attackStyle = this.brain ? null : this.chooseStyle();
     this.attackType = this.chooseType();
+    this.brain?.resetPlan();
   }
 
   attackSettings() {
@@ -245,17 +276,26 @@ export class Enemy {
   }
 
   aimLockTime() {
+    if (this.brain) return this.brain.aimLockTime();
     const lead = this.attackType === 'normal' ? this.behavior.aimLockBeforeHit : CONFIG.combat.flashDuration;
     return this.hitAt - lead;
   }
 
-  updateWindup(clock, world) {
+  updateWindup(clock, world, dt) {
+    if (this.feintCancelAt !== null && this.time >= this.feintCancelAt - CONFIG.loop.timeEpsilon) {
+      this.cancelFeint();
+      return;
+    }
     if (!this.cuePlayed && this.isFlashing()) {
       this.cuePlayed = true;
       world.sound(`${this.attackType}Cue`);
     }
-    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player);
-    if (this.attackStyle === 'lunge' && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
+    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player, dt);
+    else if (!this.aimLocked) {
+      this.aimLocked = true;
+      this.brain?.markAimLock(world.player);
+    }
+    if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
 
     if (this.attackStyle === 'lunge') this.lunge(clock, world);
@@ -264,10 +304,12 @@ export class Enemy {
     if (this.state === 'windup') this.startRecovery();
   }
 
-  trackTarget(player) {
-    this.faceToward(player);
+  trackTarget(player, dt) {
+    const point = this.brain ? this.brain.aimPoint(player) : player;
+    if (this.brain) this.brain.turnFacing(point, dt);
+    else this.faceToward(point);
     if (this.attackStyle !== 'lunge') return;
-    const distance = Math.hypot(player.x - this.x, player.y - this.y);
+    const distance = Math.hypot(point.x - this.x, point.y - this.y);
     const travel = Math.min(Math.max(distance - this.radius, 0), this.attackSettings().maxDistance);
     this.lungeEnd = {
       x: this.x + Math.cos(this.angle) * travel,
@@ -362,6 +404,8 @@ export class Enemy {
 
   startStun(duration, type = null) {
     const { colors } = CONFIG.combat.stun;
+    this.feintCancelAt = null;
+    this.brain?.heavyDodge.cancel();
     this.state = 'staggered';
     this.staggerEndsAt = this.time + duration;
     this.staggerDuration = duration;
@@ -377,6 +421,21 @@ export class Enemy {
     this.state = 'recovery';
     this.recoveryEndsAt = this.time + this.tier.recovery;
     this.planAttack();
+    this.brain?.afterAttack();
+  }
+
+  cancelAttack() {
+    this.feintCancelAt = null;
+    this.lungeStart = null;
+    this.state = 'chasing';
+    this.planAttack();
+  }
+
+  cancelFeint() {
+    this.state = 'recovery';
+    this.feintCancelAt = null;
+    this.recoveryEndsAt = this.time + this.brain.feint.recovery();
+    this.brain.feint.onCancelled();
   }
 
   faceToward(point) {
@@ -429,6 +488,14 @@ export class Enemy {
     });
     ctx.closePath();
     ctx.fill();
+    if (pose?.outlineFade !== undefined) {
+      ctx.strokeStyle = theme.outline;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.globalAlpha = pose.outlineFade;
+      ctx.strokeStyle = pose.outlineColor;
+      ctx.lineWidth = pose.outline;
+    }
     if (pose?.telegraphOutline) this.strokeDarkOutline(ctx, ctx.lineWidth);
     ctx.stroke();
     ctx.restore();
@@ -452,6 +519,8 @@ export class Enemy {
       ctx.fillStyle = theme.healthBar;
       ctx.fillRect(this.x - barWidth / 2, barY, barWidth * Math.max(0, this.hp / this.maxHp), 6);
     }
+    this.brain?.heavyDodge.renderText(ctx);
+    if (CONFIG.aiDebug && this.brain) AiDebugView.render(ctx, this);
   }
 
   strokeDarkOutline(ctx, width) {
