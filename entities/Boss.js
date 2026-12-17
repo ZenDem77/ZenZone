@@ -32,6 +32,7 @@ export class Boss extends Enemy {
   planAttack() {
     this.attackStyle = null;
     this.attackType = 'normal';
+    this.brain?.resetPlan();
   }
 
   attackSettings() {
@@ -48,9 +49,9 @@ export class Boss extends Enemy {
     return false;
   }
 
-  updateChase(dt, player, distance, world) {
-    if (!this.attackStyle) this.selectAttack(distance);
-    super.updateChase(dt, player, distance, world);
+  choosePlan(distance) {
+    this.selectAttack(distance);
+    return this.attackStyle;
   }
 
   goldStyleFor(distance) {
@@ -90,8 +91,9 @@ export class Boss extends Enemy {
     return entries[entries.length - 1][0];
   }
 
-  beginWindup() {
-    super.beginWindup();
+  beginWindup(options = {}) {
+    super.beginWindup(options);
+    if (options.feint) return;
     this.lastAttackKey = `${this.attackType}-${this.attackStyle}`;
     if (this.attackType === 'normal') this.normalsSinceRed++;
     if (this.attackType === 'red') {

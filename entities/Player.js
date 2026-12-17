@@ -21,6 +21,7 @@ export class Player {
     this.aimPoint = { x, y };
     this.heavy = new HeavyCharge(classDef.heavy);
     this.heavyVisual = new HeavyChargeVisual(classDef.heavy);
+    this.heavyRelease = null;
     this.nextAttackAt = -Infinity;
 
     this.dashCharges = CONFIG.dash.charges;
@@ -277,7 +278,10 @@ export class Player {
     if (this.heavy.holding) {
       const result = this.heavy.update(clock, input.isDown('Mouse0'), !this.inStance(clock));
       if (result?.tap && this.canAttack(clock)) this.fireAttack(clock, world);
-      if (result?.released) this.onHeavyRelease(clock, world, result);
+      if (result?.released) {
+        this.recordHeavyRelease(clock, world);
+        this.onHeavyRelease(clock, world, result);
+      }
       return;
     }
     if (input.isDown('Mouse0') && !world.pointerOverUi && this.canAttack(clock)) this.fireAttack(clock, world);
@@ -294,6 +298,20 @@ export class Player {
   }
 
   onHeavyRelease() {}
+
+  recordHeavyRelease(clock, world) {
+    const melee = this.classDef.id === 'melee';
+    this.heavyRelease = {
+      time: clock,
+      x: this.x,
+      y: this.y,
+      angle: this.aimAngle,
+      melee,
+      length: melee ? this.heavyTargetDistance(world) : this.classDef.heavy.range,
+      reach: melee ? this.reach : 0,
+      radius: this.radius,
+    };
+  }
 
   heavyTargetDistance(world = null) {
     const { range, minRange } = this.classDef.heavy;

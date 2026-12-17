@@ -34,9 +34,9 @@ export class WindupAnimator {
     if (!tierValues) return null;
     const telegraphed = enemy.attackType !== 'normal';
     if (telegraphed && !this.settings.windupAnimationOnTelegraphedAttacks) return null;
-    const duration = enemy.tier.windups[enemy.attackType];
+    const duration = enemy.hitAt - enemy.windupStartedAt;
     return {
-      start: enemy.hitAt - duration,
+      start: enemy.windupStartedAt,
       hitAt: enemy.hitAt,
       span: telegraphed ? duration - CONFIG.combat.flashDuration : duration,
       telegraphed,
@@ -96,7 +96,8 @@ export class WindupAnimator {
     if (amount >= 1) return null;
     const rest = this.restPose();
     const mix = (key) => from[key] + (rest[key] - from[key]) * amount;
-    return { ...rest, pull: mix('pull'), wobble: mix('wobble'), along: mix('along'), across: mix('across'), wind: mix('wind') };
+    const outline = from.outline ? { outline: from.outline, outlineColor: from.outlineColor, telegraphOutline: from.telegraphOutline, outlineFade: 1 - amount } : {};
+    return { ...rest, ...outline, pull: mix('pull'), wobble: mix('wobble'), along: mix('along'), across: mix('across'), wind: mix('wind') };
   }
 
   restPose() {
