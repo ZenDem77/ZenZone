@@ -62,7 +62,7 @@ export class PauseMenu {
     ctx.font = `bold 40px ${theme.font}`;
     ctx.fillText('Paused', centerX, y + 50);
     ctx.font = `bold 20px ${theme.font}`;
-    ctx.fillText(`Difficulty ${run.difficulty}`, centerX, y + 100);
+    ctx.fillText(`Difficulty: ${run.difficultyName}`, centerX, y + 100);
     ctx.fillStyle = theme.textMuted;
     ctx.fillText(`Playtime ${run.formattedPlaytime}`, centerX, y + 128);
 

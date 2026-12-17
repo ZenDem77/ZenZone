@@ -64,7 +64,7 @@ export class SaveSlotCard {
       ctx.fillText(classDef.name, centerX, this.y + 130);
       ctx.font = `18px ${theme.font}`;
       ctx.fillText(`Level ${this.data.level}`, centerX, this.y + 162);
-      ctx.fillText(`Difficulty ${this.data.difficulty}`, centerX, this.y + 188);
+      ctx.fillText(`Difficulty: ${Run.difficultyName(this.data.difficulty)}`, centerX, this.y + 188);
       ctx.fillText(`Playtime ${Run.formatTime(this.data.playtime)}`, centerX, this.y + 214);
     }
 

@@ -1,11 +1,12 @@
-import { CONFIG } from '../data/config.js';
+import { MapRenderer } from '../render/MapRenderer.js';
 
 export class GameMap {
-  constructor({ width, height, gridSize, obstacles }) {
+  constructor({ width, height, obstacles }) {
     this.width = width;
     this.height = height;
-    this.gridSize = gridSize;
     this.obstacles = obstacles;
+    this.ponds = [];
+    this.renderer = null;
   }
 
   get center() {
@@ -58,45 +59,16 @@ export class GameMap {
     entity[nearest.axis] = nearest.value;
   }
 
-  render(ctx, camera) {
-    const { theme } = CONFIG;
-    const view = camera.visibleBounds();
-
-    ctx.fillStyle = theme.outOfBounds;
-    ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
-    ctx.fillStyle = theme.mapFloor;
-    ctx.fillRect(0, 0, this.width, this.height);
-
-    this.renderGrid(ctx, view);
-
-    ctx.fillStyle = theme.obstacle;
-    ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = 4;
-    for (const obstacle of this.obstacles) {
-      ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-      ctx.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-    }
-
-    ctx.strokeRect(0, 0, this.width, this.height);
+  get visuals() {
+    this.renderer ??= new MapRenderer(this);
+    return this.renderer;
   }
 
-  renderGrid(ctx, view) {
-    const startX = Math.max(0, Math.floor(view.left / this.gridSize) * this.gridSize);
-    const endX = Math.min(this.width, view.right);
-    const startY = Math.max(0, Math.floor(view.top / this.gridSize) * this.gridSize);
-    const endY = Math.min(this.height, view.bottom);
+  update(dt) {
+    this.visuals.update(dt);
+  }
 
-    ctx.strokeStyle = CONFIG.theme.gridLine;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = startX; x <= endX; x += this.gridSize) {
-      ctx.moveTo(x, Math.max(0, view.top));
-      ctx.lineTo(x, endY);
-    }
-    for (let y = startY; y <= endY; y += this.gridSize) {
-      ctx.moveTo(Math.max(0, view.left), y);
-      ctx.lineTo(endX, y);
-    }
-    ctx.stroke();
+  render(ctx, camera, actors = []) {
+    this.visuals.render(ctx, camera, actors);
   }
 }

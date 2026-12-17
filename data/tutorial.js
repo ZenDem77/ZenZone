@@ -1,8 +1,10 @@
 import { CONFIG } from './config.js';
 
-const { dash, classSkills, combat, damage, feel, tutorial } = CONFIG;
-const melee = classSkills.melee;
+const { dash, classSkills, combat, damage, feel, tutorial, defend } = CONFIG;
 const ranged = classSkills.ranged;
+const spaceRule = defend.stanceLockEnabled
+  ? `Space starts a ${defend.stanceDuration}s stance: you cannot attack or dash and move at ${Math.round(defend.stanceMoveSpeedMultiplier * 100)}% speed. If no gold attack lands during it, the stance simply ends.`
+  : `Space only works in the last ${defend.window}s before a gold attack lands, and does nothing at any other time. There is no cooldown and no penalty for missing.`;
 const { goals } = tutorial;
 
 export const TUTORIAL_LESSONS = [
@@ -29,7 +31,6 @@ export const TUTORIAL_LESSONS = [
     instruction: 'Hold left mouse and hit the training dummy.',
     info: [
       'Hold left mouse to attack toward the cursor, once per attack-speed interval. Melee swings a sword across the area in front of you; Ranged draws the bow and looses an arrow toward the cursor.',
-      `Every hit you land heals you ${combat.healPerHit} HP.`,
     ],
   },
   {
@@ -70,9 +71,9 @@ export const TUTORIAL_LESSONS = [
     target: goals.parries,
     instruction: 'Press Space as a gold attack is about to land.',
     info: [
-      `Space raises your guard for ${melee.activeDuration}s. Parry only works on gold attacks.`,
+      `Parry only works on gold attacks. ${spaceRule}`,
       `If a gold attack lands while your guard is up, you take no damage, strike the attacker for ${damage.multipliers.parry}x your damage, stagger it for ${combat.parryEnemyStagger}s and refill ${combat.parryDashRefund} dash charge. Time freezes for a moment, then slows briefly.`,
-      `If no gold attack lands within those ${melee.activeDuration}s, you Whiff and cannot attack, dash or use Space for ${melee.whiffRecovery}s. Space does nothing against red attacks, so dash those instead.`,
+      'Space does nothing against red attacks, so dash those instead.',
       'Tip: press Space when the gold ring is about halfway closed.',
     ],
   },
@@ -85,9 +86,8 @@ export const TUTORIAL_LESSONS = [
     target: goals.evades,
     instruction: 'Press Space as a gold attack is about to land.',
     info: [
-      `You are now playing Ranged. Space readies an evade for ${ranged.activeDuration}s. Evade only works on gold attacks.`,
+      `You are now playing Ranged. Evade only works on gold attacks. ${spaceRule}`,
       `If a gold attack lands during that time, you take no damage, refill ${combat.parryDashRefund} dash charge, and enemies and their projectiles slow to ${Math.round(ranged.slowFactor * 100)}% speed for ${ranged.slowDuration}s while you keep full speed.`,
-      `Evade has a ${ranged.cooldown}s cooldown. If no gold attack lands in time, you Whiff and cannot attack, dash or use Space for ${ranged.whiffRecovery}s.`,
       'Tip: press Space when the gold ring is about halfway closed.',
     ],
   },

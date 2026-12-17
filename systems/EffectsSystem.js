@@ -55,6 +55,10 @@ export class EffectsSystem {
     }
   }
 
+  afterimage(x, y, radius, color, settings) {
+    this.worldEffects.push(new AfterimageEffect(x, y, radius, color, 1, settings));
+  }
+
   ghost(x, y, radius, color, settings) {
     this.gameEffects.push(new AfterimageEffect(x, y, radius, color, 1, settings));
   }

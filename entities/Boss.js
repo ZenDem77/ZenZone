@@ -39,13 +39,17 @@ export class Boss extends Enemy {
     return this.behavior[this.attackStyle];
   }
 
+  projectileSpeed() {
+    return this.attackSettings().speed;
+  }
+
   tooCloseForColoredProjectile() {
     return false;
   }
 
-  updateChase(dt, player, distance) {
+  updateChase(dt, player, distance, world) {
     if (!this.attackStyle) this.selectAttack(distance);
-    super.updateChase(dt, player, distance);
+    super.updateChase(dt, player, distance, world);
   }
 
   goldStyleFor(distance) {

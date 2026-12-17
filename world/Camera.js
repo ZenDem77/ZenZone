@@ -22,9 +22,9 @@ export class Camera {
     this.kickDirection = { x: 0, y: 0 };
   }
 
-  follow(target, bounds) {
-    this.x = this.clampAxis(target.x - this.viewWidth / 2, bounds.width, this.viewWidth);
-    this.y = this.clampAxis(target.y - this.viewHeight / 2, bounds.height, this.viewHeight);
+  follow(target, bounds, margin = 0) {
+    this.x = this.clampAxis(target.x - this.viewWidth / 2, bounds.width, this.viewWidth, margin);
+    this.y = this.clampAxis(target.y - this.viewHeight / 2, bounds.height, this.viewHeight, margin);
   }
 
   frame(centerX, centerY, zoom) {
@@ -33,9 +33,9 @@ export class Camera {
     this.y = centerY - this.viewHeight / 2;
   }
 
-  clampAxis(value, worldSize, viewSize) {
+  clampAxis(value, worldSize, viewSize, margin) {
     if (worldSize <= viewSize) return (worldSize - viewSize) / 2;
-    return Math.min(Math.max(value, 0), worldSize - viewSize);
+    return Math.min(Math.max(value, -margin), worldSize - viewSize + margin);
   }
 
   zoomPunch(profile) {

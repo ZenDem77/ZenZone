@@ -13,6 +13,7 @@ export const CLASSES = [
     stats: CONFIG.classStats.melee,
     attack: CONFIG.classAttacks.melee,
     skill: CONFIG.classSkills.melee,
+    heavy: CONFIG.classHeavy.melee,
     entity: MeleePlayer,
   },
   {
@@ -25,6 +26,7 @@ export const CLASSES = [
     stats: CONFIG.classStats.ranged,
     attack: CONFIG.classAttacks.ranged,
     skill: CONFIG.classSkills.ranged,
+    heavy: CONFIG.classHeavy.ranged,
     entity: RangedPlayer,
   },
 ];

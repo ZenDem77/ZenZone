@@ -25,7 +25,7 @@ export class ShockwaveEffect {
     const { startRadius, endRadius, lineWidth } = this.settings;
     const progress = this.progress;
     ctx.save();
-    ctx.globalAlpha = 1 - progress;
+    ctx.globalAlpha = (this.settings.opacity ?? 1) * (1 - progress);
     ctx.strokeStyle = this.color;
     ctx.lineWidth = lineWidth * (1 - progress * 0.6);
     ctx.beginPath();

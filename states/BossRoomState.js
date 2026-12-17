@@ -21,6 +21,7 @@ export class BossRoomState extends CombatState {
     this.player = params.player;
     this.player.x = this.room.playerSpawn.x;
     this.player.y = this.room.playerSpawn.y;
+    this.player.resetMotion();
     this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.settings.enemyDefenseScale);
     this.enemies = [this.boss];
     this.locked = true;
@@ -64,7 +65,7 @@ export class BossRoomState extends CombatState {
     const { clock } = this.game;
     ctx.save();
     this.camera.apply(ctx);
-    this.map.render(ctx, this.camera);
+    this.map.render(ctx, this.camera, [this.player]);
     this.renderArea(ctx, clock);
     this.player.render(ctx, clock);
     this.intro.renderWorld(ctx, clock);
@@ -80,6 +81,7 @@ export class BossRoomState extends CombatState {
   onEnemyDefeated(enemy) {
     super.onEnemyDefeated(enemy);
     if (enemy !== this.boss) return;
+    this.game.run.markBossDefeated();
     this.game.saveRun();
     this.sound('victory');
     this.locked = false;

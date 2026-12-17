@@ -7,10 +7,27 @@ export class Run {
     this.difficulty = 1;
     this.playtime = 0;
     this.player = null;
+    this.bossesDefeated = [];
+  }
+
+  get bossDefeated() {
+    return this.bossesDefeated.includes(this.difficulty);
+  }
+
+  markBossDefeated() {
+    if (!this.bossDefeated) this.bossesDefeated.push(this.difficulty);
   }
 
   get settings() {
     return CONFIG.difficulty.levels[this.difficulty - 1];
+  }
+
+  get difficultyName() {
+    return Run.difficultyName(this.difficulty);
+  }
+
+  static difficultyName(difficulty) {
+    return CONFIG.difficulty.levels[difficulty - 1]?.name ?? String(difficulty);
   }
 
   get maxDifficulty() {

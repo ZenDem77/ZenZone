@@ -15,6 +15,7 @@ export class Projectile {
     this.hits = hits;
     this.color = color;
     this.attackType = attackType;
+    this.multiplier = 1;
     this.flashing = false;
     this.cueRemaining = Infinity;
     this.passedThrough = new Set();
@@ -41,31 +42,42 @@ export class Projectile {
     return Math.max(0, distance - this.radius - target.radius) / closingSpeed;
   }
 
+  goldHitIn(player) {
+    if (this.hits !== 'player' || this.attackType !== 'gold' || this.passedThrough.has(player)) return Infinity;
+    return this.timeToReach(player);
+  }
+
   update(dt, clock, world) {
     const timeScale = this.hits === 'player' ? world.timeScale(clock) : 1;
     dt *= timeScale;
+    const previous = { x: this.x, y: this.y };
     this.advance(dt);
 
-    if (this.age >= this.lifetime - CONFIG.loop.timeEpsilon || world.map.blocksCircle(this)) {
+    const blocked = world.map.blocksCircle(this);
+    if (this.age >= this.lifetime - CONFIG.loop.timeEpsilon || blocked) {
       this.alive = false;
+      this.onExpire(world, blocked);
       return;
     }
 
     for (const target of this.targetsIn(world)) {
-      if (!target.alive || this.passedThrough.has(target) || !CombatSystem.circlesOverlap(this, target)) continue;
+      if (!target.alive || this.passedThrough.has(target) || !this.sweptOverlap(previous, target)) continue;
       const direction = CombatSystem.directionBetween({ x: 0, y: 0 }, { x: this.vx, y: this.vy });
-      const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction });
+      const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction, multiplier: this.multiplier });
       if (result.outcome === 'avoided' || (result.outcome === 'defended' && target.skillConfig?.letsAttackPass)) {
         this.passedThrough.add(target);
         this.dodgeResolved = true;
         continue;
       }
-      this.onHit(world);
+      if (this.onHit(world, target, result, clock)) {
+        this.passedThrough.add(target);
+        continue;
+      }
       this.alive = false;
       return;
     }
 
-    this.cueRemaining = this.timeToReach(world.player) / timeScale;
+    this.cueRemaining = this.timeToReach(world.player);
     this.flashing = this.telegraphed && this.hits === 'player' && world.player.alive && !this.passedThrough.has(world.player)
       && this.cueRemaining <= CONFIG.combat.flashDuration + CONFIG.loop.timeEpsilon;
     if (this.flashing && !this.cueShown) world.sound(`${this.attackType}Cue`);
@@ -76,13 +88,27 @@ export class Projectile {
     }
   }
 
+  sweptOverlap(previous, target) {
+    const dx = this.x - previous.x;
+    const dy = this.y - previous.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const along = lengthSquared === 0 ? 0 : Math.min(1, Math.max(0, ((target.x - previous.x) * dx + (target.y - previous.y) * dy) / lengthSquared));
+    const closestX = previous.x + dx * along;
+    const closestY = previous.y + dy * along;
+    return Math.hypot(target.x - closestX, target.y - closestY) < this.radius + target.radius;
+  }
+
   advance(dt) {
     this.age += dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
   }
 
-  onHit() {}
+  onHit() {
+    return false;
+  }
+
+  onExpire() {}
 
   render(ctx) {
     ctx.fillStyle = this.color;

@@ -22,14 +22,20 @@ export class MapState extends CombatState {
       const exit = this.entrance.exitPoint;
       this.player.x = exit.x;
       this.player.y = exit.y;
+      this.player.resetMotion();
     } else {
       const { x, y } = this.map.center;
       const classDef = getClass(params.classId);
       this.player = new classDef.entity(classDef, x, y);
       if (params.saveData) SaveSystem.applyToPlayer(params.saveData, this.player);
+      if (params.atEntrance) {
+        this.player.x = this.entrance.exitPoint.x;
+        this.player.y = this.entrance.exitPoint.y;
+      }
     }
     this.game.run.player = this.player;
     this.player.levelCap = settings.levelCap;
+    this.player.difficulty = this.game.run.difficulty;
     if (!params.resume || params.rescale) this.enemies = this.spawner.spawnInitial(this.player);
     this.resetCombat();
   }
@@ -41,9 +47,10 @@ export class MapState extends CombatState {
 
   updateArea(dt) {
     this.spawner.update(dt, this.player, this.enemies);
-    if (this.entrance.touches(this.player)) {
-      this.game.changeState('BossRoom', { player: this.player });
-    }
+    if (!this.entrance.touches(this.player)) return;
+    this.player.resetMotion();
+    if (this.game.run.bossDefeated) this.game.changeState('End', { result: 'win', player: this.player });
+    else this.game.changeState('BossRoom', { player: this.player });
   }
 
   renderHud(ctx) {

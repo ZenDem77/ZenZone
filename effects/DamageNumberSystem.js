@@ -17,9 +17,9 @@ export class DamageNumberSystem {
 
   styleFor(attacker, target, attackType, player) {
     const { styles } = this.settings;
-    if (attacker === player) return attackType === 'parry' ? styles.parry : styles.playerHit;
+    if (attacker === player) return styles[attackType === 'normal' ? 'playerHit' : attackType] ?? styles.playerHit;
     if (target === player) return styles[attackType] ?? styles.normal;
-    return styles.playerHit;
+    return styles[attackType === 'normal' ? 'playerHit' : attackType] ?? styles.playerHit;
   }
 
   spawn({ attacker, target, amount, attackType, player }) {

@@ -97,7 +97,8 @@ export class SpawnSystem {
       const nearCorner = corners.some((corner) => Math.hypot(corner.x - x, corner.y - y) < ENEMY_SPAWNS.cornerExclusion);
       const nearEntrance = this.entrance !== null
         && Math.hypot(this.entrance.x - x, this.entrance.y - y) < ENEMY_SPAWNS.bossEntranceExclusion;
-      if (!nearPlayer && !nearCorner && !nearEntrance && !this.map.blocksCircle({ x, y, radius })) return { x, y };
+      const inPond = this.map.ponds.some((pond) => pond.contains({ x, y }, pond.shoreWidth + radius));
+      if (!nearPlayer && !nearCorner && !nearEntrance && !inPond && !this.map.blocksCircle({ x, y, radius })) return { x, y };
     }
     return null;
   }
