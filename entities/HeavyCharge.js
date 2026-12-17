@@ -6,6 +6,7 @@ export class HeavyCharge {
     this.cooldownEndsAt = -Infinity;
     this.holdStartedAt = null;
     this.chargeStartedAt = null;
+    this.lastRelease = null;
   }
 
   get rules() {
@@ -59,6 +60,7 @@ export class HeavyCharge {
     const release = { released: true, multiplier: this.multiplier(clock), fraction: this.fraction(clock), full: this.isFull(clock) };
     this.cancel();
     this.cooldownEndsAt = clock + this.settings.cooldown;
+    this.lastRelease = { time: clock, full: release.full };
     return release;
   }
 

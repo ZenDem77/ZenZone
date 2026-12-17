@@ -12,10 +12,11 @@ export class CombatSystem {
     const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
     const effects = CONFIG.combat.hitEffects[attackType];
     const targetIsPlayer = target === world?.player;
-    world?.sound(targetIsPlayer ? 'hurt' : 'hit');
-    if (effects.stagger > 0 && target.applyStagger) {
-      target.applyStagger(clock, effects.stagger);
-      if (targetIsPlayer) world?.sound('stagger');
+    const stunSound = targetIsPlayer && (attackType === 'red' || attackType === 'gold');
+    world?.sound(stunSound ? `${attackType}Stun` : targetIsPlayer ? 'hurt' : 'hit');
+    const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
+    if (stagger > 0 && target.applyStagger) {
+      target.applyStagger(clock, stagger, { type: attackType, direction: direction ?? CombatSystem.directionBetween(attacker, target), world });
     }
     if (effects.knockback && target.alive) {
       world?.playGoldImpact?.(target, direction ?? CombatSystem.directionBetween(attacker, target), amount);

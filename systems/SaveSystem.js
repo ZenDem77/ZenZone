@@ -180,6 +180,30 @@ export class SaveSystem {
     }
   }
 
+  static loadTutorialProgress() {
+    const defaults = { simpleMode: false, finished: [], hidePrompt: false };
+    try {
+      const data = JSON.parse(localStorage.getItem(CONFIG.save.tutorialKey) ?? 'null');
+      if (!data || typeof data !== 'object') return defaults;
+      return {
+        simpleMode: data.simpleMode === true,
+        finished: Array.isArray(data.finished) ? data.finished.filter((id) => typeof id === 'string') : [],
+        hidePrompt: data.hidePrompt === true,
+      };
+    } catch {
+      return defaults;
+    }
+  }
+
+  static saveTutorialProgress(progress) {
+    try {
+      localStorage.setItem(CONFIG.save.tutorialKey, JSON.stringify(progress));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   static saveSettings(settings) {
     try {
       localStorage.setItem(CONFIG.save.settingsKey, JSON.stringify(settings));

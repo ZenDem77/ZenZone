@@ -20,6 +20,19 @@ export class Camera {
     this.kickAge = Infinity;
     this.kickSettings = null;
     this.kickDirection = { x: 0, y: 0 };
+    this.focus = { zoom: 1, offsetX: 0, offsetY: 0, cap: Infinity };
+  }
+
+  setFocus(zoom, offsetX, offsetY, cap) {
+    this.focus = { zoom, offsetX, offsetY, cap };
+  }
+
+  get viewX() {
+    return this.x + this.focus.offsetX;
+  }
+
+  get viewY() {
+    return this.y + this.focus.offsetY;
   }
 
   follow(target, bounds, margin = 0) {
@@ -74,7 +87,8 @@ export class Camera {
       this.zoom = 1;
     }
 
-    this.zoom *= this.baseZoom;
+    this.zoom *= this.baseZoom * this.focus.zoom;
+    if (this.focus.zoom > 1) this.zoom = Math.min(this.zoom, this.focus.cap);
 
     this.shakeRemaining = Math.max(0, this.shakeRemaining - realDt);
     this.kickAge += realDt;
@@ -92,25 +106,34 @@ export class Camera {
     const centerY = this.viewHeight / 2;
     ctx.translate(centerX + this.shakeOffset.x, centerY + this.shakeOffset.y);
     ctx.scale(this.zoom, this.zoom);
-    ctx.translate(-centerX - Math.round(this.x), -centerY - Math.round(this.y));
+    ctx.translate(-centerX - Math.round(this.viewX), -centerY - Math.round(this.viewY));
   }
 
   screenToWorld(point) {
     const centerX = this.viewWidth / 2;
     const centerY = this.viewHeight / 2;
     return {
-      x: (point.x - centerX - this.shakeOffset.x) / this.zoom + centerX + this.x,
-      y: (point.y - centerY - this.shakeOffset.y) / this.zoom + centerY + this.y,
+      x: (point.x - centerX - this.shakeOffset.x) / this.zoom + centerX + this.viewX,
+      y: (point.y - centerY - this.shakeOffset.y) / this.zoom + centerY + this.viewY,
+    };
+  }
+
+  worldToScreen(point) {
+    const centerX = this.viewWidth / 2;
+    const centerY = this.viewHeight / 2;
+    return {
+      x: (point.x - centerX - Math.round(this.viewX)) * this.zoom + centerX + this.shakeOffset.x,
+      y: (point.y - centerY - Math.round(this.viewY)) * this.zoom + centerY + this.shakeOffset.y,
     };
   }
 
   visibleBounds() {
     const pad = Math.abs(this.shakeOffset.x) + Math.abs(this.shakeOffset.y) + 2;
     return {
-      left: this.x - pad,
-      top: this.y - pad,
-      right: this.x + this.viewWidth + pad,
-      bottom: this.y + this.viewHeight + pad,
+      left: this.viewX - pad,
+      top: this.viewY - pad,
+      right: this.viewX + this.viewWidth + pad,
+      bottom: this.viewY + this.viewHeight + pad,
     };
   }
 }

@@ -1,6 +1,9 @@
 import { CONFIG } from '../data/config.js';
 import { HeavyCharge } from './HeavyCharge.js';
 import { HeavyChargeVisual } from '../effects/HeavyChargeVisual.js';
+import { StunIndicator } from '../effects/StunIndicator.js';
+import { StunStarBurst } from '../effects/StunStarBurst.js';
+import { VignetteEffect } from '../effects/VignetteEffect.js';
 import { RegenGlow } from '../effects/RegenGlow.js';
 
 export class Player {
@@ -28,6 +31,7 @@ export class Player {
     this.dashTrail = [];
     this.dashOrigin = { x, y };
     this.lastDashAt = -Infinity;
+    this.lastDashScale = 1;
     this.invincibleUntil = -Infinity;
     this.guardUntil = -Infinity;
     this.forcedMove = null;
@@ -42,6 +46,11 @@ export class Player {
     this.staggeredUntil = -Infinity;
     this.staggerDuration = 0;
     this.staggerEndPending = false;
+    this.staggerType = 'red';
+    this.staggerStartedAt = -Infinity;
+    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 } };
+    this.stunAge = 0;
+    this.recoverPopAt = -Infinity;
 
     this.defend = null;
     this.feedback = null;
@@ -68,11 +77,28 @@ export class Player {
     this.hitFlashUntil = clock + CONFIG.combat.hitFlashDuration;
   }
 
-  applyStagger(clock, duration) {
+  applyStagger(clock, duration, { type = 'red', direction = null, world = null } = {}) {
     this.staggeredUntil = clock + duration;
     this.staggerDuration = duration;
     this.staggerEndPending = true;
+    this.staggerType = type === 'gold' ? 'gold' : 'red';
+    this.staggerStartedAt = clock;
+    this.stunAge = 0;
     this.defend = null;
+    const { onset } = CONFIG.combat.stun;
+    const angle = direction ? Math.atan2(direction.y, direction.x) : 0;
+    if (!this.forcedMove) this.startSquash(clock, angle, onset.squash);
+    if (!world) return;
+    if (this.staggerType === 'red') world.effects.addScreen(new VignetteEffect(this.stunColor, onset.vignette));
+    world.startStunLoop?.(duration);
+  }
+
+  get stunColor() {
+    return CONFIG.combat.stun.colors[this.staggerType];
+  }
+
+  stunElapsed(clock) {
+    return Math.max(0, Math.min(this.staggerDuration, clock - this.staggerStartedAt));
   }
 
   applyKnockback(direction, clock, impact) {
@@ -108,6 +134,11 @@ export class Player {
     if (invincibility > 0) this.guard(clock, invincibility);
     const { pulse } = CONFIG.combat.staggerIndicator;
     world.effects.ring(this.x, this.y, pulse.color, pulse);
+    const stars = StunIndicator.starPositions(this.x, this.y, this.radius, CONFIG.combat.stun.stars.count[this.staggerType], this.staggerDuration, this.staggerDuration);
+    world.effects.add(new StunStarBurst(this.x, this.y, stars, this.stunColor));
+    this.recoverPopAt = clock;
+    world.stopStunLoop?.();
+    world.sound('stunRecover');
   }
 
   isStaggered(clock) {
@@ -151,26 +182,27 @@ export class Player {
       this.defend = { stance: true, elapsed: 0 };
       return;
     }
-    if (world.goldHitIn(this) > defend.window + CONFIG.loop.timeEpsilon) return;
+    if (world.goldHitIn(this) > defend.window * world.focusScale() + CONFIG.loop.timeEpsilon) return;
     this.defend = { stance: false };
   }
 
   expireDefend(dt, clock, world) {
     if (!this.defend) return;
     if (this.defend.stance) {
-      this.defend.elapsed += dt * world.timeScale(clock);
+      this.defend.elapsed += (dt * world.timeScale(clock)) / world.focusScale();
       if (this.isDefending()) return;
       this.showFeedback('Whiff', CONFIG.theme.whiff, clock);
       this.defend = null;
       return;
     }
-    if (world.goldHitIn(this) > CONFIG.defend.window + CONFIG.loop.timeEpsilon) this.defend = null;
+    if (world.goldHitIn(this) > CONFIG.defend.window * world.focusScale() + CONFIG.loop.timeEpsilon) this.defend = null;
   }
 
   tryDefend(attacker, clock, world) {
     if (!this.isDefending() || this.isStaggered(clock)) return false;
     this.defend = null;
     this.refundDash(CONFIG.combat.parryDashRefund);
+    this.counters.defends++;
     this.onDefendSuccess(attacker, clock, world);
     return true;
   }
@@ -183,19 +215,16 @@ export class Player {
 
   dashedRecently(clock) {
     const elapsed = clock - this.lastDashAt;
-    return elapsed >= -CONFIG.loop.timeEpsilon && elapsed <= CONFIG.feel.dodgeWindow + CONFIG.loop.timeEpsilon;
+    return elapsed >= -CONFIG.loop.timeEpsilon && elapsed <= CONFIG.feel.dodgeWindow * this.lastDashScale + CONFIG.loop.timeEpsilon;
   }
 
   onDashAvoid(attackType, clock, world) {
     if (!this.isDashInvincible(clock) && clock < this.guardUntil - CONFIG.loop.timeEpsilon) return;
+    this.counters.dodges[attackType]++;
     if (attackType !== 'normal') this.showFeedback('Perfect dodge!', CONFIG.theme.telegraph[attackType], clock);
     world.playDashFeedback(this, attackType);
   }
 
-  defendProgress(clock) {
-    if (!this.inStance(clock)) return 1;
-    return 1 - this.defend.elapsed / CONFIG.defend.stanceDuration;
-  }
 
   showFeedback(text, color, clock, delay = 0) {
     const startsAt = clock + delay;
@@ -225,7 +254,7 @@ export class Player {
     this.moveInput = moveDirection;
     const dashPress = input.wasPressed('Mouse2');
     if (dashPress && this.canDash(clock)) {
-      this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint));
+      this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
       this.dashSpeedScale = world.water.dashMultiplier(this);
       if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
       world.sound('dash');
@@ -286,6 +315,7 @@ export class Player {
 
   updateRealtime(realDt, clock, world) {
     this.healGlowAge += realDt;
+    if (this.isStaggered(clock)) this.stunAge += realDt;
     this.heavyVisual.update(realDt, this, clock, world);
   }
 
@@ -323,7 +353,7 @@ export class Player {
     if (this.dashTrail.length > CONFIG.feel.afterimage.trailLength) this.dashTrail.shift();
   }
 
-  startDash(time, direction) {
+  startDash(time, direction, timeScale = 1) {
     this.forcedMove = null;
     this.dashTrail = [];
     this.dashOrigin = { x: this.x, y: this.y };
@@ -334,7 +364,8 @@ export class Player {
     this.dashCharges--;
     this.dashDirection = direction;
     this.dashEndsAt = time + CONFIG.dash.duration;
-    this.invincibleUntil = time + CONFIG.dash.invincibility;
+    this.lastDashScale = timeScale;
+    this.invincibleUntil = time + CONFIG.dash.invincibility * timeScale;
   }
 
   refreshDash(clock) {
@@ -500,8 +531,10 @@ export class Player {
 
   render(ctx, clock) {
     const charge = this.heavyVisual.bodyPose(this, clock);
+    const stunned = this.isStaggered(clock);
     ctx.save();
     if (charge) ctx.translate(charge.offsetX, charge.offsetY);
+    this.applyStunTransform(ctx, clock, stunned);
     RegenGlow.render(ctx, this.x, this.y, this.radius, this.healGlowStrength(), this.healGlowAge);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
     this.renderWeapon(ctx, clock);
@@ -511,11 +544,11 @@ export class Player {
     this.traceBody(ctx, clock, charge);
     ctx.fill();
     ctx.stroke();
-    if (this.isStaggered(clock)) this.shadeBody(ctx);
+    if (stunned) this.shadeBody(ctx, clock);
     if (this.inStance(clock)) this.renderStanceOutline(ctx);
     this.renderWeaponFront(ctx, clock);
     ctx.restore();
-    if (this.isStaggered(clock)) this.renderStagger(ctx, clock);
+    if (stunned) this.renderStagger(ctx, clock);
     this.heavyVisual.render(ctx, this, clock);
     this.renderEffects(ctx, clock);
     this.renderFeedback(ctx, clock);
@@ -549,27 +582,61 @@ export class Player {
     ctx.restore();
   }
 
-  shadeBody(ctx) {
-    const { brightness, shadeColor } = CONFIG.combat.staggerIndicator;
+  shadeBody(ctx, clock) {
+    const { body } = CONFIG.combat.stun;
+    const { shadeColor } = CONFIG.combat.staggerIndicator;
+    const elapsed = this.stunElapsed(clock);
+    const wave = 0.5 + 0.5 * Math.sin(Math.PI * 2 * body.outline.frequency * elapsed);
     ctx.save();
-    ctx.globalAlpha *= 1 - brightness;
+    ctx.globalAlpha = 1 - body.brightness;
     ctx.fillStyle = shadeColor;
     ctx.fill();
-    ctx.restore();
-  }
-
-  renderStagger(ctx, clock) {
-    const { arcOffset, arcWidth } = CONFIG.combat.staggerIndicator;
-    const remaining = Math.max(0, Math.min(1, (this.staggeredUntil - clock) / this.staggerDuration));
-    const top = -Math.PI / 2;
-    ctx.save();
-    ctx.strokeStyle = CONFIG.theme.telegraph.gold;
-    ctx.lineWidth = arcWidth;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius + arcOffset, top + Math.PI * 2 * (1 - remaining), top + Math.PI * 2);
+    ctx.globalAlpha = body.tint;
+    ctx.fillStyle = this.stunColor;
+    ctx.fill();
+    ctx.globalAlpha = body.outline.minOpacity + (1 - body.outline.minOpacity) * wave;
+    ctx.strokeStyle = this.stunColor;
+    ctx.lineWidth = body.outline.width;
     ctx.stroke();
     ctx.restore();
   }
+
+  applyStunTransform(ctx, clock, stunned) {
+    const { body, onset, recovery } = CONFIG.combat.stun;
+    let scale = 1;
+    const sincePop = clock - this.recoverPopAt;
+    if (sincePop >= 0 && sincePop < recovery.bounce.duration) {
+      const progress = sincePop / recovery.bounce.duration;
+      const rise = progress < 0.5 ? 1 - (1 - progress * 2) ** 2 : 1 - this.easeOutBack((progress - 0.5) * 2);
+      scale = 1 + (recovery.bounce.peak - 1) * rise;
+    }
+    let angle = 0;
+    let jitterX = 0;
+    let jitterY = 0;
+    if (stunned) {
+      const elapsed = this.stunElapsed(clock);
+      angle = (body.sway.degrees * Math.PI / 180) * Math.sin(Math.PI * 2 * body.sway.frequency * elapsed);
+      const { amplitude, frequency, duration } = onset.jitter;
+      const fade = Math.max(0, 1 - this.stunAge / duration);
+      jitterX = amplitude * fade * Math.sin(Math.PI * 2 * frequency * this.stunAge);
+      jitterY = amplitude * fade * Math.cos(Math.PI * 2 * frequency * this.stunAge * 1.3);
+    }
+    if (scale === 1 && angle === 0 && jitterX === 0 && jitterY === 0) return;
+    ctx.translate(this.x + jitterX, this.y + jitterY);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    ctx.translate(-this.x, -this.y);
+  }
+
+  renderStagger(ctx, clock) {
+    const { stun } = CONFIG.combat;
+    const elapsed = this.stunElapsed(clock);
+    const remaining = this.staggerDuration - elapsed;
+    StunIndicator.renderStars(ctx, this.x, this.y, this.radius, stun.stars.count[this.staggerType], this.stunColor, elapsed, this.staggerDuration);
+    const centerY = this.y + this.radius + stun.bar.offset + stun.bar.height / 2;
+    StunIndicator.renderBar(ctx, this.x, centerY, stun.bar, remaining / this.staggerDuration, this.stunColor, remaining);
+  }
+
 
   renderHeavyPreview() {}
 

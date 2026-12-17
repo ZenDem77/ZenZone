@@ -1,13 +1,14 @@
 import { CONFIG } from '../data/config.js';
 
 export class Button {
-  constructor({ x, y, width, height, label, enabled = true }) {
+  constructor({ x, y, width, height, label, enabled = true, fontSize = 24 }) {
     this.x = x;
     this.y = y;
     this.width = width;
     this.height = height;
     this.label = label;
     this.enabled = enabled;
+    this.fontSize = fontSize;
   }
 
   contains(point) {
@@ -34,7 +35,7 @@ export class Button {
     ctx.stroke();
 
     ctx.fillStyle = theme.textInverse;
-    ctx.font = `bold 24px ${theme.font}`;
+    ctx.font = `bold ${this.fontSize}px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(this.label, this.x + this.width / 2, this.y + this.height / 2);

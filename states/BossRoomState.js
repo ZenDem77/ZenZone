@@ -3,6 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { Boss } from '../entities/Boss.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
 import { BossIntro } from '../cinematics/BossIntro.js';
+import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 
 export class BossRoomState extends CombatState {
   constructor(game) {
@@ -11,6 +12,7 @@ export class BossRoomState extends CombatState {
     const bar = CONFIG.bossRoom.bossHpBar;
     this.bossBar = new ProgressBar(CONFIG.canvas.width / 2, bar.y, bar.width, bar.height, CONFIG.theme.bossBar);
     this.intro = new BossIntro(this);
+    this.focus = new BossFocusSystem();
     this.barFillStart = Infinity;
     this.boss = null;
     this.locked = true;
@@ -27,9 +29,18 @@ export class BossRoomState extends CombatState {
     this.locked = true;
     this.victoryAt = null;
     this.barFillStart = Infinity;
+    this.focus.reset();
     this.resetCombat();
     this.sound('bossLock');
     this.intro.start(this.boss);
+  }
+
+  get gameSpeed() {
+    return this.focus.timeScale;
+  }
+
+  focusScale() {
+    return this.focus.timeScale;
   }
 
   get cinematic() {
@@ -42,6 +53,7 @@ export class BossRoomState extends CombatState {
 
   updateRealtime(realDt) {
     this.intro.update(realDt);
+    this.focus.updateRealtime(realDt, this.game.time, this.camera, this.room);
     super.updateRealtime(realDt);
   }
 
@@ -96,6 +108,7 @@ export class BossRoomState extends CombatState {
   }
 
   updateArea(dt, clock) {
+    this.focus.update(this, clock);
     if (this.victoryAt === null || clock < this.victoryAt - CONFIG.loop.timeEpsilon) return;
     this.game.changeState('End', { result: 'win', player: this.player });
   }
@@ -115,6 +128,10 @@ export class BossRoomState extends CombatState {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.fillText(this.locked ? 'LOCKED' : 'OPEN', door.x + door.width / 2, door.y - 6);
+  }
+
+  renderScreenTint(ctx) {
+    this.focus.renderScreen(ctx);
   }
 
   renderOverlay(ctx, clock) {

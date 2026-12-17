@@ -5,15 +5,16 @@ import { VolumeControl } from './VolumeControl.js';
 export class PauseMenu {
   constructor() {
     const { width, height } = CONFIG.canvas;
-    this.panel = { width: 420, height: 440 };
+    this.panel = { width: 420, height: 500 };
     this.panel.x = (width - this.panel.width) / 2;
     this.panel.y = (height - this.panel.height) / 2;
     const buttonWidth = 320;
     const buttonX = (width - buttonWidth) / 2;
     const top = this.panel.y + 220;
     this.resumeButton = new Button({ x: buttonX, y: top, width: buttonWidth, height: 52, label: 'Resume' });
-    this.saveButton = new Button({ x: buttonX, y: top + 66, width: buttonWidth, height: 52, label: 'Save & Exit' });
-    this.discardButton = new Button({ x: buttonX, y: top + 132, width: buttonWidth, height: 52, label: 'Exit without Saving' });
+    this.tutorialButton = new Button({ x: buttonX, y: top + 66, width: buttonWidth, height: 52, label: 'Tutorial' });
+    this.saveButton = new Button({ x: buttonX, y: top + 132, width: buttonWidth, height: 52, label: 'Save & Exit' });
+    this.discardButton = new Button({ x: buttonX, y: top + 198, width: buttonWidth, height: 52, label: 'Exit without Saving' });
     this.volumeControl = new VolumeControl(width / 2 + 60, this.panel.y + 160);
     this.confirmDiscard = false;
   }
@@ -24,7 +25,7 @@ export class PauseMenu {
   }
 
   get buttons() {
-    return [this.resumeButton, this.saveButton, this.discardButton];
+    return [this.resumeButton, this.tutorialButton, this.saveButton, this.discardButton];
   }
 
   isHovering(mouse) {
@@ -33,6 +34,7 @@ export class PauseMenu {
 
   handleInput(input) {
     if (this.resumeButton.isClicked(input)) return 'resume';
+    if (this.tutorialButton.isClicked(input)) return 'tutorial';
     if (this.saveButton.isClicked(input)) return 'save';
     if (!this.discardButton.isClicked(input)) return null;
     if (this.confirmDiscard) return 'discard';
@@ -81,6 +83,7 @@ export class PauseMenu {
       ctx.stroke();
     }
     this.resumeButton.render(ctx, mouse);
+    this.tutorialButton.render(ctx, mouse);
     this.saveButton.render(ctx, mouse);
   }
 }

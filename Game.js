@@ -8,6 +8,8 @@ import { BossRoomState } from './states/BossRoomState.js';
 import { EndState } from './states/EndState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
 import { TutorialState } from './states/TutorialState.js';
+import { TutorialHubState } from './states/TutorialHubState.js';
+import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
@@ -34,6 +36,8 @@ export class Game {
     this.run = null;
     SaveSystem.migrateLegacySave();
     this.audio = new AudioSystem(SaveSystem.loadSettings());
+    this.tutorialProgress = new TutorialProgress();
+    this.suspended = null;
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
@@ -42,6 +46,7 @@ export class Game {
       BossRoom: new BossRoomState(this),
       End: new EndState(this),
       Tutorial: new TutorialState(this),
+      TutorialHub: new TutorialHubState(this),
     };
     this.currentState = null;
     this.currentStateName = '';
@@ -70,6 +75,7 @@ export class Game {
     this.currentState = next;
     this.currentStateName = name;
     this.currentState.enter(params);
+    this.input.suppressHeld();
   }
 
   startRun(classId, slot) {
@@ -78,8 +84,28 @@ export class Game {
   }
 
   startTutorial() {
-    this.run = new Run('melee', null);
-    this.changeState('Tutorial');
+    this.changeState('TutorialHub', { returnTo: 'menu' });
+  }
+
+  startLessonFromRun(params) {
+    this.suspended = { state: this.currentState, name: this.currentStateName };
+    this.changeState('Tutorial', { ...params, returnTo: 'run' });
+  }
+
+  resumeSuspendedRun() {
+    const { suspended } = this;
+    if (!suspended) {
+      this.changeState('Menu');
+      return;
+    }
+    this.suspended = null;
+    this.currentState?.exit();
+    this.time.clear();
+    this.setPointer(false);
+    this.currentState = suspended.state;
+    this.currentStateName = suspended.name;
+    this.currentState.reopenHub?.();
+    this.input.suppressHeld();
   }
 
   continueRun(slot, { revive = false } = {}) {
@@ -131,6 +157,13 @@ export class Game {
   }
 
   update() {
+    const stateBefore = this.currentState;
+    const pausedBefore = Boolean(stateBefore.paused);
+    this.runUpdate();
+    if (this.currentState !== stateBefore || (pausedBefore && !this.currentState.paused)) this.input.suppressHeld();
+  }
+
+  runUpdate() {
     if (this.currentState.paused) {
       this.currentState.updatePaused();
       this.input.endTick();
@@ -144,7 +177,7 @@ export class Game {
       this.updatesThisSecond++;
       return;
     }
-    const gameStep = this.step * this.time.scale();
+    const gameStep = this.step * this.time.scale() * (this.currentState.gameSpeed ?? 1);
     this.time.advance(this.step);
     if (gameStep > 0) {
       this.currentState.update(gameStep);

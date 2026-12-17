@@ -1,102 +1,575 @@
-import { CONFIG } from './config.js';
+export const TUTORIAL_GROUPS = [
+  { id: 'basics', title: { standard: 'Basics', simple: 'Basics' }, lessons: ['moving', 'attacking', 'heavy', 'dash'] },
+  { id: 'combat', title: { standard: 'Combat', simple: 'Fighting' }, lessons: ['enemies', 'colors', 'defend', 'stun'] },
+  { id: 'world', title: { standard: 'World', simple: 'The world' }, lessons: ['levels', 'map', 'boss', 'saving'] },
+];
 
-const { dash, classSkills, combat, damage, feel, tutorial, defend } = CONFIG;
-const ranged = classSkills.ranged;
-const spaceRule = defend.stanceLockEnabled
-  ? `Space starts a ${defend.stanceDuration}s stance: you cannot attack or dash and move at ${Math.round(defend.stanceMoveSpeedMultiplier * 100)}% speed. If no gold attack lands during it, the stance simply ends.`
-  : `Space only works in the last ${defend.window}s before a gold attack lands, and does nothing at any other time. There is no cooldown and no penalty for missing.`;
-const { goals } = tutorial;
+export const TUTORIAL_BASICS = ['moving', 'attacking', 'heavy', 'dash'];
 
 export const TUTORIAL_LESSONS = [
   {
-    id: 'move',
-    title: 'Movement',
-    classId: 'melee',
-    trainer: null,
-    goal: 'distance',
-    target: goals.distance,
-    instruction: 'Walk around the arena with W A S D.',
-    info: [
-      'Move with W A S D. Each class has its own movement speed, and points in Movement Speed make you faster.',
-      'Walls and the arena edge block you, and you cannot walk through enemies.',
+    id: 'moving',
+    number: 1,
+    room: 'moving',
+    title: { standard: 'Moving', simple: 'Walking' },
+    summary: { standard: 'Walk with W A S D.', simple: 'Learn to walk.' },
+    steps: [
+      {
+        title: { standard: 'Move around', simple: 'Walk' },
+        text: {
+          standard: 'Use W A S D to walk. W moves up, S moves down, A moves left and D moves right.',
+          simple: 'Press W, A, S or D. You will walk.',
+        },
+        keys: ['W', 'A', 'S', 'D'],
+        task: { type: 'press', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'] },
+        hint: { standard: 'Press any of the W, A, S or D keys.', simple: 'Try the W key.' },
+      },
+      {
+        title: { standard: 'Reach the rings', simple: 'Find the rings' },
+        text: {
+          standard: 'Walk into the {ringCount} glowing rings in number order. The next ring glows brightest.',
+          simple: 'Walk into each glowing ring. Go in number order.',
+        },
+        keys: ['W', 'A', 'S', 'D'],
+        task: { type: 'rings' },
+        hint: { standard: 'Follow the arrow to the brightest ring.', simple: 'Follow the arrow.' },
+      },
     ],
   },
   {
-    id: 'attack',
-    title: 'Attacking',
-    classId: 'melee',
-    trainer: 'dummy',
-    goal: 'hits',
-    target: goals.hits,
-    instruction: 'Hold left mouse and hit the training dummy.',
-    info: [
-      'Hold left mouse to attack toward the cursor, once per attack-speed interval. Melee swings a sword across the area in front of you; Ranged draws the bow and looses an arrow toward the cursor.',
+    id: 'attacking',
+    number: 2,
+    room: 'attacking',
+    title: { standard: 'Attacking', simple: 'Hitting' },
+    summary: { standard: 'Hit the training dummy.', simple: 'Hit the dummy.' },
+    steps: [
+      {
+        title: { standard: 'Aim and attack', simple: 'Attack' },
+        text: {
+          standard: 'Point the mouse at the dummy and press left mouse to attack with your {weapon}.',
+          simple: 'Point at the dummy. Click the left mouse button.',
+        },
+        keys: ['LMB'],
+        task: { type: 'press', codes: ['Mouse0'] },
+        hint: { standard: 'Click the left mouse button while pointing at the dummy.', simple: 'Click the left mouse button.' },
+      },
+      {
+        title: { standard: 'Keep hitting', simple: 'Hit it more' },
+        text: {
+          standard: 'Hit the dummy {count} times. Click once per attack; you can attack every {attackSpeed}s ([[attack speed]]). Holding the button charges a [[heavy attack]] instead.',
+          simple: 'Hit the dummy {count} times. Click, do not hold.',
+        },
+        keys: ['LMB'],
+        task: { type: 'hits', goal: 'attackHits' },
+        hint: { standard: 'Stand close to the dummy and click left mouse.', simple: 'Walk close. Click the left button.' },
+      },
+    ],
+  },
+  {
+    id: 'heavy',
+    number: 3,
+    room: 'heavy',
+    title: { standard: 'Heavy attack', simple: 'Big hit' },
+    summary: { standard: 'Charge a stronger attack.', simple: 'Make a big hit.' },
+    steps: [
+      {
+        title: { standard: 'Charge it up', simple: 'Fill the bar' },
+        text: {
+          standard: 'Hold left mouse. After {tapThreshold}s you start to [[charge]], and the bar under you fills over {chargeTime}s up to x{maxMultiplier} damage ([[multiplier]]).',
+          simple: 'Hold the left mouse button. Watch the bar fill up.',
+        },
+        keys: ['HOLD LMB'],
+        task: { type: 'heavyFull' },
+        hint: { standard: 'Keep holding until the bar shows MAX.', simple: 'Keep holding the button down.' },
+      },
+      {
+        title: { standard: 'Release', simple: 'Let go' },
+        text: {
+          standard: 'Release at full charge to unleash the heavy attack.',
+          simple: 'Now let go of the button.',
+        },
+        keys: ['HOLD LMB'],
+        task: { type: 'heavyRelease' },
+        hint: { standard: 'Charge to MAX again, then let go.', simple: 'Fill the bar. Then let go.' },
+      },
+      {
+        title: { standard: 'Cooldown', simple: 'Wait for it' },
+        text: {
+          standard: 'The heavy attack now has a {heavyCooldown}s [[cooldown]]. Watch the HOLD LMB icon at the bottom right count down.',
+          simple: 'The big hit needs a rest. Watch its icon count down.',
+        },
+        keys: [],
+        task: { type: 'heavyReady' },
+        hint: { standard: 'The icon at the bottom right shows the time left.', simple: 'Look at the bottom right.' },
+      },
     ],
   },
   {
     id: 'dash',
-    title: 'Dash',
-    classId: 'melee',
-    trainer: null,
-    goal: 'dashes',
-    target: goals.dashes,
-    instruction: 'Press right mouse to dash.',
-    info: [
-      'Right mouse dashes in the direction you are moving, or toward the cursor if you are standing still.',
-      `You have ${dash.charges} dash charges. Using one starts a ${dash.cooldown}s cooldown that refills both charges at once. The dots at the bottom right show your charges.`,
-      `A dash makes you invincible for ${dash.invincibility}s, and you pass through enemies while dashing.`,
+    number: 4,
+    room: 'dash',
+    title: { standard: 'Dash', simple: 'Quick jump' },
+    summary: { standard: 'Dash through the gates.', simple: 'Zoom through gates.' },
+    steps: [
+      {
+        title: { standard: 'Dash through two gates', simple: 'Dash twice' },
+        text: {
+          standard: 'Right mouse dashes the way you are moving. You have {dashCharges} charges. Dash through gates 1 and 2 using both.',
+          simple: 'Click the right mouse button to dash. Dash through gates 1 and 2.',
+        },
+        keys: ['RMB'],
+        task: { type: 'gates', gates: [0, 1] },
+        hint: { standard: 'Walk toward a gate and press right mouse.', simple: 'Walk at a gate. Click right.' },
+      },
+      {
+        title: { standard: 'Wait for the refill', simple: 'Wait' },
+        text: {
+          standard: 'Both charges refill {dashCooldown}s after your first dash. Watch the dots above the RMB icon.',
+          simple: 'Your dashes come back soon. Watch the dots.',
+        },
+        keys: [],
+        task: { type: 'dashRefilled' },
+        hint: { standard: 'The dots above the RMB icon fill when ready.', simple: 'Look at the dots.' },
+      },
+      {
+        title: { standard: 'Last gate', simple: 'One more' },
+        text: {
+          standard: 'Dash through gate 3. While dashing you have {dashInvincibility}s of [[invincibility]].',
+          simple: 'Dash through gate 3.',
+        },
+        keys: ['RMB'],
+        task: { type: 'gates', gates: [2] },
+        hint: { standard: 'Walk toward gate 3 and press right mouse.', simple: 'Walk at gate 3. Click right.' },
+      },
     ],
   },
   {
-    id: 'dodge',
-    title: 'Perfect Dodge',
-    classId: 'melee',
-    trainer: 'dodge',
-    goal: 'perfectDodges',
-    target: goals.perfectDodges,
-    instruction: 'Dash just before the red or gold ring closes.',
-    info: [
-      `Normal attacks give no warning. Red and gold attacks show a ring in their color that shrinks onto the enemy (or the projectile) over ${combat.flashDuration}s and closes exactly when the hit lands.`,
-      `A red hit staggers you for ${combat.hitEffects.red.stagger}s. A gold hit deals ${damage.multipliers.gold}x damage, staggers you for ${combat.hitEffects.gold.stagger}s and knocks you back. While staggered you cannot move, attack or dash.`,
-      `Dash within the last ${feel.dodgeWindow}s before a red or gold attack lands, through it or out of its way, and you avoid it with a Perfect dodge.`,
-      'Tip: dash when the ring has almost closed.',
+    id: 'enemies',
+    number: 5,
+    room: 'enemies',
+    title: { standard: 'Enemy types', simple: 'Enemies' },
+    summary: { standard: 'Meet every enemy shape.', simple: 'Meet the enemies.' },
+    steps: [
+      {
+        title: { standard: 'Meet the enemies', simple: 'Meet the enemies' },
+        text: {
+          standard: 'Every enemy has its own shape. Walk up to each of the 4 shapes to read its card. These are statues, so they will not attack.',
+          simple: 'Walk up to each shape. Read its card.',
+        },
+        keys: ['W', 'A', 'S', 'D'],
+        task: { type: 'exhibits' },
+        waitForNext: true,
+        hint: { standard: 'Walk next to a shape without a green check.', simple: 'Walk to the next shape.' },
+      },
     ],
   },
   {
-    id: 'parry',
-    title: 'Parry (Melee)',
-    classId: 'melee',
-    trainer: 'parry',
-    goal: 'defends',
-    target: goals.parries,
-    instruction: 'Press Space as a gold attack is about to land.',
-    info: [
-      `Parry only works on gold attacks. ${spaceRule}`,
-      `If a gold attack lands while your guard is up, you take no damage, strike the attacker for ${damage.multipliers.parry}x your damage, stagger it for ${combat.parryEnemyStagger}s and refill ${combat.parryDashRefund} dash charge. Time freezes for a moment, then slows briefly.`,
-      'Space does nothing against red attacks, so dash those instead.',
-      'Tip: press Space when the gold ring is about halfway closed.',
+    id: 'colors',
+    number: 6,
+    room: 'colors',
+    title: { standard: 'Attack colors', simple: 'Attack colors' },
+    summary: { standard: 'Normal, red and gold attacks.', simple: 'Read attack colors.' },
+    steps: [
+      {
+        title: { standard: 'Normal attacks', simple: 'White attacks' },
+        text: {
+          standard: 'Watch the dummy. Before every attack an enemy has a [[windup]]: it pulls back and grows a white outline. A [[normal attack]] has no colored ring.',
+          simple: 'Watch the dummy. It pulls back first. Then it attacks.',
+        },
+        keys: [],
+        dummyAttack: { type: 'normal' },
+        task: { type: 'watch', attack: 'normal', goal: 'watchEach' },
+        waitForNext: true,
+        hint: { standard: 'Stay where you are and watch the dummy.', simple: 'Just watch.' },
+      },
+      {
+        title: { standard: 'Red attacks', simple: 'Red attacks' },
+        text: {
+          standard: 'A [[red attack]] glows red, and a [[cue ring]] shrinks onto the enemy. The hit lands when the ring closes. A red hit stuns you for {redStun}s.',
+          simple: 'Red attacks have a red ring. The hit lands when it closes.',
+        },
+        keys: [],
+        dummyAttack: { type: 'red' },
+        task: { type: 'watch', attack: 'red', goal: 'watchEach' },
+        waitForNext: true,
+        hint: { standard: 'Watch the ring shrink onto the dummy.', simple: 'Watch the red ring.' },
+      },
+      {
+        title: { standard: 'Gold attacks', simple: 'Gold attacks' },
+        text: {
+          standard: 'A [[gold attack]] works the same way with a gold ring. It is the strongest: a gold hit stuns you for {goldStun}s and knocks you back.',
+          simple: 'Gold attacks have a gold ring. They hit hardest.',
+        },
+        keys: [],
+        dummyAttack: { type: 'gold' },
+        task: { type: 'watch', attack: 'gold', goal: 'watchEach' },
+        waitForNext: true,
+        hint: { standard: 'Watch the gold ring shrink onto the dummy.', simple: 'Watch the gold ring.' },
+      },
+      {
+        title: { standard: 'Dash through red', simple: 'Dodge red attacks' },
+        text: {
+          standard: 'Stand close to the dummy. Dash through or away just before the red ring closes: your dash makes you invincible for {dashInvincibility}s. Dodge {count} red attacks.',
+          simple: 'Dash just as the red ring closes.',
+        },
+        keys: ['RMB'],
+        dummyAttack: { type: 'red' },
+        task: { type: 'dodge', attack: 'red', goal: 'redDodges' },
+        hint: { standard: 'Stand close, wait until the ring is almost closed, then press right mouse.', simple: 'Walk close to the dummy first.' },
+      },
     ],
   },
   {
-    id: 'evade',
-    title: 'Evade (Ranged)',
-    classId: 'ranged',
-    trainer: 'evade',
-    goal: 'defends',
-    target: goals.evades,
-    instruction: 'Press Space as a gold attack is about to land.',
-    info: [
-      `You are now playing Ranged. Evade only works on gold attacks. ${spaceRule}`,
-      `If a gold attack lands during that time, you take no damage, refill ${combat.parryDashRefund} dash charge, and enemies and their projectiles slow to ${Math.round(ranged.slowFactor * 100)}% speed for ${ranged.slowDuration}s while you keep full speed.`,
-      'Tip: press Space when the gold ring is about halfway closed.',
+    id: 'defend',
+    number: 7,
+    room: 'defend',
+    title: { standard: 'Parry or evade', simple: 'Block gold hits' },
+    summary: { standard: 'Beat gold attacks with Space.', simple: 'Use Space on gold.' },
+    steps: [
+      {
+        title: { standard: 'Your {defendName}', simple: 'Press Space' },
+        text: {
+          standard: 'Space is your [[{defendName}]]. It only works on [[gold attacks|gold attack]]. {defendEffect}',
+          simple: 'Press Space. {defendEffectSimple}',
+        },
+        keys: ['SPACE'],
+        dummyAttack: false,
+        task: { type: 'press', codes: ['Space'] },
+        hint: { standard: 'Press the Space bar.', simple: 'Press the Space bar.' },
+      },
+      {
+        title: { standard: 'Beat gold attacks', simple: 'Beat gold attacks' },
+        text: {
+          standard: 'Press Space in the last {defendWindow}s before the gold ring closes. Too early and it fails. {defendSuccess} {count} times. Turn on Timing or slow the speed if you need help.',
+          simple: 'Press Space as the gold ring closes. Do it {count} times.',
+        },
+        keys: ['SPACE'],
+        dummyAttack: { type: 'gold' },
+        task: { type: 'defend', goal: 'goldDefends' },
+        hint: { standard: 'Wait until the gold ring is almost closed, then press Space.', simple: 'Wait for the ring. Then press Space.' },
+      },
+    ],
+  },
+  {
+    id: 'stun',
+    number: 8,
+    room: 'stun',
+    title: { standard: 'Stun and knockback', simple: 'Getting dizzy' },
+    summary: { standard: 'What red and gold hits do.', simple: 'What hits do.' },
+    steps: [
+      {
+        title: { standard: 'Take a red hit', simple: 'Get hit by red' },
+        text: {
+          standard: 'Practice mode cannot kill you, so let a red attack hit you. You are [[stunned|stagger]] for {redStun}s: no moving, attacking or dashing. Stars circle you and a bar shows the time left.',
+          simple: 'Let the red attack hit you.',
+        },
+        keys: [],
+        dummyAttack: { type: 'red' },
+        task: { type: 'stagger', attack: 'red', goal: 'staggerEach' },
+        hint: { standard: 'Stand next to the dummy and do not move.', simple: 'Stand close. Do not move.' },
+      },
+      {
+        title: { standard: 'Take a gold hit', simple: 'Get hit by gold' },
+        text: {
+          standard: 'Now let a gold attack hit you. It causes [[knockback]] and stuns you for {goldStun}s, twice as long as red.',
+          simple: 'Now let the gold attack hit you.',
+        },
+        keys: [],
+        dummyAttack: { type: 'gold' },
+        task: { type: 'stagger', attack: 'gold', goal: 'staggerEach' },
+        hint: { standard: 'Walk back next to the dummy and wait.', simple: 'Walk close. Wait.' },
+      },
+      {
+        title: { standard: 'Avoid the stun', simple: 'Stay safe' },
+        text: {
+          standard: 'A stun leaves you open to more hits. Dash through red and gold attacks, or {defendName} gold ones, to never be stunned.',
+          simple: 'Dash to avoid red and gold. Use Space on gold.',
+        },
+        keys: ['RMB', 'SPACE'],
+        dummyAttack: { types: ['red', 'gold'] },
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+    ],
+  },
+  {
+    id: 'levels',
+    number: 9,
+    room: 'levels',
+    title: { standard: 'Levels and stats', simple: 'Getting stronger' },
+    summary: { standard: 'Earn exp and spend points.', simple: 'Level up.' },
+    steps: [
+      {
+        title: { standard: 'Defeat the targets', simple: 'Beat the targets' },
+        text: {
+          standard: 'Defeat the {count} targets. Each one gives [[exp]]. Fill the exp bar at the bottom to gain a [[level]].',
+          simple: 'Beat the {count} targets. Each one gives [[exp]].',
+        },
+        keys: ['LMB'],
+        task: { type: 'kills', goal: 'targetKills' },
+        hint: { standard: 'Walk up to a target and attack it.', simple: 'Walk close. Click to hit.' },
+      },
+      {
+        title: { standard: 'Spend a stat point', simple: 'Use your point' },
+        text: {
+          standard: 'Every [[level]] gives {pointsPerLevel} [[stat point]] and fully heals you. Click a + on the stat panel at the bottom left, or press 1 to 6.',
+          simple: 'You got a [[stat point|stat point]]. Click a plus to spend it.',
+        },
+        keys: ['1-6'],
+        task: { type: 'spendPoint', goal: 'statPoints' },
+        hint: { standard: 'Click any + at the bottom left.', simple: 'Click a plus at the bottom left.' },
+      },
+      {
+        title: { standard: 'Your six stats', simple: 'Your stats' },
+        text: {
+          standard: 'Your stats are [[max HP]], [[damage]], [[attack speed]], [[penetration]], [[defense]] and [[movement speed]]. Each holds up to {statCap} points ({moveSpeedCap} for speed). Click any underlined word to learn more.',
+          simple: 'You have six stats. Each point makes one stronger. Click a blue word, like [[damage]].',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+    ],
+  },
+  {
+    id: 'map',
+    number: 10,
+    room: 'map',
+    title: { standard: 'The map', simple: 'The map' },
+    summary: { standard: 'Ponds, corners and the minimap.', simple: 'Find your way.' },
+    steps: [
+      {
+        title: { standard: 'Ponds', simple: 'Water' },
+        text: {
+          standard: 'Ponds dot the map. In water everyone moves at {waterSpeedPct}% speed, and a [[dash]] goes {waterDashPct}% as far. Walk into the pond and try it.',
+          simple: 'Walk into the water. You will slow down.',
+        },
+        keys: ['W', 'A', 'S', 'D'],
+        task: { type: 'water' },
+        waitForNext: true,
+        hint: { standard: 'Walk into the blue pond on the left.', simple: 'Walk into the blue water.' },
+      },
+      {
+        title: { standard: 'Legend corners', simple: 'Find the corners' },
+        text: {
+          standard: 'In a run, the minimap at the top left shows the area around you. Here is the whole map. [[Legends|legend]] live only in its four corners: click each corner to find them.',
+          simple: 'This is the whole map. Strong enemies hide in corners. Click each corner.',
+        },
+        keys: ['LMB'],
+        mapPreview: true,
+        task: { type: 'corners', goal: 'corners' },
+        hint: { standard: 'Click near a corner of the map.', simple: 'Click a corner of the map.' },
+      },
+      {
+        title: { standard: 'Finding {bossName}', simple: 'Find the boss' },
+        text: {
+          standard: 'The octagon at the top is the entrance to {bossName}, the [[boss]]. The white dot is where every run starts. Enemies chase you once you are inside their [[detection range]].',
+          simple: 'The purple shape is the boss door. Go there when you feel strong.',
+        },
+        keys: [],
+        mapPreview: true,
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+    ],
+  },
+  {
+    id: 'boss',
+    number: 11,
+    room: 'boss',
+    title: { standard: 'The boss room', simple: 'The boss' },
+    summary: { standard: 'What happens at the entrance.', simple: 'Meet the boss.' },
+    steps: [
+      {
+        title: { standard: 'The entrance', simple: 'The boss door' },
+        text: {
+          standard: 'The octagon at the top of the map leads to {bossName}, the [[boss]]. Walk into it.',
+          simple: 'Walk into the boss door.',
+        },
+        keys: ['W', 'A', 'S', 'D'],
+        task: { type: 'entrance' },
+        hint: { standard: 'Walk into the spinning octagon.', simple: 'Walk into the octagon.' },
+      },
+      {
+        title: { standard: 'The lock', simple: 'The door locks' },
+        text: {
+          standard: 'Once inside, the door seals behind you and only opens when {bossName} falls. Press Ready to watch {bossName} arrive, or Enter during the intro to skip it. This is only a preview: there is no fight.',
+          simple: 'The door locks behind you. Press Ready to meet the boss.',
+        },
+        keys: [],
+        scene: 'bossRoom',
+        ready: true,
+        playsIntro: true,
+        task: { type: 'intro' },
+        hint: { standard: 'Press Ready to start the intro.', simple: 'Press Ready.' },
+      },
+      {
+        title: { standard: 'The fight', simple: 'The fight' },
+        text: {
+          standard: '{bossName} uses every attack color, so watch for red and gold [[cue rings|cue ring]] and keep a [[dash]] ready. {bossName} returns every time you enter. After a win, walking in opens the Victory screen, where you can fight again or move up a [[difficulty]].',
+          simple: 'The boss uses every attack color. Win to move up.',
+        },
+        keys: [],
+        scene: 'bossRoom',
+        showBoss: true,
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+    ],
+  },
+  {
+    id: 'saving',
+    number: 12,
+    room: 'saving',
+    title: { standard: 'Saving', simple: 'Saving' },
+    summary: { standard: 'Checkpoints per difficulty.', simple: 'How saving works.' },
+    steps: [
+      {
+        title: { standard: 'Save slots', simple: 'Saving' },
+        text: {
+          standard: 'You have {slotCount} save slots. The game saves when you level up, beat {bossName}, or close the page. Esc, then Save and exit, saves too.',
+          simple: 'The game saves by itself. It saves when you level up.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: '{casualName}', simple: '{casualName}' },
+        text: {
+          standard: 'If you fall, you revive at your last [[checkpoint]]. In {casualName} every level is one: you keep your level and stats, but lose the [[exp]] toward the next level.',
+          simple: 'In {casualName}, you keep your level. You lose some exp.',
+        },
+        keys: [],
+        track: 1,
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: '{challengerName}', simple: '{challengerName}' },
+        text: {
+          standard: 'In {challengerName}, checkpoints are levels {challengerOffsets} of every {challengerPeriod}. If you fall, you go back to the last green level you reached, with the stats you had then.',
+          simple: 'Green levels are checkpoints. You go back to the last one.',
+        },
+        keys: [],
+        track: 2,
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: '{apexName}', simple: '{apexName}' },
+        text: {
+          standard: 'In {apexName}, only every {apexInterval}th level is a checkpoint, so falling costs more.',
+          simple: 'There are fewer checkpoints here. Falling costs more.',
+        },
+        keys: [],
+        track: 3,
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'Moving up', simple: 'Going harder' },
+        text: {
+          standard: 'When you move up a [[difficulty]], your level is saved as a checkpoint first, so you never revive below the level you came in with.',
+          simple: 'Moving up saves your level first.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
     ],
   },
 ];
 
-export const TUTORIAL_COMPLETE = {
-  title: 'Tutorial Complete',
-  info: [
-    'You know how to move, attack, dash, perfect dodge, parry and evade.',
-    'Dash through red attacks, and parry or evade gold ones. Only one walks out.',
-  ],
+export const TUTORIAL_EXHIBITS = {
+  common: {
+    title: { standard: 'Common · Triangle', simple: 'Purple triangle' },
+    text: {
+      standard: 'Found all over the map at levels {commonMin} to {commonMax}. It only uses normal attacks, so you can always fight it head on. Gives at least {commonExp} exp.',
+      simple: 'The weakest enemy. It only uses plain attacks.',
+    },
+  },
+  elite: {
+    title: { standard: 'Elite · Square', simple: 'Green square' },
+    text: {
+      standard: 'Found across the map at levels {eliteMin} to {eliteMax}. It lunges or shoots, and can use red attacks. Gives at least {eliteExp} exp.',
+      simple: 'Stronger. It can use red attacks.',
+    },
+  },
+  legend: {
+    title: { standard: 'Legend · Pentagon', simple: 'Blue pentagon' },
+    text: {
+      standard: 'Lives only in the four map corners, levels {legendMin} to {legendMax}. It uses red and gold attacks and a wide slash, and explodes shortly after dying. Gives at least {legendExp} exp.',
+      simple: 'Lives in the corners. Uses red and gold. It explodes when it dies.',
+    },
+  },
+  boss: {
+    title: { standard: 'Zen · Octagon', simple: 'Zen, the boss' },
+    text: {
+      standard: 'The boss, waiting behind the entrance at the top of the map. Zen mixes every attack color. Beat Zen to clear a difficulty.',
+      simple: 'The boss. Beat Zen to win.',
+    },
+  },
+};
+
+export const TUTORIAL_DEFEND = {
+  melee: {
+    name: 'parry',
+    effect: 'Your sword blocks the hit and stuns the attacker for {parryStagger}s.',
+    effectSimple: 'Your sword blocks gold attacks.',
+    success: 'Parry',
+  },
+  ranged: {
+    name: 'evade',
+    effect: 'You slide out of the way, and enemies slow down for {evadeSlow}s.',
+    effectSimple: 'You slide away from gold attacks.',
+    success: 'Evade',
+  },
+};
+
+export const TUTORIAL_KEY_CODES = {
+  W: ['KeyW'],
+  A: ['KeyA'],
+  S: ['KeyS'],
+  D: ['KeyD'],
+  LMB: ['Mouse0'],
+  'HOLD LMB': ['Mouse0'],
+  RMB: ['Mouse2'],
+  SPACE: ['Space'],
+  E: ['KeyE'],
+  '1-6': ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'],
+};
+
+export const TUTORIAL_UI = {
+  hubTitle: { standard: 'Tutorial', simple: 'Tutorial' },
+  hubSubtitle: { standard: 'Pick any lesson. Nothing is locked.', simple: 'Pick a lesson.' },
+  startHere: { standard: 'Start here', simple: 'Start here' },
+  comingSoon: { standard: 'Coming soon', simple: 'Coming soon' },
+  glossary: { standard: 'Glossary', simple: 'Word list' },
+  glossaryTitle: { standard: 'Glossary', simple: 'Word list' },
+  glossarySubtitle: { standard: 'Pick a word to see what it means. Blue words link to other words.', simple: 'Pick a word to learn it.' },
+  trackLabel: { standard: '{name}: green levels are checkpoints', simple: '{name}: green means checkpoint' },
+  simpleMode: { standard: 'Simple Mode', simple: 'Simple Mode' },
+  classLabel: { standard: 'Class', simple: 'Class' },
+  back: { standard: 'Back', simple: 'Back' },
+  resume: { standard: 'Resume', simple: 'Resume' },
+  continueGame: { standard: 'Continue', simple: 'Continue' },
+  next: { standard: 'Next', simple: 'Next' },
+  ready: { standard: 'Ready', simple: 'Ready' },
+  readyHint: { standard: 'Read the text, then press Ready or Enter to start.', simple: 'Press Ready to start.' },
+  doneNext: { standard: 'Done! Press Next or Enter when ready.', simple: 'Done! Press Next.' },
+  skip: { standard: 'Skip step', simple: 'Skip' },
+  replay: { standard: 'Replay', simple: 'Replay' },
+  escToLeave: { standard: 'Esc to leave', simple: 'Esc to leave' },
+  goodJob: { standard: 'Good job!', simple: 'Good job!' },
+  lessonComplete: { standard: 'Lesson complete!', simple: 'You did it!' },
+  stepOf: { standard: 'Step {step} of {steps}', simple: 'Step {step} of {steps}' },
+  lessonOf: { standard: 'Lesson {number}', simple: 'Lesson {number}' },
+  dummyAuto: { standard: 'Dummy: Auto', simple: 'Dummy: Auto' },
+  dummyManual: { standard: 'Dummy: Manual (E)', simple: 'Dummy: Press E' },
+  speed: { standard: 'Speed: {speed}x', simple: 'Speed: {speed}x' },
+  timingOn: { standard: 'Timing: On', simple: 'Timing: On' },
+  timingOff: { standard: 'Timing: Off', simple: 'Timing: Off' },
+  resetRoom: { standard: 'Reset room', simple: 'Reset room' },
+  dashThrough: { standard: 'Dash through it!', simple: 'Dash, do not walk!' },
+  promptTitle: { standard: 'New to ZenZone?', simple: 'New here?' },
+  promptText: {
+    standard: 'A few short lessons teach moving, attacking, the heavy attack and dashing.',
+    simple: 'Short lessons teach the basics.',
+  },
+  learnBasics: { standard: 'Learn the basics', simple: 'Learn the basics' },
+  letMeChoose: { standard: 'Let me choose', simple: 'Let me choose' },
+  skipPrompt: { standard: 'Skip', simple: 'Skip' },
+  dontShowAgain: { standard: "Don't show again", simple: "Don't show again" },
 };
