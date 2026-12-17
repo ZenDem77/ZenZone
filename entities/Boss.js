@@ -23,6 +23,7 @@ export class Boss extends Enemy {
     };
     super('boss', tier, Math.round(settings.level * scale), x, y, settings.behavior);
     this.settings = settings;
+    this.showsHpBar = false;
     this.lastAttackKey = null;
     this.normalsSinceRed = 0;
     this.redsSinceGold = 0;

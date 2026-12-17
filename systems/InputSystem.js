@@ -45,6 +45,11 @@ export class InputSystem {
     return this.pressed.find((press) => press.code === code) ?? null;
   }
 
+  suppressHeld() {
+    this.mouse.buttons.clear();
+    this.pressed = this.pressed.filter((press) => !press.code.startsWith('Mouse'));
+  }
+
   endTick() {
     this.pressed.length = 0;
   }

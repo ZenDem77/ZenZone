@@ -77,6 +77,7 @@ export const TUTORIAL_TRAINERS = {
   dodge: { ...TRAINER_BASE, attackTypeWeights: { red: 0.5, gold: 0.5 } },
   parry: { ...TRAINER_BASE, attackTypeWeights: { gold: 1 } },
   evade: { ...TRAINER_BASE, attackTypeWeights: { gold: 1 } },
+  target: { ...TRAINER_BASE, name: 'Target', color: '#c9a36b', radius: 26, hp: { base: 3500, perLevel: 0 }, moveSpeed: 0, detectionRange: 0, attackStyles: ['lunge'], attackTypeWeights: { normal: 1 } },
 };
 
 export const ENEMY_BEHAVIOR = {

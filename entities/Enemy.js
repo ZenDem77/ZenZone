@@ -1,3 +1,4 @@
+import { StunIndicator } from '../effects/StunIndicator.js';
 import { CONFIG } from '../data/config.js';
 import { RegenGlow } from '../effects/RegenGlow.js';
 import { ENEMY_BEHAVIOR } from '../data/enemies.js';
@@ -21,6 +22,7 @@ export class Enemy {
     this.hp = this.maxHp;
     this.damageValue = tier.damage.base + tier.damage.perLevel * (level - 1);
     this.exp = tier.exp;
+    this.showsHpBar = true;
     this.alive = true;
 
     this.time = 0;
@@ -33,6 +35,8 @@ export class Enemy {
     this.lungeEnd = null;
     this.recoveryEndsAt = 0;
     this.staggerEndsAt = 0;
+    this.staggerDuration = 0;
+    this.staggerColor = CONFIG.combat.stun.colors.enemy;
     this.slashShownUntil = -Infinity;
     this.lastSlash = null;
     this.hitFlashUntil = -Infinity;
@@ -200,6 +204,15 @@ export class Enemy {
     this.lungeEnd = null;
   }
 
+  forceAttack(player, type, style) {
+    if (!['idle', 'returning', 'chasing'].includes(this.state)) return false;
+    this.attackType = type;
+    this.attackStyle = style;
+    this.faceToward(player);
+    this.beginWindup();
+    return true;
+  }
+
   tooCloseForColoredProjectile(distance) {
     return this.attackStyle === 'projectile'
       && this.attackType !== 'normal'
@@ -317,9 +330,8 @@ export class Enemy {
     CombatSystem.resolveMiss(this.attackType, player, { clock, world });
   }
 
-  applyStagger(clock, duration) {
-    this.state = 'staggered';
-    this.staggerEndsAt = this.time + duration;
+  applyStagger(clock, duration, { type = null } = {}) {
+    this.startStun(duration, type);
     this.planAttack();
   }
 
@@ -348,9 +360,16 @@ export class Enemy {
     if (blocked || progress >= 1) this.knockback = null;
   }
 
-  applyParryStagger() {
+  startStun(duration, type = null) {
+    const { colors } = CONFIG.combat.stun;
     this.state = 'staggered';
-    this.staggerEndsAt = this.time + CONFIG.combat.parryEnemyStagger;
+    this.staggerEndsAt = this.time + duration;
+    this.staggerDuration = duration;
+    this.staggerColor = colors[type] ?? colors.enemy;
+  }
+
+  applyParryStagger() {
+    this.startStun(CONFIG.combat.parryEnemyStagger);
     this.planAttack();
   }
 
@@ -425,7 +444,7 @@ export class Enemy {
     ctx.textBaseline = 'middle';
     ctx.fillText(`Lv ${this.level}`, this.x, this.y - this.radius - 12);
 
-    if (this.hp < this.maxHp) {
+    if (this.showsHpBar && this.hp < this.maxHp) {
       const barWidth = this.radius * 2;
       const barY = this.y + this.radius + 8;
       ctx.fillStyle = theme.healthBarBack;
@@ -446,6 +465,15 @@ export class Enemy {
   }
 
   renderStagger(ctx) {
+    if (CONFIG.combat.stunIndicatorOnEnemies && this.staggerDuration > 0) {
+      const { stun } = CONFIG.combat;
+      const remaining = Math.max(0, this.staggerEndsAt - this.time);
+      const elapsed = this.staggerDuration - remaining;
+      StunIndicator.renderStars(ctx, this.x, this.y, this.radius, stun.stars.count.enemy, this.staggerColor, elapsed, this.staggerDuration);
+      const centerY = this.y + this.radius + stun.enemyBar.offset + stun.enemyBar.height / 2;
+      StunIndicator.renderBar(ctx, this.x, centerY, stun.enemyBar, remaining / this.staggerDuration, this.staggerColor, remaining);
+      return;
+    }
     ctx.save();
     ctx.strokeStyle = CONFIG.theme.stagger;
     ctx.lineWidth = 3;

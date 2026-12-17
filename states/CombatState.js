@@ -2,12 +2,10 @@ import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
 import { GameMap } from '../world/GameMap.js';
 import { Camera } from '../world/Camera.js';
-import { DashIndicator } from '../ui/DashIndicator.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
 import { StatPanel } from '../ui/StatPanel.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
-import { SkillIndicator } from '../ui/SkillIndicator.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -19,7 +17,10 @@ import { VignetteEffect } from '../effects/VignetteEffect.js';
 import { DeathEffectSystem } from '../systems/DeathEffectSystem.js';
 import { WaterSystem } from '../systems/WaterSystem.js';
 import { ExpGainText } from '../effects/ExpGainText.js';
-import { HeavyCooldownIcon } from '../ui/HeavyCooldownIcon.js';
+import { SkillCluster } from '../ui/SkillCluster.js';
+import { Button } from '../ui/Button.js';
+import { TutorialHub } from '../tutorial/TutorialHub.js';
+import { TUTORIAL_UI } from '../data/tutorial.js';
 import { PathfindingSystem } from '../systems/PathfindingSystem.js';
 
 export class CombatState extends State {
@@ -31,13 +32,18 @@ export class CombatState extends State {
     this.pathfinding = new PathfindingSystem(this.map);
     this.camera = new Camera(CONFIG.canvas.width, CONFIG.canvas.height);
     const { width, height } = CONFIG.canvas;
-    this.dashIndicator = new DashIndicator(width - 190, height - 40);
-    this.skillIndicator = new SkillIndicator(width - 190, height - 84);
     this.healthBar = new ProgressBar(width / 2, height - 72, 360, 22, CONFIG.theme.healthBar);
     this.expBar = new ProgressBar(width / 2, height - 38, 420, 18, CONFIG.theme.expBar);
-    this.heavyIcon = new HeavyCooldownIcon(height);
-    this.statPanel = new StatPanel(this.heavyIcon.rightEdge + CONFIG.heavyAttack.cooldownIcon.margin, height - 20);
+    this.skillCluster = new SkillCluster(width, height);
+    this.statPanel = new StatPanel(CONFIG.skillCluster.statPanelLeft, height - 20);
     this.pointerOverUi = false;
+    this.tracksPlaytime = true;
+    this.showsStatPanel = true;
+    this.showsHelpButton = true;
+    const help = CONFIG.tutorial.helpButton;
+    this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: 18 });
+    this.hub = new TutorialHub(game.tutorialProgress);
+    this.hubSource = null;
     this.paused = false;
     this.pauseMenu = new PauseMenu();
     this.effects = new EffectsSystem();
@@ -73,9 +79,14 @@ export class CombatState extends State {
       return;
     }
     this.effects.updateGame(dt);
+    if (this.showsHelpButton && this.helpButton.isClicked(input)) {
+      this.openHub('help');
+      return;
+    }
     this.handleStatInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
     this.water.update(dt, [this.player, ...this.enemies]);
+    this.skillCluster.notePresses(input, this.player);
     this.player.update(dt, clock, input, aimPoint, this);
     this.reachIndicator.update(dt, this.player, clock);
     this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
@@ -107,8 +118,34 @@ export class CombatState extends State {
     this.pauseMenu.open();
   }
 
+  openHub(source) {
+    this.paused = true;
+    this.hubSource = source;
+    this.hub.open({ classId: this.game.run.classId, allowClassChange: false, closeLabel: TUTORIAL_UI.resume });
+  }
+
+  reopenHub() {
+    this.openHub(this.hubSource ?? 'help');
+  }
+
+  updateHub() {
+    const { input } = this.game;
+    this.hub.update(this.game.step, input.mouse);
+    this.game.setPointer(this.hub.isHovering(input.mouse));
+    const action = this.hub.handleInput(input);
+    if (action?.type === 'start') this.game.startLessonFromRun({ lessonId: action.lessonId, classId: this.game.run.classId });
+    if (action?.type !== 'close') return;
+    if (this.hubSource === 'pause') this.pauseMenu.open();
+    else this.paused = false;
+    this.hubSource = null;
+  }
+
   updatePaused() {
     const { input } = this.game;
+    if (this.hubSource) {
+      this.updateHub();
+      return;
+    }
     if (input.wasPressed('Escape')) {
       this.paused = false;
       return;
@@ -119,6 +156,7 @@ export class CombatState extends State {
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
+    if (action === 'tutorial') this.openHub('pause');
     if (action === 'save') this.game.exitRun(true);
     if (action === 'discard') this.game.exitRun(false);
   }
@@ -138,18 +176,37 @@ export class CombatState extends State {
     this.game.audio.play(name);
   }
 
+  startStunLoop(duration) {
+    if (!CONFIG.audio.stunLoopEnabled) return;
+    this.game.audio.startLoop('stunLoop', duration + CONFIG.audio.stun.loop.safetyExtra);
+  }
+
+  stopStunLoop() {
+    this.game.audio.stopLoop('stunLoop');
+  }
+
   handleStatInput(input) {
-    this.pointerOverUi = this.statPanel.contains(input.mouse);
+    if (!this.showsStatPanel) {
+      this.pointerOverUi = false;
+      return;
+    }
+    this.pointerOverUi = this.statPanel.contains(input.mouse) || (this.showsHelpButton && this.helpButton.contains(input.mouse));
+    const hoveredStat = this.allocateStats(input);
+    if (this.pointerOverUi && input.wasPressed('Mouse0')) input.suppressHeld();
+    this.game.setPointer(hoveredStat !== null && StatSystem.canAllocate(this.player, hoveredStat));
+  }
+
+  allocateStats(input) {
     CONFIG.stats.forEach((stat, index) => {
       if (input.wasPressed(`Digit${index + 1}`)) StatSystem.allocate(this.player, stat.key);
     });
     const hoveredStat = this.statPanel.statAt(input.mouse);
     if (hoveredStat && input.wasPressed('Mouse0')) StatSystem.allocate(this.player, hoveredStat);
-    this.game.setPointer(hoveredStat !== null && StatSystem.canAllocate(this.player, hoveredStat));
+    return hoveredStat;
   }
 
   updateRealtime(realDt) {
-    this.game.run.addPlaytime(realDt);
+    if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
     this.map.update(realDt);
     this.water.updateEffects(realDt);
     this.expTexts.forEach((text) => text.update(realDt));
@@ -159,7 +216,7 @@ export class CombatState extends State {
     this.damageNumbers.update(realDt);
     this.camera.updateFeel(realDt);
     this.healthBar.update(realDt);
-    this.heavyIcon.update(realDt, this.player, this.game.clock);
+    this.skillCluster.update(realDt, this.player, this.game.clock);
     this.player?.updateRealtime(realDt, this.game.clock, this);
   }
 
@@ -219,6 +276,10 @@ export class CombatState extends State {
     this.effects.rimAfterimages(player, color);
     this.effects.dodgeBurst(player.dashOrigin.x, player.dashOrigin.y, color);
     this.camera.zoomPunch(CONFIG.feel.zoom.dodge);
+  }
+
+  focusScale() {
+    return 1;
   }
 
   timeScale(clock) {
@@ -305,9 +366,13 @@ export class CombatState extends State {
     if (granted > 0) this.showExpGain(granted);
     if (levelsGained > 0) {
       this.player.showFeedback(`Level ${this.player.level}!`, CONFIG.theme.expBar, this.game.clock, CONFIG.expGainText.levelUpDelay);
-      this.game.saveRun();
+      this.saveProgress();
       this.sound('levelUp');
     }
+  }
+
+  saveProgress() {
+    this.game.saveRun();
   }
 
   showExpGain(amount) {
@@ -354,18 +419,18 @@ export class CombatState extends State {
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
     ctx.restore();
+    this.renderScreenTint(ctx);
     this.renderHudLayer(ctx, clock);
     this.effects.renderScreen(ctx);
     if (this.paused) this.renderPaused(ctx);
   }
 
   renderHudLayer(ctx, clock) {
-    this.skillIndicator.render(ctx, this.player, clock);
-    this.dashIndicator.render(ctx, this.player, clock);
-    this.heavyIcon.render(ctx, this.player, clock);
+    this.skillCluster.render(ctx, this.player, clock);
     this.healthBar.render(ctx, this.player.hp / this.player.maxHp, `HP ${Math.ceil(this.player.hp)} / ${Math.round(this.player.maxHp)}`);
     this.expBar.render(ctx, this.expFraction(), this.expLabel());
-    this.statPanel.render(ctx, this.player, this.game.input.mouse);
+    if (this.showsStatPanel) this.statPanel.render(ctx, this.player, this.game.input.mouse);
+    if (this.showsHelpButton) this.helpButton.render(ctx, this.game.input.mouse);
     this.renderRunInfo(ctx);
     this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
@@ -381,8 +446,14 @@ export class CombatState extends State {
   }
 
   renderPaused(ctx) {
+    if (this.hubSource) {
+      this.hub.render(ctx, this.game.input.mouse);
+      return;
+    }
     this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse);
   }
+
+  renderScreenTint() {}
 
   renderHud() {}
 

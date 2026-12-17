@@ -10,6 +10,7 @@ export class AudioSystem {
     this.library = null;
     this.lastPlayed = new Map();
     this.samples = new Map();
+    this.loops = new Map();
   }
 
   unlock() {
@@ -66,6 +67,19 @@ export class AudioSystem {
   applyVolume() {
     if (!this.master) return;
     this.master.gain.setTargetAtTime(this.effectiveVolume * CONFIG.audio.maxGain, this.context.currentTime, 0.01);
+  }
+
+  startLoop(name, duration) {
+    this.stopLoop(name);
+    if (!this.context || this.context.state !== 'running' || this.muted || !this.library[name]) return;
+    this.loops.set(name, this.library[name](this.master, duration));
+  }
+
+  stopLoop(name) {
+    const stop = this.loops.get(name);
+    if (!stop) return;
+    this.loops.delete(name);
+    stop();
   }
 
   play(name) {

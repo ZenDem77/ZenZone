@@ -34,6 +34,18 @@ export class WaterSystem {
     return ponds;
   }
 
+  setPonds(specs) {
+    const { shape, shoreWidth } = this.settings;
+    this.ponds = specs.map((spec) => {
+      const random = new SeededRandom(CONFIG.mapVisuals.mapSeed).fork(spec.seed ?? 0);
+      const count = random.int(shape.minVertices, shape.maxVertices);
+      const radii = Array.from({ length: count }, () => spec.radius * (1 + random.range(-shape.jitter, shape.jitter)));
+      return new Pond(spec.x, spec.y, radii, random.next() * Math.PI * 2, shoreWidth, shape.outlineSteps);
+    });
+    this.clear();
+    return this.ponds;
+  }
+
   fits(pond, ponds, areaConfig) {
     const { placement } = this.settings;
     const { extent } = pond;

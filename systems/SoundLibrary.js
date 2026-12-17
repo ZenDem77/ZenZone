@@ -1,3 +1,5 @@
+import { CONFIG } from '../data/config.js';
+
 export class SoundLibrary {
   constructor(context) {
     this.context = context;
@@ -72,9 +74,113 @@ export class SoundLibrary {
     this.noise(output, { filter: 'lowpass', from: 2400, to: 200, attack: 0.01, decay: 0.3, peak: 0.25 });
   }
 
-  stagger(output) {
-    this.tone(output, { from: 520, to: 260, decay: 0.35, peak: 0.18 });
-    this.tone(output, { from: 545, to: 250, decay: 0.35, peak: 0.12 });
+
+  redStun(output) {
+    const { volume, thud, ring } = CONFIG.audio.stun.red;
+    this.sweepTone(output, { type: 'sine', from: thud.from, to: thud.to, sweep: thud.sweep, decay: thud.decay, peak: volume });
+    this.vibratoTone(output, { frequency: ring.frequency, rate: ring.vibratoRate, depth: ring.vibratoDepth, decay: ring.decay, peak: volume * ring.level });
+  }
+
+  goldStun(output) {
+    const { volume, boom, clang, noise } = CONFIG.audio.stun.gold;
+    this.sweepTone(output, { type: 'sine', from: boom.from, to: boom.to, sweep: boom.sweep, decay: boom.decay, peak: volume });
+    for (const frequency of clang.frequencies) {
+      for (const detune of [-clang.detuneCents, clang.detuneCents]) {
+        this.tone(output, { type: 'triangle', from: frequency, decay: clang.decay, peak: (volume * clang.level) / 2, detune });
+      }
+    }
+    this.noise(output, { filter: 'lowpass', from: noise.cutoff, decay: noise.duration, peak: volume * noise.level });
+  }
+
+  tutorialChime(output) {
+    const { from, to, sweep, volume } = CONFIG.audio.tutorialChime;
+    this.sweepTone(output, { type: 'sine', from, to, sweep, decay: sweep, peak: volume });
+  }
+
+  bossFocus(output) {
+    const { from, to, sweep, cutoff, volume } = CONFIG.audio.bossFocus;
+    const at = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const filter = this.context.createBiquadFilter();
+    const gain = this.context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(from, at);
+    oscillator.frequency.exponentialRampToValueAtTime(to, at + sweep);
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+    this.envelope(gain, at, volume, 0.005, sweep);
+    oscillator.connect(filter).connect(gain).connect(output);
+    oscillator.start(at);
+    oscillator.stop(at + sweep + 0.05);
+  }
+
+  stunRecover(output) {
+    const { from, to, sweep, decay, volume } = CONFIG.audio.stun.recover;
+    this.sweepTone(output, { type: 'sine', from, to, sweep, decay, peak: volume });
+  }
+
+  stunLoop(output, duration) {
+    const { frequency, tremoloRate, volume, fadeOut } = CONFIG.audio.stun.loop;
+    const at = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const tremolo = this.context.createOscillator();
+    const tremoloDepth = this.context.createGain();
+    const level = this.context.createGain();
+    const fader = this.context.createGain();
+    oscillator.frequency.value = frequency;
+    tremolo.frequency.value = tremoloRate;
+    tremoloDepth.gain.value = volume / 2;
+    level.gain.value = volume / 2;
+    fader.gain.setValueAtTime(1, at);
+    tremolo.connect(tremoloDepth).connect(level.gain);
+    oscillator.connect(level).connect(fader).connect(output);
+    oscillator.start(at);
+    tremolo.start(at);
+    const stop = () => {
+      const now = this.context.currentTime;
+      fader.gain.cancelScheduledValues(now);
+      fader.gain.setValueAtTime(fader.gain.value, now);
+      fader.gain.linearRampToValueAtTime(0, now + fadeOut);
+      oscillator.stop(now + fadeOut + 0.02);
+      tremolo.stop(now + fadeOut + 0.02);
+    };
+    const safety = setTimeout(stop, duration * 1000);
+    return () => {
+      clearTimeout(safety);
+      stop();
+    };
+  }
+
+  sweepTone(output, { type, from, to, sweep, decay, peak }) {
+    const at = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const gain = this.context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(from, at);
+    oscillator.frequency.exponentialRampToValueAtTime(to, at + sweep);
+    this.envelope(gain, at, peak, 0.005, Math.max(sweep, decay));
+    oscillator.connect(gain).connect(output);
+    oscillator.start(at);
+    oscillator.stop(at + Math.max(sweep, decay) + 0.05);
+  }
+
+  vibratoTone(output, { frequency, rate, depth, decay, peak }) {
+    const at = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const lfo = this.context.createOscillator();
+    const lfoGain = this.context.createGain();
+    const gain = this.context.createGain();
+    oscillator.type = 'triangle';
+    oscillator.frequency.value = frequency;
+    lfo.frequency.value = rate;
+    lfoGain.gain.value = depth;
+    lfo.connect(lfoGain).connect(oscillator.frequency);
+    this.envelope(gain, at, peak, 0.005, decay);
+    oscillator.connect(gain).connect(output);
+    oscillator.start(at);
+    lfo.start(at);
+    oscillator.stop(at + decay + 0.05);
+    lfo.stop(at + decay + 0.05);
   }
 
   redCue(output) {
