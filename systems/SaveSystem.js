@@ -1,10 +1,14 @@
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
-import { LevelSystem } from './LevelSystem.js';
+import { CheckpointSystem } from './CheckpointSystem.js';
 
 export class SaveSystem {
   static slotKey(slot) {
     return `${CONFIG.save.slotKeyPrefix}${slot}`;
+  }
+
+  static checkpointKey(slot, difficulty) {
+    return `${SaveSystem.slotKey(slot)}${CONFIG.save.checkpointKeyInfix}${difficulty}`;
   }
 
   static get slots() {
@@ -22,35 +26,62 @@ export class SaveSystem {
       unspentPoints: player.unspentPoints,
       difficulty: run.difficulty,
       playtime: Math.floor(run.playtime),
-      checkpoint: {
-        level: player.checkpoint.level,
-        statPoints: { ...player.checkpoint.statPoints },
-        unspentPoints: player.checkpoint.unspentPoints,
-      },
+      bossesDefeated: [...run.bossesDefeated],
     };
   }
 
-  static saveCheckpoint(run) {
+  static saveRevive(run) {
     if (!run?.player || !run.slot) return false;
-    const data = SaveSystem.serialize(run);
-    const { checkpoint } = data;
+    const state = CheckpointSystem.reviveState(run.player);
+    SaveSystem.writeCheckpoint(run.slot, run.difficulty, state);
     return SaveSystem.write(run.slot, {
-      ...data,
-      level: checkpoint.level,
+      ...SaveSystem.serialize(run),
+      level: state.level,
       exp: 0,
-      statPoints: { ...checkpoint.statPoints },
-      unspentPoints: checkpoint.unspentPoints,
+      statPoints: { ...state.statPoints },
+      unspentPoints: state.unspentPoints,
     });
-  }
-
-  static legacyCheckpoint(level) {
-    const checkpointLevel = LevelSystem.checkpointLevel(level);
-    return { level: checkpointLevel, statPoints: {}, unspentPoints: (checkpointLevel - 1) * CONFIG.progression.pointsPerLevel };
   }
 
   static save(run) {
     if (!run?.player || !run.slot) return false;
+    SaveSystem.writeCheckpoint(run.slot, run.difficulty, run.player.checkpoint);
     return SaveSystem.write(run.slot, SaveSystem.serialize(run));
+  }
+
+  static writeCheckpoint(slot, difficulty, checkpoint) {
+    if (!slot || !checkpoint) return false;
+    try {
+      localStorage.setItem(SaveSystem.checkpointKey(slot, difficulty), JSON.stringify({
+        level: checkpoint.level,
+        statPoints: { ...checkpoint.statPoints },
+        unspentPoints: checkpoint.unspentPoints,
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static readCheckpoint(slot, data) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(SaveSystem.checkpointKey(slot, data.difficulty)) ?? 'null');
+      if (SaveSystem.isValidCheckpoint(stored, data)) return stored;
+    } catch {
+      return SaveSystem.legacyCheckpoint(data);
+    }
+    return SaveSystem.legacyCheckpoint(data);
+  }
+
+  static legacyCheckpoint(data) {
+    if (SaveSystem.isValidCheckpoint(data.legacyCheckpoint, data)) return data.legacyCheckpoint;
+    return CheckpointSystem.fallback(data.level, data.difficulty);
+  }
+
+  static isValidCheckpoint(checkpoint, data) {
+    if (!checkpoint || typeof checkpoint !== 'object') return false;
+    if (!SaveSystem.isWholeNumber(checkpoint.level, 1, data.level)) return false;
+    return SaveSystem.isValidAllocation(checkpoint);
   }
 
   static write(slot, data) {
@@ -67,7 +98,6 @@ export class SaveSystem {
       const raw = localStorage.getItem(key);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (data && typeof data === 'object' && !data.checkpoint && Number.isInteger(data.level)) data.checkpoint = SaveSystem.legacyCheckpoint(data.level);
       return SaveSystem.isValid(data) ? data : null;
     } catch {
       return null;
@@ -75,7 +105,11 @@ export class SaveSystem {
   }
 
   static load(slot) {
-    return SaveSystem.read(SaveSystem.slotKey(slot));
+    const data = SaveSystem.read(SaveSystem.slotKey(slot));
+    if (!data) return null;
+    const { checkpoint, ...record } = data;
+    const loaded = { ...record, legacyCheckpoint: checkpoint };
+    return { ...record, checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
   static hasAnySave() {
@@ -85,6 +119,7 @@ export class SaveSystem {
   static deleteSlot(slot) {
     try {
       localStorage.removeItem(SaveSystem.slotKey(slot));
+      CONFIG.difficulty.levels.forEach((_, index) => localStorage.removeItem(SaveSystem.checkpointKey(slot, index + 1)));
       return true;
     } catch {
       return false;
@@ -113,12 +148,12 @@ export class SaveSystem {
     if (!SaveSystem.isWholeNumber(data.level, 1, levels[data.difficulty - 1].levelCap)) return false;
     if (!SaveSystem.isWholeNumber(data.exp, 0)) return false;
     if (!SaveSystem.isWholeNumber(data.playtime, 0)) return false;
-    if (!SaveSystem.isValidAllocation(data)) return false;
-    const { checkpoint } = data;
-    if (!checkpoint || typeof checkpoint !== 'object') return false;
-    if (!SaveSystem.isWholeNumber(checkpoint.level, 1, data.level)) return false;
-    if (checkpoint.level !== LevelSystem.checkpointLevel(checkpoint.level)) return false;
-    return SaveSystem.isValidAllocation(checkpoint);
+    if (data.bossesDefeated !== undefined && !SaveSystem.isValidBossList(data.bossesDefeated)) return false;
+    return SaveSystem.isValidAllocation(data);
+  }
+
+  static isValidBossList(list) {
+    return Array.isArray(list) && list.every((difficulty) => SaveSystem.isWholeNumber(difficulty, 1, CONFIG.difficulty.levels.length));
   }
 
   static isValidAllocation({ level, statPoints, unspentPoints }) {

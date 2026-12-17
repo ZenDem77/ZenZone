@@ -16,40 +16,54 @@ import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
 import { DamageNumberSystem } from '../effects/DamageNumberSystem.js';
 import { ReachIndicator } from '../ui/ReachIndicator.js';
 import { VignetteEffect } from '../effects/VignetteEffect.js';
+import { DeathEffectSystem } from '../systems/DeathEffectSystem.js';
+import { WaterSystem } from '../systems/WaterSystem.js';
+import { ExpGainText } from '../effects/ExpGainText.js';
+import { HeavyCooldownIcon } from '../ui/HeavyCooldownIcon.js';
+import { PathfindingSystem } from '../systems/PathfindingSystem.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
     super(game);
     this.map = new GameMap(areaConfig);
+    this.water = new WaterSystem(this.map, areaConfig);
+    this.map.ponds = this.water.ponds;
+    this.pathfinding = new PathfindingSystem(this.map);
     this.camera = new Camera(CONFIG.canvas.width, CONFIG.canvas.height);
     const { width, height } = CONFIG.canvas;
     this.dashIndicator = new DashIndicator(width - 190, height - 40);
     this.skillIndicator = new SkillIndicator(width - 190, height - 84);
     this.healthBar = new ProgressBar(width / 2, height - 72, 360, 22, CONFIG.theme.healthBar);
     this.expBar = new ProgressBar(width / 2, height - 38, 420, 18, CONFIG.theme.expBar);
-    this.statPanel = new StatPanel(20, height - 20);
+    this.heavyIcon = new HeavyCooldownIcon(height);
+    this.statPanel = new StatPanel(this.heavyIcon.rightEdge + CONFIG.heavyAttack.cooldownIcon.margin, height - 20);
     this.pointerOverUi = false;
     this.paused = false;
     this.pauseMenu = new PauseMenu();
     this.effects = new EffectsSystem();
     this.damageNumbers = new DamageNumberSystem(this.camera);
+    this.deathEffects = new DeathEffectSystem();
     this.reachIndicator = new ReachIndicator();
     this.showsReachIndicator = true;
     this.player = null;
     this.enemies = [];
     this.projectiles = [];
+    this.expTexts = [];
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
   }
 
   resetCombat() {
+    this.expTexts = [];
     this.paused = false;
     this.projectiles = [];
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
     this.effects.clear();
+    this.deathEffects.clear();
+    this.water.clear();
     this.damageNumbers.clear();
     this.reachIndicator.reset();
     this.camera.reset();
-    this.camera.follow(this.player, this.map);
+    this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
   }
 
   update(dt) {
@@ -61,6 +75,7 @@ export class CombatState extends State {
     this.effects.updateGame(dt);
     this.handleStatInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
+    this.water.update(dt, [this.player, ...this.enemies]);
     this.player.update(dt, clock, input, aimPoint, this);
     this.reachIndicator.update(dt, this.player, clock);
     this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
@@ -68,8 +83,9 @@ export class CombatState extends State {
     this.projectiles = this.projectiles.filter((projectile) => projectile.alive);
     this.separateEnemies();
     this.separatePlayer(clock);
+    this.deathEffects.updateGame(dt, this);
     this.removeDeadEnemies();
-    this.camera.follow(this.player, this.map);
+    this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
 
     if (!this.player.alive) {
       this.onPlayerDefeated();
@@ -114,7 +130,8 @@ export class CombatState extends State {
 
   onEnemyDefeated(enemy) {
     this.sound('enemyDeath');
-    this.rewardKill(enemy);
+    this.deathEffects.spawn(enemy);
+    if (!enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp) this.rewardKill(enemy);
   }
 
   sound(name) {
@@ -133,10 +150,23 @@ export class CombatState extends State {
 
   updateRealtime(realDt) {
     this.game.run.addPlaytime(realDt);
+    this.map.update(realDt);
+    this.water.updateEffects(realDt);
+    this.expTexts.forEach((text) => text.update(realDt));
+    this.expTexts = this.expTexts.filter((text) => text.alive);
     this.effects.update(realDt);
+    this.deathEffects.update(realDt);
     this.damageNumbers.update(realDt);
     this.camera.updateFeel(realDt);
     this.healthBar.update(realDt);
+    this.heavyIcon.update(realDt, this.player, this.game.clock);
+    this.player?.updateRealtime(realDt, this.game.clock, this);
+  }
+
+  playHeavyImpact(settings) {
+    if (settings.hitStop && settings.stackHitStop) this.game.time.extendStop(settings.hitStop);
+    else if (settings.hitStop) this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
+    if (settings.shake) this.camera.shake(settings.shake);
   }
 
   playDefenseFeedback(player, withSlowMo) {
@@ -196,7 +226,13 @@ export class CombatState extends State {
   }
 
   startTimeSlow(clock, duration, factor, focus = null) {
-    this.slow = { startedAt: clock, until: clock + duration, factor, focus };
+    const active = clock < this.slow.until - CONFIG.loop.timeEpsilon;
+    this.slow = { startedAt: active ? this.slow.startedAt : clock, until: clock + duration, factor, focus };
+  }
+
+  goldHitIn(player) {
+    const threats = [...this.enemies, ...this.projectiles].map((source) => source.goldHitIn?.(player) ?? Infinity);
+    return Math.min(Infinity, ...threats);
   }
 
   dimAmount(clock) {
@@ -243,7 +279,7 @@ export class CombatState extends State {
 
   separatePlayer(clock) {
     const { player } = this;
-    if (!player.alive || player.isDashing(clock)) return;
+    if (!player.alive || player.isDashing(clock) || player.isHeavyDashing()) return;
     for (const enemy of this.enemies) {
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
@@ -264,12 +300,20 @@ export class CombatState extends State {
   }
 
   rewardKill(enemy) {
+    const granted = LevelSystem.isMaxLevel(this.player) ? 0 : Math.round(enemy.exp);
     const levelsGained = LevelSystem.addExp(this.player, enemy.exp);
+    if (granted > 0) this.showExpGain(granted);
     if (levelsGained > 0) {
-      this.player.showFeedback(`Level ${this.player.level}!`, CONFIG.theme.expBar, this.game.clock);
+      this.player.showFeedback(`Level ${this.player.level}!`, CONFIG.theme.expBar, this.game.clock, CONFIG.expGainText.levelUpDelay);
       this.game.saveRun();
       this.sound('levelUp');
     }
+  }
+
+  showExpGain(amount) {
+    const latest = this.expTexts[this.expTexts.length - 1];
+    if (latest?.player === this.player && latest.canMerge()) latest.add(amount);
+    else this.expTexts.push(new ExpGainText(this.player, amount));
   }
 
   expLabel() {
@@ -288,13 +332,17 @@ export class CombatState extends State {
     const { clock } = this.game;
     ctx.save();
     this.camera.apply(ctx);
-    this.map.render(ctx, this.camera);
+    this.map.render(ctx, this.camera, [this.player, ...this.enemies]);
     this.renderArea(ctx, clock);
+    this.water.render(ctx);
+    this.deathEffects.renderGround(ctx);
     if (this.showsReachIndicator) this.reachIndicator.render(ctx, this.player, this, clock);
+    this.player.renderHeavyPreview(ctx, clock, this);
     const dim = this.dimAmount(clock);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     this.enemies.filter((enemy) => enemy !== focus).forEach((enemy) => enemy.render(ctx, clock));
+    this.deathEffects.renderBodies(ctx);
     this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
     this.effects.renderWorld(ctx);
     if (dim > 0) this.renderDim(ctx, dim);
@@ -302,6 +350,7 @@ export class CombatState extends State {
     playerArrows.forEach((projectile) => projectile.render(ctx));
     this.effects.renderGame(ctx);
     this.player.render(ctx, clock);
+    this.expTexts.forEach((text) => text.render(ctx));
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
     ctx.restore();
@@ -313,6 +362,7 @@ export class CombatState extends State {
   renderHudLayer(ctx, clock) {
     this.skillIndicator.render(ctx, this.player, clock);
     this.dashIndicator.render(ctx, this.player, clock);
+    this.heavyIcon.render(ctx, this.player, clock);
     this.healthBar.render(ctx, this.player.hp / this.player.maxHp, `HP ${Math.ceil(this.player.hp)} / ${Math.round(this.player.maxHp)}`);
     this.expBar.render(ctx, this.expFraction(), this.expLabel());
     this.statPanel.render(ctx, this.player, this.game.input.mouse);
@@ -327,7 +377,7 @@ export class CombatState extends State {
     ctx.font = `bold 15px ${theme.font}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText(`Difficulty ${this.game.run.difficulty} · ${this.game.run.formattedPlaytime}`, CONFIG.canvas.width - 16, 60);
+    ctx.fillText(`${this.game.run.difficultyName} · ${this.game.run.formattedPlaytime}`, CONFIG.canvas.width - 16, 60);
   }
 
   renderPaused(ctx) {

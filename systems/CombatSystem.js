@@ -2,14 +2,14 @@ import { CONFIG } from '../data/config.js';
 import { DamageSystem } from './DamageSystem.js';
 
 export class CombatSystem {
-  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null }) {
+  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1 }) {
+    if (!target.alive) return { outcome: 'ignored', amount: 0 };
     if (target.isInvincible?.(clock)) {
       target.onDashAvoid?.(attackType, clock, world);
       return { outcome: 'avoided', amount: 0 };
     }
     if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
-    const amount = DamageSystem.deal(attacker, target, { attackType, clock, world });
-    if (attacker === world?.player && target !== attacker) attacker.heal(CONFIG.combat.healPerHit);
+    const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
     const effects = CONFIG.combat.hitEffects[attackType];
     const targetIsPlayer = target === world?.player;
     world?.sound(targetIsPlayer ? 'hurt' : 'hit');

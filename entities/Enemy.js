@@ -1,8 +1,11 @@
 import { CONFIG } from '../data/config.js';
+import { RegenGlow } from '../effects/RegenGlow.js';
 import { ENEMY_BEHAVIOR } from '../data/enemies.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
 import { CueRing } from '../ui/CueRing.js';
+import { WindupAnimator } from '../animation/WindupAnimator.js';
+import { AttackPreview } from '../effects/AttackPreview.js';
 
 export class Enemy {
   constructor(tierId, tier, level, x, y, behavior = ENEMY_BEHAVIOR) {
@@ -34,12 +37,41 @@ export class Enemy {
     this.lastSlash = null;
     this.hitFlashUntil = -Infinity;
     this.dormantUntil = -Infinity;
+    this.knockback = null;
+    this.squash = null;
+    this.regenGlow = 0;
+    this.regenerating = false;
+    this.path = null;
+    this.pathGoal = null;
+    this.repathAt = -Infinity;
+    this.animator = new WindupAnimator();
   }
 
   stat(key) {
     if (key === 'damage') return this.damageValue;
     if (key === 'defense') return this.tier.defense;
     return 0;
+  }
+
+  startSquash(angle, settings) {
+    this.squash = { at: this.time, angle, ...settings };
+  }
+
+  squashScale() {
+    const squash = this.squash;
+    if (!squash) return null;
+    const elapsed = this.time - squash.at;
+    if (elapsed >= squash.hold + squash.release) {
+      this.squash = null;
+      return null;
+    }
+    let amount = 1;
+    if (elapsed > squash.hold) {
+      const progress = (elapsed - squash.hold) / squash.release;
+      const overshoot = 1.70158;
+      amount = 1 - (1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2);
+    }
+    return { angle: squash.angle, along: 1 + (squash.along - 1) * amount, across: 1 + (squash.across - 1) * amount };
   }
 
   takeDamage(amount, clock) {
@@ -57,14 +89,30 @@ export class Enemy {
   }
 
   cueRemaining() {
-    return Math.max(0, (this.hitAt - this.time) / this.timeScale);
+    return Math.max(0, this.hitAt - this.time);
+  }
+
+  goldHitIn(player) {
+    if (this.state !== 'windup' || this.attackType !== 'gold') return Infinity;
+    const untilHit = Math.max(0, this.hitAt - this.time);
+    if (this.attackStyle !== 'projectile') return untilHit;
+    const { radius } = this.attackSettings();
+    const gap = Math.hypot(player.x - this.x, player.y - this.y) - this.radius - radius - player.radius;
+    return untilHit + Math.max(0, gap) / this.projectileSpeed();
+  }
+
+  projectileSpeed() {
+    return this.attackSettings().speed[this.attackType];
   }
 
   update(dt, clock, world) {
+    if (!this.alive) return;
     if (clock < this.dormantUntil - CONFIG.loop.timeEpsilon) return;
     this.timeScale = world.timeScale(clock);
     this.time += dt * this.timeScale;
     dt *= this.timeScale;
+    this.updateKnockback(world);
+    this.regenerating = false;
     const { player } = world;
     const distance = Math.hypot(player.x - this.x, player.y - this.y);
     const detects = player.alive && distance <= this.tier.detectionRange;
@@ -72,16 +120,18 @@ export class Enemy {
     switch (this.state) {
       case 'idle':
         if (detects) this.state = 'chasing';
+        else this.regenerate(dt);
         break;
       case 'returning':
+        this.regenerate(dt);
         if (detects) {
           this.state = 'chasing';
-        } else if (this.moveToward(this.home, this.tier.moveSpeed * dt) <= this.behavior.homeTolerance) {
+        } else if (this.navigateTo(this.home, this.tier.moveSpeed * world.water.speedMultiplier(this) * dt, 0, world) <= this.behavior.homeTolerance) {
           this.state = 'idle';
         }
         break;
       case 'chasing':
-        this.updateChase(dt, player, distance);
+        this.updateChase(dt * world.water.speedMultiplier(this), player, distance, world);
         break;
       case 'windup':
         this.updateWindup(clock, world);
@@ -94,21 +144,52 @@ export class Enemy {
         break;
     }
 
+    const fade = dt / CONFIG.regenGlow.fadeTime;
+    this.regenGlow = Math.min(1, Math.max(0, this.regenGlow + (this.regenerating ? fade : -fade)));
     world.map.resolveCircle(this);
+    this.animator.track(this, world.map);
   }
 
-  updateChase(dt, player, distance) {
+  hasClearShot(player, world) {
+    return world.pathfinding?.clearPath(this, player, CONFIG.pathfinding.attackClearance) ?? true;
+  }
+
+  navigateTo(target, step, stopDistance, world) {
+    const nav = world.pathfinding;
+    if (!nav || nav.clearPath(this, target, this.radius)) {
+      this.path = null;
+      return this.moveToward(target, step, stopDistance);
+    }
+    const settings = CONFIG.pathfinding;
+    const goalMoved = !this.pathGoal || Math.hypot(this.pathGoal.x - target.x, this.pathGoal.y - target.y) > settings.repathDistance;
+    if (!this.path || goalMoved || this.time >= this.repathAt) {
+      this.path = nav.findPath(this, target, this.radius);
+      this.pathGoal = { x: target.x, y: target.y };
+      this.repathAt = this.time + settings.repathInterval + Math.random() * settings.repathJitter;
+    }
+    while (this.path?.length && Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) <= settings.waypointTolerance) this.path.shift();
+    if (!this.path?.length) return this.moveToward(target, step, stopDistance);
+    this.moveToward(this.path[0], step);
+    return Math.hypot(target.x - this.x, target.y - this.y);
+  }
+
+  regenerate(dt) {
+    if (this.hp < this.maxHp) this.regenerating = true;
+    this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.behavior.returnHealPerSecond * dt);
+  }
+
+  updateChase(dt, player, distance, world) {
     if (!player.alive || distance > this.tier.detectionRange * this.behavior.leashMultiplier) {
       this.state = 'returning';
       return;
     }
     this.faceToward(player);
     if (this.tooCloseForColoredProjectile(distance)) this.attackStyle = 'lunge';
-    if (distance <= this.attackSettings().triggerRange) {
+    if (distance <= this.attackSettings().triggerRange && this.hasClearShot(player, world)) {
       this.beginWindup();
       return;
     }
-    this.moveToward(player, this.tier.moveSpeed * dt, this.radius + player.radius);
+    this.navigateTo(player, this.tier.moveSpeed * dt, this.radius + player.radius, world);
   }
 
   beginWindup() {
@@ -161,7 +242,7 @@ export class Enemy {
       world.sound(`${this.attackType}Cue`);
     }
     if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player);
-    if (this.attackStyle === 'lunge' && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge();
+    if (this.attackStyle === 'lunge' && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
 
     if (this.attackStyle === 'lunge') this.lunge(clock, world);
@@ -185,8 +266,12 @@ export class Enemy {
     return this.hitAt - this.attackSettings().travelDuration;
   }
 
-  advanceLunge() {
-    if (!this.lungeStart) this.lungeStart = { x: this.x, y: this.y };
+  advanceLunge(world) {
+    if (!this.lungeStart) {
+      this.lungeStart = { x: this.x, y: this.y };
+      const scale = world.water.lungeMultiplier(this);
+      this.lungeEnd = { x: this.x + (this.lungeEnd.x - this.x) * scale, y: this.y + (this.lungeEnd.y - this.y) * scale };
+    }
     const progress = Math.min(1, (this.time - this.lungeTravelStart()) / this.attackSettings().travelDuration);
     this.x = this.lungeStart.x + (this.lungeEnd.x - this.lungeStart.x) * progress;
     this.y = this.lungeStart.y + (this.lungeEnd.y - this.lungeStart.y) * progress;
@@ -204,7 +289,7 @@ export class Enemy {
 
   fireProjectile(world) {
     const { radius, range } = this.attackSettings();
-    const speed = this.attackSettings().speed[this.attackType];
+    const speed = this.projectileSpeed();
     world.projectiles.push(new Projectile({
       x: this.x + Math.cos(this.angle) * this.radius,
       y: this.y + Math.sin(this.angle) * this.radius,
@@ -230,6 +315,37 @@ export class Enemy {
       return;
     }
     CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+  }
+
+  applyStagger(clock, duration) {
+    this.state = 'staggered';
+    this.staggerEndsAt = this.time + duration;
+    this.planAttack();
+  }
+
+  applyKnockback(direction, settings) {
+    this.knockback = { from: { x: this.x, y: this.y }, direction, ...settings, startedAt: this.time, traveled: 0 };
+  }
+
+  updateKnockback(world) {
+    const move = this.knockback;
+    if (!move) return;
+    const progress = Math.min(1, Math.max(0, (this.time - move.startedAt) / move.duration));
+    const target = move.distance * (1 - (1 - progress) ** move.easePower);
+    const step = CONFIG.feel.forcedMoveProbeStep;
+    let blocked = false;
+    while (move.traveled < target) {
+      const next = Math.min(target, move.traveled + step);
+      const point = { x: move.from.x + move.direction.x * next, y: move.from.y + move.direction.y * next, radius: this.radius };
+      if (world.map.blocksEntity(point)) {
+        blocked = true;
+        break;
+      }
+      move.traveled = next;
+    }
+    this.x = move.from.x + move.direction.x * move.traveled;
+    this.y = move.from.y + move.direction.y * move.traveled;
+    if (blocked || progress >= 1) this.knockback = null;
   }
 
   applyParryStagger() {
@@ -271,20 +387,32 @@ export class Enemy {
     this.renderSlashSweep(ctx);
     this.renderSlash(ctx);
 
-    ctx.fillStyle = this.bodyColor(clock);
-    ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    for (let i = 0; i < this.tier.sides; i++) {
-      const vertexAngle = this.angle + (i * Math.PI * 2) / this.tier.sides;
-      const vx = this.x + Math.cos(vertexAngle) * this.radius;
-      const vy = this.y + Math.sin(vertexAngle) * this.radius;
-      if (i === 0) ctx.moveTo(vx, vy);
-      else ctx.lineTo(vx, vy);
+    const pose = this.animator.current(this);
+    const body = pose ? this.animator.place(this, pose) : { x: this.x, y: this.y };
+    AttackPreview.render(ctx, this, pose, body);
+    RegenGlow.render(ctx, this.x, this.y, this.radius, this.regenGlow, this.time);
+    const squash = this.squashScale();
+    ctx.save();
+    if (squash) {
+      ctx.translate(body.x, body.y);
+      ctx.rotate(squash.angle);
+      ctx.scale(squash.along, squash.across);
+      ctx.rotate(-squash.angle);
+      ctx.translate(-body.x, -body.y);
     }
+    ctx.fillStyle = this.bodyColor(clock);
+    ctx.strokeStyle = pose?.outline ? pose.outlineColor : theme.outline;
+    ctx.lineWidth = pose?.outline ?? 4;
+    ctx.beginPath();
+    this.animator.vertices(this, pose, body).forEach((point, i) => {
+      if (i === 0) ctx.moveTo(point.x, point.y);
+      else ctx.lineTo(point.x, point.y);
+    });
     ctx.closePath();
     ctx.fill();
+    if (pose?.telegraphOutline) this.strokeDarkOutline(ctx, ctx.lineWidth);
     ctx.stroke();
+    ctx.restore();
 
     if (this.state === 'staggered') this.renderStagger(ctx);
     if (this.isFlashing()) {
@@ -305,6 +433,16 @@ export class Enemy {
       ctx.fillStyle = theme.healthBar;
       ctx.fillRect(this.x - barWidth / 2, barY, barWidth * Math.max(0, this.hp / this.maxHp), 6);
     }
+  }
+
+  strokeDarkOutline(ctx, width) {
+    const outline = CONFIG.theme.telegraphOutline;
+    const color = ctx.strokeStyle;
+    ctx.strokeStyle = outline.color;
+    ctx.lineWidth = width + outline.width * 2;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
   }
 
   renderStagger(ctx) {
@@ -341,6 +479,7 @@ export class Enemy {
     ctx.globalAlpha = 0.2;
     ctx.fill();
     ctx.globalAlpha = 0.8;
+    this.strokeDarkOutline(ctx, ctx.lineWidth);
     ctx.stroke();
     ctx.restore();
   }

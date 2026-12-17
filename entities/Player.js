@@ -1,4 +1,7 @@
 import { CONFIG } from '../data/config.js';
+import { HeavyCharge } from './HeavyCharge.js';
+import { HeavyChargeVisual } from '../effects/HeavyChargeVisual.js';
+import { RegenGlow } from '../effects/RegenGlow.js';
 
 export class Player {
   constructor(classDef, x, y) {
@@ -8,15 +11,20 @@ export class Player {
     this.radius = CONFIG.player.radius;
     this.level = 1;
     this.levelCap = CONFIG.difficulty.levels[0].levelCap;
+    this.difficulty = 1;
     this.statPoints = {};
     this.checkpoint = { level: 1, statPoints: {}, unspentPoints: 0 };
     this.aimAngle = 0;
+    this.aimPoint = { x, y };
+    this.heavy = new HeavyCharge(classDef.heavy);
+    this.heavyVisual = new HeavyChargeVisual(classDef.heavy);
     this.nextAttackAt = -Infinity;
 
     this.dashCharges = CONFIG.dash.charges;
     this.dashCooldownEndsAt = null;
     this.dashEndsAt = -Infinity;
     this.dashDirection = { x: 0, y: 0 };
+    this.dashSpeedScale = 1;
     this.dashTrail = [];
     this.dashOrigin = { x, y };
     this.lastDashAt = -Infinity;
@@ -30,13 +38,12 @@ export class Player {
     this.unspentPoints = 0;
     this.hp = this.maxHp;
     this.hitFlashUntil = -Infinity;
+    this.healGlowAge = Infinity;
     this.staggeredUntil = -Infinity;
     this.staggerDuration = 0;
     this.staggerEndPending = false;
 
-    this.skillActiveUntil = null;
-    this.whiffUntil = -Infinity;
-    this.skillReadyAt = -Infinity;
+    this.defend = null;
     this.feedback = null;
   }
 
@@ -65,6 +72,7 @@ export class Player {
     this.staggeredUntil = clock + duration;
     this.staggerDuration = duration;
     this.staggerEndPending = true;
+    this.defend = null;
   }
 
   applyKnockback(direction, clock, impact) {
@@ -76,7 +84,7 @@ export class Player {
     const angle = Math.atan2(move.direction.y, move.direction.x);
     if (!move.launched) {
       move.launched = true;
-      this.squash = { startedAt: move.startedAt, angle, settings: { ...knockback.stretch, hold: Infinity } };
+      this.startSquash(move.startedAt, angle, { ...knockback.stretch, hold: Infinity }, move);
       world.effects.fanSparks(this.x, this.y, angle, CONFIG.theme.telegraph.gold, knockback.sparks);
     }
     move.impact.addScrapePoint(this.x, this.y);
@@ -89,7 +97,7 @@ export class Player {
 
   landKnockback(move, blocked, clock, world) {
     const { stretch } = CONFIG.combat.knockback;
-    if (this.squash) this.squash = { ...this.squash, startedAt: clock, settings: { ...stretch, hold: 0 } };
+    if (this.squash) this.startSquash(clock, this.squash.angle, { ...stretch, hold: 0 });
     if (blocked) world.playWallSlam(this, move.direction);
   }
 
@@ -127,35 +135,41 @@ export class Player {
     this.guardUntil = Math.max(this.guardUntil, clock + duration);
   }
 
-  isWhiffing(clock) {
-    return clock < this.whiffUntil - CONFIG.loop.timeEpsilon;
+  isDefending() {
+    if (!this.defend) return false;
+    return !this.defend.stance || this.defend.elapsed <= CONFIG.defend.stanceDuration + CONFIG.loop.timeEpsilon;
   }
 
-  isSkillActive(clock) {
-    return this.skillActiveUntil !== null && clock <= this.skillActiveUntil + CONFIG.loop.timeEpsilon;
+  inStance(clock) {
+    return this.defend?.stance === true && this.isDefending();
   }
 
-  canUseSkill(clock) {
-    return this.skillActiveUntil === null
-      && !this.isWhiffing(clock)
-      && clock >= this.skillReadyAt - CONFIG.loop.timeEpsilon;
+  pressDefend(press, world) {
+    const { defend } = CONFIG;
+    if (this.defend) return;
+    if (defend.stanceLockEnabled) {
+      this.defend = { stance: true, elapsed: 0 };
+      return;
+    }
+    if (world.goldHitIn(this) > defend.window + CONFIG.loop.timeEpsilon) return;
+    this.defend = { stance: false };
   }
 
-  useSkill(press) {
-    this.skillActiveUntil = press.time + this.skillConfig.activeDuration;
-  }
-
-  expireSkill(clock) {
-    if (this.skillActiveUntil === null || this.isSkillActive(clock)) return;
-    this.whiffUntil = this.skillActiveUntil + this.skillConfig.whiffRecovery;
-    this.showFeedback('Whiff', CONFIG.theme.whiff, this.skillActiveUntil);
-    this.skillActiveUntil = null;
+  expireDefend(dt, clock, world) {
+    if (!this.defend) return;
+    if (this.defend.stance) {
+      this.defend.elapsed += dt * world.timeScale(clock);
+      if (this.isDefending()) return;
+      this.showFeedback('Whiff', CONFIG.theme.whiff, clock);
+      this.defend = null;
+      return;
+    }
+    if (world.goldHitIn(this) > CONFIG.defend.window + CONFIG.loop.timeEpsilon) this.defend = null;
   }
 
   tryDefend(attacker, clock, world) {
-    if (!this.isSkillActive(clock) || this.isStaggered(clock)) return false;
-    this.skillActiveUntil = null;
-    this.skillReadyAt = clock + this.skillConfig.cooldown;
+    if (!this.isDefending() || this.isStaggered(clock)) return false;
+    this.defend = null;
     this.refundDash(CONFIG.combat.parryDashRefund);
     this.onDefendSuccess(attacker, clock, world);
     return true;
@@ -178,62 +192,111 @@ export class Player {
     world.playDashFeedback(this, attackType);
   }
 
-  skillCooldownProgress(clock) {
-    if (this.isSkillActive(clock)) {
-      return 1 - (this.skillActiveUntil - clock) / this.skillConfig.activeDuration;
-    }
-    if (this.isWhiffing(clock)) {
-      return 1 - (this.whiffUntil - clock) / this.skillConfig.whiffRecovery;
-    }
-    if (clock < this.skillReadyAt - CONFIG.loop.timeEpsilon) {
-      return 1 - (this.skillReadyAt - clock) / this.skillConfig.cooldown;
-    }
-    return 1;
+  defendProgress(clock) {
+    if (!this.inStance(clock)) return 1;
+    return 1 - this.defend.elapsed / CONFIG.defend.stanceDuration;
   }
 
-  showFeedback(text, color, clock) {
-    this.feedback = { text, color, until: clock + CONFIG.feedback.textDuration };
+  showFeedback(text, color, clock, delay = 0) {
+    const startsAt = clock + delay;
+    this.feedback = { text, color, startsAt, until: startsAt + CONFIG.feedback.textDuration };
   }
 
   update(dt, clock, input, aimPoint, world) {
     this.refreshDash(clock);
-    this.expireSkill(clock);
+    this.expireDefend(dt, clock, world);
     this.updateStaggerEnd(clock, world);
     this.aimAngle = Math.atan2(aimPoint.y - this.y, aimPoint.x - this.x);
+    this.aimPoint = { x: aimPoint.x, y: aimPoint.y };
+    if (this.isStaggered(clock)) this.heavy.cancel();
 
     this.updateForcedMove(clock, world);
+    this.releaseDetachedSquash(clock);
     if (!this.isStaggered(clock)) this.updateActions(dt, clock, input, aimPoint, world);
     this.updateWeapon(clock, world);
     world.map.resolveCircle(this);
   }
 
   updateActions(dt, clock, input, aimPoint, world) {
-    const skillPress = input.wasPressed('Space');
-    if (skillPress && this.canUseSkill(clock)) this.useSkill(skillPress);
+    const defendPress = input.wasPressed('Space');
+    if (defendPress) this.pressDefend(defendPress, world);
 
     const moveDirection = this.readMoveDirection(input);
     this.moveInput = moveDirection;
     const dashPress = input.wasPressed('Mouse2');
     if (dashPress && this.canDash(clock)) {
       this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint));
+      this.dashSpeedScale = world.water.dashMultiplier(this);
+      if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
       world.sound('dash');
     }
 
     if (this.isDashing(clock)) {
       this.recordDashTrail();
-      this.move(this.dashDirection, CONFIG.dash.speed * dt);
+      this.move(this.dashDirection, CONFIG.dash.speed * this.dashSpeedScale * dt);
     } else if (!this.forcedMove) {
-      this.move(moveDirection, this.stat('moveSpeed') * dt);
+      this.move(moveDirection, this.moveSpeed(clock) * world.water.speedMultiplier(this) * dt);
     }
 
-    if (input.isDown('Mouse0') && !world.pointerOverUi && this.canAttack(clock)) {
-      this.nextAttackAt = clock + this.stat('attackSpeed');
-      this.attack(clock, world);
+    this.updateAttackInput(clock, input, world);
+  }
+
+  updateAttackInput(clock, input, world) {
+    const press = input.wasPressed('Mouse0');
+    if (press && !world.pointerOverUi && !this.heavy.holding && this.heavy.isReady(clock)) this.heavy.press(press.time);
+    else if (this.canChargeFromHold(clock, input, world)) this.heavy.beginCharge(clock);
+    if (this.heavy.holding) {
+      const result = this.heavy.update(clock, input.isDown('Mouse0'), !this.inStance(clock));
+      if (result?.tap && this.canAttack(clock)) this.fireAttack(clock, world);
+      if (result?.released) this.onHeavyRelease(clock, world, result);
+      return;
     }
+    if (input.isDown('Mouse0') && !world.pointerOverUi && this.canAttack(clock)) this.fireAttack(clock, world);
+  }
+
+  canChargeFromHold(clock, input, world) {
+    if (this.heavy.holding || !this.heavy.isReady(clock) || world.pointerOverUi) return false;
+    return input.isDown('Mouse0') && this.canAttack(clock);
+  }
+
+  fireAttack(clock, world) {
+    this.nextAttackAt = clock + this.stat('attackSpeed');
+    this.attack(clock, world);
+  }
+
+  onHeavyRelease() {}
+
+  heavyTargetDistance(world = null) {
+    const { range, minRange } = this.classDef.heavy;
+    const distance = Math.hypot(this.aimPoint.x - this.x, this.aimPoint.y - this.y);
+    const wanted = Math.min(range, Math.max(minRange ?? 0, distance));
+    if (!world) return wanted;
+    return this.freeDistance({ x: Math.cos(this.aimAngle), y: Math.sin(this.aimAngle) }, wanted, world);
+  }
+
+  startHealGlow() {
+    this.healGlowAge = 0;
+  }
+
+  healGlowStrength() {
+    const { levelUpDuration, fadeTime } = CONFIG.regenGlow;
+    if (this.healGlowAge >= levelUpDuration) return 0;
+    return Math.min(1, this.healGlowAge / fadeTime, (levelUpDuration - this.healGlowAge) / fadeTime);
+  }
+
+  updateRealtime(realDt, clock, world) {
+    this.healGlowAge += realDt;
+    this.heavyVisual.update(realDt, this, clock, world);
+  }
+
+  moveSpeed(clock) {
+    const stance = this.inStance(clock) ? CONFIG.defend.stanceMoveSpeedMultiplier : 1;
+    const charge = this.heavy.charging ? CONFIG.heavyAttack.heavyChargeMoveMultiplier : 1;
+    return this.stat('moveSpeed') * stance * charge;
   }
 
   canAttack(clock) {
-    return !this.isDashing(clock) && !this.isWhiffing(clock) && clock >= this.nextAttackAt - CONFIG.loop.timeEpsilon;
+    return !this.isDashing(clock) && !this.inStance(clock) && clock >= this.nextAttackAt - CONFIG.loop.timeEpsilon;
   }
 
   attack() {}
@@ -252,7 +315,7 @@ export class Player {
   }
 
   canDash(clock) {
-    return this.dashCharges > 0 && !this.isDashing(clock) && !this.isWhiffing(clock);
+    return this.dashCharges > 0 && !this.isDashing(clock) && !this.inStance(clock);
   }
 
   recordDashTrail() {
@@ -306,11 +369,12 @@ export class Player {
     const blocked = this.advanceForcedMove(move, target, world);
     if (move.traveled > 0) {
       if (move.knockback) this.updateKnockback(move, world);
-      this.onForcedMoveProgress(move, world);
+      this.onForcedMoveProgress(move, world, clock);
     }
     if (!blocked && progress < 1) return;
     this.forcedMove = null;
     if (move.knockback) this.landKnockback(move, blocked, clock, world);
+    this.onForcedMoveEnd(move, clock, world);
   }
 
   advanceForcedMove(move, target, world) {
@@ -351,8 +415,30 @@ export class Player {
 
   onForcedMoveProgress() {}
 
-  startSquash(clock, angle, settings) {
-    this.squash = { startedAt: clock, angle, settings };
+  onForcedMoveEnd() {}
+
+  isHeavyDashing() {
+    return Boolean(this.forcedMove?.heavyDash);
+  }
+
+  startSquash(clock, angle, settings, move = null) {
+    this.squash = { startedAt: clock, angle, settings, move };
+  }
+
+  releaseDetachedSquash(clock) {
+    const squash = this.squash;
+    if (!squash?.move || squash.move === this.forcedMove) return;
+    const release = squash.settings.release > 0 ? squash.settings.release : CONFIG.feel.squashFallbackRelease;
+    this.startSquash(clock, squash.angle, { ...squash.settings, hold: 0, release });
+  }
+
+  resetMotion() {
+    this.forcedMove = null;
+    this.squash = null;
+    this.dashEndsAt = -Infinity;
+    this.dashTrail = [];
+    this.heavy.cancel();
+    this.heavyVisual.reset();
   }
 
   squashAmount(clock) {
@@ -360,14 +446,30 @@ export class Player {
     const { hold, release } = this.squash.settings;
     const elapsed = clock - this.squash.startedAt;
     if (elapsed < hold) return 1;
-    if (elapsed < hold + release) return 1 - (elapsed - hold) / release;
+    if (elapsed < hold + release) {
+      const progress = (elapsed - hold) / release;
+      return this.squash.settings.releaseEase === 'outBack' ? 1 - this.easeOutBack(progress) : 1 - progress;
+    }
     return 0;
   }
 
-  traceBody(ctx, clock) {
+  traceBody(ctx, clock, charge = null) {
+    if (charge) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(charge.angle);
+      ctx.scale(charge.along, charge.across);
+      ctx.rotate(-charge.angle);
+      ctx.translate(-this.x, -this.y);
+    }
+    this.traceSquashedBody(ctx, clock);
+    if (charge) ctx.restore();
+  }
+
+  traceSquashedBody(ctx, clock) {
     ctx.beginPath();
     const amount = this.squashAmount(clock);
-    if (amount <= 0) {
+    if (amount === 0) {
       ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
       return;
     }
@@ -378,6 +480,12 @@ export class Player {
     ctx.scale(1 + (along - 1) * amount, 1 + (across - 1) * amount);
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
     ctx.restore();
+  }
+
+  easeOutBack(t) {
+    const c1 = CONFIG.heavyAttack.poseOvershoot;
+    const c3 = c1 + 1;
+    return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
   }
 
   move(direction, distance) {
@@ -391,25 +499,30 @@ export class Player {
   }
 
   render(ctx, clock) {
+    const charge = this.heavyVisual.bodyPose(this, clock);
     ctx.save();
+    if (charge) ctx.translate(charge.offsetX, charge.offsetY);
+    RegenGlow.render(ctx, this.x, this.y, this.radius, this.healGlowStrength(), this.healGlowAge);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
     this.renderWeapon(ctx, clock);
     ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.classDef.color;
-    ctx.strokeStyle = CONFIG.theme.outline;
-    ctx.lineWidth = 4;
-    this.traceBody(ctx, clock);
+    ctx.strokeStyle = charge ? charge.color : CONFIG.theme.outline;
+    ctx.lineWidth = charge ? charge.outlineWidth : 4;
+    this.traceBody(ctx, clock, charge);
     ctx.fill();
     ctx.stroke();
     if (this.isStaggered(clock)) this.shadeBody(ctx);
+    if (this.inStance(clock)) this.renderStanceOutline(ctx);
     this.renderWeaponFront(ctx, clock);
     ctx.restore();
     if (this.isStaggered(clock)) this.renderStagger(ctx, clock);
+    this.heavyVisual.render(ctx, this, clock);
     this.renderEffects(ctx, clock);
     this.renderFeedback(ctx, clock);
   }
 
   renderFeedback(ctx, clock) {
-    if (!this.feedback || clock >= this.feedback.until) return;
+    if (!this.feedback || clock < this.feedback.startsAt || clock >= this.feedback.until) return;
     const remaining = (this.feedback.until - clock) / CONFIG.feedback.textDuration;
     ctx.save();
     ctx.globalAlpha = remaining;
@@ -422,6 +535,17 @@ export class Player {
     const y = this.y - this.radius - 22 - (1 - remaining) * 16;
     ctx.strokeText(this.feedback.text, this.x, y);
     ctx.fillText(this.feedback.text, this.x, y);
+    ctx.restore();
+  }
+
+  renderStanceOutline(ctx) {
+    const { width, offset, color } = CONFIG.defend.stanceOutline;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius + offset, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -446,6 +570,8 @@ export class Player {
     ctx.stroke();
     ctx.restore();
   }
+
+  renderHeavyPreview() {}
 
   renderWeapon() {}
 

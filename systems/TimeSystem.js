@@ -13,6 +13,12 @@ export class TimeSystem {
     this.phases.unshift({ ...phase, remaining: phase.duration });
   }
 
+  extendStop(duration) {
+    const phase = this.phases[0];
+    if (phase?.type === 'stop') phase.remaining += duration;
+    else this.interrupt({ type: 'stop', duration });
+  }
+
   clear() {
     this.phases = [];
   }

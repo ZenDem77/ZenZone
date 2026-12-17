@@ -30,6 +30,7 @@ export class Minimap {
     ctx.clip();
 
     this.renderMapArea(ctx, player, map);
+    this.renderPonds(ctx, player, map);
     this.renderObstacles(ctx, player, map);
     this.renderEntrance(ctx, player, entrance);
     this.renderEnemies(ctx, player, enemies);
@@ -42,6 +43,20 @@ export class Minimap {
     ctx.strokeStyle = settings.border;
     ctx.lineWidth = settings.borderWidth;
     ctx.stroke();
+  }
+
+  renderPonds(ctx, player, map) {
+    ctx.fillStyle = CONFIG.water.minimapColor;
+    for (const pond of map.ponds) {
+      ctx.beginPath();
+      pond.outline().forEach((point, index) => {
+        const screen = this.toScreen(player, point.x, point.y);
+        if (index === 0) ctx.moveTo(screen.x, screen.y);
+        else ctx.lineTo(screen.x, screen.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   renderMapArea(ctx, player, map) {

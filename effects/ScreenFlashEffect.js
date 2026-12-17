@@ -1,12 +1,13 @@
 import { CONFIG } from '../data/config.js';
 
 export class ScreenFlashEffect {
-  constructor() {
+  constructor(settings = CONFIG.feel.screenFlash) {
+    this.settings = settings;
     this.age = 0;
   }
 
   get alive() {
-    return this.age < CONFIG.feel.screenFlash.duration;
+    return this.age < this.settings.duration;
   }
 
   update(realDt) {
@@ -14,10 +15,10 @@ export class ScreenFlashEffect {
   }
 
   render(ctx) {
-    const { duration, opacity } = CONFIG.feel.screenFlash;
+    const { duration, opacity, color = '#ffffff' } = this.settings;
     ctx.save();
     ctx.globalAlpha = opacity * (1 - this.age / duration);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = color;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
     ctx.restore();
   }

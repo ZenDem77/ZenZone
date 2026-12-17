@@ -9,7 +9,7 @@ export class SkillIndicator {
 
   render(ctx, player, clock) {
     const { theme } = CONFIG;
-    const progress = player.skillCooldownProgress(clock);
+    const progress = player.defendProgress(clock);
 
     ctx.fillStyle = theme.text;
     ctx.font = `bold 16px ${theme.font}`;
@@ -20,7 +20,7 @@ export class SkillIndicator {
     const barY = this.y + 14;
     ctx.fillStyle = theme.dashEmpty;
     ctx.fillRect(this.x, barY, this.width, 5);
-    ctx.fillStyle = player.isSkillActive(clock) ? theme.telegraph.gold : player.isWhiffing(clock) ? theme.whiff : theme.skillReady;
+    ctx.fillStyle = player.isDefending() ? theme.telegraph.gold : theme.skillReady;
     ctx.fillRect(this.x, barY, this.width * Math.min(1, progress), 5);
   }
 }
