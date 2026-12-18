@@ -749,6 +749,7 @@ export const CONFIG = {
     tutorialKey: 'zenzone.tutorial',
     checkpointKeyInfix: '.checkpoint.',
     version: 3,
+    autosaveInterval: 30,
     updateNotice: {
       text: 'Your save was updated: leveling now spends materials straight from the Level page (press C). Saved exp went into your level progress, and the rest came back as materials.',
       duration: 7,
@@ -834,6 +835,7 @@ export const CONFIG = {
   leveling: {
     costBase: 10,
     costExponent: 1.3,
+    lateCurve: { startLevel: 76, endLevel: 100, endCost: 9000, firstStep: 50 },
     combatGrace: 5.0,
     combatStates: ['chasing', 'windup', 'recovery', 'staggered'],
   },
@@ -1001,7 +1003,14 @@ export const CONFIG = {
     levels: [
       { name: 'Casual', levelCap: 20, enemyScale: 1 },
       { name: 'Challenger', levelCap: 50, enemyScale: 2.5 },
-      { name: 'Apex', levelCap: 100, enemyScale: 5 },
+      {
+        name: 'Apex',
+        levelCap: 100,
+        enemyScale: 5,
+        levelRanges: { common: [40, 60], elite: [60, 80], legend: [80, 100] },
+        levelFloors: { common: -10, elite: 0, legend: 0 },
+        levelCeilings: { common: 80, elite: 90 },
+      },
     ],
   },
   progression: {

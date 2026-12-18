@@ -155,7 +155,7 @@ export const GLOSSARY_TERMS = [
     id: 'level progress',
     term: { standard: 'Level progress', simple: 'Progress' },
     definition: {
-      standard: 'Exp already put into your current [[level]]. When a level-up spends more exp than it needs, the rest is kept here and counts toward the next level. The bar on the Level page shows it against the cost, {levelCostBase} x level^{levelCostExponent} exp.',
+      standard: 'Exp already put into your current [[level]]. When a level-up spends more exp than it needs, the rest is kept here and counts toward the next level. The bar on the Level page shows it against the cost of the next level.',
       simple: 'Extra exp is kept for your next level.',
     },
   },

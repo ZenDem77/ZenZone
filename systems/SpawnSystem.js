@@ -1,21 +1,23 @@
 import { ENEMY_TIERS, ENEMY_SPAWNS } from '../data/enemies.js';
 import { Enemy } from '../entities/Enemy.js';
 import { StatSystem } from './StatSystem.js';
+import { SnapshotSystem } from './SnapshotSystem.js';
 
 export class SpawnSystem {
   constructor(map, entrance = null) {
     this.map = map;
     this.entrance = entrance;
     this.pending = [];
-    this.enemyScale = 1;
+    this.settings = { enemyScale: 1, levelCap: 1 };
     this.difficulty = 1;
     this.levelCap = 1;
+    this.playerLevel = 1;
   }
 
-  setDifficulty(scale, difficulty, levelCap) {
-    this.enemyScale = scale;
+  setDifficulty(settings, difficulty) {
+    this.settings = settings;
     this.difficulty = difficulty;
-    this.levelCap = levelCap;
+    this.levelCap = settings.levelCap;
   }
 
   corners() {
@@ -31,6 +33,7 @@ export class SpawnSystem {
 
   spawnInitial(player) {
     this.pending = [];
+    this.playerLevel = player.level;
     const enemies = this.corners().map((corner) => this.createEnemy('legend', corner));
     for (const [tierId, count] of Object.entries(ENEMY_SPAWNS.counts)) {
       for (let i = 0; i < count; i++) {
@@ -44,6 +47,21 @@ export class SpawnSystem {
       else this.pending.push({ tierId: 'legend', roaming: true, remaining: 0 });
     }
     return enemies;
+  }
+
+  restore(player, saved) {
+    this.playerLevel = player.level;
+    this.pending = saved.pending.filter(SnapshotSystem.isPendingData).filter((entry) => ENEMY_TIERS[entry.tierId]).map(SnapshotSystem.capturePending);
+    return saved.enemies
+      .filter((data) => ENEMY_TIERS[data?.tierId] && SnapshotSystem.isEnemyData(data))
+      .map((data) => {
+        const level = Math.min(data.level, this.levelCap);
+        return SnapshotSystem.restoreEnemy(this.createEnemy(data.tierId, data, level), data);
+      });
+  }
+
+  snapshotPending() {
+    return this.pending.filter((entry) => !entry.done).map(SnapshotSystem.capturePending);
   }
 
   roamingPosition(player, minPlayerDistance, enemies) {
@@ -72,6 +90,7 @@ export class SpawnSystem {
   }
 
   update(dt, player, enemies) {
+    this.playerLevel = player.level;
     for (const entry of this.pending) {
       entry.remaining -= dt;
       if (entry.remaining > 0) continue;
@@ -93,15 +112,25 @@ export class SpawnSystem {
 
   createEnemy(tierId, position, fixedLevel = null) {
     const tier = ENEMY_TIERS[tierId];
-    const level = fixedLevel ?? this.randomLevel(tier);
+    const level = fixedLevel ?? this.randomLevel(tierId, tier);
     const enemy = new Enemy(tierId, StatSystem.enemyTier(tierId, tier, level, this.difficulty), level, position.x, position.y);
     enemy.exp = this.expFor(tier, level);
     return enemy;
   }
 
-  randomLevel(tier) {
-    const minLevel = Math.max(1, Math.round(tier.levelRange[0] * this.enemyScale));
-    const maxLevel = Math.round(tier.levelRange[1] * this.enemyScale);
+  levelRange(tierId, tier) {
+    const range = this.settings.levelRanges?.[tierId];
+    if (range) return range;
+    return tier.levelRange.map((level) => Math.round(level * this.settings.enemyScale));
+  }
+
+  randomLevel(tierId, tier) {
+    const [rangeMin, rangeMax] = this.levelRange(tierId, tier);
+    const floorOffset = this.settings.levelFloors?.[tierId];
+    const floor = floorOffset === undefined ? rangeMin : this.playerLevel + floorOffset;
+    const ceiling = Math.min(this.settings.levelCeilings?.[tierId] ?? this.levelCap, this.levelCap);
+    const minLevel = Math.min(Math.max(1, rangeMin, floor), ceiling);
+    const maxLevel = Math.min(Math.max(rangeMax, minLevel), ceiling);
     return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
   }
 

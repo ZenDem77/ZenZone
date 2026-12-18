@@ -3,8 +3,34 @@ import { getItem, materialsFor } from '../data/items.js';
 
 export class LevelPlanner {
   static levelCost(level) {
+    const { startLevel } = CONFIG.leveling.lateCurve;
+    const steps = level + 1 - startLevel;
+    if (steps <= 0) return LevelPlanner.baseCost(level);
+    const { firstStep } = CONFIG.leveling.lateCurve;
+    const rate = LevelPlanner.lateRate();
+    return Math.round(LevelPlanner.baseCost(startLevel - 1) + firstStep * (rate ** steps - 1) / (rate - 1));
+  }
+
+  static baseCost(level) {
     const { costBase, costExponent } = CONFIG.leveling;
     return Math.round(costBase * level ** costExponent);
+  }
+
+  static lateRate() {
+    if (LevelPlanner.cachedRate) return LevelPlanner.cachedRate;
+    const { startLevel, endLevel, endCost, firstStep } = CONFIG.leveling.lateCurve;
+    const steps = endLevel - startLevel;
+    const target = endCost - LevelPlanner.baseCost(startLevel - 1);
+    const total = (rate) => firstStep * (rate ** steps - 1) / (rate - 1);
+    let low = 1 + Number.EPSILON * 1e6;
+    let high = 2;
+    for (let i = 0; i < 100; i++) {
+      const mid = (low + high) / 2;
+      if (total(mid) < target) low = mid;
+      else high = mid;
+    }
+    LevelPlanner.cachedRate = (low + high) / 2;
+    return LevelPlanner.cachedRate;
   }
 
   static expToReach(level, progress, target) {

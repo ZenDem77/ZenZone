@@ -56,6 +56,9 @@ export class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('pagehide', () => this.saveRun());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.saveRun();
+    });
     window.addEventListener('pointerdown', () => this.audio.unlock());
     window.addEventListener('keydown', () => this.audio.unlock());
   }
@@ -117,12 +120,14 @@ export class Game {
     this.run.difficulty = data.difficulty;
     this.run.playtime = data.playtime;
     this.run.bossesDefeated = [...(data.bossesDefeated ?? [])];
-    this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated });
+    const snapshot = revive ? null : data.snapshot ?? null;
+    this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });
     return true;
   }
 
   saveRun() {
-    return SaveSystem.save(this.run);
+    const state = this.suspended?.state ?? this.currentState;
+    return SaveSystem.save(this.run, state?.snapshot?.() ?? null);
   }
 
   recordDeath() {
