@@ -94,8 +94,6 @@ export class TutorialText {
       bossName: CONFIG.boss.name,
       defenseConstant: damage.defenseConstant,
       combatGrace: CONFIG.leveling.combatGrace,
-      levelCostBase: CONFIG.leveling.costBase,
-      levelCostExponent: CONFIG.leveling.costExponent,
       magnetRadius: CONFIG.itemDrops.magnetRadius,
       dropLifetime: CONFIG.itemDrops.lifetime,
       characterKey: CONFIG.characterScreen.key.replace('Key', ''),

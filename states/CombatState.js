@@ -43,6 +43,8 @@ export class CombatState extends State {
     this.skillCluster = new SkillCluster(width, height);
     this.pointerOverUi = false;
     this.tracksPlaytime = true;
+    this.autosaves = false;
+    this.autosaveTimer = 0;
     this.showsHelpButton = true;
     const help = CONFIG.tutorial.helpButton;
     this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: 18 });
@@ -253,8 +255,17 @@ export class CombatState extends State {
     this.game.setPointer(false);
   }
 
+  updateAutosave(realDt) {
+    if (!this.autosaves || !this.player?.alive) return;
+    this.autosaveTimer += realDt;
+    if (this.autosaveTimer < CONFIG.save.autosaveInterval) return;
+    this.autosaveTimer = 0;
+    this.game.saveRun();
+  }
+
   updateRealtime(realDt) {
     if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
+    this.updateAutosave(realDt);
     this.map.update(realDt);
     this.water.updateEffects(realDt);
     this.effects.update(realDt);

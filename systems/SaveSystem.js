@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
 import { CheckpointSystem } from './CheckpointSystem.js';
 import { LevelPlanner } from './LevelPlanner.js';
+import { SnapshotSystem } from './SnapshotSystem.js';
 
 export class SaveSystem {
   static slotKey(slot) {
@@ -42,10 +43,11 @@ export class SaveSystem {
     });
   }
 
-  static save(run) {
+  static save(run, snapshot = null) {
     if (!run?.player || !run.slot) return false;
     SaveSystem.writeCheckpoint(run.slot, run.difficulty, run.player.checkpoint);
-    return SaveSystem.write(run.slot, SaveSystem.serialize(run));
+    const record = SaveSystem.serialize(run);
+    return SaveSystem.write(run.slot, snapshot ? { ...record, snapshot } : record);
   }
 
   static writeCheckpoint(slot, difficulty, checkpoint) {
@@ -177,9 +179,10 @@ export class SaveSystem {
     SaveSystem.migrateSlot(slot);
     const data = SaveSystem.read(SaveSystem.slotKey(slot));
     if (!data) return null;
-    const { checkpoint, ...record } = data;
+    const { checkpoint, snapshot, ...record } = data;
     const loaded = { ...record, legacyCheckpoint: checkpoint };
-    return { ...record, checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
+    const restored = SnapshotSystem.isValid(snapshot) ? { snapshot } : {};
+    return { ...record, ...restored, checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
   static hasAnySave() {

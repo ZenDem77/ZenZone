@@ -4,6 +4,7 @@ import { Boss } from '../entities/Boss.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
 import { BossIntro } from '../cinematics/BossIntro.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
+import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 
 export class BossRoomState extends CombatState {
   constructor(game) {
@@ -18,22 +19,39 @@ export class BossRoomState extends CombatState {
     this.boss = null;
     this.locked = true;
     this.victoryAt = null;
+    this.autosaves = true;
   }
 
   enter(params) {
+    const { snapshot } = params;
     this.player = params.player;
+    this.player.resetMotion();
     this.player.x = this.room.playerSpawn.x;
     this.player.y = this.room.playerSpawn.y;
-    this.player.resetMotion();
+    if (snapshot) SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.difficulty);
+    if (snapshot) SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
     this.enemies = [this.boss];
     this.locked = true;
     this.victoryAt = null;
     this.barFillStart = Infinity;
     this.focus.reset();
     this.resetCombat();
+    this.autosaveTimer = 0;
     this.sound('bossLock');
     this.intro.start(this.boss);
+    if (snapshot) this.intro.finish(true);
+  }
+
+  snapshot() {
+    const map = this.game.states.Map;
+    if (!this.boss.alive) return map.snapshot(this.player, true);
+    return {
+      area: 'bossRoom',
+      player: SnapshotSystem.capturePlayer(this.player, this.game.clock),
+      map: map.snapshotWorld(),
+      boss: SnapshotSystem.captureBoss(this.boss),
+    };
   }
 
   get gameSpeed() {

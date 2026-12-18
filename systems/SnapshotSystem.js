@@ -1,0 +1,135 @@
+import { getItem } from '../data/items.js';
+import { ItemDrop } from '../entities/ItemDrop.js';
+import { CONFIG } from '../data/config.js';
+
+const CALM_STATES = ['idle', 'returning'];
+
+export class SnapshotSystem {
+  static remaining(value, clock) {
+    return Number.isFinite(value) ? Math.max(0, value - clock) : 0;
+  }
+
+  static isNumber(value) {
+    return typeof value === 'number' && Number.isFinite(value);
+  }
+
+  static capturePlayer(player, clock, position = player) {
+    return {
+      x: position.x,
+      y: position.y,
+      hp: player.hp,
+      dashCharges: player.dashCharges,
+      dashCooldown: player.dashCooldownEndsAt === null ? null : SnapshotSystem.remaining(player.dashCooldownEndsAt, clock),
+      attackCooldown: SnapshotSystem.remaining(player.nextAttackAt, clock),
+      heavyCooldown: SnapshotSystem.remaining(player.heavy.cooldownEndsAt, clock),
+      healCooldown: SnapshotSystem.remaining(player.healSkill.readyAt, clock),
+      healLeft: SnapshotSystem.remaining(player.healSkill.endsAt, clock),
+      sinceCombat: Number.isFinite(player.lastCombatAt) ? clock - player.lastCombatAt : null,
+    };
+  }
+
+  static restorePlayer(player, data, clock) {
+    const number = (value) => (SnapshotSystem.isNumber(value) ? Math.max(0, value) : 0);
+    player.x = data.x;
+    player.y = data.y;
+    player.hp = Math.min(player.maxHp, Math.max(1, number(data.hp)));
+    player.dashCharges = Math.min(CONFIG.dash.charges, Math.floor(number(data.dashCharges)));
+    player.dashCooldownEndsAt = SnapshotSystem.isNumber(data.dashCooldown) ? clock + number(data.dashCooldown) : null;
+    if (player.dashCooldownEndsAt === null && player.dashCharges < CONFIG.dash.charges) player.dashCooldownEndsAt = clock;
+    player.nextAttackAt = clock + number(data.attackCooldown);
+    player.heavy.cooldownEndsAt = clock + number(data.heavyCooldown);
+    player.healSkill.readyAt = clock + number(data.healCooldown);
+    player.healSkill.endsAt = clock + number(data.healLeft);
+    player.lastCombatAt = SnapshotSystem.isNumber(data.sinceCombat) ? clock - number(data.sinceCombat) : -Infinity;
+  }
+
+  static captureEnemy(enemy) {
+    return {
+      tierId: enemy.tierId,
+      level: enemy.level,
+      x: enemy.x,
+      y: enemy.y,
+      home: { x: enemy.home.x, y: enemy.home.y },
+      hp: enemy.hp,
+      roaming: Boolean(enemy.roaming),
+      aggro: !CALM_STATES.includes(enemy.state),
+    };
+  }
+
+  static restoreEnemy(enemy, data) {
+    enemy.home = { x: data.home.x, y: data.home.y };
+    enemy.hp = Math.min(enemy.maxHp, Math.max(1, data.hp));
+    enemy.roaming = data.roaming === true;
+    enemy.state = data.aggro === true ? 'chasing' : 'idle';
+    return enemy;
+  }
+
+  static isEnemyData(data) {
+    const { isNumber } = SnapshotSystem;
+    return Boolean(data) && Number.isInteger(data.level) && data.level >= 1
+      && isNumber(data.x) && isNumber(data.y) && isNumber(data.hp) && data.hp > 0
+      && isNumber(data.home?.x) && isNumber(data.home?.y);
+  }
+
+  static captureDrop(drop) {
+    const landing = drop.popping ? drop.to : drop;
+    return { itemId: drop.item.id, count: drop.count, x: landing.x, y: landing.y, age: Math.max(drop.age, CONFIG.itemDrops.popDuration) };
+  }
+
+  static restoreDrop(data) {
+    const item = getItem(data?.itemId);
+    const { isNumber } = SnapshotSystem;
+    if (!item || !Number.isInteger(data.count) || data.count < 1 || !isNumber(data.x) || !isNumber(data.y) || !isNumber(data.age)) return null;
+    const drop = new ItemDrop(item, data.x, data.y, data.count);
+    drop.from = { x: data.x, y: data.y };
+    drop.to = { x: data.x, y: data.y };
+    drop.age = data.age;
+    return drop.alive ? drop : null;
+  }
+
+  static isPendingData(entry) {
+    return Boolean(entry) && typeof entry.tierId === 'string' && SnapshotSystem.isNumber(entry.remaining);
+  }
+
+  static capturePending(entry) {
+    return {
+      tierId: entry.tierId,
+      roaming: entry.roaming === true,
+      remaining: Math.max(0, entry.remaining),
+      fixedPosition: entry.fixedPosition ? { x: entry.fixedPosition.x, y: entry.fixedPosition.y } : null,
+    };
+  }
+
+  static captureBoss(boss) {
+    return {
+      x: boss.x,
+      y: boss.y,
+      hp: boss.hp,
+      lastAttackKey: boss.lastAttackKey,
+      normalsSinceRed: boss.normalsSinceRed,
+      redsSinceGold: boss.redsSinceGold,
+    };
+  }
+
+  static restoreBoss(boss, data) {
+    const { isNumber } = SnapshotSystem;
+    if (isNumber(data.x) && isNumber(data.y)) {
+      boss.x = data.x;
+      boss.y = data.y;
+    }
+    if (isNumber(data.hp)) boss.hp = Math.min(boss.maxHp, Math.max(1, data.hp));
+    boss.lastAttackKey = typeof data.lastAttackKey === 'string' ? data.lastAttackKey : null;
+    boss.normalsSinceRed = Number.isInteger(data.normalsSinceRed) ? data.normalsSinceRed : 0;
+    boss.redsSinceGold = Number.isInteger(data.redsSinceGold) ? data.redsSinceGold : 0;
+  }
+
+  static isValid(snapshot) {
+    const { isNumber } = SnapshotSystem;
+    if (!snapshot || typeof snapshot !== 'object') return false;
+    if (snapshot.area !== 'map' && snapshot.area !== 'bossRoom') return false;
+    if (!isNumber(snapshot.player?.x) || !isNumber(snapshot.player?.y)) return false;
+    const map = snapshot.map;
+    if (!map || !Array.isArray(map.enemies) || !Array.isArray(map.pending) || !Array.isArray(map.drops)) return false;
+    return snapshot.area === 'map' || Boolean(snapshot.boss && typeof snapshot.boss === 'object');
+  }
+}
