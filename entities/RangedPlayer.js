@@ -113,6 +113,14 @@ export class RangedPlayer extends Player {
     }
   }
 
+  previewAttack(clock) {
+    if (!this.bow.drawing) this.bow.startDraw(clock, this.stat('attackSpeed'));
+  }
+
+  updatePreview(clock) {
+    if (this.bow.isReadyToRelease(clock)) this.bow.release();
+  }
+
   renderWeaponFront(ctx, clock) {
     this.bow.render(ctx, this.x, this.y, this.aimAngle, clock, this.classDef.color);
   }

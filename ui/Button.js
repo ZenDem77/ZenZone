@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { TextFit } from './TextFit.js';
 
 export class Button {
-  constructor({ x, y, width, height, label, enabled = true, fontSize = 24 }) {
+  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null }) {
     this.x = x;
     this.y = y;
     this.width = width;
@@ -9,6 +10,8 @@ export class Button {
     this.label = label;
     this.enabled = enabled;
     this.fontSize = fontSize;
+    this.style = style;
+    this.font = font;
   }
 
   contains(point) {
@@ -26,18 +29,19 @@ export class Button {
 
   render(ctx, mouse) {
     const { theme } = CONFIG;
-    ctx.fillStyle = !this.enabled ? theme.buttonDisabled : this.isHovered(mouse) ? theme.buttonHover : theme.button;
-    ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = 4;
+    const style = this.style ?? { fill: theme.button, hover: theme.buttonHover, disabled: theme.buttonDisabled, outline: theme.outline, text: theme.textInverse, lineWidth: 4, radius: 8 };
+    ctx.fillStyle = !this.enabled ? style.disabled : this.isHovered(mouse) ? style.hover : style.fill;
+    ctx.strokeStyle = style.outline;
+    ctx.lineWidth = style.lineWidth;
     ctx.beginPath();
-    ctx.roundRect(this.x, this.y, this.width, this.height, 8);
+    ctx.roundRect(this.x, this.y, this.width, this.height, style.radius);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = theme.textInverse;
-    ctx.font = `bold ${this.fontSize}px ${theme.font}`;
+    ctx.fillStyle = style.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(this.label, this.x + this.width / 2, this.y + this.height / 2);
+    const maxWidth = this.width - CONFIG.textFit.buttonPadding * 2;
+    TextFit.fillLine(ctx, this.label, this.x + this.width / 2, this.y + this.height / 2, maxWidth, this.fontSize, { bold: true, family: this.font ?? theme.font });
   }
 }

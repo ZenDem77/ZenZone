@@ -5,6 +5,7 @@ export class InputSystem {
     this.keysDown = new Set();
     this.pressed = [];
     this.mouse = { x: 0, y: 0, buttons: new Set() };
+    this.wheel = 0;
     this.bindEvents();
   }
 
@@ -29,6 +30,10 @@ export class InputSystem {
     });
     window.addEventListener('mouseup', (event) => this.mouse.buttons.delete(`Mouse${event.button}`));
     window.addEventListener('contextmenu', (event) => event.preventDefault());
+    this.canvas.addEventListener('wheel', (event) => {
+      this.wheel += event.deltaY;
+      event.preventDefault();
+    }, { passive: false });
   }
 
   updateMouse(event) {
@@ -43,6 +48,12 @@ export class InputSystem {
 
   wasPressed(code) {
     return this.pressed.find((press) => press.code === code) ?? null;
+  }
+
+  takeWheel() {
+    const wheel = this.wheel;
+    this.wheel = 0;
+    return wheel;
   }
 
   suppressHeld() {

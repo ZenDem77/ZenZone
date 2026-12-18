@@ -1,0 +1,248 @@
+import { CONFIG } from '../../data/config.js';
+import { StatSystem } from '../../systems/StatSystem.js';
+import { CHARACTER_SLOTS } from '../../data/characterSlots.js';
+import { SeededRandom } from '../../render/SeededRandom.js';
+
+export class CharacterPortrait {
+  constructor() {
+    this.puppet = null;
+    this.time = 0;
+    this.hoveredCharacter = false;
+    this.hoveredSlot = null;
+    this.celebratedAt = -Infinity;
+    this.tufts = this.buildTufts();
+  }
+
+  get settings() {
+    return CONFIG.characterScreen.portrait;
+  }
+
+  get text() {
+    return CONFIG.characterScreen.text;
+  }
+
+  get font() {
+    return CONFIG.characterScreen.font;
+  }
+
+  buildTufts() {
+    const { grass } = this.settings;
+    const random = new SeededRandom(CONFIG.characterScreen.book.bookSeed + 11);
+    return Array.from({ length: grass.tufts }, () => ({
+      x: random.range(-0.42, 0.42) * grass.width,
+      y: random.range(-0.15, 0.2) * grass.height,
+      height: random.range(grass.tuftHeight.min, grass.tuftHeight.max),
+      lean: random.range(-0.4, 0.4),
+    }));
+  }
+
+  reset(player) {
+    if (!this.puppet || this.puppet.classDef !== player.classDef) this.puppet = new player.constructor(player.classDef, 0, 0);
+    this.puppet.aimAngle = this.restAngle;
+    this.sync(player);
+  }
+
+  sync(player) {
+    this.puppet.level = player.level;
+    this.puppet.modifiers = player.modifiers;
+  }
+
+  get restAngle() {
+    return this.settings.restAngle[this.puppet.classDef.id] ?? 0;
+  }
+
+  center(page) {
+    return { x: page.x + page.width / 2, y: page.y + this.settings.centerY };
+  }
+
+  bodyRadius() {
+    return this.puppet.radius * this.settings.scale;
+  }
+
+  slotCenter(page, index) {
+    const { slots } = this.settings;
+    const span = (CHARACTER_SLOTS.length - 1) * (slots.radius * 2 + slots.gap);
+    return { x: page.x + page.width / 2 - span / 2 + index * (slots.radius * 2 + slots.gap), y: page.y + slots.top };
+  }
+
+  update(realDt, input, page, { player }) {
+    if (!this.puppet) this.reset(player);
+    this.time += realDt;
+    this.sync(player);
+    const { mouse } = input;
+    const center = this.center(page);
+    const inside = mouse.x >= page.x && mouse.x <= page.x + page.width && mouse.y >= page.y && mouse.y <= page.y + page.height;
+    this.puppet.aimAngle = inside ? Math.atan2(mouse.y - center.y, mouse.x - center.x) : this.restAngle;
+    this.hoveredCharacter = Math.hypot(mouse.x - center.x, mouse.y - center.y) <= this.bodyRadius() * this.settings.clickRadius;
+    this.hoveredSlot = CHARACTER_SLOTS.findIndex((_, index) => {
+      const slot = this.slotCenter(page, index);
+      return Math.hypot(mouse.x - slot.x, mouse.y - slot.y) <= this.settings.slots.radius;
+    });
+    if (this.hoveredSlot === -1) this.hoveredSlot = null;
+    if (this.hoveredCharacter && input.wasPressed('Mouse0')) this.puppet.previewAttack(this.time);
+    this.puppet.updatePreview(this.time);
+  }
+
+  celebrate() {
+    this.celebratedAt = this.time;
+  }
+
+  celebration() {
+    const { portrait } = CONFIG.characterScreen.levelUp;
+    const age = this.time - this.celebratedAt;
+    const pop = age < portrait.duration ? 1 + (portrait.pop - 1) * Math.sin(Math.PI * (age / portrait.duration)) : 1;
+    const glow = age < portrait.duration + portrait.glowFade ? Math.min(1, 1 - (age - portrait.duration) / portrait.glowFade) : 0;
+    return { pop, glow };
+  }
+
+  renderGlow(ctx, center, strength) {
+    const { portrait } = CONFIG.characterScreen.levelUp;
+    const radius = this.bodyRadius() * portrait.glowRadius;
+    const gradient = ctx.createRadialGradient(center.x, center.y, this.bodyRadius() * 0.5, center.x, center.y, radius);
+    gradient.addColorStop(0, portrait.glowColor);
+    gradient.addColorStop(1, 'rgba(93, 255, 138, 0)');
+    ctx.save();
+    ctx.globalAlpha *= portrait.glowOpacity * strength;
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  isHovering() {
+    return this.hoveredCharacter;
+  }
+
+  breath() {
+    const { amount, frequency } = this.settings.breath;
+    return 1 + amount * (0.5 - 0.5 * Math.cos(Math.PI * 2 * frequency * this.time));
+  }
+
+  render(ctx, page, { player }) {
+    if (!this.puppet) this.reset(player);
+    const center = this.center(page);
+    this.renderGrass(ctx, center);
+    const celebration = this.celebration();
+    if (celebration.glow > 0) this.renderGlow(ctx, center, celebration.glow);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(page.x, page.y, page.width, page.height);
+    ctx.clip();
+    ctx.translate(center.x, center.y);
+    const scale = this.settings.scale * this.breath() * celebration.pop;
+    ctx.scale(scale, scale);
+    this.puppet.render(ctx, this.time);
+    ctx.restore();
+    this.renderInfo(ctx, page, player);
+    this.renderSlots(ctx, page);
+  }
+
+  renderOverlay(ctx, mouse) {
+    if (this.hoveredSlot !== null) this.renderTooltip(ctx, CHARACTER_SLOTS[this.hoveredSlot].tooltip, mouse);
+  }
+
+  renderGrass(ctx, center) {
+    const { grass } = this.settings;
+    const y = center.y + this.bodyRadius() * grass.offset;
+    ctx.save();
+    ctx.globalAlpha = grass.opacity;
+    ctx.fillStyle = grass.color;
+    ctx.beginPath();
+    ctx.ellipse(center.x, y, grass.width / 2, grass.height / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = grass.ink;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const tuft of this.tufts) {
+      const baseX = center.x + tuft.x;
+      const baseY = y + tuft.y;
+      for (const spread of [-0.35, 0, 0.35]) {
+        ctx.moveTo(baseX, baseY);
+        ctx.lineTo(baseX + (tuft.lean + spread) * tuft.height, baseY - tuft.height * (1 - Math.abs(spread) * 0.4));
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  label(ctx, value, x, y, { size = this.text.body, bold = false, color = this.text.color, align = 'center' } = {}) {
+    ctx.font = `${bold ? 'bold ' : ''}${size}px ${this.font}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(value, x, y);
+  }
+
+  renderInfo(ctx, page, player) {
+    const { info } = this.settings;
+    const x = page.x + page.width / 2;
+    let y = page.y + info.top;
+    const difficulty = CONFIG.difficulty.levels[player.difficulty - 1]?.name ?? '';
+    this.label(ctx, player.classDef.name, x, y, { size: info.nameSize, bold: true });
+    y += info.lineGap;
+    this.label(ctx, `Lv ${player.level} / ${player.levelCap}`, x, y, { bold: true, color: this.text.accent });
+    y += info.lineGap;
+    this.label(ctx, difficulty, x, y, { color: this.text.muted });
+    y += info.lineGap * 0.6;
+    const bar = info.hpBar;
+    const left = x - bar.width / 2;
+    ctx.save();
+    ctx.fillStyle = bar.back;
+    ctx.beginPath();
+    ctx.roundRect(left, y, bar.width, bar.height, bar.height / 2);
+    ctx.fill();
+    const fraction = Math.max(0, Math.min(1, player.hp / player.maxHp));
+    if (fraction > 0) {
+      ctx.fillStyle = bar.fill;
+      ctx.beginPath();
+      ctx.roundRect(left, y, Math.max(bar.height, bar.width * fraction), bar.height, bar.height / 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = this.text.color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(left, y, bar.width, bar.height, bar.height / 2);
+    ctx.stroke();
+    ctx.restore();
+    this.label(ctx, StatSystem.hpText(player), x, y + bar.height + 18, { size: this.text.small, color: this.text.muted });
+  }
+
+  renderSlots(ctx, page) {
+    const { slots } = this.settings;
+    CHARACTER_SLOTS.forEach((slot, index) => {
+      const { x, y } = this.slotCenter(page, index);
+      ctx.save();
+      ctx.strokeStyle = this.text.color;
+      ctx.lineWidth = slots.lineWidth;
+      ctx.setLineDash(slots.dash);
+      ctx.globalAlpha = this.hoveredSlot === index ? 1 : 0.7;
+      ctx.beginPath();
+      ctx.arc(x, y, slots.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      this.label(ctx, slot.label, x, y + slots.radius + slots.labelGap, { size: this.text.small, color: this.text.muted });
+    });
+  }
+
+  renderTooltip(ctx, value, mouse) {
+    const { tooltip } = CONFIG.characterScreen;
+    ctx.save();
+    ctx.font = `${this.text.small}px ${this.font}`;
+    const width = ctx.measureText(value).width + 20;
+    const x = mouse.x + 14;
+    const y = mouse.y + 14;
+    ctx.fillStyle = tooltip.background;
+    ctx.strokeStyle = tooltip.outline;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, 26, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    this.label(ctx, value, x + 10, y + 17, { size: this.text.small, align: 'left' });
+  }
+}

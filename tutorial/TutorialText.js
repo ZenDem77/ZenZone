@@ -1,16 +1,21 @@
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { TUTORIAL_DEFEND } from '../data/tutorial.js';
+import { materialsFor } from '../data/items.js';
 import { RichText } from './RichText.js';
 
 export class TutorialText {
   static values(classDef = null, extra = {}) {
     const heavy = classDef?.heavy ?? CONFIG.classHeavy.melee;
-    const attackSpeed = classDef?.stats.attackSpeed.base ?? CONFIG.classStats.melee.attackSpeed.base;
+    const attackSpeed = classDef?.stats.attackSpeed ?? CONFIG.classStats.melee.attackSpeed;
     return {
       weapon: (classDef?.weapon ?? 'Sword').toLowerCase(),
       dashCharges: CONFIG.dash.charges,
       dashCooldown: CONFIG.dash.cooldown,
+      healKey: CONFIG.heal.key.replace('Key', ''),
+      healCooldown: CONFIG.heal.cooldown,
+      healDuration: CONFIG.heal.duration,
+      healPct: Math.round(CONFIG.heal.totalFraction * 100),
       dashInvincibility: CONFIG.dash.invincibility,
       heavyCooldown: heavy.cooldown,
       chargeTime: heavy.chargeTime,
@@ -57,22 +62,19 @@ export class TutorialText {
   }
 
   static worldValues(classDef) {
-    const stats = classDef?.stats ?? CONFIG.classStats.melee;
-    const cap = (key) => CONFIG.stats.find((stat) => stat.key === key).cap;
     const percent = (value) => Math.round(value * 100);
     const [casual, challenger, apex] = CONFIG.difficulty.levels;
     const [, offsetRule, intervalRule] = CONFIG.progression.checkpointRules;
-    const { damage, water, progression } = CONFIG;
+    const { damage, water } = CONFIG;
     return {
       cueTime: CONFIG.combat.flashDuration,
       redMultiplier: damage.multipliers.red,
       goldMultiplier: damage.multipliers.gold,
       levelFactor: percent(damage.levelFactorPerLevel),
-      statCap: cap('damage'),
-      moveSpeedCap: cap('moveSpeed'),
-      penetrationPerPoint: percent(stats.penetration.perPoint),
-      penetrationMax: percent(stats.penetration.perPoint * cap('penetration')),
-      pointsPerLevel: progression.pointsPerLevel,
+      penetrationPerLevel: Number((CONFIG.statGrowth.penetrationPerLevel * 100).toFixed(2)),
+      penetrationMax: percent(CONFIG.statGrowth.penetrationCap),
+      growthMaxLevel: CONFIG.statGrowth.maxGrowthLevel,
+      statGrowthPct: Number(((CONFIG.statGrowth.statGrowthRate - 1) * 100).toFixed(2)),
       slotCount: CONFIG.save.slotCount,
       knockbackDistance: CONFIG.combat.knockback.distance,
       heavyArrowReach: CONFIG.classHeavy.ranged.range,
@@ -87,9 +89,24 @@ export class TutorialText {
       challengerOffsets: offsetRule.offsets.join(', '),
       challengerPeriod: offsetRule.period,
       apexInterval: intervalRule.interval,
+      challengerLoss: offsetRule.deathLevelLoss,
+      apexLoss: intervalRule.deathLevelLoss,
       bossName: CONFIG.boss.name,
-      defenseScale: damage.defenseScale,
+      defenseConstant: damage.defenseConstant,
+      combatGrace: CONFIG.leveling.combatGrace,
+      levelCostBase: CONFIG.leveling.costBase,
+      levelCostExponent: CONFIG.leveling.costExponent,
+      magnetRadius: CONFIG.itemDrops.magnetRadius,
+      dropLifetime: CONFIG.itemDrops.lifetime,
+      characterKey: CONFIG.characterScreen.key.replace('Key', ''),
+      casualMaterials: TutorialText.materialValues(1),
+      challengerMaterials: TutorialText.materialValues(2),
+      apexMaterials: TutorialText.materialValues(3),
     };
+  }
+
+  static materialValues(difficulty) {
+    return materialsFor(difficulty).map((item) => item.exp.toLocaleString('en-US')).reverse().join(' / ');
   }
 
   static format(text, values) {

@@ -16,7 +16,7 @@ export class MapState extends CombatState {
 
   enter(params) {
     const { settings } = this.game.run;
-    this.spawner.setEnemyScale(settings.enemyScale, settings.enemyDefenseScale);
+    this.spawner.setDifficulty(settings.enemyScale, this.game.run.difficulty, settings.levelCap);
     if (params.resume) {
       this.player = params.player;
       const exit = this.entrance.exitPoint;
@@ -28,6 +28,10 @@ export class MapState extends CombatState {
       const classDef = getClass(params.classId);
       this.player = new classDef.entity(classDef, x, y);
       if (params.saveData) SaveSystem.applyToPlayer(params.saveData, this.player);
+      if (params.saveData?.updateNotice) {
+        this.notice.show(CONFIG.save.updateNotice.text);
+        SaveSystem.acknowledgeNotice(this.game.run.slot);
+      }
       if (params.atEntrance) {
         this.player.x = this.entrance.exitPoint.x;
         this.player.y = this.entrance.exitPoint.y;
@@ -36,7 +40,10 @@ export class MapState extends CombatState {
     this.game.run.player = this.player;
     this.player.levelCap = settings.levelCap;
     this.player.difficulty = this.game.run.difficulty;
-    if (!params.resume || params.rescale) this.enemies = this.spawner.spawnInitial(this.player);
+    if (!params.resume || params.rescale) {
+      this.enemies = this.spawner.spawnInitial(this.player);
+      this.drops.clear();
+    }
     this.resetCombat();
   }
 

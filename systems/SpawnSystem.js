@@ -1,6 +1,6 @@
 import { ENEMY_TIERS, ENEMY_SPAWNS } from '../data/enemies.js';
 import { Enemy } from '../entities/Enemy.js';
-import { DamageSystem } from './DamageSystem.js';
+import { StatSystem } from './StatSystem.js';
 
 export class SpawnSystem {
   constructor(map, entrance = null) {
@@ -8,18 +8,14 @@ export class SpawnSystem {
     this.entrance = entrance;
     this.pending = [];
     this.enemyScale = 1;
-    this.defenseScale = 1;
+    this.difficulty = 1;
+    this.levelCap = 1;
   }
 
-  setEnemyScale(scale, defenseScale = 1) {
+  setDifficulty(scale, difficulty, levelCap) {
     this.enemyScale = scale;
-    this.defenseScale = defenseScale;
-  }
-
-  scaledTier(tier) {
-    const defense = tier.defense * this.defenseScale;
-    const hpFactor = DamageSystem.compensatedHp(1, tier.defense, defense);
-    return { ...tier, defense, hp: { base: tier.hp.base * hpFactor, perLevel: tier.hp.perLevel * hpFactor } };
+    this.difficulty = difficulty;
+    this.levelCap = levelCap;
   }
 
   corners() {
@@ -42,10 +38,32 @@ export class SpawnSystem {
         if (position) enemies.push(this.createEnemy(tierId, position));
       }
     }
+    for (let i = 0; i < ENEMY_SPAWNS.roamingLegend.count; i++) {
+      const position = this.roamingPosition(player, ENEMY_SPAWNS.playerSafeRadius, enemies);
+      if (position) enemies.push(this.createRoamingLegend(position));
+      else this.pending.push({ tierId: 'legend', roaming: true, remaining: 0 });
+    }
     return enemies;
   }
 
+  roamingPosition(player, minPlayerDistance, enemies) {
+    const legends = enemies.filter((enemy) => enemy.alive && enemy.tierId === 'legend');
+    const avoid = { points: [...legends, ...this.corners()], distance: ENEMY_SPAWNS.roamingLegend.minLegendDistance };
+    return this.findOpenPosition(ENEMY_TIERS.legend, player, minPlayerDistance, avoid);
+  }
+
+  createRoamingLegend(position) {
+    const level = Math.max(1, this.levelCap - ENEMY_SPAWNS.roamingLegend.levelsBelowCap);
+    const enemy = this.createEnemy('legend', position, level);
+    enemy.roaming = true;
+    return enemy;
+  }
+
   queueRespawn(enemy) {
+    if (enemy.roaming) {
+      this.pending.push({ tierId: enemy.tierId, roaming: true, remaining: ENEMY_SPAWNS.roamingLegend.respawnDelay });
+      return;
+    }
     this.pending.push({
       tierId: enemy.tierId,
       fixedPosition: enemy.tierId === 'legend' ? enemy.home : null,
@@ -57,37 +75,41 @@ export class SpawnSystem {
     for (const entry of this.pending) {
       entry.remaining -= dt;
       if (entry.remaining > 0) continue;
-      const position = this.respawnPosition(entry, player);
+      const position = this.respawnPosition(entry, player, enemies);
       if (!position) continue;
-      enemies.push(this.createEnemy(entry.tierId, position));
+      enemies.push(entry.roaming ? this.createRoamingLegend(position) : this.createEnemy(entry.tierId, position));
       entry.done = true;
     }
     this.pending = this.pending.filter((entry) => !entry.done);
   }
 
-  respawnPosition(entry, player) {
+  respawnPosition(entry, player, enemies) {
     const minDistance = ENEMY_SPAWNS.respawnMinPlayerDistance;
+    if (entry.roaming) return this.roamingPosition(player, minDistance, enemies);
     if (!entry.fixedPosition) return this.findOpenPosition(ENEMY_TIERS[entry.tierId], player, minDistance);
     const { x, y } = entry.fixedPosition;
     return Math.hypot(player.x - x, player.y - y) >= minDistance ? entry.fixedPosition : null;
   }
 
-  createEnemy(tierId, position) {
+  createEnemy(tierId, position, fixedLevel = null) {
     const tier = ENEMY_TIERS[tierId];
-    const minLevel = Math.max(1, Math.round(tier.levelRange[0] * this.enemyScale));
-    const maxLevel = Math.round(tier.levelRange[1] * this.enemyScale);
-    const level = minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
-    const enemy = new Enemy(tierId, this.scaledTier(tier), level, position.x, position.y);
-    enemy.exp = this.expFor(tier, level, minLevel, maxLevel);
+    const level = fixedLevel ?? this.randomLevel(tier);
+    const enemy = new Enemy(tierId, StatSystem.enemyTier(tierId, tier, level, this.difficulty), level, position.x, position.y);
+    enemy.exp = this.expFor(tier, level);
     return enemy;
   }
 
-  expFor(tier, level, minLevel, maxLevel) {
-    const progress = maxLevel > minLevel ? (level - minLevel) / (maxLevel - minLevel) : 0;
-    return Math.round(tier.exp * this.enemyScale * (1 + tier.expLevelBonus * progress));
+  randomLevel(tier) {
+    const minLevel = Math.max(1, Math.round(tier.levelRange[0] * this.enemyScale));
+    const maxLevel = Math.round(tier.levelRange[1] * this.enemyScale);
+    return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
   }
 
-  findOpenPosition(tier, player, minPlayerDistance) {
+  expFor(tier, level) {
+    return tier.exp * (1 + tier.expPerLevel * (level - 1));
+  }
+
+  findOpenPosition(tier, player, minPlayerDistance, avoid = null) {
     const radius = tier.radius + ENEMY_SPAWNS.placementPadding;
     const corners = this.corners();
     for (let attempt = 0; attempt < ENEMY_SPAWNS.maxPlacementAttempts; attempt++) {
@@ -97,8 +119,9 @@ export class SpawnSystem {
       const nearCorner = corners.some((corner) => Math.hypot(corner.x - x, corner.y - y) < ENEMY_SPAWNS.cornerExclusion);
       const nearEntrance = this.entrance !== null
         && Math.hypot(this.entrance.x - x, this.entrance.y - y) < ENEMY_SPAWNS.bossEntranceExclusion;
+      const nearAvoided = avoid !== null && avoid.points.some((point) => Math.hypot(point.x - x, point.y - y) < avoid.distance);
       const inPond = this.map.ponds.some((pond) => pond.contains({ x, y }, pond.shoreWidth + radius));
-      if (!nearPlayer && !nearCorner && !nearEntrance && !inPond && !this.map.blocksCircle({ x, y, radius })) return { x, y };
+      if (!nearPlayer && !nearCorner && !nearEntrance && !nearAvoided && !inPond && !this.map.blocksCircle({ x, y, radius })) return { x, y };
     }
     return null;
   }

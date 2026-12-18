@@ -231,6 +231,16 @@ export class MeleePlayer extends Player {
     this.heavyVisual.renderMeleePreview(ctx, this, clock, world);
   }
 
+  previewAttack(clock) {
+    const halfArc = this.sword.halfArc();
+    this.sweepSide = -this.sweepSide;
+    this.sword.startSwing(clock, this.aimAngle - halfArc * this.sweepSide, this.aimAngle + halfArc * this.sweepSide, this.stat('attackSpeed'));
+  }
+
+  updatePreview(clock) {
+    this.sword.update(clock, false);
+  }
+
   renderWeapon(ctx, clock) {
     this.sword.renderArea(ctx, this, clock);
   }

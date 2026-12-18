@@ -20,8 +20,8 @@ export class TutorialState extends CombatState {
   constructor(game) {
     super(game, CONFIG.tutorial.arena);
     this.tracksPlaytime = false;
-    this.showsStatPanel = false;
     this.showsHelpButton = false;
+    this.allowsCharacterScreen = false;
     this.room = new PracticeRoom();
     this.options = new PracticeOptions();
     this.panel = new InstructionPanel();
@@ -86,7 +86,6 @@ export class TutorialState extends CombatState {
   buildRoom() {
     const { clock } = this.game;
     this.room.build(this.lesson.room, clock);
-    this.showsStatPanel = this.room.showsStatPanel;
     this.applyPonds();
     this.mapPreview.reset();
     this.bossPreview.reset(CONFIG.tutorial.rooms[this.lesson.room]);
@@ -94,6 +93,9 @@ export class TutorialState extends CombatState {
     this.player = new classDef.entity(classDef, this.room.spawn.x, this.room.spawn.y);
     this.enemies = this.room.enemies;
     this.lastHp = this.player.hp;
+    this.allowsCharacterScreen = this.room.allowsCharacterScreen;
+    this.lessonStart = { level: this.player.level, pickups: this.player.counters.pickups };
+    this.drops.clear();
     this.resetCombat();
   }
 
@@ -170,16 +172,18 @@ export class TutorialState extends CombatState {
 
   saveProgress() {}
 
-  handleStatInput(input) {
+  rewardKill(enemy) {
+    this.drops.spawnFor(enemy, this.player.difficulty);
+  }
+
+  handleHudInput(input) {
     const { mouse } = input;
-    const overStats = this.showsStatPanel && this.statPanel.contains(mouse);
     const overText = this.panel.termAt(mouse) !== null || this.glossaryCard.contains(mouse);
     const overMap = Boolean(this.step?.mapPreview) && this.mapPreview.contains(mouse);
-    this.pointerOverUi = this.options.isHovering(mouse) || this.panel.controls.isHovering(mouse) || overStats || overText || overMap;
+    this.pointerOverUi = this.options.isHovering(mouse) || this.panel.controls.isHovering(mouse) || overText || overMap;
     this.game.setPointer(this.pointerOverUi);
     const clickedUi = this.pointerOverUi && input.wasPressed('Mouse0');
     this.handleUiInput(input);
-    if (this.showsStatPanel) this.allocateStats(input);
     if (clickedUi) input.suppressHeld();
   }
 
@@ -318,11 +322,6 @@ export class TutorialState extends CombatState {
     this.effects.renderWorld(ctx);
     ctx.restore();
     this.bossPreview.renderScreen(ctx);
-  }
-
-  statPanelPoint() {
-    const rect = this.statPanel.plusRect(0);
-    return { x: rect.x + rect.size / 2, y: rect.y };
   }
 
   renderExhibitCard(ctx) {

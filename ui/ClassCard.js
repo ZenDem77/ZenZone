@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { StatSystem } from '../systems/StatSystem.js';
 
 export class ClassCard {
   constructor(classDef, x, y, width, height) {
@@ -65,13 +66,9 @@ export class ClassCard {
       ctx.textAlign = 'left';
       ctx.fillText(stat.label, left, y);
       ctx.textAlign = 'right';
-      ctx.fillText(this.formatValue(stat, this.classDef.stats[stat.key].base), right, y);
+      ctx.fillText(StatSystem.format(stat.key, StatSystem.levelValue(this.classDef, stat.key, 1)), right, y);
       y += 30;
     }
   }
 
-  formatValue(stat, value) {
-    const shown = stat.unit === '%' ? value * 100 : value;
-    return `${Number(shown.toFixed(2))}${stat.unit}`;
-  }
 }

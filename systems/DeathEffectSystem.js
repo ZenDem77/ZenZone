@@ -51,6 +51,7 @@ export class DeathEffectSystem {
     const { clock } = world.game;
     const blast = { x: explosion.x, y: explosion.y, radius: explosion.blastRadius };
     explosion.explode();
+    world.onEnemyExploded?.(enemy);
     this.craters.push(new Crater(blast.x, blast.y, blast.radius));
 
     const { player } = world;

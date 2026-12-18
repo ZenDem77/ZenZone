@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { TutorialText } from './TutorialText.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
+import { TextFit } from '../ui/TextFit.js';
 
 export class LessonCard {
   constructor(lesson, x, y, order) {
@@ -63,15 +64,16 @@ export class LessonCard {
     ctx.stroke();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
+    const { padding, summaryTop, badgeGap } = card;
+    const textWidth = card.width - padding * 2;
+    const titleWidth = finished ? textWidth - (check.radius * 2 + badgeGap) : textWidth;
     ctx.fillStyle = theme.textMuted;
-    ctx.font = `bold 13px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(TUTORIAL_UI.lessonOf, simple, this.lesson), 14, 12);
+    TextFit.fillLine(ctx, TutorialText.pick(TUTORIAL_UI.lessonOf, simple, this.lesson), padding, 12, titleWidth, 13, { bold: true });
     ctx.fillStyle = theme.text;
-    ctx.font = `bold 20px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(this.lesson.title, simple), 14, 34);
+    TextFit.fillLine(ctx, TutorialText.pick(this.lesson.title, simple), padding, 34, titleWidth, 20, { bold: true });
     ctx.fillStyle = theme.textMuted;
-    ctx.font = `14px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(this.available ? this.lesson.summary : TUTORIAL_UI.comingSoon, simple), 14, 64);
+    const summaryBottom = startHere ? card.height - badge.height - 10 - badgeGap : card.height - padding;
+    TextFit.fillBlock(ctx, TutorialText.pick(this.available ? this.lesson.summary : TUTORIAL_UI.comingSoon, simple), padding, summaryTop, textWidth, summaryBottom - summaryTop, 14);
     if (startHere) this.renderBadge(ctx, badge, card, TutorialText.pick(TUTORIAL_UI.startHere, simple));
     if (finished) this.renderCheck(ctx, check, card);
     ctx.restore();
