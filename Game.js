@@ -12,6 +12,7 @@ import { TutorialHubState } from './states/TutorialHubState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
+import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
 
 export class Game {
@@ -35,6 +36,7 @@ export class Game {
     this.time = new TimeSystem();
     this.run = null;
     SaveSystem.migrateLegacySave();
+    if (CONFIG.statDebug) StatSystem.printDebug();
     this.audio = new AudioSystem(SaveSystem.loadSettings());
     this.tutorialProgress = new TutorialProgress();
     this.suspended = null;

@@ -295,34 +295,62 @@ export const TUTORIAL_LESSONS = [
     id: 'levels',
     number: 9,
     room: 'levels',
-    title: { standard: 'Levels and stats', simple: 'Getting stronger' },
-    summary: { standard: 'Earn exp and spend points.', simple: 'Level up.' },
+    title: { standard: 'Materials and leveling', simple: 'Getting stronger' },
+    summary: { standard: 'Pick up materials and level up in your book.', simple: 'Level up.' },
     steps: [
       {
         title: { standard: 'Defeat the targets', simple: 'Beat the targets' },
         text: {
-          standard: 'Defeat the {count} targets. Each one gives [[exp]]. Fill the exp bar at the bottom to gain a [[level]].',
-          simple: 'Beat the {count} targets. Each one gives [[exp]].',
+          standard: 'Defeat the {count} targets. Enemies do not give [[exp]] directly. They drop [[exp materials|exp material]] instead.',
+          simple: 'Beat the {count} targets. They drop shiny [[materials|exp material]].',
         },
         keys: ['LMB'],
         task: { type: 'kills', goal: 'targetKills' },
         hint: { standard: 'Walk up to a target and attack it.', simple: 'Walk close. Click to hit.' },
       },
       {
-        title: { standard: 'Spend a stat point', simple: 'Use your point' },
+        title: { standard: 'Pick up the materials', simple: 'Grab the drops' },
         text: {
-          standard: 'Every [[level]] gives {pointsPerLevel} [[stat point]] and fully heals you. Click a + on the stat panel at the bottom left, or press 1 to 6.',
-          simple: 'You got a [[stat point|stat point]]. Click a plus to spend it.',
+          standard: 'Walk within {magnetRadius} px of a drop to pull it in. It goes into your satchel, the [[inventory]]. Drops vanish after {dropLifetime}s, so pick them up before you move on.',
+          simple: 'Walk near the drops. They fly to you.',
         },
-        keys: ['1-6'],
-        task: { type: 'spendPoint', goal: 'statPoints' },
-        hint: { standard: 'Click any + at the bottom left.', simple: 'Click a plus at the bottom left.' },
+        keys: ['W', 'A', 'S', 'D'],
+        task: { type: 'collect', goal: 'materialPickups' },
+        hint: { standard: 'Walk toward the shiny drops.', simple: 'Walk to the drops.' },
+      },
+      {
+        title: { standard: 'Level up in the book', simple: 'Level up' },
+        text: {
+          standard: 'Press {characterKey} to open your book. When you can afford a level it opens on the Level page, already set to the next [[target level]] with the materials it will spend. Press Level Up or Enter.',
+          simple: 'Press {characterKey}. Press Level Up.',
+        },
+        keys: ['C'],
+        task: { type: 'levelUp' },
+        hint: { standard: 'If the button says In combat, close the book and wait {combatGrace}s.', simple: 'Wait if it says In combat.' },
+      },
+      {
+        title: { standard: 'Choose how far to go', simple: 'Pick a level' },
+        text: {
+          standard: 'Raise the [[target level]] with +, Max or the mouse wheel, and the page picks the materials, largest first. Click a material to add one, right-click to remove one. Exp left over is kept as [[level progress]] for the next level.',
+          simple: 'Press + or Max to go higher. Extra exp is kept.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
       },
       {
         title: { standard: 'Your six stats', simple: 'Your stats' },
         text: {
-          standard: 'Your stats are [[max HP]], [[damage]], [[attack speed]], [[penetration]], [[defense]] and [[movement speed]]. Each holds up to {statCap} points ({moveSpeedCap} for speed). Click any underlined word to learn more.',
-          simple: 'You have six stats. Each point makes one stronger. Click a blue word, like [[damage]].',
+          standard: 'Your stats are [[max HP]], [[damage]], [[attack speed]], [[penetration]], [[defense]] and [[movement speed]]. They grow on their own each [[level]]. The Stats ribbon shows where each number comes from.',
+          simple: 'You have six stats. They grow each level. Click a blue word, like [[damage]].',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'What you can lose', simple: 'Falling' },
+        text: {
+          standard: 'If you fall in {challengerName} you lose {challengerLoss} level, and in {apexName} {apexLoss} levels, but never below your last [[checkpoint]]. You keep your materials, and lost levels are not refunded. The Level page shows what is at risk.',
+          simple: 'Falling costs a level or two. You keep your materials.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -432,8 +460,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: '{casualName}', simple: '{casualName}' },
         text: {
-          standard: 'If you fall, you revive at your last [[checkpoint]]. In {casualName} every level is one: you keep your level and stats, but lose the [[exp]] toward the next level.',
-          simple: 'In {casualName}, you keep your level. You lose some exp.',
+          standard: 'In {casualName} the [[checkpoint snapshot]] is taken when you fall, so you revive with your level, materials and [[level progress]] exactly as they were.',
+          simple: 'In {casualName}, you keep everything.',
         },
         keys: [],
         track: 1,
@@ -442,8 +470,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: '{challengerName}', simple: '{challengerName}' },
         text: {
-          standard: 'In {challengerName}, checkpoints are levels {challengerOffsets} of every {challengerPeriod}. If you fall, you go back to the last green level you reached, with the stats you had then.',
-          simple: 'Green levels are checkpoints. You go back to the last one.',
+          standard: 'In {challengerName}, a fall costs {challengerLoss} level and your [[level progress]]. Green levels are checkpoints, at levels {challengerOffsets} of every {challengerPeriod}: falling many times never takes you below the last one you reached. You keep your materials.',
+          simple: 'A fall costs {challengerLoss} level. Never below the last green level.',
         },
         keys: [],
         track: 2,
@@ -452,8 +480,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: '{apexName}', simple: '{apexName}' },
         text: {
-          standard: 'In {apexName}, only every {apexInterval}th level is a checkpoint, so falling costs more.',
-          simple: 'There are fewer checkpoints here. Falling costs more.',
+          standard: 'In {apexName}, a fall costs {apexLoss} levels, and only every {apexInterval}th level is a checkpoint, so falls can take you further back.',
+          simple: 'A fall costs {apexLoss} levels. Checkpoints are further apart.',
         },
         keys: [],
         track: 3,
@@ -462,7 +490,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Moving up', simple: 'Going harder' },
         text: {
-          standard: 'When you move up a [[difficulty]], your level is saved as a checkpoint first, so you never revive below the level you came in with.',
+          standard: 'When you move up a [[difficulty]], your progress is saved as a checkpoint first, so you never revive below the level you came in with.',
           simple: 'Moving up saves your level first.',
         },
         keys: [],
@@ -476,21 +504,21 @@ export const TUTORIAL_EXHIBITS = {
   common: {
     title: { standard: 'Common · Triangle', simple: 'Purple triangle' },
     text: {
-      standard: 'Found all over the map at levels {commonMin} to {commonMax}. It only uses normal attacks, so you can always fight it head on. Gives at least {commonExp} exp.',
+      standard: 'Found all over the map at levels {commonMin} to {commonMax}. It only uses normal attacks, so you can always fight it head on. Drops at least {commonExp} exp in materials.',
       simple: 'The weakest enemy. It only uses plain attacks.',
     },
   },
   elite: {
     title: { standard: 'Elite · Square', simple: 'Green square' },
     text: {
-      standard: 'Found across the map at levels {eliteMin} to {eliteMax}. It lunges or shoots, and can use red attacks. Gives at least {eliteExp} exp.',
+      standard: 'Found across the map at levels {eliteMin} to {eliteMax}. It lunges or shoots, and can use red attacks. Drops at least {eliteExp} exp in materials.',
       simple: 'Stronger. It can use red attacks.',
     },
   },
   legend: {
     title: { standard: 'Legend · Pentagon', simple: 'Blue pentagon' },
     text: {
-      standard: 'Lives only in the four map corners, levels {legendMin} to {legendMax}. It uses red and gold attacks and a wide slash, and explodes shortly after dying. Gives at least {legendExp} exp.',
+      standard: 'Lives only in the four map corners, levels {legendMin} to {legendMax}. It uses red and gold attacks and a wide slash, and explodes shortly after dying. Drops at least {legendExp} exp in materials.',
       simple: 'Lives in the corners. Uses red and gold. It explodes when it dies.',
     },
   },
@@ -528,7 +556,7 @@ export const TUTORIAL_KEY_CODES = {
   RMB: ['Mouse2'],
   SPACE: ['Space'],
   E: ['KeyE'],
-  '1-6': ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'],
+  C: ['KeyC'],
 };
 
 export const TUTORIAL_UI = {

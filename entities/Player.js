@@ -5,6 +5,9 @@ import { StunIndicator } from '../effects/StunIndicator.js';
 import { StunStarBurst } from '../effects/StunStarBurst.js';
 import { VignetteEffect } from '../effects/VignetteEffect.js';
 import { RegenGlow } from '../effects/RegenGlow.js';
+import { HealSkill } from './HealSkill.js';
+import { StatSystem } from '../systems/StatSystem.js';
+import { Inventory } from '../systems/Inventory.js';
 
 export class Player {
   constructor(classDef, x, y) {
@@ -15,8 +18,9 @@ export class Player {
     this.level = 1;
     this.levelCap = CONFIG.difficulty.levels[0].levelCap;
     this.difficulty = 1;
-    this.statPoints = {};
-    this.checkpoint = { level: 1, statPoints: {}, unspentPoints: 0 };
+    this.modifiers = [];
+    this.inventory = new Inventory();
+    this.checkpoint = { level: 1 };
     this.aimAngle = 0;
     this.aimPoint = { x, y };
     this.heavy = new HeavyCharge(classDef.heavy);
@@ -39,17 +43,19 @@ export class Player {
     this.squash = null;
     this.moveInput = { x: 0, y: 0 };
 
-    this.exp = 0;
-    this.unspentPoints = 0;
+    this.levelProgress = 0;
+    this.lastCombatAt = -Infinity;
     this.hp = this.maxHp;
     this.hitFlashUntil = -Infinity;
     this.healGlowAge = Infinity;
+    this.glowTime = 0;
+    this.healSkill = new HealSkill();
     this.staggeredUntil = -Infinity;
     this.staggerDuration = 0;
     this.staggerEndPending = false;
     this.staggerType = 'red';
     this.staggerStartedAt = -Infinity;
-    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 } };
+    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0 };
     this.stunAge = 0;
     this.recoverPopAt = -Infinity;
 
@@ -76,6 +82,7 @@ export class Player {
   takeDamage(amount, clock) {
     this.hp = Math.max(0, this.hp - amount);
     this.hitFlashUntil = clock + CONFIG.combat.hitFlashDuration;
+    if (amount > 0) this.healSkill.cancel(clock);
   }
 
   applyStagger(clock, duration, { type = 'red', direction = null, world = null } = {}) {
@@ -142,13 +149,16 @@ export class Player {
     world.sound('stunRecover');
   }
 
+  noteCombat(clock) {
+    this.lastCombatAt = clock;
+  }
+
   isStaggered(clock) {
     return clock < this.staggeredUntil - CONFIG.loop.timeEpsilon;
   }
 
   stat(key) {
-    const { base, perPoint } = this.classDef.stats[key];
-    return base + perPoint * (this.statPoints[key] ?? 0);
+    return StatSystem.value(this, key);
   }
 
   isDashing(clock) {
@@ -245,11 +255,18 @@ export class Player {
     if (!this.isStaggered(clock)) this.updateActions(dt, clock, input, aimPoint, world);
     this.updateWeapon(clock, world);
     world.map.resolveCircle(this);
+    this.healSkill.update(this, dt, clock);
   }
 
   updateActions(dt, clock, input, aimPoint, world) {
     const defendPress = input.wasPressed('Space');
     if (defendPress) this.pressDefend(defendPress, world);
+
+    const healPress = input.wasPressed(CONFIG.heal.key);
+    if (healPress && this.healSkill.isReady(clock)) {
+      this.healSkill.start(clock);
+      world.sound('heal');
+    }
 
     const moveDirection = this.readMoveDirection(input);
     this.moveInput = moveDirection;
@@ -327,12 +344,15 @@ export class Player {
 
   healGlowStrength() {
     const { levelUpDuration, fadeTime } = CONFIG.regenGlow;
-    if (this.healGlowAge >= levelUpDuration) return 0;
-    return Math.min(1, this.healGlowAge / fadeTime, (levelUpDuration - this.healGlowAge) / fadeTime);
+    const healing = this.healSkill.glow;
+    if (this.healGlowAge >= levelUpDuration) return healing;
+    return Math.max(healing, Math.min(1, this.healGlowAge / fadeTime, (levelUpDuration - this.healGlowAge) / fadeTime));
   }
 
   updateRealtime(realDt, clock, world) {
     this.healGlowAge += realDt;
+    this.glowTime += realDt;
+    this.healSkill.updateGlow(realDt, clock);
     if (this.isStaggered(clock)) this.stunAge += realDt;
     this.heavyVisual.update(realDt, this, clock, world);
   }
@@ -553,7 +573,7 @@ export class Player {
     ctx.save();
     if (charge) ctx.translate(charge.offsetX, charge.offsetY);
     this.applyStunTransform(ctx, clock, stunned);
-    RegenGlow.render(ctx, this.x, this.y, this.radius, this.healGlowStrength(), this.healGlowAge);
+    RegenGlow.render(ctx, this.x, this.y, this.radius, this.healGlowStrength(), this.glowTime);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
     this.renderWeapon(ctx, clock);
     ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.classDef.color;
@@ -657,6 +677,10 @@ export class Player {
 
 
   renderHeavyPreview() {}
+
+  previewAttack() {}
+
+  updatePreview() {}
 
   renderWeapon() {}
 

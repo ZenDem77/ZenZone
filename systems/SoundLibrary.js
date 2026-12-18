@@ -97,6 +97,22 @@ export class SoundLibrary {
     this.sweepTone(output, { type: 'sine', from, to, sweep, decay: sweep, peak: volume });
   }
 
+  useMaterial(output) {
+    const { noise, tone, volume } = CONFIG.audio.useMaterial;
+    this.noise(output, { filter: 'highpass', from: noise.cutoff, decay: noise.duration, peak: volume });
+    this.tone(output, { from: tone.frequency, decay: tone.duration, peak: volume });
+  }
+
+  pageTurn(output) {
+    const { frequency, q, duration, volume } = CONFIG.audio.pageTurn;
+    this.noise(output, { filter: 'bandpass', from: frequency, q, decay: duration, peak: volume });
+  }
+
+  pickup(output) {
+    const { from, to, sweep, volume } = CONFIG.audio.pickup;
+    this.sweepTone(output, { type: 'sine', from, to, sweep, decay: sweep, peak: volume });
+  }
+
   bossFocus(output) {
     const { from, to, sweep, cutoff, volume } = CONFIG.audio.bossFocus;
     const at = this.context.currentTime;
@@ -222,9 +238,24 @@ export class SoundLibrary {
   }
 
   levelUp(output) {
-    [523, 659, 784, 1047].forEach((frequency, index) => {
-      this.tone(output, { type: 'triangle', from: frequency, start: index * 0.07, decay: 0.22, peak: 0.2 });
+    const { notes, noteGap, noteDecay, noteVolume, boom } = CONFIG.audio.levelUp;
+    notes.forEach((frequency, index) => {
+      this.tone(output, { type: 'triangle', from: frequency, start: index * noteGap, decay: noteDecay, peak: noteVolume });
     });
+    this.tone(output, { from: boom.from, to: boom.to, decay: boom.duration, peak: boom.volume });
+  }
+
+  heal(output) {
+    const { notes, noteGap, noteDecay, volume, shimmer } = CONFIG.audio.heal;
+    notes.forEach((frequency, index) => {
+      this.tone(output, { type: 'sine', from: frequency, start: index * noteGap, attack: 0.02, decay: noteDecay, peak: volume });
+    });
+    this.noise(output, { filter: 'bandpass', from: shimmer.from, to: shimmer.to, q: 4, attack: 0.05, decay: shimmer.duration, peak: shimmer.volume });
+  }
+
+  statTick(output) {
+    const { frequency, duration, volume } = CONFIG.audio.statTick;
+    this.tone(output, { type: 'square', from: frequency, attack: 0.002, decay: duration, peak: volume });
   }
 
   bossLock(output) {

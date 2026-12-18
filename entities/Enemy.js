@@ -20,9 +20,9 @@ export class Enemy {
     this.y = y;
     this.home = { x, y };
     this.radius = tier.radius;
-    this.maxHp = tier.hp.base + tier.hp.perLevel * (level - 1);
+    this.maxHp = tier.hp;
     this.hp = this.maxHp;
-    this.damageValue = tier.damage.base + tier.damage.perLevel * (level - 1);
+    this.damageValue = tier.damage;
     this.exp = tier.exp;
     this.showsHpBar = true;
     this.alive = true;

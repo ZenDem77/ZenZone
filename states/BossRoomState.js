@@ -8,6 +8,7 @@ import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 export class BossRoomState extends CombatState {
   constructor(game) {
     super(game, CONFIG.bossRoom);
+    this.blocksLeveling = true;
     this.room = CONFIG.bossRoom;
     const bar = CONFIG.bossRoom.bossHpBar;
     this.bossBar = new ProgressBar(CONFIG.canvas.width / 2, bar.y, bar.width, bar.height, CONFIG.theme.bossBar);
@@ -24,7 +25,7 @@ export class BossRoomState extends CombatState {
     this.player.x = this.room.playerSpawn.x;
     this.player.y = this.room.playerSpawn.y;
     this.player.resetMotion();
-    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.settings.enemyDefenseScale);
+    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.difficulty);
     this.enemies = [this.boss];
     this.locked = true;
     this.victoryAt = null;
@@ -48,6 +49,7 @@ export class BossRoomState extends CombatState {
   }
 
   updateCinematic() {
+    if (this.wantsCharacterScreen(this.game.input)) this.characterQueued = true;
     if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.intro.skip();
   }
 
@@ -71,7 +73,6 @@ export class BossRoomState extends CombatState {
   render(ctx) {
     if (!this.intro.playing) {
       super.render(ctx);
-      if (this.intro.fadingIn) this.intro.renderScreen(ctx);
       return;
     }
     const { clock } = this.game;
@@ -88,6 +89,14 @@ export class BossRoomState extends CombatState {
     this.renderHudLayer(ctx, clock);
     ctx.restore();
     this.intro.renderScreen(ctx);
+  }
+
+  renderUnderPause(ctx) {
+    if (this.intro.fadingIn) this.intro.renderScreen(ctx);
+  }
+
+  canOpenCharacterScreen() {
+    return !this.intro.playing && !this.intro.fadingIn;
   }
 
   onEnemyDefeated(enemy) {

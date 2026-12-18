@@ -1,27 +1,24 @@
 import { CONFIG } from '../data/config.js';
 import { Enemy } from './Enemy.js';
 import { Projectile } from './Projectile.js';
-import { DamageSystem } from '../systems/DamageSystem.js';
+import { StatSystem } from '../systems/StatSystem.js';
 
 export class Boss extends Enemy {
-  constructor(x, y, scale = 1, defenseScale = 1) {
+  constructor(x, y, scale = 1, difficulty = 1) {
     const settings = CONFIG.boss;
-    const defense = settings.defense * defenseScale;
-    const tier = {
+    const level = Math.round(settings.level * scale);
+    const tier = StatSystem.enemyTier('boss', {
       name: settings.name,
       sides: settings.sides,
       radius: settings.radius,
       color: settings.color,
-      hp: { base: Math.round(DamageSystem.compensatedHp(settings.hp * scale, settings.defense, defense)), perLevel: 0 },
-      damage: { base: settings.damage * scale, perLevel: 0 },
-      defense,
       moveSpeed: settings.moveSpeed,
       windups: settings.windups,
       recovery: settings.recovery,
       detectionRange: Infinity,
       exp: 0,
-    };
-    super('boss', tier, Math.round(settings.level * scale), x, y, settings.behavior);
+    }, level, difficulty);
+    super('boss', tier, level, x, y, settings.behavior);
     this.settings = settings;
     this.showsHpBar = false;
     this.lastAttackKey = null;

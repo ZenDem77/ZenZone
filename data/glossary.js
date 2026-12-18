@@ -123,7 +123,7 @@ export const GLOSSARY_TERMS = [
     id: 'cooldown',
     term: { standard: 'Cooldown', simple: 'Rest time' },
     definition: {
-      standard: 'The wait before you can use something again. The [[heavy attack]] needs {heavyCooldown}s and your [[dash]] charges {dashCooldown}s. The icons at the bottom right count it down.',
+      standard: 'The wait before you can use something again. The [[heavy attack]] needs {heavyCooldown}s, your [[dash]] charges {dashCooldown}s and [[heal]] {healCooldown}s. The icons at the bottom right count it down.',
       simple: 'A skill needs a rest after use. Its icon counts down.',
     },
   },
@@ -131,32 +131,64 @@ export const GLOSSARY_TERMS = [
     id: 'exp',
     term: { standard: 'Exp', simple: 'Exp' },
     definition: {
-      standard: 'Experience earned by defeating enemies. Stronger enemies give much more. Fill the exp bar at the bottom to gain a [[level]].',
-      simple: 'You get exp for beating enemies. Fill the bar to grow.',
+      standard: 'Experience. Enemies drop it as [[exp materials|exp material]]. Spend materials on the Level page to gain a [[level]]. Stronger and higher level enemies drop more.',
+      simple: 'Enemies drop exp as materials. Spend them to grow.',
+    },
+  },
+  {
+    id: 'exp material',
+    term: { standard: 'Exp material', simple: 'Material' },
+    definition: {
+      standard: 'Shard, Crystal and Core, worth {casualMaterials} exp in {casualName}, {challengerMaterials} in {challengerName} and {apexMaterials} in {apexName}. Walk within {magnetRadius} px to pull a drop in. Drops vanish after {dropLifetime}s.',
+      simple: 'Shiny drops from enemies. Walk close to grab them.',
+    },
+  },
+  {
+    id: 'inventory',
+    term: { standard: 'Inventory', simple: 'Bag' },
+    definition: {
+      standard: 'Your satchel, where your [[materials|exp material]] are kept until you spend them. Press {characterKey} and open the Inventory ribbon to see them. Materials are spent from the Level page.',
+      simple: 'Your bag. Press {characterKey} to open it.',
+    },
+  },
+  {
+    id: 'level progress',
+    term: { standard: 'Level progress', simple: 'Progress' },
+    definition: {
+      standard: 'Exp already put into your current [[level]]. When a level-up spends more exp than it needs, the rest is kept here and counts toward the next level. The bar on the Level page shows it against the cost, {levelCostBase} x level^{levelCostExponent} exp.',
+      simple: 'Extra exp is kept for your next level.',
+    },
+  },
+  {
+    id: 'target level',
+    term: { standard: 'Target level', simple: 'Goal level' },
+    definition: {
+      standard: 'The [[level]] a level-up will reach. Pick it on the Level page with - and +, Max or the mouse wheel, and the page picks the [[materials|exp material]] to spend. You cannot level up in combat, for {combatGrace}s after a hit, or in the boss room.',
+      simple: 'The level you want. The page picks the materials.',
     },
   },
   {
     id: 'level',
     term: { standard: 'Level', simple: 'Level' },
     definition: {
-      standard: 'How strong you are. Each level gives {pointsPerLevel} [[stat point]] and fully heals you. The cap is {casualCap} in {casualName}, {challengerCap} in {challengerName} and {apexCap} in {apexName}. Each level you are above a target adds {levelFactor}% damage.',
-      simple: 'Your level goes up with exp. Each level heals you. Each level gives a point.',
+      standard: 'How strong you are. Each level raises your [[damage]], [[max HP]] and [[defense]] by {statGrowthPct}%, up to level {growthMaxLevel}; after that your stats stay the same. Spend [[materials|exp material]] on the Level page ({characterKey}) to level up. The cap is {casualCap} in {casualName}, {challengerCap} in {challengerName} and {apexCap} in {apexName}. Each level you are above a target adds {levelFactor}% damage.',
+      simple: 'Spend materials to level up. Each level makes you stronger.',
     },
   },
   {
-    id: 'stat point',
-    term: { standard: 'Stat point', simple: 'Point' },
+    id: 'heal',
+    term: { standard: 'Heal', simple: 'Heal' },
     definition: {
-      standard: 'Earned every [[level]]. Click a + on the stat panel or press 1 to 6 to spend it. Each stat holds up to {statCap} points ({moveSpeedCap} for [[movement speed]]).',
-      simple: 'You get one each level. Click a plus to spend it.',
+      standard: 'Press {healKey} to restore {healPct}% of your [[max HP]] over {healDuration}s while you glow green. Taking damage stops the rest of the heal. [[Cooldown]]: {healCooldown}s.',
+      simple: 'Press {healKey} to heal over time. Getting hit stops it.',
     },
   },
   {
     id: 'max hp',
     term: { standard: 'Max HP', simple: 'Max HP' },
     definition: {
-      standard: 'The most health you can have. If your HP reaches 0 you fall and return to your last [[checkpoint]].',
-      simple: 'Your most health. More points mean more health.',
+      standard: 'The most health you can have. Leveling up raises it but does not refill your HP; use [[heal]] for that. If your HP reaches 0 you fall (see [[checkpoint]]).',
+      simple: 'Your most health. It grows each level.',
     },
   },
   {
@@ -179,15 +211,15 @@ export const GLOSSARY_TERMS = [
     id: 'penetration',
     term: { standard: 'Penetration', simple: 'Armor break' },
     definition: {
-      standard: 'Ignores part of the target\'s [[defense]]: {penetrationPerPoint}% per point, up to {penetrationMax}%. It matters most on harder [[difficulties|difficulty]], where enemies have more defense.',
-      simple: 'It breaks through enemy armor. It helps more on harder games.',
+      standard: 'Ignores part of the target\'s [[defense]]: {penetrationPerLevel}% per [[level]] up to level {growthMaxLevel}, and never more than {penetrationMax}%.',
+      simple: 'It breaks through enemy armor. It grows each level.',
     },
   },
   {
     id: 'defense',
     term: { standard: 'Defense', simple: 'Armor' },
     definition: {
-      standard: 'Lowers the damage you take. A hit is multiplied by {defenseScale} / ({defenseScale} + defense), so {defenseScale} defense halves it. [[Penetration]] ignores part of it.',
+      standard: 'Lowers the damage you take. A hit is multiplied by K / (K + defense), where K is {defenseConstant} at level 1 and grows {statGrowthPct}% per [[level]] of the one being hit, up to level {growthMaxLevel}. [[Penetration]] ignores part of it.',
       simple: 'Armor makes hits hurt less.',
     },
   },
@@ -243,8 +275,16 @@ export const GLOSSARY_TERMS = [
     id: 'checkpoint',
     term: { standard: 'Checkpoint', simple: 'Checkpoint' },
     definition: {
-      standard: 'The [[level]] you return to if you fall. In {casualName} every level is one. In {challengerName} they are levels {challengerOffsets} of every {challengerPeriod}. In {apexName} they are every {apexInterval}th level.',
-      simple: 'If you fall, you go back here.',
+      standard: 'The lowest [[level]] a fall can take you to. Falling costs {challengerLoss} level in {challengerName} and {apexLoss} levels in {apexName}, never below your last checkpoint, and you keep your materials. In {casualName} you lose nothing. Checkpoints are levels {challengerOffsets} of every {challengerPeriod} in {challengerName} and every {apexInterval}th level in {apexName}. Reaching one takes a [[checkpoint snapshot]].',
+      simple: 'A fall never takes you below this level.',
+    },
+  },
+  {
+    id: 'checkpoint snapshot',
+    term: { standard: 'Checkpoint snapshot', simple: 'Snapshot' },
+    definition: {
+      standard: 'A record of the [[checkpoint]] [[level]] you reached on this [[difficulty]]. Falls can never take you below it, even if you fall many times. In {casualName} it is taken when you fall, so you lose nothing.',
+      simple: 'Saves your checkpoint level.',
     },
   },
   {

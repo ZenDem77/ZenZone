@@ -20,12 +20,37 @@ export class CheckpointSystem {
     return 1;
   }
 
+  static keepsEverything(difficulty) {
+    return CheckpointSystem.rule(difficulty).type === 'atDeath';
+  }
+
+  static nextCheckpointLevel(player) {
+    for (let candidate = player.level + 1; candidate <= player.levelCap; candidate++) {
+      if (CheckpointSystem.isCheckpointLevel(candidate, player.difficulty)) return candidate;
+    }
+    return null;
+  }
+
+  static floorLevel(player) {
+    const { checkpoint } = player;
+    if (checkpoint && checkpoint.level <= player.level) return checkpoint.level;
+    return CheckpointSystem.highestCheckpointLevel(player.level, player.difficulty);
+  }
+
+  static reviveLevel(player) {
+    if (CheckpointSystem.keepsEverything(player.difficulty)) return player.level;
+    const loss = CheckpointSystem.rule(player.difficulty).deathLevelLoss;
+    return Math.max(CheckpointSystem.floorLevel(player), player.level - loss);
+  }
+
+  static atRisk(player) {
+    if (CheckpointSystem.keepsEverything(player.difficulty)) return null;
+    const level = CheckpointSystem.reviveLevel(player);
+    return { levels: player.level - level, toLevel: level, floor: CheckpointSystem.floorLevel(player) };
+  }
+
   static snapshot(player) {
-    return {
-      level: player.level,
-      statPoints: { ...player.statPoints },
-      unspentPoints: player.unspentPoints,
-    };
+    return { level: player.level, levelProgress: player.levelProgress, inventory: player.inventory.serialize() };
   }
 
   static levelReached(player) {
@@ -38,14 +63,23 @@ export class CheckpointSystem {
   }
 
   static reviveState(player) {
-    if (CheckpointSystem.rule(player.difficulty).type === 'atDeath') return CheckpointSystem.snapshot(player);
+    if (CheckpointSystem.keepsEverything(player.difficulty)) return CheckpointSystem.snapshot(player);
+    const level = CheckpointSystem.reviveLevel(player);
+    return { level, levelProgress: level < player.level ? 0 : player.levelProgress, inventory: player.inventory.serialize() };
+  }
+
+  static checkpointAfterDeath(player, state) {
+    if (CheckpointSystem.keepsEverything(player.difficulty)) return state;
     const { checkpoint } = player;
-    if (checkpoint && checkpoint.level <= player.level) return { ...checkpoint, statPoints: { ...checkpoint.statPoints } };
+    if (checkpoint && checkpoint.level <= player.level) return CheckpointSystem.copy(checkpoint);
     return CheckpointSystem.fallback(player.level, player.difficulty);
   }
 
   static fallback(level, difficulty) {
-    const checkpointLevel = CheckpointSystem.highestCheckpointLevel(level, difficulty);
-    return { level: checkpointLevel, statPoints: {}, unspentPoints: (checkpointLevel - 1) * CONFIG.progression.pointsPerLevel };
+    return { level: CheckpointSystem.highestCheckpointLevel(level, difficulty), levelProgress: 0, inventory: {} };
+  }
+
+  static copy(checkpoint) {
+    return { level: checkpoint.level, levelProgress: checkpoint.levelProgress ?? 0, inventory: { ...(checkpoint.inventory ?? {}) } };
   }
 }

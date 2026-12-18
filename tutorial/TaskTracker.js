@@ -36,7 +36,7 @@ export class TaskTracker {
   update(state, input, clock) {
     if (!this.task || this.done) return;
     const { player, room } = state;
-    this.startCounters ??= { defends: player.counters.defends, dodges: { ...player.counters.dodges }, points: this.pointsSpent(player) };
+    this.startCounters ??= { defends: player.counters.defends, dodges: { ...player.counters.dodges } };
     this.lastStaggerAt ??= player.staggerStartedAt;
     const handlers = {
       press: () => this.task.codes.some((code) => input.wasPressed(code)) && this.count++,
@@ -53,7 +53,8 @@ export class TaskTracker {
       defend: () => { this.count = player.counters.defends - this.startCounters.defends; },
       stagger: () => this.updateStagger(player),
       kills: () => { this.count = room.targets.filter((target) => !target.alive).length; },
-      spendPoint: () => { this.count = this.pointsSpent(player) - this.startCounters.points; },
+      collect: () => { this.count = player.counters.pickups - state.lessonStart.pickups; },
+      levelUp: () => { this.count = player.level - state.lessonStart.level; },
       water: () => state.water.inWater(player) && this.count++,
       corners: () => { this.count = state.mapPreview.foundCount; },
       entrance: () => state.bossPreview.entrance?.touches(player) && this.count++,
@@ -61,10 +62,6 @@ export class TaskTracker {
     };
     handlers[this.task.type]?.();
     this.lastPosition = { x: player.x, y: player.y };
-  }
-
-  pointsSpent(player) {
-    return Object.values(player.statPoints).reduce((sum, points) => sum + points, 0);
   }
 
   updateRings(room, player) {
@@ -142,10 +139,10 @@ export class TaskTracker {
       return index === undefined ? null : { world: { x: room.gates[index].x, y: room.gates[index].y - room.gates[index].halfLength } };
     }
     if (type === 'kills') return { world: room.targets.find((target) => target.alive) };
+    if (type === 'collect') return state.drops.drops[0] ? { world: state.drops.drops[0] } : null;
     if (type === 'water') return { world: state.water.ponds[0] };
     if (type === 'entrance') return { world: state.bossPreview.entrance };
     if (type === 'corners') return { screen: state.mapPreview.nextCornerPoint() };
-    if (type === 'spendPoint') return { screen: state.statPanelPoint() };
     if (type === 'intro') return null;
     if (type === 'heavyReady') return { icon: 'heavy' };
     if (type === 'dashRefilled') return { icon: 'dash' };

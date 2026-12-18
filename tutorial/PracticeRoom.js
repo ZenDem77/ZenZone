@@ -1,19 +1,19 @@
 import { CONFIG } from '../data/config.js';
 import { TUTORIAL_TRAINERS, ENEMY_BEHAVIOR } from '../data/enemies.js';
-import { LevelSystem } from '../systems/LevelSystem.js';
 import { Enemy } from '../entities/Enemy.js';
 import { PracticeRing } from './PracticeRing.js';
 import { PracticeGate } from './PracticeGate.js';
 import { PracticeExhibit } from './PracticeExhibit.js';
+import { StatSystem } from '../systems/StatSystem.js';
 
 export class PracticeRoom {
   constructor() {
+    this.allowsCharacterScreen = false;
     this.rings = [];
     this.gates = [];
     this.exhibits = [];
     this.targets = [];
     this.ponds = [];
-    this.showsStatPanel = false;
     this.dummy = null;
     this.attack = { ...CONFIG.tutorial.practice.dummyAttack };
     this.spawn = { x: CONFIG.tutorial.arena.width / 2, y: CONFIG.tutorial.arena.height / 2 };
@@ -31,19 +31,22 @@ export class PracticeRoom {
     this.rings = (layout.rings ?? []).map((point, index) => new PracticeRing(point.x, point.y, index));
     this.gates = (layout.gates ?? []).map((point, index) => new PracticeGate(point.x, point.y, index));
     this.exhibits = (layout.exhibits ?? []).map((entry) => new PracticeExhibit(entry.tier, entry.x, entry.y));
-    this.dummy = layout.dummy ? new Enemy('dummy', TUTORIAL_TRAINERS.dummy, CONFIG.tutorial.dummyLevel, layout.dummy.x, layout.dummy.y) : null;
+    this.dummy = layout.dummy ? new Enemy('dummy', this.trainerTier('dummy'), CONFIG.tutorial.dummyLevel, layout.dummy.x, layout.dummy.y) : null;
     this.targets = this.buildTargets(layout.targets ?? []);
     this.ponds = layout.ponds ?? [];
-    this.showsStatPanel = Boolean(layout.statPanel);
+    this.allowsCharacterScreen = Boolean(layout.characterScreen);
     this.nextAutoAttackAt = clock + this.settings.dummyAutoInterval;
+  }
+
+  trainerTier(id) {
+    return StatSystem.enemyTier(id, TUTORIAL_TRAINERS[id], CONFIG.tutorial.dummyLevel, 1);
   }
 
   buildTargets(points) {
     const behavior = { ...ENEMY_BEHAVIOR, ...this.settings.targetBehavior };
-    const exp = Math.ceil(LevelSystem.expToNext(1) / Math.max(1, points.length));
     return points.map((point) => {
-      const target = new Enemy('target', TUTORIAL_TRAINERS.target, CONFIG.tutorial.dummyLevel, point.x, point.y, behavior);
-      target.exp = exp;
+      const target = new Enemy('target', this.trainerTier('target'), CONFIG.tutorial.dummyLevel, point.x, point.y, behavior);
+      target.exp = CONFIG.tutorial.targetExp;
       return target;
     });
   }

@@ -1,11 +1,10 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
+import { StatSystem } from '../systems/StatSystem.js';
 import { GameMap } from '../world/GameMap.js';
 import { Camera } from '../world/Camera.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
-import { StatPanel } from '../ui/StatPanel.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
-import { StatSystem } from '../systems/StatSystem.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -16,12 +15,17 @@ import { ReachIndicator } from '../ui/ReachIndicator.js';
 import { VignetteEffect } from '../effects/VignetteEffect.js';
 import { DeathEffectSystem } from '../systems/DeathEffectSystem.js';
 import { WaterSystem } from '../systems/WaterSystem.js';
-import { ExpGainText } from '../effects/ExpGainText.js';
+import { DropSystem } from '../systems/DropSystem.js';
+import { InventoryDebugView } from '../ui/InventoryDebugView.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 import { Button } from '../ui/Button.js';
 import { TutorialHub } from '../tutorial/TutorialHub.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
 import { PathfindingSystem } from '../systems/PathfindingSystem.js';
+import { CharacterScreen } from '../ui/character/CharacterScreen.js';
+import { CharacterButton } from '../ui/CharacterButton.js';
+import { LevelBadge } from '../ui/LevelBadge.js';
+import { NoticeBanner } from '../ui/NoticeBanner.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -32,16 +36,20 @@ export class CombatState extends State {
     this.pathfinding = new PathfindingSystem(this.map);
     this.camera = new Camera(CONFIG.canvas.width, CONFIG.canvas.height);
     const { width, height } = CONFIG.canvas;
-    this.healthBar = new ProgressBar(width / 2, height - 72, 360, 22, CONFIG.theme.healthBar);
-    this.expBar = new ProgressBar(width / 2, height - 38, 420, 18, CONFIG.theme.expBar);
+    const bar = CONFIG.hud.healthBar;
+    this.healthBar = new ProgressBar(width / 2, height - bar.bottom - bar.height, bar.width, bar.height, CONFIG.theme.healthBar);
+    this.levelBadge = new LevelBadge();
+    this.notice = new NoticeBanner(CONFIG.save.updateNotice);
     this.skillCluster = new SkillCluster(width, height);
-    this.statPanel = new StatPanel(CONFIG.skillCluster.statPanelLeft, height - 20);
     this.pointerOverUi = false;
     this.tracksPlaytime = true;
-    this.showsStatPanel = true;
     this.showsHelpButton = true;
     const help = CONFIG.tutorial.helpButton;
     this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: 18 });
+    this.characterButton = new CharacterButton({ x: this.helpButton.x - CONFIG.hud.characterButton.gap - help.size, y: help.margin, size: help.size });
+    this.characterScreen = new CharacterScreen();
+    this.characterQueued = false;
+    this.allowsCharacterScreen = true;
     this.hub = new TutorialHub(game.tutorialProgress);
     this.hubSource = null;
     this.paused = false;
@@ -54,12 +62,11 @@ export class CombatState extends State {
     this.player = null;
     this.enemies = [];
     this.projectiles = [];
-    this.expTexts = [];
+    this.drops = new DropSystem();
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
   }
 
   resetCombat() {
-    this.expTexts = [];
     this.paused = false;
     this.projectiles = [];
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
@@ -78,12 +85,18 @@ export class CombatState extends State {
       this.pause();
       return;
     }
+    if (this.wantsCharacterScreen(input)) this.characterQueued = true;
+    if (this.characterQueued && this.canOpenCharacterScreen()) {
+      this.characterQueued = false;
+      this.openCharacterScreen();
+      return;
+    }
     this.effects.updateGame(dt);
     if (this.showsHelpButton && this.helpButton.isClicked(input)) {
       this.openHub('help');
       return;
     }
-    this.handleStatInput(input);
+    this.handleHudInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
     this.water.update(dt, [this.player, ...this.enemies]);
     this.skillCluster.notePresses(input, this.player);
@@ -96,6 +109,7 @@ export class CombatState extends State {
     this.separatePlayer(clock);
     this.deathEffects.updateGame(dt, this);
     this.removeDeadEnemies();
+    this.drops.update(dt, this.player, this);
     this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
 
     if (!this.player.alive) {
@@ -142,6 +156,10 @@ export class CombatState extends State {
 
   updatePaused() {
     const { input } = this.game;
+    if (this.characterScreen.active) {
+      this.updateCharacterScreen();
+      return;
+    }
     if (this.hubSource) {
       this.updateHub();
       return;
@@ -169,6 +187,12 @@ export class CombatState extends State {
   onEnemyDefeated(enemy) {
     this.sound('enemyDeath');
     this.deathEffects.spawn(enemy);
+    const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
+    const rewarded = !enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp;
+    if (rewarded && !explodes) this.rewardKill(enemy);
+  }
+
+  onEnemyExploded(enemy) {
     if (!enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp) this.rewardKill(enemy);
   }
 
@@ -185,37 +209,61 @@ export class CombatState extends State {
     this.game.audio.stopLoop('stunLoop');
   }
 
-  handleStatInput(input) {
-    if (!this.showsStatPanel) {
-      this.pointerOverUi = false;
-      return;
-    }
-    this.pointerOverUi = this.statPanel.contains(input.mouse) || (this.showsHelpButton && this.helpButton.contains(input.mouse));
-    const hoveredStat = this.allocateStats(input);
-    if (this.pointerOverUi && input.wasPressed('Mouse0')) input.suppressHeld();
-    this.game.setPointer(hoveredStat !== null && StatSystem.canAllocate(this.player, hoveredStat));
+  canOpenCharacterScreen() {
+    return true;
   }
 
-  allocateStats(input) {
-    CONFIG.stats.forEach((stat, index) => {
-      if (input.wasPressed(`Digit${index + 1}`)) StatSystem.allocate(this.player, stat.key);
-    });
-    const hoveredStat = this.statPanel.statAt(input.mouse);
-    if (hoveredStat && input.wasPressed('Mouse0')) StatSystem.allocate(this.player, hoveredStat);
-    return hoveredStat;
+  wantsCharacterScreen(input) {
+    if (!this.allowsCharacterScreen || !this.player?.alive) return false;
+    return input.wasPressed(CONFIG.characterScreen.key) !== null || (this.showsHelpButton && this.characterButton.isClicked(input));
+  }
+
+  openCharacterScreen() {
+    const { input } = this.game;
+    this.paused = true;
+    this.characterScreen.open(this.characterContext());
+    this.stopStunLoop();
+    input.suppressHeld();
+    input.takeWheel();
+  }
+
+  updateCharacterScreen() {
+    const { input } = this.game;
+    this.characterScreen.update(this.game.step, input, this.characterContext());
+    this.game.setPointer(this.characterScreen.isHovering(input.mouse));
+    if (!this.characterScreen.active) this.closeCharacterScreen();
+  }
+
+  closeCharacterScreen() {
+    const { clock } = this.game;
+    this.paused = false;
+    this.game.setPointer(false);
+    if (this.characterScreen.levelsGained(this.player) > 0) this.player.startHealGlow();
+    if (this.player.isStaggered(clock)) this.startStunLoop(this.player.staggeredUntil - clock);
+  }
+
+  characterContext() {
+    return { player: this.player, state: this, mouse: this.game.input.mouse };
+  }
+
+  handleHudInput(input) {
+    const overButtons = this.showsHelpButton && (this.helpButton.contains(input.mouse) || this.characterButton.contains(input.mouse));
+    this.pointerOverUi = overButtons;
+    if (this.pointerOverUi && input.wasPressed('Mouse0')) input.suppressHeld();
+    this.game.setPointer(false);
   }
 
   updateRealtime(realDt) {
     if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
     this.map.update(realDt);
     this.water.updateEffects(realDt);
-    this.expTexts.forEach((text) => text.update(realDt));
-    this.expTexts = this.expTexts.filter((text) => text.alive);
     this.effects.update(realDt);
     this.deathEffects.update(realDt);
     this.damageNumbers.update(realDt);
     this.camera.updateFeel(realDt);
     this.healthBar.update(realDt);
+    this.characterButton.update(realDt);
+    this.notice.update(realDt);
     this.skillCluster.update(realDt, this.player, this.game.clock);
     this.player?.updateRealtime(realDt, this.game.clock, this);
   }
@@ -361,37 +409,14 @@ export class CombatState extends State {
   }
 
   rewardKill(enemy) {
-    const granted = LevelSystem.isMaxLevel(this.player) ? 0 : Math.round(enemy.exp);
-    const levelsGained = LevelSystem.addExp(this.player, enemy.exp);
-    if (granted > 0) this.showExpGain(granted);
-    if (levelsGained > 0) {
-      this.player.showFeedback(`Level ${this.player.level}!`, CONFIG.theme.expBar, this.game.clock, CONFIG.expGainText.levelUpDelay);
-      this.saveProgress();
-      this.sound('levelUp');
-    }
+    this.drops.spawnFor(enemy, this.game.run.difficulty);
   }
 
   saveProgress() {
     this.game.saveRun();
   }
 
-  showExpGain(amount) {
-    const latest = this.expTexts[this.expTexts.length - 1];
-    if (latest?.player === this.player && latest.canMerge()) latest.add(amount);
-    else this.expTexts.push(new ExpGainText(this.player, amount));
-  }
 
-  expLabel() {
-    const { player } = this;
-    if (LevelSystem.isMaxLevel(player)) return `Lv ${player.level} ${player.classDef.name} · MAX`;
-    return `Lv ${player.level} ${player.classDef.name} · ${player.exp} / ${LevelSystem.expToNext(player.level)} EXP`;
-  }
-
-  expFraction() {
-    const { player } = this;
-    if (LevelSystem.isMaxLevel(player)) return 1;
-    return player.exp / LevelSystem.expToNext(player.level);
-  }
 
   render(ctx) {
     const { clock } = this.game;
@@ -401,6 +426,7 @@ export class CombatState extends State {
     this.renderArea(ctx, clock);
     this.water.render(ctx);
     this.deathEffects.renderGround(ctx);
+    this.drops.render(ctx);
     if (this.showsReachIndicator) this.reachIndicator.render(ctx, this.player, this, clock);
     this.player.renderHeavyPreview(ctx, clock, this);
     const dim = this.dimAmount(clock);
@@ -415,23 +441,28 @@ export class CombatState extends State {
     playerArrows.forEach((projectile) => projectile.render(ctx));
     this.effects.renderGame(ctx);
     this.player.render(ctx, clock);
-    this.expTexts.forEach((text) => text.render(ctx));
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
     ctx.restore();
     this.renderScreenTint(ctx);
     this.renderHudLayer(ctx, clock);
     this.effects.renderScreen(ctx);
+    this.renderUnderPause(ctx);
     if (this.paused) this.renderPaused(ctx);
   }
 
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
-    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, `HP ${Math.ceil(this.player.hp)} / ${Math.round(this.player.maxHp)}`);
-    this.expBar.render(ctx, this.expFraction(), this.expLabel());
-    if (this.showsStatPanel) this.statPanel.render(ctx, this.player, this.game.input.mouse);
-    if (this.showsHelpButton) this.helpButton.render(ctx, this.game.input.mouse);
+    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player));
+    const bar = this.healthBar;
+    this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
+    if (this.showsHelpButton) {
+      this.helpButton.render(ctx, this.game.input.mouse);
+      this.characterButton.render(ctx, this.game.input.mouse, LevelSystem.canAffordLevel(this.player));
+    }
+    if (CONFIG.inventoryDebug) InventoryDebugView.render(ctx, this.player.inventory);
     this.renderRunInfo(ctx);
+    this.notice.render(ctx);
     this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
   }
@@ -445,7 +476,13 @@ export class CombatState extends State {
     ctx.fillText(`${this.game.run.difficultyName} · ${this.game.run.formattedPlaytime}`, CONFIG.canvas.width - 16, 60);
   }
 
+  renderUnderPause() {}
+
   renderPaused(ctx) {
+    if (this.characterScreen.active) {
+      this.characterScreen.render(ctx, this.characterContext());
+      return;
+    }
     if (this.hubSource) {
       this.hub.render(ctx, this.game.input.mouse);
       return;

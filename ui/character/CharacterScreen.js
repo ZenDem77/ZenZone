@@ -1,0 +1,267 @@
+import { CONFIG } from '../../data/config.js';
+import { CHARACTER_TABS } from '../../data/characterTabs.js';
+import { GlyphRenderer } from '../GlyphRenderer.js';
+import { LevelSystem } from '../../systems/LevelSystem.js';
+import { BookRenderer } from './BookRenderer.js';
+import { CharacterPortrait } from './CharacterPortrait.js';
+
+export class CharacterScreen {
+  static lastIndex = 0;
+
+  constructor() {
+    this.tabs = CHARACTER_TABS.map((definition) => new definition.tab(definition));
+    this.activeIndex = 0;
+    this.phase = 'closed';
+    this.time = 0;
+    this.hoveredRibbon = null;
+    this.turn = null;
+    this.book = new BookRenderer();
+    this.portrait = new CharacterPortrait();
+    this.openedAtLevel = 0;
+    this.seenLevel = 0;
+  }
+
+  get settings() {
+    return CONFIG.characterScreen;
+  }
+
+  get active() {
+    return this.phase !== 'closed';
+  }
+
+  get rect() {
+    return this.book.rect;
+  }
+
+  get contentRect() {
+    const { right } = this.book.pages;
+    const { padding } = this.settings.book.page;
+    return { x: right.x + padding, y: right.y + padding, width: right.width - padding * 2, height: right.height - padding * 2 };
+  }
+
+  get activeTab() {
+    return this.tabs[this.activeIndex];
+  }
+
+  open(context) {
+    if (this.phase === 'open' || this.phase === 'opening') return;
+    this.phase = 'opening';
+    this.time = 0;
+    this.turn = null;
+    this.selectTab(this.startingIndex(context));
+    this.tabs.forEach((tab) => tab.onOpen(context));
+    this.portrait.reset(context.player);
+    this.openedAtLevel = context.player.level;
+    this.seenLevel = context.player.level;
+    context.state.sound(this.settings.pageTurn.sound);
+  }
+
+  levelsGained(player) {
+    return player.level - this.openedAtLevel;
+  }
+
+  startingIndex({ player, state }) {
+    const levelIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.levelTabId);
+    const ready = LevelSystem.canAffordLevel(player) && !LevelSystem.levelLock(player, state, state.game.clock);
+    return ready && levelIndex !== -1 ? levelIndex : Math.min(CharacterScreen.lastIndex, this.tabs.length - 1);
+  }
+
+  selectTab(index) {
+    this.activeIndex = index;
+    CharacterScreen.lastIndex = index;
+  }
+
+  close() {
+    if (this.phase !== 'open' && this.phase !== 'opening') return;
+    this.phase = 'closing';
+    this.time = 0;
+  }
+
+  progress() {
+    const { open, close } = this.settings;
+    if (this.phase === 'opening') return Math.min(1, this.time / open.duration);
+    if (this.phase === 'closing') return 1 - Math.min(1, this.time / close.duration);
+    return this.phase === 'open' ? 1 : 0;
+  }
+
+  offsetY() {
+    const { open, close } = this.settings;
+    if (this.phase === 'opening') {
+      const t = Math.min(1, this.time / open.duration) - 1;
+      const eased = 1 + (open.overshoot + 1) * t ** 3 + open.overshoot * t ** 2;
+      return open.rise * (1 - eased);
+    }
+    if (this.phase === 'closing') return close.drop * Math.min(1, this.time / close.duration);
+    return 0;
+  }
+
+  startTurn(index, context) {
+    this.turn = { to: index, time: 0, swapped: false };
+    context.state.sound(this.settings.pageTurn.sound);
+  }
+
+  updateTurn(realDt, context) {
+    const { half } = this.settings.pageTurn;
+    this.turn.time += realDt;
+    if (!this.turn.swapped && this.turn.time >= half) {
+      this.turn.swapped = true;
+      this.selectTab(this.turn.to);
+      this.activeTab.onOpen(context);
+    }
+    if (this.turn.time >= half * 2) this.turn = null;
+  }
+
+  turnScale() {
+    if (!this.turn) return 1;
+    const { half } = this.settings.pageTurn;
+    const t = this.turn.time;
+    return t < half ? 1 - t / half : Math.min(1, (t - half) / half);
+  }
+
+  update(realDt, input, context) {
+    this.time += realDt;
+    if (this.phase === 'opening' && this.time >= this.settings.open.duration) this.phase = 'open';
+    if (this.phase === 'closing') {
+      if (this.time >= this.settings.close.duration) this.phase = 'closed';
+      return;
+    }
+    if (input.wasPressed('Escape') || input.wasPressed(this.settings.key)) {
+      this.close();
+      return;
+    }
+    if (this.phase !== 'open') return;
+    this.portrait.update(realDt, input, this.book.pages.left, context);
+    if (this.turn) {
+      this.updateTurn(realDt, context);
+      this.hoveredRibbon = null;
+      return;
+    }
+    this.hoveredRibbon = this.ribbonAt(input.mouse);
+    if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex && input.wasPressed('Mouse0')) {
+      this.startTurn(this.hoveredRibbon, context);
+      return;
+    }
+    this.activeTab.update(input, this.contentRect, context, realDt);
+    if (context.player.level > this.seenLevel) this.portrait.celebrate();
+    this.seenLevel = context.player.level;
+  }
+
+  ribbonRect(index) {
+    const { rect } = this;
+    const { ribbons } = this.settings;
+    const out = index === this.activeIndex ? ribbons.activeOut : ribbons.out;
+    const x = rect.x + rect.width - ribbons.inset;
+    return { x, y: rect.y + ribbons.top + index * (ribbons.height + ribbons.gap), width: ribbons.inset + out, height: ribbons.height };
+  }
+
+  ribbonAt(point) {
+    const index = this.tabs.findIndex((_, i) => {
+      const ribbon = this.ribbonRect(i);
+      return point.x >= ribbon.x && point.x <= ribbon.x + ribbon.width && point.y >= ribbon.y && point.y <= ribbon.y + ribbon.height;
+    });
+    return index === -1 ? null : index;
+  }
+
+  isHovering(mouse) {
+    if (this.phase !== 'open') return false;
+    if (this.portrait.isHovering() || (this.ribbonAt(mouse) !== null && this.ribbonAt(mouse) !== this.activeIndex)) return true;
+    return !this.turn && this.activeTab.isHovering(mouse);
+  }
+
+  render(ctx, context) {
+    if (!this.active) return;
+    const settings = this.settings;
+    const opacity = this.progress();
+    ctx.save();
+    ctx.globalAlpha = opacity * settings.dim;
+    ctx.fillStyle = settings.dimColor;
+    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+    ctx.globalAlpha = opacity;
+    ctx.translate(0, this.offsetY());
+    this.renderRibbons(ctx, true);
+    this.book.render(ctx);
+    this.renderRibbons(ctx, false);
+    this.portrait.render(ctx, this.book.pages.left, context);
+    if (this.turn) this.renderTurningPage(ctx, context);
+    else this.activeTab.render(ctx, this.contentRect, context);
+    this.portrait.renderOverlay(ctx, context.mouse);
+    if (this.hoveredRibbon !== null) this.renderRibbonLabel(ctx, this.hoveredRibbon);
+    ctx.restore();
+  }
+
+  renderTurningPage(ctx, context) {
+    const { shadowOpacity, edgeShadowWidth } = this.settings.pageTurn;
+    const { right } = this.book.pages;
+    const spine = this.book.spineX;
+    const scale = Math.max(0.001, this.turnScale());
+    const edge = spine + right.width * scale;
+    const darkness = shadowOpacity * (1 - scale);
+    const shadow = ctx.createLinearGradient(edge, 0, edge + edgeShadowWidth, 0);
+    shadow.addColorStop(0, `rgba(0, 0, 0, ${darkness})`);
+    shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.save();
+    ctx.fillStyle = shadow;
+    ctx.fillRect(edge, right.y, edgeShadowWidth, right.height);
+    ctx.translate(spine, 0);
+    ctx.scale(scale, 1);
+    ctx.translate(-spine, 0);
+    this.book.renderRightPage(ctx);
+    this.activeTab.render(ctx, this.contentRect, context);
+    ctx.fillStyle = `rgba(0, 0, 0, ${darkness})`;
+    ctx.fillRect(right.x, right.y, right.width, right.height);
+    ctx.restore();
+  }
+
+  renderRibbons(ctx, behind) {
+    const { ribbons } = this.settings;
+    this.tabs.forEach((tab, index) => {
+      const ribbon = this.ribbonRect(index);
+      const tail = ribbon.x + ribbon.width;
+      ctx.save();
+      if (behind) {
+        ctx.fillStyle = ribbons.shadow;
+        ctx.fillRect(ribbon.x, ribbon.y + 3, ribbon.width - ribbons.notch, ribbon.height);
+        ctx.restore();
+        return;
+      }
+      ctx.fillStyle = tab.definition.ribbonColor;
+      ctx.beginPath();
+      ctx.moveTo(ribbon.x, ribbon.y);
+      ctx.lineTo(tail, ribbon.y);
+      ctx.lineTo(tail - ribbons.notch, ribbon.y + ribbon.height / 2);
+      ctx.lineTo(tail, ribbon.y + ribbon.height);
+      ctx.lineTo(ribbon.x, ribbon.y + ribbon.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.translate(ribbon.x + ribbons.inset + (ribbon.width - ribbons.inset - ribbons.notch) / 2, ribbon.y + ribbon.height / 2);
+      GlyphRenderer.draw(ctx, tab.definition.icon, ribbons.iconSize / 2, { color: ribbons.iconColor, lineWidth: ribbons.iconLineWidth });
+      ctx.restore();
+    });
+  }
+
+  renderRibbonLabel(ctx, index) {
+    const { label } = this.settings.ribbons;
+    const ribbon = this.ribbonRect(index);
+    const value = this.tabs[index].label;
+    ctx.save();
+    ctx.font = `bold ${label.size}px ${this.settings.font}`;
+    const width = ctx.measureText(value).width + label.paddingX * 2;
+    const x = ribbon.x - label.gap - width;
+    const y = ribbon.y + (ribbon.height - label.height) / 2;
+    ctx.fillStyle = label.background;
+    ctx.strokeStyle = label.outline;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, label.height, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = label.outline;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(value, x + width / 2, y + label.height / 2 + 1);
+    ctx.restore();
+  }
+}
