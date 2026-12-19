@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { Random } from '../../systems/Random.js';
 
 export class FeintBehavior {
   constructor(brain) {
@@ -13,7 +14,7 @@ export class FeintBehavior {
 
   roll(force) {
     const chance = this.brain.profile.feintChance ?? 0;
-    const feint = !force && !this.lastWasFeint && chance > 0 && Math.random() < chance;
+    const feint = !force && !this.lastWasFeint && chance > 0 && Random.next() < chance;
     this.lastWasFeint = feint;
     return feint;
   }
@@ -30,7 +31,7 @@ export class FeintBehavior {
   onCancelled() {
     const { brain } = this;
     const { enemy } = brain;
-    if (Math.random() >= this.settings.followChance) {
+    if (Random.next() >= this.settings.followChance) {
       enemy.planAttack();
       return;
     }

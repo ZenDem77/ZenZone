@@ -20,6 +20,7 @@ function readDotEnv(path) {
 const local = readDotEnv(envFile);
 const supabaseUrl = process.env.SUPABASE_URL || local.SUPABASE_URL || '';
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || local.SUPABASE_ANON_KEY || '';
+const serverUrl = process.env.GAME_SERVER_URL || local.GAME_SERVER_URL || '';
 
 if (!supabaseUrl || !supabaseAnonKey) {
   if (existsSync(outFile)) rmSync(outFile);
@@ -27,5 +28,5 @@ if (!supabaseUrl || !supabaseAnonKey) {
   process.exit(0);
 }
 
-writeFileSync(outFile, `export const ENV = ${JSON.stringify({ supabaseUrl, supabaseAnonKey }, null, 2)};\n`);
-console.log('write-env: wrote data/env.js');
+writeFileSync(outFile, `export const ENV = ${JSON.stringify({ supabaseUrl, supabaseAnonKey, serverUrl }, null, 2)};\n`);
+console.log(`write-env: wrote data/env.js${serverUrl ? '' : ' (no GAME_SERVER_URL, the game server is off)'}`);

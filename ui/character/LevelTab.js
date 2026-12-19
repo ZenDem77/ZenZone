@@ -160,14 +160,15 @@ export class LevelTab extends CharacterTab {
 
   levelUp(player, state, rect, layout) {
     const before = CONFIG.stats.map((stat) => player.stat(stat.key));
+    const materials = { ...this.selection };
     const gained = LevelSystem.levelUpWith(player, this.selection);
     if (gained === 0) return;
+    state.session?.levelUp(materials);
     const rows = CONFIG.stats.map((stat, index) => ({ key: stat.key, from: before[index], to: player.stat(stat.key) }));
     const center = { x: rect.x + this.levelWidth(player) / 2, y: layout.levelCenterY };
     this.animation = new LevelUpAnimation(rows, center);
     this.resetSelection(player);
     state.sound('levelUp');
-    state.saveProgress();
   }
 
   isHovering(mouse) {

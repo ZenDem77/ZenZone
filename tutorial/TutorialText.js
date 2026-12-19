@@ -68,7 +68,17 @@ export class TutorialText {
     const { damage, water } = CONFIG;
     return {
       cueTime: CONFIG.combat.flashDuration,
-      cloudDebounce: CONFIG.online.sync.debounce,
+      progressBatch: CONFIG.net.persistence.progressBatch,
+      momentInterval: CONFIG.net.persistence.momentInterval,
+      disconnectHold: CONFIG.net.persistence.disconnectHold,
+      heavyCommit: CONFIG.pvp.heavyCommit,
+      aimLock: CONFIG.pvp.aimLock,
+      pvpParryStagger: CONFIG.pvp.parryStagger,
+      roundsToWin: CONFIG.pvp.roundsToWin,
+      roundTime: CONFIG.pvp.roundTime,
+      pvpReconnect: CONFIG.pvp.reconnectHold,
+      coopMaxPlayers: CONFIG.net.social.lobbySize.boss,
+      coopDamagePerPlayer: CONFIG.coop.scaling.damagePerExtraPlayer,
       redMultiplier: damage.multipliers.red,
       goldMultiplier: damage.multipliers.gold,
       levelFactor: percent(damage.levelFactorPerLevel),

@@ -1,8 +1,6 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
 import { Button } from '../ui/Button.js';
-import { SaveSystem } from '../systems/SaveSystem.js';
-import { CheckpointSystem } from '../systems/CheckpointSystem.js';
 import { Run } from '../world/Run.js';
 
 export class EndState extends State {
@@ -16,9 +14,11 @@ export class EndState extends State {
 
   enter(params) {
     this.result = params.result;
-    this.player = params.player ?? null;
+    this.session = this.game.solo;
+    this.player = this.session?.player ?? null;
     this.confirming = false;
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
+    if (this.result === 'loss') this.game.audio.play('defeat');
   }
 
   winButtons() {
@@ -28,7 +28,7 @@ export class EndState extends State {
       entries.push({ label: `Continue to ${Run.difficultyName(run.difficulty + 1)}`, action: () => this.showWarning() });
     }
     entries.push({ label: `Fight ${CONFIG.boss.name} again`, action: () => this.fightAgain() });
-    entries.push({ label: 'End', action: () => this.game.exitRun(true) });
+    entries.push({ label: 'End', action: () => this.game.exitRun() });
     return this.layout(entries);
   }
 
@@ -51,17 +51,17 @@ export class EndState extends State {
   }
 
   fightAgain() {
-    this.game.changeState('BossRoom', { player: this.player });
+    this.session?.choose('fightAgain');
   }
 
   stayInDifficulty() {
-    this.game.changeState('Map', { resume: true, player: this.player });
+    this.session?.choose('stay');
   }
 
   lossButtons() {
     return this.layout([
       { label: 'Revive', action: () => this.game.reviveRun() },
-      { label: 'Main Menu', action: () => this.game.exitRun(false) },
+      { label: 'Main Menu', action: () => this.game.exitRun() },
     ]);
   }
 
@@ -75,11 +75,7 @@ export class EndState extends State {
   }
 
   continueRun() {
-    const { run } = this.game;
-    run.advanceDifficulty();
-    this.player.difficulty = run.difficulty;
-    SaveSystem.writeCheckpoint(run.slot, run.difficulty, CheckpointSystem.recordEntry(this.player));
-    this.game.changeState('Map', { resume: true, rescale: true, player: this.player });
+    this.session?.choose('continue');
   }
 
   update() {

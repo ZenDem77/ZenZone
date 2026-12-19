@@ -1,7 +1,5 @@
 import { CONFIG } from '../data/config.js';
 import { Projectile } from './Projectile.js';
-import { GlowLineEffect } from '../effects/GlowLineEffect.js';
-import { PierceText } from '../effects/PierceText.js';
 
 export class Arrow extends Projectile {
   constructor({ x, y, angle, owner, color, heavy = null }) {
@@ -42,8 +40,6 @@ export class Arrow extends Projectile {
     this.shakeUsed = 0;
     this.popAt = null;
     this.nextRingAt = this.heavySettings.arrow.travelRing.spacing;
-    this.glow = null;
-    this.pierceText = null;
     this.finished = false;
     this.launched = false;
   }
@@ -58,16 +54,11 @@ export class Arrow extends Projectile {
   }
 
   updateHeavyTravel(world) {
-    const { travelRing, glowLine } = this.heavySettings.arrow;
-    if (!this.glow) {
-      this.glow = world.effects.add(new GlowLineEffect(CONFIG.heavyAttack.color, glowLine));
-      this.glow.addPoint(this.origin.x, this.origin.y);
-    }
-    this.glow.addPoint(this.x, this.y);
-    const ring = { ...travelRing, endRadius: travelRing.startRadius + (travelRing.endRadius - travelRing.startRadius) * this.strength };
+    const { travelRing } = this.heavySettings.arrow;
+    world.events.emit('heavyArrowTravel', { arrow: this });
     while (this.traveled >= this.nextRingAt) {
       const point = { x: this.origin.x + Math.cos(this.angle) * this.nextRingAt, y: this.origin.y + Math.sin(this.angle) * this.nextRingAt };
-      world.effects.ring(point.x, point.y, CONFIG.heavyAttack.color, ring);
+      world.events.emit('heavyArrowRing', { x: point.x, y: point.y, strength: this.strength });
       this.nextRingAt += travelRing.spacing;
     }
   }
@@ -79,12 +70,7 @@ export class Arrow extends Projectile {
   finishHeavy(world) {
     if (this.finished) return;
     this.finished = true;
-    this.glow?.addPoint(this.x, this.y);
-    this.glow?.finish();
-    const { end } = this.heavySettings.arrow;
-    const strength = this.strength;
-    world.effects.sparks(this.x, this.y, CONFIG.heavyAttack.color, { ...end.sparks, count: Math.max(1, Math.round(end.sparks.count * strength)) });
-    world.effects.ring(this.x, this.y, CONFIG.heavyAttack.color, { ...end.ring, endRadius: end.ring.startRadius + (end.ring.endRadius - end.ring.startRadius) * strength });
+    world.events.emit('heavyArrowEnd', { arrow: this });
   }
 
   static normalFlight() {
@@ -142,8 +128,13 @@ export class Arrow extends Projectile {
   }
 
   onHit(world, target, result, clock) {
+    const player = world.isPlayer(target);
+    if (player && this.heavy && result.outcome !== 'hit') {
+      this.finishHeavy(world);
+      return false;
+    }
     if (!this.heavy) {
-      world.effects.sparks(this.x, this.y, this.color, this.settings.hitSparks);
+      world.events.emit('arrowHit', { arrow: this });
       return false;
     }
     const { arrow, heavyArrowPierceFalloff, heavyArrowMaxPierce } = this.heavySettings;
@@ -152,96 +143,22 @@ export class Arrow extends Projectile {
     this.multiplier = this.baseMultiplier * Math.max(0, 1 - heavyArrowPierceFalloff) ** this.pierced;
     const boost = 1 + Math.min(hit.pierceBoost.max, hit.pierceBoost.perEnemy * (this.pierced - 1));
     const power = this.strength * boost;
-    const color = CONFIG.heavyAttack.color;
     const direction = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
     const hitStop = Math.min(hit.maxHitStop - this.hitStopUsed, hit.hitStop * power);
     this.hitStopUsed += Math.max(0, hitStop);
     this.shakeUsed = Math.min(hit.shake.maxMagnitude, this.shakeUsed + hit.shake.magnitude * power);
-    world.playHeavyImpact({ hitStop: hitStop > 0 ? hitStop : 0, stackHitStop: true, shake: { ...hit.shake, magnitude: this.shakeUsed } });
-    world.effects.ring(target.x, target.y, color, { ...hit.ring, endRadius: hit.ring.startRadius + (hit.ring.endRadius - hit.ring.startRadius) * power });
-    world.effects.fanSparks(target.x, target.y, this.angle, color, { ...hit.sparks, count: Math.max(1, Math.round(hit.sparks.count * power)) });
+    world.events.emit('heavyImpact', { player: this.owner, hitStop: hitStop > 0 ? hitStop : 0, stackHitStop: true, shake: { ...hit.shake, magnitude: this.shakeUsed } });
+    world.events.emit('heavyArrowHit', { target, angle: this.angle, power });
     target.hitFlashUntil = clock + hit.flashDuration;
-    target.startSquash?.(this.angle, { ...hit.squash, along: 1 - (1 - hit.squash.along) * power, across: 1 + (hit.squash.across - 1) * power });
-    if (target.alive) target.applyKnockback?.(direction, hit.knockback);
+    if (!player) target.startSquash?.(this.angle, { ...hit.squash, along: 1 - (1 - hit.squash.along) * power, across: 1 + (hit.squash.across - 1) * power });
+    if (target.alive && !player) target.applyKnockback?.(direction, hit.knockback);
     this.popAt = this.age;
-    if (this.pierced >= arrow.pierceText.fromCount) {
-      this.pierceText?.dismiss();
-      this.pierceText = world.effects.add(new PierceText(this.owner, this.pierced, arrow.pierceText));
-    }
+    if (this.pierced >= arrow.pierceText.fromCount) world.events.emit('arrowPierce', { arrow: this });
     if (this.pierced >= heavyArrowMaxPierce) {
       this.finishHeavy(world);
       return false;
     }
     return true;
-  }
-
-  get opacity() {
-    if (this.heavy) return 1;
-    return Math.min(1, Math.max(0, (this.lifetime - this.age) / this.settings.fadeDuration));
-  }
-
-  get trail() {
-    if (!this.heavy) {
-      const { trailSegments, trailDuration, trailWidth } = this.settings;
-      return { segments: trailSegments, duration: trailDuration, width: trailWidth, color: this.color };
-    }
-    const { trail } = this.heavySettings.arrow;
-    return { ...trail, width: trail.width * this.strength, color: CONFIG.heavyAttack.color };
-  }
-
-  render(ctx) {
-    const alpha = this.opacity;
-    if (alpha <= 0) return;
-    this.renderTrail(ctx, alpha);
-    const shape = this.heavy ? this.heavyShape() : { along: 1, across: 1 };
-    Arrow.drawShape(ctx, this.x, this.y, this.angle, this.color, alpha, this.scale, shape.along, shape.across);
-  }
-
-  heavyShape() {
-    const { stretch, piercePop } = this.heavySettings.arrow;
-    let along = 1;
-    if (this.age < stretch.settleTime) {
-      const omega = 2 * Math.PI * stretch.frequency;
-      const damped = omega * Math.sqrt(1 - stretch.damping ** 2);
-      along += stretch.amount * this.strength * Math.exp(-stretch.damping * omega * this.age) * Math.cos(damped * this.age);
-    }
-    let pop = 1;
-    if (this.popAt !== null && this.age - this.popAt < piercePop.duration) {
-      const progress = (this.age - this.popAt) / piercePop.duration;
-      const overshoot = 1.70158;
-      const eased = 1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2;
-      pop = piercePop.scale + (1 - piercePop.scale) * eased;
-    }
-    return { along: along * pop, across: pop };
-  }
-
-  renderTrail(ctx, alpha) {
-    const { segments, duration, width, color, colorTo } = this.trail;
-    const step = duration / segments;
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineCap = 'round';
-    for (let i = 0; i < segments; i++) {
-      if (colorTo) ctx.strokeStyle = Arrow.mixColor(color, colorTo, i / Math.max(1, segments - 1));
-      const from = this.pointAt(Math.max(0, this.age - i * step));
-      const to = this.pointAt(Math.max(0, this.age - (i + 1) * step));
-      const strength = 1 - i / segments;
-      ctx.globalAlpha = alpha * strength * 0.6;
-      ctx.lineWidth = width * strength;
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  static mixColor(from, to, amount) {
-    const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const a = parse(from);
-    const b = parse(to);
-    const mixed = a.map((value, i) => Math.round(value + (b[i] - value) * amount));
-    return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
   }
 
   static get tailOffset() {
@@ -251,42 +168,5 @@ export class Arrow extends Projectile {
   static tailOffsetFor(scale) {
     const { headLength, shaftLength } = CONFIG.classAttacks.ranged.arrow;
     return (headLength / 2 + shaftLength) * scale;
-  }
-
-  static drawShape(ctx, x, y, angle, fletchColor, alpha = 1, scale = 1, along = 1, across = 1) {
-    const { shaftLength, shaftWidth, headLength, headWidth, fletchLength, fletchWidth, shaftColor, headColor } = CONFIG.classAttacks.ranged.arrow;
-    const headBase = -headLength / 2;
-    const tail = headBase - shaftLength;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.scale(scale * along, scale * across);
-    ctx.strokeStyle = CONFIG.theme.outline;
-    ctx.lineWidth = 1.5 / scale;
-
-    ctx.fillStyle = fletchColor;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(tail + fletchLength, side * shaftWidth / 2);
-      ctx.lineTo(tail, side * (shaftWidth / 2 + fletchWidth));
-      ctx.lineTo(tail, side * shaftWidth / 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = shaftColor;
-    ctx.fillRect(tail, -shaftWidth / 2, shaftLength, shaftWidth);
-
-    ctx.fillStyle = headColor;
-    ctx.beginPath();
-    ctx.moveTo(headLength / 2, 0);
-    ctx.lineTo(headBase, headWidth / 2);
-    ctx.lineTo(headBase, -headWidth / 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
   }
 }

@@ -33,7 +33,7 @@ export class AccountIndicator {
 
     const right = this.button.x - settings.buttonGap;
     const centerY = this.button.y + settings.buttonHeight / 2;
-    const name = online.signedIn ? online.username ?? OnlineText.pick('noUsername', simple) : OnlineText.pick('guestName', simple);
+    const name = online.signedIn ? online.username ?? OnlineText.pick('noUsername', simple) : OnlineText.pick('notLoggedIn', simple);
     const status = online.statusKey;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';

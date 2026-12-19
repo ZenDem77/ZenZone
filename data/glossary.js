@@ -304,19 +304,43 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
-    id: 'cloud save',
-    term: { standard: 'Cloud save', simple: 'Online save' },
+    id: 'server save',
+    term: { standard: 'Server save', simple: 'Online save' },
     definition: {
-      standard: 'A copy of your {slotCount} save slots and tutorial progress kept with your account. It uploads about {cloudDebounce}s after the game saves, when you log out, and when you close the page, and it waits for the internet to come back if you are offline. Deleted slots stay deleted on every device.',
-      simple: 'Your saves kept online. They follow you to any device.',
+      standard: 'Your {slotCount} characters, kept on the game server with your account and never in the browser. Levels, items, checkpoints and boss wins are saved within {progressBatch}s of changing, and position and HP every {momentInterval}s and when you leave. Logging in anywhere loads the same saves.',
+      simple: 'Your saves live on the server. They follow your account.',
     },
   },
   {
-    id: 'guest',
-    term: { standard: 'Guest', simple: 'Guest' },
+    id: 'reconnect hold',
+    term: { standard: 'Reconnect hold', simple: 'Waiting for you' },
     definition: {
-      standard: 'Playing without logging in. Everything works, but saves stay in this browser only, and clearing browser data erases them. Log in to turn them into a [[cloud save]].',
-      simple: 'Playing without an account. Saves stay on this computer.',
+      standard: 'When your connection drops during solo play, the server pauses your run for {disconnectHold}s. Reconnect or log in again in time and you continue where you were, with the same enemies. After that the run is saved and closed.',
+      simple: 'If your internet drops, your game waits {disconnectHold}s.',
+    },
+  },
+  {
+    id: 'pvp match',
+    term: { standard: 'PvP match', simple: 'Player fight' },
+    definition: {
+      standard: 'A fight against another player, started by a request from the player list. The first to win {roundsToWin} rounds wins, and each round lasts up to {roundTime}s. In Save vs save you bring one of your characters as it is; in Standard you both pick any class and level. A match never changes your saves; only your wins and losses are recorded. Dropping for {pvpReconnect}s loses the round.',
+      simple: 'Fight another player. Win {roundsToWin} rounds to win. Your saves do not change.',
+    },
+  },
+  {
+    id: 'heavy commit',
+    term: { standard: 'Heavy commit', simple: 'Big hit wait' },
+    definition: {
+      standard: 'In a [[PvP match|pvp match]] a [[heavy attack]] counts as a [[gold attack]]. On release you stand still for {heavyCommit}s under a closing gold ring, your aim locks {aimLock}s before the strike, then it fires. The other player can [[parry]], [[evade]] or [[dash]] through it in the last {defendWindow}s. A parried attacker is [[staggered|stagger]] for {pvpParryStagger}s.',
+      simple: 'In player fights, your big hit waits {heavyCommit}s with a gold ring. The other player can block it.',
+    },
+  },
+  {
+    id: 'coop boss run',
+    term: { standard: 'Co-op boss run', simple: 'Team boss' },
+    definition: {
+      standard: 'A boss fight for up to {coopMaxPlayers} players from a boss lobby, each with one of their own characters at full HP. The boss gets HP for each player and x{coopDamagePerPlayer} more damage for each extra player, fixed when the fight starts. At 0 HP you are down with no revive. A win counts for everyone; a loss costs nothing.',
+      simple: 'Fight a boss with friends. If you fall, you can watch. Losing costs nothing.',
     },
   },
 ];

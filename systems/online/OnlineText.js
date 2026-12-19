@@ -3,12 +3,11 @@ import { ONLINE_TEXT } from '../../data/online.js';
 
 export class OnlineText {
   static values() {
-    const { username, password, sync } = CONFIG.online;
+    const { username, password } = CONFIG.online;
     return {
       minUsername: username.minLength,
       maxUsername: username.maxLength,
       minPassword: password.minLength,
-      cloudDebounce: sync.debounce,
       codeLength: CONFIG.online.otp.length,
       confirmWord: CONFIG.online.deleteConfirmWord,
     };

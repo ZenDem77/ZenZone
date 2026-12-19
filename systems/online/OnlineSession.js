@@ -1,29 +1,31 @@
 import { SupabaseClient } from './SupabaseClient.js';
 import { AuthService } from './AuthService.js';
 import { ProfileService } from './ProfileService.js';
-import { SaveSyncManager } from './SaveSyncManager.js';
-import { LocalSaveService } from './LocalSaveService.js';
 import { TabChannel } from './TabChannel.js';
+import { GameServerConnection } from './GameServerConnection.js';
+import { DeviceStorage } from '../DeviceStorage.js';
+import { SocialState } from './SocialState.js';
 
 export class OnlineSession {
   constructor(game) {
     this.game = game;
     this.status = 'loading';
     this.user = null;
-    this.accessToken = null;
     this.profile = null;
     this.profileChecked = false;
     this.usernameDeferred = false;
-    this.conflictsDeferred = false;
     this.pendingRoute = null;
     this.sessionTask = null;
     this.signingOut = false;
     this.deleting = false;
+    this.characters = null;
+    this.charactersTask = null;
     this.tabs = new TabChannel();
-    this.sync = new SaveSyncManager({
-      onLocalChange: (change) => this.onLocalChange(change),
-      isSlotBusy: (slot) => this.game.run?.slot === slot,
-      getAccessToken: () => this.accessToken,
+    this.social = new SocialState(this);
+    this.server = new GameServerConnection({
+      getToken: () => AuthService.getAccessToken(),
+      onStatus: (status) => this.onServerStatus(status),
+      onMessage: (type, message) => this.social.handle(type, message),
     });
   }
 
@@ -34,7 +36,6 @@ export class OnlineSession {
         this.status = 'unavailable';
         return;
       }
-      this.bindEvents();
       const redirect = await AuthService.handleRedirect();
       AuthService.onAuthStateChange((event, session) => this.onAuthEvent(event, session));
       const session = await AuthService.getSession();
@@ -42,19 +43,11 @@ export class OnlineSession {
       if (redirect.recovery) this.pendingRoute = { state: 'Account', params: { mode: 'reset' } };
       else if (redirect.fromEmail && !redirect.error && session && await this.tabs.otherTabOpen()) this.pendingRoute = { state: 'TabHandoff', params: {} };
       else if (redirect.error) this.pendingRoute = { state: 'Account', params: { mode: 'login', message: { key: redirect.error, type: 'error' } } };
+      else if (!session) this.pendingRoute = { state: 'Account', params: { mode: 'login' } };
       if (session) await this.handleSession(session);
     } catch {
       this.status = SupabaseClient.available ? 'ready' : 'unavailable';
     }
-  }
-
-  bindEvents() {
-    window.addEventListener('online', () => this.sync.onOnline());
-    window.addEventListener('offline', () => this.sync.onOffline());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.sync.dirty) this.sync.flush();
-    });
-    window.addEventListener('pagehide', () => this.sync.flushOnUnload());
   }
 
   get inResetFlow() {
@@ -73,6 +66,10 @@ export class OnlineSession {
     return Boolean(this.user);
   }
 
+  get canPlay() {
+    return this.signedIn && this.server.connected && this.characters !== null;
+  }
+
   get username() {
     return this.profile?.username ?? null;
   }
@@ -83,24 +80,23 @@ export class OnlineSession {
 
   get statusKey() {
     if (this.signingOut) return 'loggingOut';
-    if (this.status === 'loading') return 'statusSyncing';
+    if (this.status === 'loading') return 'statusLoading';
     if (!this.available) return 'statusUnavailable';
-    if (navigator.onLine === false) return 'statusOffline';
-    if (!this.signedIn) return 'statusLocal';
-    return { syncing: 'statusSyncing', synced: 'statusSynced', error: 'statusError', pending: 'statusPending', offline: 'statusOffline' }[this.sync.status] ?? 'statusSyncing';
+    if (!this.signedIn) return 'statusSignedOut';
+    const server = { connecting: 'statusServerConnecting', unavailable: 'statusServerDown', unauthorized: 'statusServerDown', kicked: 'statusElsewhere', outdated: 'statusServerDown', idle: 'statusServerConnecting' }[this.server.status];
+    return server ?? 'statusOnline';
   }
 
   get statusColor() {
     const key = this.statusKey;
-    if (key === 'statusSynced') return 'synced';
-    if (key === 'statusSyncing' || key === 'statusPending' || key === 'loggingOut') return 'syncing';
-    if (key === 'statusError') return 'error';
-    if (key === 'statusOffline' || key === 'statusUnavailable') return 'offline';
+    if (key === 'statusOnline') return 'synced';
+    if (key === 'statusLoading' || key === 'loggingOut' || key === 'statusServerConnecting') return 'syncing';
+    if (key === 'statusServerDown') return 'error';
+    if (key === 'statusUnavailable' || key === 'statusElsewhere') return 'offline';
     return 'local';
   }
 
   onAuthEvent(event, session) {
-    if (session?.access_token) this.accessToken = session.access_token;
     if (event === 'PASSWORD_RECOVERY') {
       if (!this.inResetFlow) this.pendingRoute = { state: 'Account', params: { mode: 'reset' } };
       return;
@@ -115,12 +111,11 @@ export class OnlineSession {
   handleSession(session) {
     if (this.user?.id === session.user.id && this.sessionTask) return this.sessionTask;
     this.user = session.user;
-    this.accessToken = session.access_token;
-    this.profile = LocalSaveService.readProfile(session.user.id);
+    this.profile = null;
     this.profileChecked = false;
     this.usernameDeferred = false;
-    this.conflictsDeferred = false;
-    this.sync.setUser(session.user.id);
+    this.characters = null;
+    DeviceStorage.clearLegacySaves();
     this.sessionTask = this.loadAccount(session.user.id);
     return this.sessionTask;
   }
@@ -131,9 +126,43 @@ export class OnlineSession {
     if (result.ok) {
       this.profile = result.profile;
       this.profileChecked = true;
-      LocalSaveService.writeProfile(userId, result.profile);
     }
-    await this.sync.flush();
+    this.server.connect();
+  }
+
+  loadCharacters() {
+    if (this.charactersTask) return this.charactersTask;
+    this.charactersTask = this.server.request('slots').then((reply) => {
+      this.charactersTask = null;
+      if (reply.ok) this.applyCharacters(reply.data);
+      return reply;
+    });
+    return this.charactersTask;
+  }
+
+  applyCharacters(list) {
+    this.characters = Array.isArray(list) ? list : [];
+    this.game.currentState?.onSavesChanged?.();
+  }
+
+  character(slot) {
+    return this.characters?.find((entry) => entry.slot === slot) ?? null;
+  }
+
+  get hasCharacters() {
+    return (this.characters?.length ?? 0) > 0;
+  }
+
+  async createCharacter(slot, classId) {
+    const reply = await this.server.request('newCharacter', { slot, classId });
+    if (reply.ok) this.applyCharacters(reply.data);
+    return reply;
+  }
+
+  async deleteCharacter(slot) {
+    const reply = await this.server.request('deleteCharacter', { slot });
+    if (reply.ok) this.applyCharacters(reply.data);
+    return reply;
   }
 
   async signInWithEmail(email, password) {
@@ -157,12 +186,10 @@ export class OnlineSession {
   async deleteAccount() {
     if (!this.user || this.deleting) return { ok: false, error: 'sessionExpired' };
     this.deleting = true;
-    this.sync.clearTimers();
     try {
-      const userId = this.user.id;
+      this.game.leaveSolo();
       const result = await ProfileService.deleteAccount();
       if (!result.ok) return result;
-      LocalSaveService.eraseUser(userId);
       await AuthService.signOut();
       this.applySignedOut();
       return result;
@@ -180,23 +207,16 @@ export class OnlineSession {
     if (created.ok) {
       this.profile = created.profile;
       this.profileChecked = true;
-      LocalSaveService.writeProfile(this.user.id, created.profile);
+      if (this.server.connected) this.server.request('refreshProfile');
     }
     return created;
-  }
-
-  async resolveConflict(slot, choice) {
-    const result = await this.sync.resolve(slot, choice);
-    return result;
   }
 
   async signOut() {
     if (!this.user || this.signingOut) return { ok: true };
     this.signingOut = true;
     try {
-      const userId = this.user.id;
-      await this.sync.flush();
-      if (this.user?.id === userId) this.sync.stashOwnSlots(userId);
+      this.game.leaveSolo();
       const result = await AuthService.signOut();
       this.applySignedOut();
       return result;
@@ -207,22 +227,38 @@ export class OnlineSession {
 
   applySignedOut() {
     if (!this.user) return;
-    this.sync.stashOwnSlots(this.user.id);
+    this.server.disconnect();
     this.user = null;
-    this.accessToken = null;
     this.profile = null;
     this.profileChecked = false;
     this.sessionTask = null;
-    this.sync.setUser(null);
-    this.onLocalChange({ slots: [], tutorial: false });
+    this.characters = null;
+    this.social.reset();
+    this.game.onSignedOut();
+  }
+
+  reconnectServer() {
+    if (this.signedIn) this.server.connect();
+  }
+
+  onServerStatus(status) {
+    if (status !== 'connected') this.social.reset();
+    if (status === 'connected') this.loadCharacters();
+    if (status === 'kicked') this.leaveForNotice('elsewhere');
+    if (status === 'outdated') this.leaveForNotice('outdated');
+  }
+
+  leaveForNotice(kind) {
+    const { game } = this;
+    game.leaveSolo();
+    game.leaveMatch();
+    game.run = null;
+    game.suspended = null;
+    game.changeState('ServerNotice', { kind });
   }
 
   deferUsername() {
     this.usernameDeferred = true;
-  }
-
-  deferConflicts() {
-    this.conflictsDeferred = true;
   }
 
   nextRoute() {
@@ -233,7 +269,8 @@ export class OnlineSession {
     }
     if (!this.signedIn) return null;
     if (this.profileChecked && !this.profile && !this.usernameDeferred) return { state: 'Username', params: {} };
-    if (this.sync.conflicts.length > 0 && !this.conflictsDeferred && this.sync.status !== 'syncing') return { state: 'SaveConflict', params: {} };
+    if (this.server.status === 'unavailable' || this.server.status === 'unauthorized') return { state: 'ServerNotice', params: { kind: 'unavailable' } };
+    if (this.social.lobby) return { state: 'Lobby', params: {} };
     return null;
   }
 
@@ -242,10 +279,5 @@ export class OnlineSession {
     if (!next) return false;
     this.game.changeState(next.state, next.params);
     return true;
-  }
-
-  onLocalChange() {
-    this.game.tutorialProgress?.reload();
-    this.game.currentState?.onSavesChanged?.();
   }
 }

@@ -1,6 +1,5 @@
 import { CONFIG } from '../data/config.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
-import { CueRing } from '../ui/CueRing.js';
 
 export class Projectile {
   constructor({ x, y, angle, speed, radius, lifetime, owner, hits, color, attackType = 'normal' }) {
@@ -21,6 +20,7 @@ export class Projectile {
     this.passedThrough = new Set();
     this.dodgeResolved = false;
     this.cueShown = false;
+    this.cueTarget = null;
     this.alive = true;
   }
 
@@ -29,7 +29,7 @@ export class Projectile {
   }
 
   targetsIn(world) {
-    return this.hits === 'enemies' ? world.enemies : [world.player];
+    return this.hits === 'enemies' ? world.foesOf(this.owner) : world.targetsFor(this.owner);
   }
 
   timeToReach(target) {
@@ -69,7 +69,11 @@ export class Projectile {
         this.dodgeResolved = true;
         continue;
       }
-      if (this.onHit(world, target, result, clock)) {
+      if (result.outcome === 'deferred' && target.skillConfig?.letsAttackPass) {
+        this.passedThrough.add(target);
+        continue;
+      }
+      if (result.outcome !== 'deferred' && this.onHit(world, target, result, clock)) {
         this.passedThrough.add(target);
         continue;
       }
@@ -77,14 +81,16 @@ export class Projectile {
       return;
     }
 
-    this.cueRemaining = this.timeToReach(world.player);
-    this.flashing = this.telegraphed && this.hits === 'player' && world.player.alive && !this.passedThrough.has(world.player)
+    this.cueTarget ??= world.targetOf(this.owner);
+    const cueTarget = this.cueTarget;
+    this.cueRemaining = this.timeToReach(cueTarget);
+    this.flashing = this.telegraphed && this.hits === 'player' && cueTarget.alive && !this.passedThrough.has(cueTarget)
       && this.cueRemaining <= CONFIG.combat.flashDuration + CONFIG.loop.timeEpsilon;
-    if (this.flashing && !this.cueShown) world.sound(`${this.attackType}Cue`);
+    if (this.flashing && !this.cueShown) world.events.sound(`${this.attackType}Cue`);
     if (this.flashing) this.cueShown = true;
     if (this.cueShown && this.cueRemaining === Infinity && !this.dodgeResolved) {
       this.dodgeResolved = true;
-      CombatSystem.resolveMiss(this.attackType, world.player, { clock, world });
+      CombatSystem.resolveMiss(this.attackType, cueTarget, { clock, world });
     }
   }
 
@@ -109,17 +115,4 @@ export class Projectile {
   }
 
   onExpire() {}
-
-  render(ctx) {
-    ctx.fillStyle = this.color;
-    ctx.strokeStyle = CONFIG.theme.outline;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (this.flashing) {
-      CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining);
-    }
-  }
 }

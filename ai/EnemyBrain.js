@@ -8,6 +8,7 @@ import { HoldBehavior } from './behaviors/HoldBehavior.js';
 import { FlankBehavior } from './behaviors/FlankBehavior.js';
 import { FeintBehavior } from './behaviors/FeintBehavior.js';
 import { HeavyDodgeBehavior } from './behaviors/HeavyDodgeBehavior.js';
+import { Random } from '../systems/Random.js';
 
 const TAU = Math.PI * 2;
 const DEGREES = Math.PI / 180;
@@ -33,8 +34,8 @@ export class EnemyBrain {
     this.planStartedAt = 0;
     this.history = [];
     this.mode = 'idle';
-    this.steerSide = Math.random() < 0.5 ? 1 : -1;
-    this.wobblePhase = Math.random() * TAU;
+    this.steerSide = Random.next() < 0.5 ? 1 : -1;
+    this.wobblePhase = Random.next() * TAU;
     this.lastKnown = null;
     this.lockMarker = null;
     this.searchEndsAt = 0;
@@ -150,7 +151,7 @@ export class EnemyBrain {
       return true;
     }
     if (choice === 'reposition') this.start('strafe', { duration: profile.reposition.duration }, dt, seen, distance, world);
-    else if (Math.random() < profile.advance.flankChance) this.start('flank', profile.flank, dt, seen, distance, world);
+    else if (Random.next() < profile.advance.flankChance) this.start('flank', profile.flank, dt, seen, distance, world);
     else this.start('advance', profile.advance, dt, seen, distance, world);
     return false;
   }
@@ -174,7 +175,7 @@ export class EnemyBrain {
   afterAttack() {
     const { followUp } = this.profile;
     const { enemy } = this;
-    if (!followUp || this.lastAttackStyle !== followUp.after || Math.random() >= followUp.chance) return;
+    if (!followUp || this.lastAttackStyle !== followUp.after || Random.next() >= followUp.chance) return;
     this.queued = { style: followUp.style, type: enemy.attackType, at: enemy.recoveryEndsAt + followUp.delay, force: false };
   }
 

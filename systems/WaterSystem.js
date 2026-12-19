@@ -1,15 +1,12 @@
 import { CONFIG } from '../data/config.js';
-import { SeededRandom } from '../render/SeededRandom.js';
+import { SeededRandom } from './SeededRandom.js';
 import { Pond } from '../world/Pond.js';
-import { ShockwaveEffect } from '../effects/ShockwaveEffect.js';
-import { WaterDroplet } from '../effects/WaterDroplet.js';
 
 export class WaterSystem {
   constructor(map, areaConfig) {
     this.map = map;
     this.ponds = areaConfig.hasPonds ? this.createPonds(areaConfig) : [];
     this.states = new WeakMap();
-    this.effects = [];
   }
 
   get settings() {
@@ -94,21 +91,21 @@ export class WaterSystem {
     return state;
   }
 
-  update(dt, entities) {
+  update(dt, entities, events) {
     const { easeTime, wake } = this.settings;
     for (const entity of entities) {
       if (!entity.alive) continue;
       const state = this.state(entity);
       const inside = this.inWater(entity);
       if (inside && !state.inside) {
-        this.splash(entity);
+        events.emit('splash', { x: entity.x, y: entity.y });
         state.wakeTimer = wake.interval;
       }
       if (inside) {
         state.wakeTimer -= dt;
         if (state.wakeTimer <= 0) {
           state.wakeTimer += wake.interval;
-          this.effects.push(new ShockwaveEffect(entity.x, entity.y, wake.color, wake.ring));
+          events.emit('wake', { x: entity.x, y: entity.y });
         }
       }
       state.inside = inside;
@@ -130,27 +127,7 @@ export class WaterSystem {
     return this.inWater(entity) ? this.settings.waterSpeedMultiplier : 1;
   }
 
-  splash(entity) {
-    const { splash } = this.settings;
-    this.effects.push(new ShockwaveEffect(entity.x, entity.y, splash.color, splash.ring));
-    const { count } = splash.droplets;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-      this.effects.push(new WaterDroplet(entity.x, entity.y, angle, splash.droplets));
-    }
-  }
-
-  updateEffects(realDt) {
-    this.effects.forEach((effect) => effect.update(realDt));
-    this.effects = this.effects.filter((effect) => effect.alive);
-  }
-
   clear() {
-    this.effects = [];
     this.states = new WeakMap();
-  }
-
-  render(ctx) {
-    this.effects.forEach((effect) => effect.render(ctx));
   }
 }
