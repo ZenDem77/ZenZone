@@ -18,7 +18,7 @@ export class AccountIndicator {
 
   update(input, online) {
     this.button.enabled = online.canUseAccount;
-    return this.button.isClicked(input) ? (online.signedIn ? 'logout' : 'login') : null;
+    return this.button.isClicked(input) ? (online.signedIn ? 'account' : 'login') : null;
   }
 
   isHovered(mouse) {
@@ -28,7 +28,7 @@ export class AccountIndicator {
   render(ctx, mouse, online, simple) {
     const settings = CONFIG.online.ui.indicator;
     const { theme } = CONFIG;
-    this.button.label = OnlineText.pick(online.signedIn ? 'logoutIndicatorButton' : 'loginIndicatorButton', simple);
+    this.button.label = OnlineText.pick(online.signedIn ? 'accountIndicatorButton' : 'loginIndicatorButton', simple);
     this.button.render(ctx, mouse);
 
     const right = this.button.x - settings.buttonGap;

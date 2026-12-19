@@ -14,7 +14,6 @@ export class MenuState extends State {
     this.loadButton = new Button({ x, y: 460, width, height, label: 'Load Save', enabled: false });
     this.tutorialButton = new Button({ x, y: 540, width, height, label: 'Tutorial' });
     this.accountIndicator = new AccountIndicator();
-    this.signingOut = false;
   }
 
   enter() {
@@ -27,27 +26,20 @@ export class MenuState extends State {
 
   update() {
     const { input, online } = this.game;
-    if (!this.signingOut && online.route()) return;
-    const account = this.signingOut ? null : this.accountIndicator.update(input, online);
+    if (online.route()) return;
+    const account = this.accountIndicator.update(input, online);
     if (account === 'login') {
       this.game.changeState('Account', { mode: 'login' });
       return;
     }
-    if (account === 'logout') {
-      this.logout();
+    if (account === 'account') {
+      this.game.changeState('AccountManage');
       return;
     }
     if (this.newGameButton.isClicked(input)) this.game.changeState('ClassSelect');
     else if (this.loadButton.isClicked(input)) this.game.changeState('SlotSelect', { mode: 'load' });
     else if (this.tutorialButton.isClicked(input)) this.game.startTutorial();
     this.game.setPointer([this.newGameButton, this.loadButton, this.tutorialButton].some((button) => button.isHovered(input.mouse)) || this.accountIndicator.isHovered(input.mouse));
-  }
-
-  async logout() {
-    this.signingOut = true;
-    await this.game.online.signOut();
-    this.signingOut = false;
-    this.onSavesChanged();
   }
 
   render(ctx) {

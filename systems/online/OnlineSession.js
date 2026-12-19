@@ -3,6 +3,7 @@ import { AuthService } from './AuthService.js';
 import { ProfileService } from './ProfileService.js';
 import { SaveSyncManager } from './SaveSyncManager.js';
 import { LocalSaveService } from './LocalSaveService.js';
+import { TabChannel } from './TabChannel.js';
 
 export class OnlineSession {
   constructor(game) {
@@ -17,6 +18,8 @@ export class OnlineSession {
     this.pendingRoute = null;
     this.sessionTask = null;
     this.signingOut = false;
+    this.deleting = false;
+    this.tabs = new TabChannel();
     this.sync = new SaveSyncManager({
       onLocalChange: (change) => this.onLocalChange(change),
       isSlotBusy: (slot) => this.game.run?.slot === slot,
@@ -37,6 +40,7 @@ export class OnlineSession {
       const session = await AuthService.getSession();
       this.status = 'ready';
       if (redirect.recovery) this.pendingRoute = { state: 'Account', params: { mode: 'reset' } };
+      else if (redirect.fromEmail && !redirect.error && session && await this.tabs.otherTabOpen()) this.pendingRoute = { state: 'TabHandoff', params: {} };
       else if (redirect.error) this.pendingRoute = { state: 'Account', params: { mode: 'login', message: { key: redirect.error, type: 'error' } } };
       if (session) await this.handleSession(session);
     } catch {
@@ -53,12 +57,16 @@ export class OnlineSession {
     window.addEventListener('pagehide', () => this.sync.flushOnUnload());
   }
 
+  get inResetFlow() {
+    return this.game.currentStateName === 'Account' && ['resetCode', 'reset'].includes(this.game.states.Account.mode);
+  }
+
   get available() {
     return SupabaseClient.available;
   }
 
   get canUseAccount() {
-    return this.status === 'ready' && this.available && !this.signingOut;
+    return this.status === 'ready' && this.available && !this.signingOut && !this.deleting;
   }
 
   get signedIn() {
@@ -94,7 +102,7 @@ export class OnlineSession {
   onAuthEvent(event, session) {
     if (session?.access_token) this.accessToken = session.access_token;
     if (event === 'PASSWORD_RECOVERY') {
-      this.pendingRoute = { state: 'Account', params: { mode: 'reset' } };
+      if (!this.inResetFlow) this.pendingRoute = { state: 'Account', params: { mode: 'reset' } };
       return;
     }
     if (event === 'SIGNED_OUT') {
@@ -132,6 +140,35 @@ export class OnlineSession {
     const result = await AuthService.signInWithEmail(email, password);
     if (result.ok && result.data) await this.handleSession(result.data);
     return result;
+  }
+
+  async verifyEmailCode(email, code) {
+    const result = await AuthService.verifyCode(email, code, 'email');
+    if (result.ok && result.data) await this.handleSession(result.data);
+    return result;
+  }
+
+  async verifyRecoveryCode(email, code) {
+    const result = await AuthService.verifyCode(email, code, 'recovery');
+    if (result.ok && result.data) await this.handleSession(result.data);
+    return result;
+  }
+
+  async deleteAccount() {
+    if (!this.user || this.deleting) return { ok: false, error: 'sessionExpired' };
+    this.deleting = true;
+    this.sync.clearTimers();
+    try {
+      const userId = this.user.id;
+      const result = await ProfileService.deleteAccount();
+      if (!result.ok) return result;
+      LocalSaveService.eraseUser(userId);
+      await AuthService.signOut();
+      this.applySignedOut();
+      return result;
+    } finally {
+      this.deleting = false;
+    }
   }
 
   async createUsername(username) {

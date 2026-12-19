@@ -80,6 +80,19 @@ export class LocalSaveService {
     return SaveSystem.removeKey(LocalSaveService.stashKey(userId, slot));
   }
 
+  static eraseUser(userId) {
+    LocalSaveService.slots.forEach((slot) => {
+      if (LocalSaveService.exportSlot(slot)?.owner === userId) SaveSystem.clearSlot(slot);
+    });
+    SaveSystem.keysWithPrefix(`${CONFIG.online.stashKeyPrefix}${userId}.`).forEach((key) => SaveSystem.removeKey(key));
+    SaveSystem.removeKey(LocalSaveService.profileKey(userId));
+    const meta = LocalSaveService.readMeta();
+    if (meta?.users?.[userId]) {
+      delete meta.users[userId];
+      LocalSaveService.writeMeta(meta);
+    }
+  }
+
   static stashedUsers() {
     const prefix = CONFIG.online.stashKeyPrefix;
     return [...new Set(SaveSystem.keysWithPrefix(prefix).map((key) => key.slice(prefix.length).split('.')[0]))];

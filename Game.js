@@ -17,6 +17,8 @@ import { AudioSystem } from './systems/AudioSystem.js';
 import { AccountState } from './states/AccountState.js';
 import { UsernameState } from './states/UsernameState.js';
 import { SaveConflictState } from './states/SaveConflictState.js';
+import { AccountManageState } from './states/AccountManageState.js';
+import { TabHandoffState } from './states/TabHandoffState.js';
 import { OnlineSession } from './systems/online/OnlineSession.js';
 import { TextInputOverlay } from './ui/online/TextInputOverlay.js';
 
@@ -59,6 +61,8 @@ export class Game {
       Account: new AccountState(this),
       Username: new UsernameState(this),
       SaveConflict: new SaveConflictState(this),
+      AccountManage: new AccountManageState(this),
+      TabHandoff: new TabHandoffState(this),
     };
     this.currentState = null;
     this.currentStateName = '';

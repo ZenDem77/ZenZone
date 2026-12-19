@@ -35,6 +35,17 @@ export class ProfileService {
     });
   }
 
+  static async deleteAccount() {
+    const client = SupabaseClient.client;
+    if (!client) return { ok: false, error: 'unavailable' };
+    try {
+      const { error } = await client.rpc(CONFIG.online.rpc.deleteAccount);
+      return error ? { ok: false, error: DbError.id(error) } : { ok: true, error: null };
+    } catch (error) {
+      return { ok: false, error: DbError.id(error) };
+    }
+  }
+
   static escapeLike(text) {
     return text.replace(/[\\%_]/g, '\\$&');
   }
