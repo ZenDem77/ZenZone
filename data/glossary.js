@@ -303,4 +303,20 @@ export const GLOSSARY_TERMS = [
       simple: 'The big arrow goes through enemies. It hits each one.',
     },
   },
+  {
+    id: 'cloud save',
+    term: { standard: 'Cloud save', simple: 'Online save' },
+    definition: {
+      standard: 'A copy of your {slotCount} save slots and tutorial progress kept with your account. It uploads about {cloudDebounce}s after the game saves, when you log out, and when you close the page, and it waits for the internet to come back if you are offline. Deleted slots stay deleted on every device.',
+      simple: 'Your saves kept online. They follow you to any device.',
+    },
+  },
+  {
+    id: 'guest',
+    term: { standard: 'Guest', simple: 'Guest' },
+    definition: {
+      standard: 'Playing without logging in. Everything works, but saves stay in this browser only, and clearing browser data erases them. Log in to turn them into a [[cloud save]].',
+      simple: 'Playing without an account. Saves stay on this computer.',
+    },
+  },
 ];
