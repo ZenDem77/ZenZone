@@ -9,6 +9,8 @@ export class OnlineText {
       maxUsername: username.maxLength,
       minPassword: password.minLength,
       cloudDebounce: sync.debounce,
+      codeLength: CONFIG.online.otp.length,
+      confirmWord: CONFIG.online.deleteConfirmWord,
     };
   }
 

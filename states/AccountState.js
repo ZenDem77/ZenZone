@@ -38,6 +38,22 @@ export class AccountState extends State {
       google: false,
       links: [{ label: 'toLoginLink', mode: 'login' }],
     },
+    verify: {
+      title: 'verifyTitle',
+      subtitle: 'verifySubtitle',
+      fields: [{ id: 'code', label: 'codeLabel', type: 'text', autocomplete: 'one-time-code', inputMode: 'numeric' }],
+      primary: 'verifyButton',
+      google: false,
+      links: [{ label: 'resendCodeLink', action: 'resend' }, { label: 'toLoginLink', mode: 'login' }],
+    },
+    resetCode: {
+      title: 'resetCodeTitle',
+      subtitle: 'resetCodeSubtitle',
+      fields: [{ id: 'code', label: 'codeLabel', type: 'text', autocomplete: 'one-time-code', inputMode: 'numeric' }],
+      primary: 'verifyButton',
+      google: false,
+      links: [{ label: 'resendCodeLink', action: 'resend' }, { label: 'toLoginLink', mode: 'login' }],
+    },
     reset: {
       title: 'resetTitle',
       subtitle: 'resetSubtitle',
@@ -110,7 +126,8 @@ export class AccountState extends State {
       this.layout.google = new Button({ x, y, width: ui.panelWidth, height: ui.buttonHeight, label: '', fontSize: ui.buttonFontSize, style: ui.googleStyle });
       y += ui.buttonHeight + ui.buttonGap;
     }
-    const links = this.done ? [] : this.config.links;
+    const extra = this.mode === 'login' && this.message?.key === 'emailNotVerified' ? [{ label: 'enterCodeLink', mode: 'verify' }] : [];
+    const links = this.done ? [] : [...extra, ...this.config.links];
     this.layout.links = links.map((link, index) => ({
       ...link,
       button: new Button({ x, y: y + index * ui.linkHeight, width: ui.panelWidth, height: ui.linkHeight, label: '', fontSize: ui.linkFontSize, style: ui.linkStyle }),
@@ -123,8 +140,8 @@ export class AccountState extends State {
       ...field,
       label: OnlineText.pick(field.label, simple),
       value: field.id === 'email' ? this.email : '',
-      maxLength: field.id === 'email' ? CONFIG.online.email.maxLength : undefined,
-      focus: field.id === 'email' ? !this.email : field.id === 'password',
+      maxLength: field.id === 'email' ? CONFIG.online.email.maxLength : field.id === 'code' ? CONFIG.online.otp.length : undefined,
+      focus: field.id === 'email' ? !this.email : field.id === 'password' || field.id === 'code',
     }));
     if (fields.length === 0) {
       this.game.textInputs.hide();
@@ -135,7 +152,7 @@ export class AccountState extends State {
 
   back() {
     if (this.busy) return;
-    if (this.mode === 'forgot' || (this.mode === 'signup' && !this.done)) {
+    if (['forgot', 'verify', 'resetCode'].includes(this.mode) || (this.mode === 'signup' && !this.done)) {
       this.message = null;
       this.setMode('login');
       return;
@@ -149,6 +166,10 @@ export class AccountState extends State {
     buttons.forEach((button) => { button.enabled = !this.busy; });
     this.game.setPointer(buttons.some((button) => button.isHovered(input.mouse)));
     if (this.busy) return;
+    if (this.game.online.signedIn && ['login', 'signup', 'verify', 'forgot'].includes(this.mode)) {
+      this.game.changeState('Menu');
+      return;
+    }
     if (this.backButton.isClicked(input) || input.wasPressed('Escape')) {
       this.back();
       return;
@@ -157,7 +178,8 @@ export class AccountState extends State {
     else if (this.layout.google?.isClicked(input)) this.google();
     else {
       const link = this.layout.links.find(({ button }) => button.isClicked(input));
-      if (link) {
+      if (link?.action === 'resend') this.resend();
+      else if (link) {
         this.message = null;
         this.setMode(link.mode);
       }
@@ -175,7 +197,8 @@ export class AccountState extends State {
       return;
     }
     const inputs = this.game.textInputs;
-    const email = inputs.value('email').trim();
+    const email = inputs.fields.has('email') ? inputs.value('email').trim() : this.email;
+    const code = inputs.value('code').replace(/\s/g, '');
     const password = inputs.value('password');
     const confirm = inputs.value('confirm');
     if ((this.mode === 'signup' || this.mode === 'reset') && password !== confirm) {
@@ -187,25 +210,41 @@ export class AccountState extends State {
       signup: () => AuthService.signUp(email, password),
       forgot: () => AuthService.sendPasswordReset(email),
       reset: () => AuthService.updatePassword(password),
+      verify: () => this.game.online.verifyEmailCode(email, code),
+      resetCode: () => this.game.online.verifyRecoveryCode(email, code),
     }[this.mode];
     const result = await this.runBusy(action);
     if (this.game.currentState !== this || !result) return;
     if (!result.ok) {
       this.showMessage(result.error, 'error');
+      if (this.mode === 'login' && result.error === 'emailNotVerified') {
+        this.email = email;
+        this.buildLayout();
+      }
       return;
     }
-    if (this.mode === 'login') this.game.changeState('Menu');
+    if (this.mode === 'login' || this.mode === 'verify') this.game.changeState('Menu');
     else if (this.mode === 'signup') {
       this.email = email;
-      this.setMode('login');
-      this.showMessage('checkEmail', 'info');
-    } else if (this.mode === 'forgot') this.showMessage('resetSent', 'info');
-    else {
+      this.setMode('verify');
+    } else if (this.mode === 'forgot') {
+      this.email = email;
+      this.setMode('resetCode');
+    } else if (this.mode === 'resetCode') {
+      this.message = null;
+      this.setMode('reset');
+    } else {
       this.done = true;
       this.buildLayout();
       this.showInputs();
       this.showMessage('passwordUpdated', 'info');
     }
+  }
+
+  async resend() {
+    const send = this.mode === 'verify' ? () => AuthService.resendSignupCode(this.email) : () => AuthService.sendPasswordReset(this.email);
+    const result = await this.runBusy(send);
+    if (this.game.currentState === this && result) this.showMessage(result.ok ? 'codeResent' : result.error, result.ok ? 'info' : 'error');
   }
 
   async google() {
@@ -239,7 +278,8 @@ export class AccountState extends State {
     ctx.fillStyle = CONFIG.theme.textMuted;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    TextFit.fillLine(ctx, OnlineText.pick(config.subtitle, simple), CONFIG.canvas.width / 2, ui.subtitleY, ui.subtitleMaxWidth, ui.subtitleSize);
+    ctx.textBaseline = 'top';
+    TextFit.fillBlock(ctx, OnlineText.pick(config.subtitle, simple, { email: this.email }), CONFIG.canvas.width / 2, ui.subtitleY - ui.subtitleSize / 2, ui.subtitleMaxWidth, ui.subtitleHeight, ui.subtitleSize);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';

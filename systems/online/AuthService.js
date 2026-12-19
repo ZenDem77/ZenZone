@@ -85,6 +85,30 @@ export class AuthService {
     });
   }
 
+  static isValidCode(code) {
+    return new RegExp(`^\\d{${CONFIG.online.otp.length}}$`).test(code ?? '');
+  }
+
+  static async verifyCode(email, code, type) {
+    if (!AuthService.isValidEmail(email?.trim())) return AuthService.fail('invalidEmail');
+    if (!AuthService.isValidCode(code)) return AuthService.fail('codeInvalid');
+    return AuthService.call(async (auth) => {
+      const { data, error } = await auth.verifyOtp({ email: email.trim(), token: code, type });
+      if (!error) return AuthService.success(data.session);
+      const id = AuthService.errorId(error);
+      return AuthService.fail(id === 'linkExpired' || id === 'unknown' ? 'codeInvalid' : id);
+    });
+  }
+
+  static async resendSignupCode(email) {
+    if (!AuthService.isValidEmail(email?.trim())) return AuthService.fail('invalidEmail');
+    return AuthService.call(async (auth) => {
+      const { error } = await auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: AuthService.redirectUrl } });
+      const id = error ? AuthService.errorId(error) : null;
+      return id === 'network' || id === 'rateLimited' ? AuthService.fail(id) : AuthService.success();
+    });
+  }
+
   static async updatePassword(password) {
     if (!AuthService.isStrongPassword(password)) return AuthService.fail('weakPassword');
     return AuthService.call(async (auth) => {
@@ -125,17 +149,23 @@ export class AuthService {
     const type = params.get('type');
     if (!errorText && !code && !tokenHash) return { handled: false, recovery: false, error: null };
     AuthService.cleanUrl(url);
-    if (errorText) return { handled: true, recovery: false, error: AuthService.errorFromText(params.get('error_code') ?? hash.get('error_code')) };
+    if (errorText) {
+      const errorCode = params.get('error_code') ?? hash.get('error_code');
+      console.warn('ZenZone login return failed:', errorCode, errorText);
+      return { handled: true, recovery: false, error: AuthService.errorFromText(errorCode, tokenHash || type) };
+    }
     if (!AuthService.auth) return { handled: true, recovery: false, error: 'unavailable' };
     try {
       if (tokenHash) {
         const { error } = await AuthService.auth.verifyOtp({ token_hash: tokenHash, type });
-        return { handled: true, recovery: !error && type === 'recovery', error: error ? AuthService.errorId(error) : null };
+        return { handled: true, fromEmail: true, recovery: !error && type === 'recovery', error: error ? AuthService.errorId(error) : null };
       }
       const { data, error } = await AuthService.auth.exchangeCodeForSession(code);
-      return { handled: true, recovery: !error && data?.redirectType === 'recovery', error: error ? AuthService.errorId(error) : null };
+      if (error) console.warn('ZenZone login return failed:', error.code, error.message);
+      return { handled: true, recovery: !error && data?.redirectType === 'recovery', error: error ? AuthService.loginErrorId(error) : null };
     } catch (error) {
-      return { handled: true, recovery: false, error: AuthService.errorId(error) };
+      console.warn('ZenZone login return failed:', error?.code, error?.message);
+      return { handled: true, recovery: false, error: tokenHash ? AuthService.errorId(error) : AuthService.loginErrorId(error) };
     }
   }
 
@@ -145,8 +175,13 @@ export class AuthService {
     window.history.replaceState(window.history.state, '', url.toString());
   }
 
-  static errorFromText(code) {
-    return AuthService.errorCodes[code] ?? 'linkExpired';
+  static errorFromText(code, fromEmail) {
+    return AuthService.errorCodes[code] ?? (fromEmail ? 'linkExpired' : 'loginFailed');
+  }
+
+  static loginErrorId(error) {
+    const id = AuthService.errorId(error);
+    return id === 'linkExpired' || id === 'unknown' ? 'loginFailed' : id;
   }
 
   static validate(email, password) {
