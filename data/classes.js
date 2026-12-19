@@ -1,6 +1,4 @@
 import { CONFIG } from './config.js';
-import { MeleePlayer } from '../entities/MeleePlayer.js';
-import { RangedPlayer } from '../entities/RangedPlayer.js';
 
 const DOUBLE_CHEVRON = [
   { type: 'line', points: [[-0.6, -0.5], [-0.12, 0], [-0.6, 0.5]] },
@@ -76,7 +74,6 @@ export const CLASSES = [
     skill: CONFIG.classSkills.melee,
     heavy: CONFIG.classHeavy.melee,
     skillGlyphs: SKILL_GLYPHS.melee,
-    entity: MeleePlayer,
   },
   {
     id: 'ranged',
@@ -91,7 +88,6 @@ export const CLASSES = [
     skill: CONFIG.classSkills.ranged,
     heavy: CONFIG.classHeavy.ranged,
     skillGlyphs: SKILL_GLYPHS.ranged,
-    entity: RangedPlayer,
   },
 ];
 

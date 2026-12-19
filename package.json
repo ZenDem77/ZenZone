@@ -1,0 +1,11 @@
+{
+  "name": "zenzone",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:sim": "node scripts/check-sim.mjs",
+    "sim:headless": "node scripts/headless-sim.mjs",
+    "server": "node server/src/main.js",
+    "deploy:server": "fly deploy . --config server/fly.toml --dockerfile server/Dockerfile"
+  }
+}

@@ -1,12 +1,9 @@
-import { MapRenderer } from '../render/MapRenderer.js';
-
 export class GameMap {
   constructor({ width, height, obstacles }) {
     this.width = width;
     this.height = height;
     this.obstacles = obstacles;
     this.ponds = [];
-    this.renderer = null;
   }
 
   get center() {
@@ -57,18 +54,5 @@ export class GameMap {
     ];
     const nearest = exits.reduce((best, exit) => (exit.cost < best.cost ? exit : best));
     entity[nearest.axis] = nearest.value;
-  }
-
-  get visuals() {
-    this.renderer ??= new MapRenderer(this);
-    return this.renderer;
-  }
-
-  update(dt) {
-    this.visuals.update(dt);
-  }
-
-  render(ctx, camera, actors = []) {
-    this.visuals.render(ctx, camera, actors);
   }
 }

@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { CombatSystem } from '../../systems/CombatSystem.js';
+import { Random } from '../../systems/Random.js';
 
 export class HeavyDodgeBehavior {
   constructor(brain) {
@@ -41,13 +42,13 @@ export class HeavyDodgeBehavior {
   }
 
   watch(clock, world) {
-    const release = world.player.heavyRelease;
+    const release = world.targetOf(this.brain.enemy).heavyRelease;
     if (!release || release === this.seenRelease) return;
     this.seenRelease = release;
     if (clock - release.time > this.settings.releaseWindow) return;
     const { enemy } = this.brain;
     if (!this.eligible() || !this.lane(release) || enemy.time < this.cooldownUntil) return;
-    if (Math.random() >= this.settings.heavyDodgeChance) return;
+    if (Random.next() >= this.settings.heavyDodgeChance) return;
     this.pendingAt = enemy.time + this.settings.reaction;
   }
 
@@ -130,7 +131,7 @@ export class HeavyDodgeBehavior {
     const { afterimages } = this.settings;
     if (this.move.imagesLeft <= 0) return;
     this.move.imagesLeft--;
-    world.effects.afterimage(enemy.x, enemy.y, enemy.radius, enemy.tier.color, { duration: afterimages.duration, opacity: afterimages.opacity });
+    world.events.emit('enemyAfterimage', { enemy, settings: { duration: afterimages.duration, opacity: afterimages.opacity } });
   }
 
   finish() {
@@ -143,25 +144,5 @@ export class HeavyDodgeBehavior {
   cancel() {
     this.move = null;
     this.pendingAt = null;
-  }
-
-  renderText(ctx) {
-    const { enemy } = this.brain;
-    const text = this.settings.text;
-    const age = enemy.time - this.textAt;
-    if (age < 0 || age > text.duration) return;
-    const progress = age / text.duration;
-    ctx.save();
-    ctx.globalAlpha = 1 - progress;
-    ctx.font = `bold ${text.size}px ${CONFIG.theme.font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = text.outline;
-    ctx.fillStyle = text.color;
-    const y = enemy.y - enemy.radius - text.offset - text.rise * progress;
-    ctx.strokeText(text.label, enemy.x, y);
-    ctx.fillText(text.label, enemy.x, y);
-    ctx.restore();
   }
 }

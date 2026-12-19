@@ -446,22 +446,22 @@ export const TUTORIAL_LESSONS = [
     number: 12,
     room: 'saving',
     title: { standard: 'Saving', simple: 'Saving' },
-    summary: { standard: 'Checkpoints per difficulty.', simple: 'How saving works.' },
+    summary: { standard: 'Server saves and checkpoints.', simple: 'How saving works.' },
     steps: [
       {
         title: { standard: 'Save slots', simple: 'Saving' },
         text: {
-          standard: 'You have {slotCount} save slots. The game saves when you level up, beat {bossName}, or close the page. Esc, then Save and exit, saves too.',
-          simple: 'The game saves by itself. It saves when you level up.',
+          standard: 'You have {slotCount} characters, one per save slot, kept as a [[server save]] on your account. Levels, items, checkpoints and wins over {bossName} are saved within {progressBatch}s. Your position and HP are saved every {momentInterval}s and when you leave.',
+          simple: 'The game saves by itself on the server. Log in anywhere to keep playing.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
       },
       {
-        title: { standard: 'Cloud saves', simple: 'Save online' },
+        title: { standard: 'Losing connection', simple: 'Lost internet' },
         text: {
-          standard: 'As a [[guest]], saves stay in this browser. Log in from the main menu to keep a [[cloud save]] too: it uploads about {cloudDebounce}s after the game saves and follows you to any device. If this device and your account have different saves in a slot, you choose which one to keep.',
-          simple: 'Log in on the main menu. Your saves go online and follow you.',
+          standard: 'If your connection drops, the server pauses your run for {disconnectHold}s, the [[reconnect hold]]. Come back in time to continue exactly where you were. After that it saves and closes the run, and next time enemies start fresh.',
+          simple: 'If your internet drops, your game waits {disconnectHold}s for you.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },

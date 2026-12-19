@@ -1,14 +1,8 @@
-import { StatsTab } from '../ui/character/StatsTab.js';
-import { LevelTab } from '../ui/character/LevelTab.js';
-import { SkillsTab } from '../ui/character/SkillsTab.js';
-import { InventoryTab } from '../ui/character/InventoryTab.js';
-
 export const CHARACTER_TABS = [
   {
     id: 'stats',
     label: 'Stats',
     ribbonColor: '#2c3a55',
-    tab: StatsTab,
     icon: [
       { type: 'line', points: [[-0.6, 0.75], [-0.6, 0.1]] },
       { type: 'line', points: [[0, 0.75], [0, -0.35]] },
@@ -19,7 +13,6 @@ export const CHARACTER_TABS = [
     id: 'level',
     label: 'Level',
     ribbonColor: '#8e2b2b',
-    tab: LevelTab,
     icon: [
       { type: 'fill', points: [[0, -0.85], [0.75, 0], [0.28, 0], [0.28, 0.8], [-0.28, 0.8], [-0.28, 0], [-0.75, 0]] },
     ],
@@ -28,7 +21,6 @@ export const CHARACTER_TABS = [
     id: 'skills',
     label: 'Skills',
     ribbonColor: '#4f6b34',
-    tab: SkillsTab,
     icon: [
       { type: 'fill', points: [[0.15, -0.95], [-0.6, 0.12], [-0.06, 0.12], [-0.22, 0.95], [0.6, -0.16], [0.06, -0.16]] },
     ],
@@ -37,7 +29,6 @@ export const CHARACTER_TABS = [
     id: 'inventory',
     label: 'Inventory',
     ribbonColor: '#b07a2a',
-    tab: InventoryTab,
     icon: [
       { type: 'line', points: [[-0.72, -0.25], [0.72, -0.25], [0.6, 0.8], [-0.6, 0.8], [-0.72, -0.25]] },
       { type: 'arc', cx: 0, cy: -0.25, r: 0.36, start: Math.PI, end: Math.PI * 2 },

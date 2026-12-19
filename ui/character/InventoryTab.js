@@ -1,6 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { RARITIES } from '../../data/items.js';
-import { SeededRandom } from '../../render/SeededRandom.js';
+import { SeededRandom } from '../../systems/SeededRandom.js';
 import { ItemIcon } from '../ItemIcon.js';
 import { CharacterTab } from './CharacterTab.js';
 

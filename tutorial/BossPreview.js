@@ -10,6 +10,10 @@ export class BossPreview {
     this.reset(null);
   }
 
+  get views() {
+    return this.state.views;
+  }
+
   get camera() {
     return this.state.camera;
   }
@@ -73,10 +77,10 @@ export class BossPreview {
   }
 
   renderArea(ctx, clock) {
-    this.entrance?.render(ctx, clock);
+    if (this.entrance) this.views.render(ctx, this.entrance, clock);
     if (!this.inside) return;
     this.renderDoor(ctx);
-    if (this.boss && !this.intro.playing) this.boss.render(ctx, clock);
+    if (this.boss && !this.intro.playing) this.views.render(ctx, this.boss, clock);
   }
 
   renderDoor(ctx) {

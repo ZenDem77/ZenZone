@@ -2,6 +2,7 @@ import { ENEMY_TIERS, ENEMY_SPAWNS } from '../data/enemies.js';
 import { Enemy } from '../entities/Enemy.js';
 import { StatSystem } from './StatSystem.js';
 import { SnapshotSystem } from './SnapshotSystem.js';
+import { Random } from './Random.js';
 
 export class SpawnSystem {
   constructor(map, entrance = null) {
@@ -131,7 +132,7 @@ export class SpawnSystem {
     const ceiling = Math.min(this.settings.levelCeilings?.[tierId] ?? this.levelCap, this.levelCap);
     const minLevel = Math.min(Math.max(1, rangeMin, floor), ceiling);
     const maxLevel = Math.min(Math.max(rangeMax, minLevel), ceiling);
-    return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
+    return minLevel + Math.floor(Random.next() * (maxLevel - minLevel + 1));
   }
 
   expFor(tier, level) {
@@ -142,8 +143,8 @@ export class SpawnSystem {
     const radius = tier.radius + ENEMY_SPAWNS.placementPadding;
     const corners = this.corners();
     for (let attempt = 0; attempt < ENEMY_SPAWNS.maxPlacementAttempts; attempt++) {
-      const x = radius + Math.random() * (this.map.width - radius * 2);
-      const y = radius + Math.random() * (this.map.height - radius * 2);
+      const x = radius + Random.next() * (this.map.width - radius * 2);
+      const y = radius + Random.next() * (this.map.height - radius * 2);
       const nearPlayer = Math.hypot(player.x - x, player.y - y) < minPlayerDistance;
       const nearCorner = corners.some((corner) => Math.hypot(corner.x - x, corner.y - y) < ENEMY_SPAWNS.cornerExclusion);
       const nearEntrance = this.entrance !== null
