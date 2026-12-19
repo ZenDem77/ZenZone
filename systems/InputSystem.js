@@ -11,7 +11,7 @@ export class InputSystem {
 
   bindEvents() {
     window.addEventListener('keydown', (event) => {
-      if (event.repeat) return;
+      if (event.repeat || InputSystem.isTyping(event)) return;
       this.keysDown.add(event.code);
       this.pressed.push({ code: event.code, time: this.getClock() });
       if (event.code === 'Space') event.preventDefault();
@@ -34,6 +34,11 @@ export class InputSystem {
       this.wheel += event.deltaY;
       event.preventDefault();
     }, { passive: false });
+  }
+
+  static isTyping(event) {
+    const target = event.target;
+    return Boolean(target) && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable === true);
   }
 
   updateMouse(event) {

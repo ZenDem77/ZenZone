@@ -5,6 +5,32 @@ import { LevelPlanner } from './LevelPlanner.js';
 import { SnapshotSystem } from './SnapshotSystem.js';
 
 export class SaveSystem {
+  static owner = CONFIG.online.guestOwner;
+  static listeners = new Set();
+
+  static setOwner(owner) {
+    SaveSystem.owner = owner || CONFIG.online.guestOwner;
+  }
+
+  static onChange(listener) {
+    SaveSystem.listeners.add(listener);
+    return () => SaveSystem.listeners.delete(listener);
+  }
+
+  static notify(change) {
+    SaveSystem.listeners.forEach((listener) => {
+      try {
+        listener(change);
+      } catch {
+        return;
+      }
+    });
+  }
+
+  static stamp(data) {
+    return { ...data, updatedAt: Date.now(), owner: SaveSystem.owner };
+  }
+
   static slotKey(slot) {
     return `${CONFIG.save.slotKeyPrefix}${slot}`;
   }
@@ -52,6 +78,12 @@ export class SaveSystem {
 
   static writeCheckpoint(slot, difficulty, checkpoint) {
     if (!slot || !checkpoint) return false;
+    const stored = SaveSystem.storeCheckpoint(slot, difficulty, checkpoint);
+    if (stored) SaveSystem.notify({ type: 'slot', slot });
+    return stored;
+  }
+
+  static storeCheckpoint(slot, difficulty, checkpoint) {
     try {
       localStorage.setItem(SaveSystem.checkpointKey(slot, difficulty), JSON.stringify({
         level: checkpoint.level,
@@ -111,6 +143,12 @@ export class SaveSystem {
   }
 
   static write(slot, data) {
+    const stored = SaveSystem.store(slot, SaveSystem.stamp(data));
+    if (stored) SaveSystem.notify({ type: 'slot', slot });
+    return stored;
+  }
+
+  static store(slot, data) {
     try {
       localStorage.setItem(SaveSystem.slotKey(slot), JSON.stringify(data));
       return true;
@@ -146,6 +184,8 @@ export class SaveSystem {
       playtime: data.playtime,
       bossesDefeated: Array.isArray(data.bossesDefeated) ? [...data.bossesDefeated] : [],
       ...(data.checkpoint ? { checkpoint: { level: data.checkpoint.level } } : {}),
+      ...(Number.isFinite(data.updatedAt) ? { updatedAt: data.updatedAt } : {}),
+      ...(typeof data.owner === 'string' ? { owner: data.owner } : {}),
       updateNotice: true,
     };
   }
@@ -153,7 +193,7 @@ export class SaveSystem {
   static migrateSlot(slot) {
     const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
     if (!SaveSystem.isValidOldVersion(stored)) return;
-    SaveSystem.write(slot, SaveSystem.migrate(stored));
+    SaveSystem.store(slot, SaveSystem.migrate(stored));
     CONFIG.difficulty.levels.forEach((_, index) => {
       const key = SaveSystem.checkpointKey(slot, index + 1);
       const checkpoint = SaveSystem.parse(key);
@@ -172,7 +212,7 @@ export class SaveSystem {
     const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
     if (!stored?.updateNotice) return;
     delete stored.updateNotice;
-    SaveSystem.write(slot, stored);
+    SaveSystem.store(slot, stored);
   }
 
   static load(slot) {
@@ -190,6 +230,12 @@ export class SaveSystem {
   }
 
   static deleteSlot(slot) {
+    const removed = SaveSystem.clearSlot(slot);
+    if (removed) SaveSystem.notify({ type: 'delete', slot });
+    return removed;
+  }
+
+  static clearSlot(slot) {
     try {
       localStorage.removeItem(SaveSystem.slotKey(slot));
       CONFIG.difficulty.levels.forEach((_, index) => localStorage.removeItem(SaveSystem.checkpointKey(slot, index + 1)));
@@ -199,9 +245,68 @@ export class SaveSystem {
     }
   }
 
+  static exportSlot(slot) {
+    SaveSystem.migrateSlot(slot);
+    const record = SaveSystem.read(SaveSystem.slotKey(slot));
+    if (!record) return null;
+    const checkpoints = {};
+    CONFIG.difficulty.levels.forEach((_, index) => {
+      const stored = SaveSystem.parse(SaveSystem.checkpointKey(slot, index + 1));
+      checkpoints[index + 1] = SaveSystem.isValidCheckpoint(stored, record) ? SaveSystem.normalizeCheckpoint(stored, record) : null;
+    });
+    return { record, checkpoints };
+  }
+
+  static normalizeRecord(record) {
+    const data = SaveSystem.isValidOldVersion(record) ? SaveSystem.migrate(record) : record;
+    return SaveSystem.isValid(data) ? data : null;
+  }
+
+  static importSlot(slot, { record, checkpoints }) {
+    const data = SaveSystem.normalizeRecord(record);
+    if (!data) return false;
+    if (!SaveSystem.clearSlot(slot) || !SaveSystem.store(slot, data)) return false;
+    Object.entries(checkpoints ?? {}).forEach(([difficulty, checkpoint]) => {
+      if (SaveSystem.isWholeNumber(Number(difficulty), 1, CONFIG.difficulty.levels.length) && SaveSystem.isValidCheckpoint(checkpoint, data)) {
+        SaveSystem.storeCheckpoint(slot, Number(difficulty), SaveSystem.normalizeCheckpoint(checkpoint, data));
+      }
+    });
+    return true;
+  }
+
+  static readKey(key) {
+    return SaveSystem.parse(key);
+  }
+
+  static writeKey(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static removeKey(key) {
+    try {
+      localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static keysWithPrefix(prefix) {
+    try {
+      return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key) => key?.startsWith(prefix));
+    } catch {
+      return [];
+    }
+  }
+
   static migrateLegacySave() {
     const legacy = SaveSystem.read(CONFIG.save.legacyKey);
-    if (legacy && !SaveSystem.load(1)) SaveSystem.write(1, legacy);
+    if (legacy && !SaveSystem.load(1)) SaveSystem.store(1, legacy);
     try {
       localStorage.removeItem(CONFIG.save.legacyKey);
     } catch {
@@ -249,23 +354,31 @@ export class SaveSystem {
   }
 
   static loadTutorialProgress() {
-    const defaults = { simpleMode: false, finished: [], hidePrompt: false };
     try {
-      const data = JSON.parse(localStorage.getItem(CONFIG.save.tutorialKey) ?? 'null');
-      if (!data || typeof data !== 'object') return defaults;
-      return {
-        simpleMode: data.simpleMode === true,
-        finished: Array.isArray(data.finished) ? data.finished.filter((id) => typeof id === 'string') : [],
-        hidePrompt: data.hidePrompt === true,
-      };
+      return SaveSystem.normalizeTutorial(JSON.parse(localStorage.getItem(CONFIG.save.tutorialKey) ?? 'null'));
     } catch {
-      return defaults;
+      return SaveSystem.normalizeTutorial(null);
     }
   }
 
+  static normalizeTutorial(data) {
+    if (!data || typeof data !== 'object') return { simpleMode: false, finished: [], hidePrompt: false };
+    return {
+      simpleMode: data.simpleMode === true,
+      finished: Array.isArray(data.finished) ? data.finished.filter((id) => typeof id === 'string') : [],
+      hidePrompt: data.hidePrompt === true,
+    };
+  }
+
   static saveTutorialProgress(progress) {
+    const stored = SaveSystem.storeTutorialProgress(progress);
+    if (stored) SaveSystem.notify({ type: 'tutorial' });
+    return stored;
+  }
+
+  static storeTutorialProgress(progress) {
     try {
-      localStorage.setItem(CONFIG.save.tutorialKey, JSON.stringify(progress));
+      localStorage.setItem(CONFIG.save.tutorialKey, JSON.stringify(SaveSystem.normalizeTutorial(progress)));
       return true;
     } catch {
       return false;

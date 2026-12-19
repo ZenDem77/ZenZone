@@ -458,6 +458,15 @@ export const TUTORIAL_LESSONS = [
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
       },
       {
+        title: { standard: 'Cloud saves', simple: 'Save online' },
+        text: {
+          standard: 'As a [[guest]], saves stay in this browser. Log in from the main menu to keep a [[cloud save]] too: it uploads about {cloudDebounce}s after the game saves and follows you to any device. If this device and your account have different saves in a slot, you choose which one to keep.',
+          simple: 'Log in on the main menu. Your saves go online and follow you.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
         title: { standard: '{casualName}', simple: '{casualName}' },
         text: {
           standard: 'In {casualName} the [[checkpoint snapshot]] is taken when you fall, so you revive with your level, materials and [[level progress]] exactly as they were.',

@@ -68,6 +68,7 @@ export class TutorialText {
     const { damage, water } = CONFIG;
     return {
       cueTime: CONFIG.combat.flashDuration,
+      cloudDebounce: CONFIG.online.sync.debounce,
       redMultiplier: damage.multipliers.red,
       goldMultiplier: damage.multipliers.gold,
       levelFactor: percent(damage.levelFactorPerLevel),

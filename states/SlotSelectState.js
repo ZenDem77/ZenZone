@@ -34,6 +34,10 @@ export class SlotSelectState extends State {
     if (this.pending) this.pending.card.notice = this.pending.action === 'delete' ? 'Click Delete again to confirm' : 'Click again to overwrite';
   }
 
+  onSavesChanged() {
+    this.refresh();
+  }
+
   isSelectable(card) {
     return this.mode === 'new' || card.data !== null;
   }

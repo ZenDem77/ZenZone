@@ -2,6 +2,10 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 
 export class TutorialProgress {
   constructor() {
+    this.reload();
+  }
+
+  reload() {
     const data = SaveSystem.loadTutorialProgress();
     this.simpleMode = data.simpleMode;
     this.finished = new Set(data.finished);

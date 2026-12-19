@@ -14,6 +14,11 @@ import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
+import { AccountState } from './states/AccountState.js';
+import { UsernameState } from './states/UsernameState.js';
+import { SaveConflictState } from './states/SaveConflictState.js';
+import { OnlineSession } from './systems/online/OnlineSession.js';
+import { TextInputOverlay } from './ui/online/TextInputOverlay.js';
 
 export class Game {
   constructor(canvas) {
@@ -40,6 +45,8 @@ export class Game {
     this.audio = new AudioSystem(SaveSystem.loadSettings());
     this.tutorialProgress = new TutorialProgress();
     this.suspended = null;
+    this.textInputs = new TextInputOverlay(canvas);
+    this.online = new OnlineSession(this);
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
@@ -49,6 +56,9 @@ export class Game {
       End: new EndState(this),
       Tutorial: new TutorialState(this),
       TutorialHub: new TutorialHubState(this),
+      Account: new AccountState(this),
+      Username: new UsernameState(this),
+      SaveConflict: new SaveConflictState(this),
     };
     this.currentState = null;
     this.currentStateName = '';
@@ -69,6 +79,7 @@ export class Game {
     this.lastFrameTime = performance.now() / 1000;
     this.upsWindowStart = this.lastFrameTime;
     requestAnimationFrame((time) => this.frame(time));
+    this.online.init();
   }
 
   changeState(name, params = {}) {
@@ -226,5 +237,6 @@ export class Game {
     const scale = Math.min(window.innerWidth / CONFIG.canvas.width, window.innerHeight / CONFIG.canvas.height);
     this.canvas.style.width = `${Math.floor(CONFIG.canvas.width * scale)}px`;
     this.canvas.style.height = `${Math.floor(CONFIG.canvas.height * scale)}px`;
+    this.textInputs?.layout();
   }
 }
