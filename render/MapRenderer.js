@@ -1,5 +1,5 @@
 import { CONFIG } from '../data/config.js';
-import { SeededRandom } from '../systems/SeededRandom.js';
+import { SeededRandom } from './SeededRandom.js';
 import { GroundLayer } from './GroundLayer.js';
 import { CliffRenderer } from './CliffRenderer.js';
 import { BorderRenderer } from './BorderRenderer.js';

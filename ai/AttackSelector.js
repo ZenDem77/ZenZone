@@ -1,5 +1,3 @@
-import { Random } from '../systems/Random.js';
-
 export class AttackSelector {
   constructor(profile) {
     this.bands = profile.bands;
@@ -12,7 +10,7 @@ export class AttackSelector {
   pick(distance) {
     const entries = Object.entries(this.bandFor(distance).weights);
     const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
-    let roll = Random.next() * total;
+    let roll = Math.random() * total;
     for (const [style, weight] of entries) {
       roll -= weight;
       if (roll < 0) return style;

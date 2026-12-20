@@ -1,4 +1,0 @@
-{
-  "buildCommand": "node scripts/write-env.mjs",
-  "outputDirectory": "."
-}

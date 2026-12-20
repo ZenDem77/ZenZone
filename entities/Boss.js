@@ -2,12 +2,12 @@ import { CONFIG } from '../data/config.js';
 import { Enemy } from './Enemy.js';
 import { Projectile } from './Projectile.js';
 import { StatSystem } from '../systems/StatSystem.js';
-import { Random } from '../systems/Random.js';
 
 export class Boss extends Enemy {
-  constructor(x, y, scale = 1, difficulty = 1, settings = CONFIG.boss, stats = null) {
-    const level = stats ? settings.level : Math.round(settings.level * scale);
-    const look = {
+  constructor(x, y, scale = 1, difficulty = 1) {
+    const settings = CONFIG.boss;
+    const level = Math.round(settings.level * scale);
+    const tier = StatSystem.enemyTier('boss', {
       name: settings.name,
       sides: settings.sides,
       radius: settings.radius,
@@ -17,8 +17,7 @@ export class Boss extends Enemy {
       recovery: settings.recovery,
       detectionRange: Infinity,
       exp: 0,
-    };
-    const tier = stats ? { ...look, ...stats } : StatSystem.enemyTier('boss', look, level, difficulty);
+    }, level, difficulty);
     super('boss', tier, level, x, y, settings.behavior);
     this.settings = settings;
     this.showsHpBar = false;
@@ -76,12 +75,12 @@ export class Boss extends Enemy {
     const pool = this.settings.attackPool[type];
     const fresh = pool.filter((style) => `${type}-${style}` !== this.lastAttackKey);
     const choices = fresh.length ? fresh : pool;
-    return choices[Math.floor(Random.next() * choices.length)];
+    return choices[Math.floor(Math.random() * choices.length)];
   }
 
   weightedPick(entries) {
     const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
-    let roll = Random.next() * total;
+    let roll = Math.random() * total;
     for (const [value, weight] of entries) {
       roll -= weight;
       if (roll < 0) return value;

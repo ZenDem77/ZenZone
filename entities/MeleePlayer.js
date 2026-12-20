@@ -21,7 +21,7 @@ export class MeleePlayer extends Player {
   }
 
   attack(clock, world) {
-    world.events.sound('swordSwing');
+    world.sound('swordSwing');
     const halfArc = (this.attackConfig.arcDegrees * Math.PI) / 360;
     this.sweepSide = -this.sweepSide;
     this.swing = {
@@ -52,14 +52,20 @@ export class MeleePlayer extends Player {
     const current = this.bladeAngle(clock);
     const sweptDegrees = (Math.abs(current - fromAngle) * 180) / Math.PI;
     const facing = (fromAngle + current) / 2;
-    for (const enemy of world.foesOf(this)) {
+    for (const enemy of world.enemies) {
       if (!enemy.alive || hit.has(enemy)) continue;
       if (CombatSystem.circleInArc(this, facing, this.reach, sweptDegrees, enemy)) {
         hit.add(enemy);
-        if (CombatSystem.resolveHit(this, enemy, { clock, world }).outcome === 'hit') world.events.emit('swordHit', { player: this, enemy });
+        if (CombatSystem.resolveHit(this, enemy, { clock, world }).outcome === 'hit') this.emitHitSparks(enemy, world);
       }
     }
     if (this.sweepProgress(clock) >= 1) this.swing.done = true;
+  }
+
+  emitHitSparks(enemy, world) {
+    const sparks = this.attackConfig.sword.hitSparks;
+    const direction = CombatSystem.directionBetween(enemy, this);
+    world.effects.sparks(enemy.x + direction.x * enemy.radius, enemy.y + direction.y * enemy.radius, sparks.color, sparks);
   }
 
   onHeavyRelease(clock, world, release) {
@@ -77,7 +83,7 @@ export class MeleePlayer extends Player {
     });
     this.startSquash(clock, angle, dash.stretch, this.forcedMove);
     this.sword.startHeavy(clock, swing, dash.duration, angle, side);
-    world.events.sound('swordSwing');
+    world.sound('swordSwing');
   }
 
   updateHeavySwing(clock, world) {
@@ -110,8 +116,16 @@ export class MeleePlayer extends Player {
   heavyStrike(clock, world) {
     const { swing } = this.classDef.heavy;
     const state = this.heavyAttack;
-    world.events.emit('meleeHeavyStrike', { player: this });
-    for (const enemy of world.foesOf(this)) {
+    const { shockwave } = swing;
+    world.effects.ring(this.x, this.y, CONFIG.heavyAttack.color, {
+      startRadius: shockwave.startRadius,
+      endRadius: this.reach + shockwave.extraRadius,
+      duration: shockwave.duration,
+      lineWidth: shockwave.lineWidth,
+    });
+    world.camera.zoomPunch(swing.zoom);
+    world.camera.shake(swing.shake);
+    for (const enemy of world.enemies) {
       if (!enemy.alive || state.hit.has(enemy)) continue;
       if (!CombatSystem.circleInArc(this, state.angle, this.reach, swing.arcDegrees, enemy)) continue;
       state.hit.add(enemy);
@@ -124,7 +138,7 @@ export class MeleePlayer extends Player {
     if (!state) return;
     const { dash } = this.classDef.heavy;
     const laneHalf = this.radius + dash.lanePadding / 2;
-    for (const enemy of world.foesOf(this)) {
+    for (const enemy of world.enemies) {
       if (!enemy.alive || state.hit.has(enemy)) continue;
       if (this.distanceToPath(move, enemy) >= laneHalf + enemy.radius) continue;
       state.hit.add(enemy);
@@ -141,14 +155,16 @@ export class MeleePlayer extends Player {
 
   heavyHit(enemy, knockbackDirection, clock, world) {
     const { hit, firstHit } = this.classDef.heavy.dash;
+    const { color } = CONFIG.heavyAttack;
     const state = this.heavyAttack;
     const result = CombatSystem.resolveHit(this, enemy, { attackType: 'heavy', clock, world, multiplier: state.multiplier });
     if (result.outcome !== 'hit') return;
-    world.events.emit('meleeHeavyHit', { player: this, enemy });
-    if (enemy.alive && !world.isPlayer(enemy)) enemy.applyKnockback(knockbackDirection, hit.knockback);
+    world.effects.ring(enemy.x, enemy.y, color, hit.ring);
+    world.effects.sparks(enemy.x, enemy.y, color, hit.sparks);
+    if (enemy.alive) enemy.applyKnockback(knockbackDirection, hit.knockback);
     if (state.landed) return;
     state.landed = true;
-    world.events.emit('heavyImpact', { ...firstHit, player: this });
+    world.playHeavyImpact(firstHit);
   }
 
   laneKnockbackDirection(move, enemy) {
@@ -168,7 +184,7 @@ export class MeleePlayer extends Player {
       const mark = (move.distance * index) / (afterimages.count + 1);
       if (move.traveled < mark - CONFIG.loop.timeEpsilon) return;
       const point = this.pointAlong(move, mark);
-      world.events.emit('meleeHeavyAfterimage', { player: this, x: point.x, y: point.y });
+      world.effects.afterimage(point.x, point.y, this.radius, CONFIG.heavyAttack.color, afterimages);
       state.afterimagesLeft--;
     }
   }
@@ -180,20 +196,22 @@ export class MeleePlayer extends Player {
   }
 
   onDefendSuccess(attacker, clock, world) {
+    const { spark } = this.attackConfig.sword.parry;
+    const center = this.sword.center(this, clock);
     this.sword.flash(clock);
-    world.events.emit('parry', { player: this, clock });
+    world.effects.sparks(center.x, center.y, spark.color, spark);
     this.showFeedback('Parry!', CONFIG.theme.telegraph.gold, clock);
-    world.events.sound('parry');
+    world.sound('parry');
     if (attacker.alive) {
       CombatSystem.resolveHit(this, attacker, { attackType: 'parry', clock, world });
-      attacker.applyParryStagger?.(clock, world);
+      attacker.applyParryStagger?.();
     }
     const { push } = this.skillConfig;
     const direction = CombatSystem.directionBetween(attacker, this);
     this.guard(clock, push.invincibility);
     this.startForcedMove(clock, direction, push, { skid: true });
     this.startSquash(clock, Math.atan2(direction.y, direction.x), push.squash);
-    world.events.emit('defense', { player: this, slowMo: true });
+    world.playDefenseFeedback(this, true);
   }
 
   onForcedMoveProgress(move, world, clock) {
@@ -206,7 +224,11 @@ export class MeleePlayer extends Player {
     const back = Math.atan2(-move.direction.y, -move.direction.x);
     const x = this.x - move.direction.x * this.radius;
     const y = this.y - move.direction.y * this.radius;
-    world.events.emit('parrySkid', { player: this, x, y, angle: back });
+    world.effects.skidSparks(x, y, back, CONFIG.theme.telegraph.gold, this.skillConfig.push.sparks);
+  }
+
+  renderHeavyPreview(ctx, clock, world) {
+    this.heavyVisual.renderMeleePreview(ctx, this, clock, world);
   }
 
   previewAttack(clock) {
@@ -217,5 +239,14 @@ export class MeleePlayer extends Player {
 
   updatePreview(clock) {
     this.sword.update(clock, false);
+  }
+
+  renderWeapon(ctx, clock) {
+    this.sword.renderArea(ctx, this, clock);
+  }
+
+  renderWeaponFront(ctx, clock) {
+    this.sword.renderTrail(ctx, this, clock);
+    this.sword.render(ctx, this, clock);
   }
 }

@@ -4,18 +4,12 @@ import { GlyphRenderer } from '../GlyphRenderer.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
 import { BookRenderer } from './BookRenderer.js';
 import { CharacterPortrait } from './CharacterPortrait.js';
-import { StatsTab } from './StatsTab.js';
-import { LevelTab } from './LevelTab.js';
-import { SkillsTab } from './SkillsTab.js';
-import { InventoryTab } from './InventoryTab.js';
-
-const TAB_TYPES = { stats: StatsTab, level: LevelTab, skills: SkillsTab, inventory: InventoryTab };
 
 export class CharacterScreen {
   static lastIndex = 0;
 
   constructor() {
-    this.tabs = CHARACTER_TABS.map((definition) => new TAB_TYPES[definition.id](definition));
+    this.tabs = CHARACTER_TABS.map((definition) => new definition.tab(definition));
     this.activeIndex = 0;
     this.phase = 'closed';
     this.time = 0;

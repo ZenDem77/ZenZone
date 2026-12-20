@@ -21,6 +21,10 @@ export class LegendExplosion {
     return this.settings.fuseDuration - CONFIG.combat.flashDuration;
   }
 
+  get ready() {
+    return !this.exploded && this.elapsed >= this.settings.fuseDuration - CONFIG.loop.timeEpsilon;
+  }
+
   get alive() {
     return !this.exploded || this.shardAge < this.settings.shards.duration;
   }

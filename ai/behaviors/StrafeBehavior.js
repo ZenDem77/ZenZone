@@ -1,5 +1,4 @@
 import { CONFIG } from '../../data/config.js';
-import { Random } from '../../systems/Random.js';
 
 export class StrafeBehavior {
   constructor(brain) {
@@ -11,8 +10,8 @@ export class StrafeBehavior {
 
   enter({ duration }) {
     const [min, max] = duration;
-    this.endsAt = this.brain.enemy.time + min + Random.next() * (max - min);
-    this.side = Random.next() < 0.5 ? 1 : -1;
+    this.endsAt = this.brain.enemy.time + min + Math.random() * (max - min);
+    this.side = Math.random() < 0.5 ? 1 : -1;
   }
 
   update(dt, seen, distance, world) {

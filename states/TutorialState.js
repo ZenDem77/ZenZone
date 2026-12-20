@@ -1,5 +1,4 @@
 import { CombatState } from './CombatState.js';
-import { PlayerFactory } from '../world/PlayerFactory.js';
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
 import { TUTORIAL_LESSONS, TUTORIAL_UI, TUTORIAL_KEY_CODES, TUTORIAL_EXHIBITS } from '../data/tutorial.js';
@@ -20,6 +19,7 @@ import { CheckpointTrack } from '../tutorial/CheckpointTrack.js';
 export class TutorialState extends CombatState {
   constructor(game) {
     super(game, CONFIG.tutorial.arena);
+    this.tracksPlaytime = false;
     this.showsHelpButton = false;
     this.allowsCharacterScreen = false;
     this.room = new PracticeRoom();
@@ -90,7 +90,7 @@ export class TutorialState extends CombatState {
     this.mapPreview.reset();
     this.bossPreview.reset(CONFIG.tutorial.rooms[this.lesson.room]);
     const classDef = this.classDef;
-    this.player = PlayerFactory.create(classDef, this.room.spawn.x, this.room.spawn.y);
+    this.player = new classDef.entity(classDef, this.room.spawn.x, this.room.spawn.y);
     this.enemies = this.room.enemies;
     this.lastHp = this.player.hp;
     this.allowsCharacterScreen = this.room.allowsCharacterScreen;
@@ -102,7 +102,7 @@ export class TutorialState extends CombatState {
   applyPonds() {
     if (!this.room.ponds.length && !this.water.ponds.length) return;
     this.map.ponds = this.water.setPonds(this.room.ponds);
-    this.mapView.reset();
+    this.map.renderer = null;
   }
 
   startStep(index) {
@@ -168,6 +168,12 @@ export class TutorialState extends CombatState {
       return;
     }
     this.leave();
+  }
+
+  saveProgress() {}
+
+  rewardKill(enemy) {
+    this.drops.spawnFor(enemy, this.player.difficulty);
   }
 
   handleHudInput(input) {
@@ -309,9 +315,9 @@ export class TutorialState extends CombatState {
     const { clock } = this.game;
     ctx.save();
     this.camera.apply(ctx);
-    this.mapView.render(ctx, this.camera, [this.player]);
+    this.map.render(ctx, this.camera, [this.player]);
     this.renderArea(ctx, clock);
-    this.views.render(ctx, this.player, clock);
+    this.player.render(ctx, clock);
     this.bossPreview.renderWorld(ctx, clock);
     this.effects.renderWorld(ctx);
     ctx.restore();

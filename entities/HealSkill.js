@@ -4,6 +4,7 @@ export class HealSkill {
   constructor() {
     this.readyAt = -Infinity;
     this.endsAt = -Infinity;
+    this.glow = 0;
   }
 
   get settings() {
@@ -32,6 +33,11 @@ export class HealSkill {
     if (!this.isActive(clock)) return;
     const { totalFraction, duration } = this.settings;
     player.heal(player.maxHp * totalFraction * Math.min(dt, this.endsAt - clock) / duration);
+  }
+
+  updateGlow(realDt, clock) {
+    const step = realDt / CONFIG.regenGlow.fadeTime;
+    this.glow = this.isActive(clock) ? Math.min(1, this.glow + step) : Math.max(0, this.glow - step);
   }
 
   cooldownRemaining(clock) {

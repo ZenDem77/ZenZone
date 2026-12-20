@@ -1,13 +1,11 @@
 import { CONFIG } from '../../data/config.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { CHARACTER_SLOTS } from '../../data/characterSlots.js';
-import { SeededRandom } from '../../systems/SeededRandom.js';
-import { ViewRegistry } from '../../views/ViewRegistry.js';
+import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class CharacterPortrait {
   constructor() {
     this.puppet = null;
-    this.views = new ViewRegistry();
     this.time = 0;
     this.hoveredCharacter = false;
     this.hoveredSlot = null;
@@ -134,7 +132,7 @@ export class CharacterPortrait {
     ctx.translate(center.x, center.y);
     const scale = this.settings.scale * this.breath() * celebration.pop;
     ctx.scale(scale, scale);
-    this.views.render(ctx, this.puppet, this.time);
+    this.puppet.render(ctx, this.time);
     ctx.restore();
     this.renderInfo(ctx, page, player);
     this.renderSlots(ctx, page);

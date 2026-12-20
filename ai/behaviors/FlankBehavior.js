@@ -1,5 +1,4 @@
 import { CONFIG } from '../../data/config.js';
-import { Random } from '../../systems/Random.js';
 
 const DEGREES = Math.PI / 180;
 
@@ -18,7 +17,7 @@ export class FlankBehavior {
     const { enemy } = brain;
     const seen = brain.perceived();
     const bearing = Math.atan2(enemy.y - seen.y, enemy.x - seen.x);
-    const side = Random.next() < 0.5 ? 1 : -1;
+    const side = Math.random() < 0.5 ? 1 : -1;
     const [min, max] = settings.radius;
     this.settings = settings;
     this.goal = bearing + side * settings.angleDegrees * DEGREES;

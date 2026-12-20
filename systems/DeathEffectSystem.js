@@ -1,7 +1,9 @@
 import { CONFIG } from '../data/config.js';
+import { CombatSystem } from './CombatSystem.js';
 import { PuddleDeathEffect } from '../effects/PuddleDeathEffect.js';
 import { LegendExplosion } from '../effects/LegendExplosion.js';
 import { Crater } from '../effects/Crater.js';
+import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
 
 export class DeathEffectSystem {
   constructor() {
@@ -29,8 +31,11 @@ export class DeathEffectSystem {
     if (this.puddles.length > maxActive) this.puddles.splice(0, this.puddles.length - maxActive);
   }
 
-  updateGame(dt) {
-    this.explosions.forEach((explosion) => explosion.updateGame(dt));
+  updateGame(dt, world) {
+    this.explosions.forEach((explosion) => {
+      explosion.updateGame(dt);
+      if (explosion.ready) this.explode(explosion, world);
+    });
   }
 
   update(realDt) {
@@ -40,9 +45,38 @@ export class DeathEffectSystem {
     this.craters = this.craters.filter((effect) => effect.alive);
   }
 
-  explode(enemy, blast) {
-    this.explosions.find((explosion) => explosion.enemy === enemy && !explosion.exploded)?.explode();
+  explode(explosion, world) {
+    const settings = CONFIG.deathEffects.explosion;
+    const { enemy } = explosion;
+    const { clock } = world.game;
+    const blast = { x: explosion.x, y: explosion.y, radius: explosion.blastRadius };
+    explosion.explode();
+    world.onEnemyExploded?.(enemy);
     this.craters.push(new Crater(blast.x, blast.y, blast.radius));
+
+    const { player } = world;
+    if (player.alive && CombatSystem.circlesOverlap(blast, player)) {
+      CombatSystem.resolveHit(enemy, player, { attackType: 'red', clock, world, direction: CombatSystem.directionBetween(blast, player) });
+    } else {
+      CombatSystem.resolveMiss('red', player, { clock, world });
+    }
+    world.enemies
+      .filter((target) => target.alive && CombatSystem.circlesOverlap(blast, target))
+      .forEach((target) => {
+        CombatSystem.resolveHit(enemy, target, { attackType: 'red', clock, world });
+        if (!target.alive) target.killedByExplosion = true;
+      });
+
+    world.game.time.interrupt({ type: 'stop', duration: settings.hitStop });
+    world.effects.addScreen(new ScreenFlashEffect(settings.screenFlash));
+    world.effects.ring(blast.x, blast.y, settings.color, {
+      startRadius: 0,
+      endRadius: blast.radius + settings.ring.extra,
+      duration: settings.ring.duration,
+      lineWidth: settings.ring.lineWidth,
+    });
+    world.camera.shake(settings.shake);
+    world.camera.zoomPunch(settings.zoom);
   }
 
   renderGround(ctx) {

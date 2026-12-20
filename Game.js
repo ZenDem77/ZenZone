@@ -11,25 +11,9 @@ import { TutorialState } from './states/TutorialState.js';
 import { TutorialHubState } from './states/TutorialHubState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Run } from './world/Run.js';
-import { DeviceStorage } from './systems/DeviceStorage.js';
+import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
-import { AccountState } from './states/AccountState.js';
-import { UsernameState } from './states/UsernameState.js';
-import { AccountManageState } from './states/AccountManageState.js';
-import { TabHandoffState } from './states/TabHandoffState.js';
-import { ServerNoticeState } from './states/ServerNoticeState.js';
-import { LobbyState } from './states/LobbyState.js';
-import { RequestPrompt } from './ui/online/RequestPrompt.js';
-import { NoticeBanner } from './ui/NoticeBanner.js';
-import { OnlineSession } from './systems/online/OnlineSession.js';
-import { TextInputOverlay } from './ui/online/TextInputOverlay.js';
-import { ViewRegistry } from './views/ViewRegistry.js';
-import { SoloSession } from './systems/online/SoloSession.js';
-import { CoopSession } from './systems/online/CoopSession.js';
-import { CoopBattleState } from './states/CoopBattleState.js';
-import { PvpSession } from './systems/online/PvpSession.js';
-import { PvpBattleState } from './states/PvpBattleState.js';
 
 export class Game {
   constructor(canvas) {
@@ -50,18 +34,12 @@ export class Game {
 
     this.input = new InputSystem(canvas, () => this.clock);
     this.time = new TimeSystem();
-    this.views = new ViewRegistry();
     this.run = null;
-    this.solo = null;
-    this.match = null;
-    this.matchJoining = false;
-    this.leftMatchRoom = null;
+    SaveSystem.migrateLegacySave();
     if (CONFIG.statDebug) StatSystem.printDebug();
-    this.audio = new AudioSystem(DeviceStorage.loadSettings());
+    this.audio = new AudioSystem(SaveSystem.loadSettings());
     this.tutorialProgress = new TutorialProgress();
     this.suspended = null;
-    this.textInputs = new TextInputOverlay(canvas);
-    this.online = new OnlineSession(this);
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
@@ -71,22 +49,16 @@ export class Game {
       End: new EndState(this),
       Tutorial: new TutorialState(this),
       TutorialHub: new TutorialHubState(this),
-      Account: new AccountState(this),
-      Username: new UsernameState(this),
-      AccountManage: new AccountManageState(this),
-      TabHandoff: new TabHandoffState(this),
-      ServerNotice: new ServerNoticeState(this),
-      Lobby: new LobbyState(this),
-      CoopBattle: new CoopBattleState(this),
-      PvpBattle: new PvpBattleState(this),
     };
-    this.requestPrompt = new RequestPrompt();
-    this.socialBanner = new NoticeBanner(CONFIG.online.ui.socialBanner);
     this.currentState = null;
     this.currentStateName = '';
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    window.addEventListener('pagehide', () => this.saveRun());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.saveRun();
+    });
     window.addEventListener('pointerdown', () => this.audio.unlock());
     window.addEventListener('keydown', () => this.audio.unlock());
   }
@@ -97,7 +69,6 @@ export class Game {
     this.lastFrameTime = performance.now() / 1000;
     this.upsWindowStart = this.lastFrameTime;
     requestAnimationFrame((time) => this.frame(time));
-    this.online.init();
   }
 
   changeState(name, params = {}) {
@@ -112,19 +83,9 @@ export class Game {
     this.input.suppressHeld();
   }
 
-  async startRun(classId, slot) {
-    const reply = await this.online.createCharacter(slot, classId);
-    if (!reply.ok) return reply;
-    return this.continueRun(slot);
-  }
-
-  async continueRun(slot) {
-    try {
-      await this.startSolo(slot);
-      return { ok: true };
-    } catch {
-      return { ok: false, error: 'serverUnavailable' };
-    }
+  startRun(classId, slot) {
+    this.run = new Run(classId, slot);
+    this.changeState('Map', { classId });
   }
 
   startTutorial() {
@@ -152,150 +113,37 @@ export class Game {
     this.input.suppressHeld();
   }
 
-  async startSolo(slot) {
-    const session = await SoloSession.join(this.online.server, slot);
-    this.solo = session;
-    this.run = new Run(session.player.classDef.id, slot);
-    this.syncRun(session.snapshot.run);
-    this.bindSolo(session);
-    this.enterSoloArea(session.snapshot);
+  continueRun(slot, { revive = false } = {}) {
+    const data = SaveSystem.load(slot);
+    if (!data) return false;
+    this.run = new Run(data.classId, slot);
+    this.run.difficulty = data.difficulty;
+    this.run.playtime = data.playtime;
+    this.run.bossesDefeated = [...(data.bossesDefeated ?? [])];
+    const snapshot = revive ? null : data.snapshot ?? null;
+    this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });
+    return true;
   }
 
-  bindSolo(session) {
-    this.solo = session;
-    session.on('area', (snapshot) => this.enterSoloArea(snapshot));
-    session.on('events', (events) => this.currentState.presentRemote?.(events));
-    session.on('closed', (code) => this.onSoloClosed(session, code));
+  saveRun() {
+    const state = this.suspended?.state ?? this.currentState;
+    return SaveSystem.save(this.run, state?.snapshot?.() ?? null);
   }
 
-  syncRun(run) {
-    this.run.difficulty = run.difficulty;
-    this.run.playtime = run.playtime;
-    this.run.bossesDefeated = [...run.bossesDefeated];
-  }
-
-  syncSolo() {
-    const clock = this.solo.advance();
-    if (!this.solo) return;
-    if (clock !== null) this.clock = clock;
-    if (this.solo.snapshot) this.syncRun(this.solo.snapshot.run);
-    this.currentState.applyRemote?.();
-  }
-
-  enterSoloArea(snapshot) {
-    if (snapshot.area === 'map') this.changeState('Map', { remote: true });
-    else if (snapshot.area === 'bossRoom') this.changeState('BossRoom', { remote: true });
-    else if (snapshot.area === 'end') this.changeState('End', { result: snapshot.end.result, remote: true });
-  }
-
-  onSoloClosed(session, code) {
-    if (this.solo !== session) return;
-    if (SoloSession.dropCode(code)) {
-      this.rejoinSolo(session);
-      return;
-    }
-    this.endSolo();
-  }
-
-  async rejoinSolo(session) {
-    session.rejoining = true;
-    const deadline = SoloSession.now() + CONFIG.net.persistence.disconnectHold;
-    while (this.solo === session && SoloSession.now() < deadline) {
-      try {
-        const next = await SoloSession.join(this.online.server, session.slot);
-        if (this.solo !== session) {
-          next.leave();
-          return;
-        }
-        next.prediction.world.use(session.prediction.world.source);
-        this.bindSolo(next);
-        this.enterSoloArea(next.snapshot);
-        return;
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, CONFIG.net.soloRejoinInterval * 1000));
-      }
-    }
-    if (this.solo === session) this.endSolo();
-  }
-
-  endSolo() {
-    this.solo = null;
-    this.run = null;
-    this.suspended = null;
-    this.changeState('Menu');
-  }
-
-  async startMatch(kind, roomId) {
-    if (this.match || this.matchJoining) return;
-    const { Session, state } = Game.matchKinds[kind];
-    this.matchJoining = true;
-    try {
-      const session = await Session.join(this.online.server, roomId);
-      this.match = session;
-      session.on('events', (events) => this.currentState.presentRemote?.(events));
-      session.on('closed', (code) => this.onMatchClosed(session, code));
-      this.changeState(state);
-    } catch {
-      this.online.social.notify(kind === 'pvp' ? 'pvpJoinFailed' : 'coopJoinFailed');
-    } finally {
-      this.matchJoining = false;
-    }
-  }
-
-  static get matchKinds() {
-    return { boss: { Session: CoopSession, state: 'CoopBattle' }, pvp: { Session: PvpSession, state: 'PvpBattle' } };
-  }
-
-  syncMatch() {
-    if (this.currentState.displayFrozen?.()) return;
-    const clock = this.match.advance();
-    if (clock !== null) this.clock = clock;
-    this.currentState.applyRemote?.();
-  }
-
-  onMatchClosed(session, code) {
-    if (this.match !== session) return;
-    if (SoloSession.dropCode(code)) return;
-    this.endMatch();
-  }
-
-  endMatch() {
-    this.match = null;
-    this.changeState(this.online.social.lobby ? 'Lobby' : 'Menu');
-  }
-
-  leaveMatch() {
-    const session = this.match;
-    if (session) this.leftMatchRoom = session.roomId;
-    this.match = null;
-    session?.leave();
-  }
-
-  leaveSolo() {
-    const session = this.solo;
-    this.solo = null;
-    session?.leave();
+  recordDeath() {
+    if (!this.run?.player) return;
+    SaveSystem.saveRevive(this.run);
+    this.run.player = null;
   }
 
   reviveRun() {
-    this.solo?.choose('revive');
+    if (!this.continueRun(this.run.slot, { revive: true })) this.exitRun(false);
   }
 
-  exitRun() {
-    this.leaveSolo();
+  exitRun(save) {
+    if (save) this.saveRun();
     this.run = null;
-    this.suspended = null;
     this.changeState('Menu');
-  }
-
-  onSignedOut() {
-    const inRun = Boolean(this.solo) || Boolean(this.match) || ['Map', 'BossRoom', 'End', 'CoopBattle', 'PvpBattle', 'Lobby'].includes(this.currentStateName);
-    this.leaveSolo();
-    this.leaveMatch();
-    this.run = null;
-    this.suspended = null;
-    if (inRun) this.changeState('Menu');
-    else this.currentState?.onSavesChanged?.();
   }
 
   frame(timeMs) {
@@ -316,17 +164,13 @@ export class Game {
   }
 
   update() {
-    this.updateSocial();
     const stateBefore = this.currentState;
     const pausedBefore = Boolean(stateBefore.paused);
     this.runUpdate();
-    if (this.requestPrompt.isHovered(this.input.mouse, this.online)) this.setPointer(true);
     if (this.currentState !== stateBefore || (pausedBefore && !this.currentState.paused)) this.input.suppressHeld();
   }
 
   runUpdate() {
-    if (this.solo) this.syncSolo();
-    if (this.match) this.syncMatch();
     if (this.currentState.paused) {
       this.currentState.updatePaused();
       this.input.endTick();
@@ -340,36 +184,15 @@ export class Game {
       this.updatesThisSecond++;
       return;
     }
-    const remote = this.currentState.remote === true;
-    const gameStep = remote ? this.step : this.step * this.time.scale() * (this.currentState.gameSpeed ?? 1);
+    const gameStep = this.step * this.time.scale() * (this.currentState.gameSpeed ?? 1);
     this.time.advance(this.step);
     if (gameStep > 0) {
       this.currentState.update(gameStep);
       this.input.endTick();
-      if (!remote) this.clock += gameStep;
+      this.clock += gameStep;
     }
     this.currentState.updateRealtime(this.step);
     this.updatesThisSecond++;
-  }
-
-  updateSocial() {
-    const notice = this.online.social.takeNotice();
-    if (notice) this.socialBanner.show(notice);
-    this.socialBanner.update(this.step);
-    const picked = this.requestPrompt.update(this.input, this.online);
-    if (picked) this.answerRequest(picked);
-  }
-
-  async answerRequest({ action, request }) {
-    const accept = action === 'accept';
-    this.requestPrompt.busy = true;
-    const reply = await this.online.social.respond(request, accept);
-    this.requestPrompt.busy = false;
-    if (!accept || !reply.ok) return;
-    this.leaveSolo();
-    this.run = null;
-    this.suspended = null;
-    this.changeState('Lobby');
   }
 
   render() {
@@ -377,8 +200,6 @@ export class Game {
     ctx.fillStyle = CONFIG.theme.background;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     this.currentState.render(ctx);
-    this.requestPrompt.render(ctx, this.input.mouse, this.online, Boolean(this.solo));
-    this.socialBanner.render(ctx);
     if (CONFIG.debug.showStats) this.renderDebug(ctx);
   }
 
@@ -405,6 +226,5 @@ export class Game {
     const scale = Math.min(window.innerWidth / CONFIG.canvas.width, window.innerHeight / CONFIG.canvas.height);
     this.canvas.style.width = `${Math.floor(CONFIG.canvas.width * scale)}px`;
     this.canvas.style.height = `${Math.floor(CONFIG.canvas.height * scale)}px`;
-    this.textInputs?.layout();
   }
 }

@@ -1,7 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { materialsFor } from '../data/items.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
-import { Random } from './Random.js';
 
 export class DropSystem {
   constructor() {
@@ -23,7 +22,7 @@ export class DropSystem {
       left -= count * item.exp;
     }
     const smallest = materials[materials.length - 1];
-    if (left > 0 && Random.next() < left / smallest.exp) {
+    if (left > 0 && Math.random() < left / smallest.exp) {
       const entry = result.find((part) => part.item === smallest);
       if (entry) entry.count++;
       else result.push({ item: smallest, count: 1 });
@@ -91,7 +90,7 @@ export class DropSystem {
       if (drop.count <= 0) drop.collected = true;
       picked = true;
     }
-    if (picked) world.events.sound('pickup');
+    if (picked) world.sound('pickup');
   }
 
   merge() {
@@ -105,5 +104,9 @@ export class DropSystem {
         if (Math.hypot(other.x - drop.x, other.y - drop.y) <= mergeRadius) drop.absorb(other);
       }
     }
+  }
+
+  render(ctx) {
+    this.drops.forEach((drop) => drop.render(ctx));
   }
 }

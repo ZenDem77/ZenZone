@@ -1,5 +1,5 @@
 import { CONFIG } from '../../data/config.js';
-import { SeededRandom } from '../../systems/SeededRandom.js';
+import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class BookRenderer {
   constructor() {

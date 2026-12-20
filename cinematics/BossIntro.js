@@ -188,7 +188,7 @@ export class BossIntro {
     const { boss } = this;
     boss.radius = this.baseRadius * scale;
     boss.angle = toRadians(settings.rotationFrom + (settings.rotationTo - settings.rotationFrom) * amount);
-    this.state.views.render(ctx, boss, clock);
+    boss.render(ctx, clock);
     this.renderBossParticles(ctx, boss.radius);
     boss.radius = this.baseRadius;
   }

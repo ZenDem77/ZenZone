@@ -2,31 +2,24 @@ import { CONFIG } from '../data/config.js';
 import { DamageSystem } from './DamageSystem.js';
 
 export class CombatSystem {
-  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, rewound = false }) {
+  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1 }) {
     if (!target.alive) return { outcome: 'ignored', amount: 0 };
-    const defendable = attackType === 'gold' || (attackType === 'heavy' && world?.heavyIsGold === true);
-    if (!rewound && target.isInvincible?.(clock)) {
-      target.onDashAvoid?.(defendable ? 'gold' : attackType, clock, world);
+    if (target.isInvincible?.(clock)) {
+      target.onDashAvoid?.(attackType, clock, world);
       return { outcome: 'avoided', amount: 0 };
     }
-    if (defendable && !rewound) {
-      if (target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
-      if (world?.defendRewind?.defers(target)) {
-        world.defendRewind.defer(attacker, target, { attackType, direction, multiplier, clock });
-        return { outcome: 'deferred', amount: 0 };
-      }
-    }
+    if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
     const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
     const effects = CONFIG.combat.hitEffects[attackType];
-    const targetIsPlayer = world ? world.isPlayer(target) : false;
+    const targetIsPlayer = target === world?.player;
     const stunSound = targetIsPlayer && (attackType === 'red' || attackType === 'gold');
-    world?.events.sound(stunSound ? `${attackType}Stun` : targetIsPlayer ? 'hurt' : 'hit');
+    world?.sound(stunSound ? `${attackType}Stun` : targetIsPlayer ? 'hurt' : 'hit');
     const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
     if (stagger > 0 && target.applyStagger) {
       target.applyStagger(clock, stagger, { type: attackType, direction: direction ?? CombatSystem.directionBetween(attacker, target), world });
     }
     if (effects.knockback && target.alive) {
-      world?.applyGoldImpact?.(target, direction ?? CombatSystem.directionBetween(attacker, target), amount, clock);
+      world?.playGoldImpact?.(target, direction ?? CombatSystem.directionBetween(attacker, target), amount);
     }
     return { outcome: 'hit', amount };
   }

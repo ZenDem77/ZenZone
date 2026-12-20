@@ -6,7 +6,7 @@ export class DamageSystem {
     target.takeDamage(amount, clock, attacker);
     attacker?.noteCombat?.(clock);
     target.noteCombat?.(clock);
-    world?.events?.emit('damage', { attacker, target, amount, attackType });
+    world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });
     return amount;
   }
 

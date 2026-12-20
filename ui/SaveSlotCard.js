@@ -13,7 +13,6 @@ export class SaveSlotCard {
     this.data = null;
     this.deleteButton = new Button({ x: x + 30, y: y + height - 60, width: width - 60, height: 40, label: 'Delete' });
     this.notice = null;
-    this.title = null;
   }
 
   contains(point) {
@@ -46,7 +45,7 @@ export class SaveSlotCard {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.textMuted;
     ctx.font = `bold 18px ${theme.font}`;
-    ctx.fillText(this.title ?? `Slot ${this.slot}`, centerX, this.y + 30);
+    ctx.fillText(`Slot ${this.slot}`, centerX, this.y + 30);
 
     if (!this.data) {
       ctx.fillStyle = theme.textMuted;

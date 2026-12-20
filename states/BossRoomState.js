@@ -1,9 +1,10 @@
 import { CombatState } from './CombatState.js';
 import { CONFIG } from '../data/config.js';
-import { BossRoomWorld } from '../world/BossRoomWorld.js';
+import { Boss } from '../entities/Boss.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
 import { BossIntro } from '../cinematics/BossIntro.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
+import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 
 export class BossRoomState extends CombatState {
   constructor(game) {
@@ -15,39 +16,50 @@ export class BossRoomState extends CombatState {
     this.intro = new BossIntro(this);
     this.focus = new BossFocusSystem();
     this.barFillStart = Infinity;
-  }
-
-  createWorld() {
-    return new BossRoomWorld(this.game.time, CombatState.newSeed());
-  }
-
-  get boss() {
-    return this.world.boss;
-  }
-
-  get locked() {
-    return this.world.locked;
+    this.boss = null;
+    this.locked = true;
+    this.victoryAt = null;
+    this.autosaves = true;
   }
 
   enter(params) {
-    this.useSession(params);
-    this.applyRemote();
+    const { snapshot } = params;
+    this.player = params.player;
+    this.player.resetMotion();
+    this.player.x = this.room.playerSpawn.x;
+    this.player.y = this.room.playerSpawn.y;
+    if (snapshot) SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
+    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.difficulty);
+    if (snapshot) SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
+    this.enemies = [this.boss];
+    this.locked = true;
+    this.victoryAt = null;
     this.barFillStart = Infinity;
     this.focus.reset();
     this.resetCombat();
+    this.autosaveTimer = 0;
     this.sound('bossLock');
     this.intro.start(this.boss);
-    if (this.session.snapshot.intro === null) this.intro.finish(true);
+    if (snapshot) this.intro.finish(true);
   }
 
-  applyRemoteWorld(world, lists) {
-    this.world.boss = lists.boss;
-    this.world.locked = world.locked;
-    this.world.victoryAt = world.victoryAt;
+  snapshot() {
+    const map = this.game.states.Map;
+    if (!this.boss.alive) return map.snapshot(this.player, true);
+    return {
+      area: 'bossRoom',
+      player: SnapshotSystem.capturePlayer(this.player, this.game.clock),
+      map: map.snapshotWorld(),
+      boss: SnapshotSystem.captureBoss(this.boss),
+    };
   }
 
-  timeStopped() {
-    return (this.session?.snapshot?.timeScale ?? 1) <= 0;
+  get gameSpeed() {
+    return this.focus.timeScale;
+  }
+
+  focusScale() {
+    return this.focus.timeScale;
   }
 
   get cinematic() {
@@ -61,14 +73,15 @@ export class BossRoomState extends CombatState {
 
   updateRealtime(realDt) {
     this.intro.update(realDt);
-    this.focus.follow(this.boss, this.player, this.camera);
-    this.focus.updateRealtime(realDt, this.timeStopped(), this.camera, this.room);
+    this.focus.updateRealtime(realDt, this.game.time, this.camera, this.room);
     super.updateRealtime(realDt);
   }
 
   startBattle() {
-    this.session?.introDone();
-    this.barFillStart = this.game.clock;
+    const { clock } = this.game;
+    this.boss.dormantUntil = clock + CONFIG.boss.bossStartGraceTime;
+    this.boss.hitFlashUntil = clock + CONFIG.boss.startFlashDuration;
+    this.barFillStart = clock;
   }
 
   barFill(clock) {
@@ -83,10 +96,9 @@ export class BossRoomState extends CombatState {
     const { clock } = this.game;
     ctx.save();
     this.camera.apply(ctx);
-    this.mapView.render(ctx, this.camera, [this.player, ...this.allies()]);
+    this.map.render(ctx, this.camera, [this.player]);
     this.renderArea(ctx, clock);
-    this.renderAllies(ctx, clock);
-    this.views.render(ctx, this.player, clock);
+    this.player.render(ctx, clock);
     this.intro.renderWorld(ctx, clock);
     this.effects.renderWorld(ctx);
     ctx.restore();
@@ -105,9 +117,16 @@ export class BossRoomState extends CombatState {
     return !this.intro.playing && !this.intro.fadingIn;
   }
 
-  onWorldEvent(type, data) {
-    this.focus.handle(type, data);
-    if (type === 'bossDefeated') this.sound('victory');
+  onEnemyDefeated(enemy) {
+    super.onEnemyDefeated(enemy);
+    if (enemy !== this.boss) return;
+    this.game.run.markBossDefeated();
+    this.game.saveRun();
+    this.sound('victory');
+    this.locked = false;
+    this.projectiles = [];
+    this.victoryAt = this.game.clock + this.room.victoryDelay;
+    this.player.showFeedback(`${CONFIG.boss.name} defeated!`, CONFIG.theme.doorOpen, this.game.clock);
   }
 
   doorRect() {
@@ -115,6 +134,11 @@ export class BossRoomState extends CombatState {
     return { x: (width - doorWidth) / 2, y: height - doorThickness, width: doorWidth, height: doorThickness };
   }
 
+  updateArea(dt, clock) {
+    this.focus.update(this, clock);
+    if (this.victoryAt === null || clock < this.victoryAt - CONFIG.loop.timeEpsilon) return;
+    this.game.changeState('End', { result: 'win', player: this.player });
+  }
 
   renderArea(ctx) {
     const { theme } = CONFIG;
@@ -133,10 +157,6 @@ export class BossRoomState extends CombatState {
     ctx.fillText(this.locked ? 'LOCKED' : 'OPEN', door.x + door.width / 2, door.y - 6);
   }
 
-  bossLabel() {
-    return CONFIG.bossRoom.bossHpBar.label;
-  }
-
   renderScreenTint(ctx) {
     this.focus.renderScreen(ctx);
   }
@@ -150,6 +170,6 @@ export class BossRoomState extends CombatState {
     ctx.font = `bold ${bar.labelSize}px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(this.bossLabel(), CONFIG.canvas.width / 2, bar.y - bar.labelGap);
+    ctx.fillText(bar.label, CONFIG.canvas.width / 2, bar.y - bar.labelGap);
   }
 }

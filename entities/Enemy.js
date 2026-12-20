@@ -1,9 +1,14 @@
+import { StunIndicator } from '../effects/StunIndicator.js';
 import { CONFIG } from '../data/config.js';
+import { RegenGlow } from '../effects/RegenGlow.js';
 import { ENEMY_BEHAVIOR, ENEMY_PROFILES } from '../data/enemies.js';
 import { EnemyBrain } from '../ai/EnemyBrain.js';
+import { AiDebugView } from '../ai/AiDebugView.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
-import { Random } from '../systems/Random.js';
+import { CueRing } from '../ui/CueRing.js';
+import { WindupAnimator } from '../animation/WindupAnimator.js';
+import { AttackPreview } from '../effects/AttackPreview.js';
 
 export class Enemy {
   constructor(tierId, tier, level, x, y, behavior = ENEMY_BEHAVIOR) {
@@ -25,7 +30,7 @@ export class Enemy {
     this.time = 0;
     this.timeScale = 1;
     this.state = 'idle';
-    this.angle = Random.next() * Math.PI * 2;
+    this.angle = Math.random() * Math.PI * 2;
     this.windupStartedAt = 0;
     this.feintCancelAt = null;
     this.brain = ENEMY_PROFILES[tierId] ? new EnemyBrain(this, ENEMY_PROFILES[tierId]) : null;
@@ -49,6 +54,7 @@ export class Enemy {
     this.path = null;
     this.pathGoal = null;
     this.repathAt = -Infinity;
+    this.animator = new WindupAnimator();
   }
 
   stat(key) {
@@ -59,6 +65,23 @@ export class Enemy {
 
   startSquash(angle, settings) {
     this.squash = { at: this.time, angle, ...settings };
+  }
+
+  squashScale() {
+    const squash = this.squash;
+    if (!squash) return null;
+    const elapsed = this.time - squash.at;
+    if (elapsed >= squash.hold + squash.release) {
+      this.squash = null;
+      return null;
+    }
+    let amount = 1;
+    if (elapsed > squash.hold) {
+      const progress = (elapsed - squash.hold) / squash.release;
+      const overshoot = 1.70158;
+      amount = 1 - (1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2);
+    }
+    return { angle: squash.angle, along: 1 + (squash.along - 1) * amount, across: 1 + (squash.across - 1) * amount };
   }
 
   isInvincible(clock) {
@@ -104,7 +127,7 @@ export class Enemy {
     dt *= this.timeScale;
     this.updateKnockback(world);
     this.regenerating = false;
-    const player = world.targetOf(this);
+    const { player } = world;
     this.brain?.sense(player);
     const seen = this.brain ? this.brain.perceived() : player;
     const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
@@ -143,6 +166,7 @@ export class Enemy {
     const fade = dt / CONFIG.regenGlow.fadeTime;
     this.regenGlow = Math.min(1, Math.max(0, this.regenGlow + (this.regenerating ? fade : -fade)));
     world.map.resolveCircle(this);
+    this.animator.track(this, world.map);
   }
 
   hasClearShot(player, world) {
@@ -172,7 +196,7 @@ export class Enemy {
     if (!this.path || goalMoved || this.time >= this.repathAt) {
       this.path = nav.findPath(this, target, this.radius);
       this.pathGoal = { x: target.x, y: target.y };
-      this.repathAt = this.time + settings.repathInterval + Random.next() * settings.repathJitter;
+      this.repathAt = this.time + settings.repathInterval + Math.random() * settings.repathJitter;
     }
     while (this.path?.length && Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) <= settings.waypointTolerance) this.path.shift();
     return this.path?.length ? this.path[0] : target;
@@ -199,7 +223,7 @@ export class Enemy {
 
   beginWindup({ feint = false } = {}) {
     const variation = this.attackType === 'normal' ? 0 : this.brain?.profile.neutralVariation ?? 0;
-    const windup = this.tier.windups[this.attackType] + (Random.next() * 2 - 1) * variation;
+    const windup = this.tier.windups[this.attackType] + (Math.random() * 2 - 1) * variation;
     this.state = 'windup';
     this.windupStartedAt = this.time;
     this.aimLocked = false;
@@ -237,13 +261,13 @@ export class Enemy {
 
   chooseStyle() {
     const styles = this.tier.attackStyles;
-    return styles[Math.floor(Random.next() * styles.length)];
+    return styles[Math.floor(Math.random() * styles.length)];
   }
 
   chooseType() {
     const entries = Object.entries(this.tier.attackTypeWeights);
     const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
-    let roll = Random.next() * total;
+    let roll = Math.random() * total;
     for (const [type, weight] of entries) {
       roll -= weight;
       if (roll < 0) return type;
@@ -264,12 +288,12 @@ export class Enemy {
     }
     if (!this.cuePlayed && this.isFlashing()) {
       this.cuePlayed = true;
-      world.events.sound(`${this.attackType}Cue`);
+      world.sound(`${this.attackType}Cue`);
     }
-    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.targetOf(this), dt);
+    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player, dt);
     else if (!this.aimLocked) {
       this.aimLocked = true;
-      this.brain?.markAimLock(world.targetOf(this));
+      this.brain?.markAimLock(world.player);
     }
     if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
@@ -309,14 +333,13 @@ export class Enemy {
   }
 
   lunge(clock, world) {
-    world.targetsFor(this).forEach((player) => {
-      if (player.alive && CombatSystem.circlesOverlap(this, player)) {
-        const direction = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
-        CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, direction });
-        return;
-      }
-      CombatSystem.resolveMiss(this.attackType, player, { clock, world });
-    });
+    const { player } = world;
+    if (player.alive && CombatSystem.circlesOverlap(this, player)) {
+      const direction = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
+      CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, direction });
+      return;
+    }
+    CombatSystem.resolveMiss(this.attackType, player, { clock, world });
   }
 
   fireProjectile(world) {
@@ -337,17 +360,16 @@ export class Enemy {
   }
 
   slash(clock, world) {
+    const { player } = world;
     const settings = this.attackSettings();
     const { radius, arcDegrees, visualDuration } = settings;
     this.lastSlash = { settings, angle: this.angle };
     this.slashShownUntil = this.time + visualDuration;
-    world.targetsFor(this).forEach((player) => {
-      if (player.alive && CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, player)) {
-        CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world });
-        return;
-      }
-      CombatSystem.resolveMiss(this.attackType, player, { clock, world });
-    });
+    if (player.alive && CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, player)) {
+      CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world });
+      return;
+    }
+    CombatSystem.resolveMiss(this.attackType, player, { clock, world });
   }
 
   applyStagger(clock, duration, { type = null } = {}) {
@@ -430,5 +452,166 @@ export class Enemy {
     this.x += (dx / distance) * travel;
     this.y += (dy / distance) * travel;
     return distance - travel;
+  }
+
+  bodyColor(clock) {
+    if (clock < this.hitFlashUntil) return CONFIG.theme.hitFlash;
+    return this.tier.color;
+  }
+
+  render(ctx, clock) {
+    const { theme } = CONFIG;
+    if (this.isFlashing()) this.renderTelegraphArea(ctx);
+    this.renderSlashSweep(ctx);
+    this.renderSlash(ctx);
+
+    const pose = this.animator.current(this);
+    const body = pose ? this.animator.place(this, pose) : { x: this.x, y: this.y };
+    AttackPreview.render(ctx, this, pose, body);
+    RegenGlow.render(ctx, this.x, this.y, this.radius, this.regenGlow, this.time);
+    const squash = this.squashScale();
+    ctx.save();
+    if (squash) {
+      ctx.translate(body.x, body.y);
+      ctx.rotate(squash.angle);
+      ctx.scale(squash.along, squash.across);
+      ctx.rotate(-squash.angle);
+      ctx.translate(-body.x, -body.y);
+    }
+    ctx.fillStyle = this.bodyColor(clock);
+    ctx.strokeStyle = pose?.outline ? pose.outlineColor : theme.outline;
+    ctx.lineWidth = pose?.outline ?? 4;
+    ctx.beginPath();
+    this.animator.vertices(this, pose, body).forEach((point, i) => {
+      if (i === 0) ctx.moveTo(point.x, point.y);
+      else ctx.lineTo(point.x, point.y);
+    });
+    ctx.closePath();
+    ctx.fill();
+    if (pose?.outlineFade !== undefined) {
+      ctx.strokeStyle = theme.outline;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.globalAlpha = pose.outlineFade;
+      ctx.strokeStyle = pose.outlineColor;
+      ctx.lineWidth = pose.outline;
+    }
+    if (pose?.telegraphOutline) this.strokeDarkOutline(ctx, ctx.lineWidth);
+    ctx.stroke();
+    ctx.restore();
+
+    if (this.state === 'staggered') this.renderStagger(ctx);
+    if (this.isFlashing()) {
+      CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining());
+    }
+
+    ctx.fillStyle = theme.text;
+    ctx.font = `bold 13px ${theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`Lv ${this.level}`, this.x, this.y - this.radius - 12);
+
+    if (this.showsHpBar && this.hp < this.maxHp) {
+      const barWidth = this.radius * 2;
+      const barY = this.y + this.radius + 8;
+      ctx.fillStyle = theme.healthBarBack;
+      ctx.fillRect(this.x - barWidth / 2, barY, barWidth, 6);
+      ctx.fillStyle = theme.healthBar;
+      ctx.fillRect(this.x - barWidth / 2, barY, barWidth * Math.max(0, this.hp / this.maxHp), 6);
+    }
+    this.brain?.heavyDodge.renderText(ctx);
+    if (CONFIG.aiDebug && this.brain) AiDebugView.render(ctx, this);
+  }
+
+  strokeDarkOutline(ctx, width) {
+    const outline = CONFIG.theme.telegraphOutline;
+    const color = ctx.strokeStyle;
+    ctx.strokeStyle = outline.color;
+    ctx.lineWidth = width + outline.width * 2;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+  }
+
+  renderStagger(ctx) {
+    if (CONFIG.combat.stunIndicatorOnEnemies && this.staggerDuration > 0) {
+      const { stun } = CONFIG.combat;
+      const remaining = Math.max(0, this.staggerEndsAt - this.time);
+      const elapsed = this.staggerDuration - remaining;
+      StunIndicator.renderStars(ctx, this.x, this.y, this.radius, stun.stars.count.enemy, this.staggerColor, elapsed, this.staggerDuration);
+      const centerY = this.y + this.radius + stun.enemyBar.offset + stun.enemyBar.height / 2;
+      StunIndicator.renderBar(ctx, this.x, centerY, stun.enemyBar, remaining / this.staggerDuration, this.staggerColor, remaining);
+      return;
+    }
+    ctx.save();
+    ctx.strokeStyle = CONFIG.theme.stagger;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = -this.time * 60;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderTelegraphArea(ctx) {
+    const color = CONFIG.theme.telegraph[this.attackType];
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (this.attackStyle === 'lunge') {
+      const length = Math.hypot(this.lungeEnd.x - this.x, this.lungeEnd.y - this.y);
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      ctx.roundRect(-this.radius, -this.radius, length + this.radius * 2, this.radius * 2, this.radius);
+    } else {
+      const { radius, arcDegrees } = this.attackSettings();
+      const halfArc = (arcDegrees * Math.PI) / 360;
+      ctx.moveTo(this.x, this.y);
+      ctx.arc(this.x, this.y, radius, this.angle - halfArc, this.angle + halfArc);
+      ctx.closePath();
+    }
+    ctx.globalAlpha = 0.2;
+    ctx.fill();
+    ctx.globalAlpha = 0.8;
+    this.strokeDarkOutline(ctx, ctx.lineWidth);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderSlashSweep(ctx) {
+    if (this.state !== 'windup' || this.attackStyle !== 'slash') return;
+    const { radius, arcDegrees, sweepDuration } = this.attackSettings();
+    const progress = (this.time - (this.hitAt - sweepDuration)) / sweepDuration;
+    if (progress <= 0) return;
+    const halfArc = (arcDegrees * Math.PI) / 360;
+    const start = this.angle - halfArc;
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = CONFIG.theme.slashEffect;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.arc(this.x, this.y, radius, start, start + halfArc * 2 * Math.min(1, progress));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  renderSlash(ctx) {
+    if (!this.lastSlash || this.time >= this.slashShownUntil) return;
+    const { settings, angle } = this.lastSlash;
+    const { radius, arcDegrees, visualDuration } = settings;
+    const halfArc = (arcDegrees * Math.PI) / 360;
+    ctx.save();
+    ctx.globalAlpha = 0.5 * ((this.slashShownUntil - this.time) / visualDuration);
+    ctx.fillStyle = CONFIG.theme.slashEffect;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.arc(this.x, this.y, radius, angle - halfArc, angle + halfArc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 }

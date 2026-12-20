@@ -12,10 +12,6 @@ export class NoticeBanner {
     this.age = 0;
   }
 
-  hide() {
-    this.text = null;
-  }
-
   update(realDt) {
     if (!this.text) return;
     this.age += realDt;
