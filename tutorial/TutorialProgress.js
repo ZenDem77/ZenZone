@@ -1,8 +1,12 @@
-import { SaveSystem } from '../systems/SaveSystem.js';
+import { DeviceStorage } from '../systems/DeviceStorage.js';
 
 export class TutorialProgress {
   constructor() {
-    const data = SaveSystem.loadTutorialProgress();
+    this.reload();
+  }
+
+  reload() {
+    const data = DeviceStorage.loadTutorialProgress();
     this.simpleMode = data.simpleMode;
     this.finished = new Set(data.finished);
     this.hidePrompt = data.hidePrompt;
@@ -28,6 +32,6 @@ export class TutorialProgress {
   }
 
   save() {
-    SaveSystem.saveTutorialProgress({ simpleMode: this.simpleMode, finished: [...this.finished], hidePrompt: this.hidePrompt });
+    DeviceStorage.saveTutorialProgress({ simpleMode: this.simpleMode, finished: [...this.finished], hidePrompt: this.hidePrompt });
   }
 }

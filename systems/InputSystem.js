@@ -1,3 +1,6 @@
+import { CONFIG } from '../data/config.js';
+import { InputFrame } from '../world/InputFrame.js';
+
 export class InputSystem {
   constructor(canvas, getClock) {
     this.canvas = canvas;
@@ -11,7 +14,7 @@ export class InputSystem {
 
   bindEvents() {
     window.addEventListener('keydown', (event) => {
-      if (event.repeat) return;
+      if (event.repeat || InputSystem.isTyping(event)) return;
       this.keysDown.add(event.code);
       this.pressed.push({ code: event.code, time: this.getClock() });
       if (event.code === 'Space') event.preventDefault();
@@ -36,6 +39,11 @@ export class InputSystem {
     }, { passive: false });
   }
 
+  static isTyping(event) {
+    const target = event.target;
+    return Boolean(target) && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable === true);
+  }
+
   updateMouse(event) {
     const rect = this.canvas.getBoundingClientRect();
     this.mouse.x = ((event.clientX - rect.left) / rect.width) * this.canvas.width;
@@ -50,6 +58,10 @@ export class InputSystem {
     return this.pressed.find((press) => press.code === code) ?? null;
   }
 
+  consume(code) {
+    this.pressed = this.pressed.filter((press) => press.code !== code);
+  }
+
   takeWheel() {
     const wheel = this.wheel;
     this.wheel = 0;
@@ -59,6 +71,27 @@ export class InputSystem {
   suppressHeld() {
     this.mouse.buttons.clear();
     this.pressed = this.pressed.filter((press) => !press.code.startsWith('Mouse'));
+  }
+
+  pressTime(code) {
+    return this.wasPressed(code)?.time ?? null;
+  }
+
+  frame(aim, uiBlocked) {
+    const keys = CONFIG.controls;
+    const axis = (positive, negative) => (this.isDown(positive) ? 1 : 0) - (this.isDown(negative) ? 1 : 0);
+    return new InputFrame({
+      move: { x: axis(keys.moveRight, keys.moveLeft), y: axis(keys.moveDown, keys.moveUp) },
+      aim,
+      attackDown: this.isDown(keys.attack),
+      uiBlocked,
+      presses: {
+        attack: this.pressTime(keys.attack),
+        dash: this.pressTime(keys.dash),
+        defend: this.pressTime(keys.defend),
+        heal: this.pressTime(CONFIG.heal.key),
+      },
+    });
   }
 
   endTick() {

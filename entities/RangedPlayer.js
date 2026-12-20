@@ -3,8 +3,6 @@ import { CONFIG } from '../data/config.js';
 import { Arrow } from './Arrow.js';
 import { Bow } from './Bow.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
-import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
-import { SpeedLinesEffect } from '../effects/SpeedLinesEffect.js';
 
 export class RangedPlayer extends Player {
   constructor(classDef, x, y) {
@@ -18,7 +16,7 @@ export class RangedPlayer extends Player {
 
   updateWeapon(clock, world) {
     const { bow } = this;
-    bow.setCharge(this.heavy.charging ? this.heavy.fraction(clock) : null);
+    bow.setCharge(this.heavy.charging ? this.heavy.fraction(clock) : this.commit ? this.commit.result.fraction : null);
     if (this.heavy.charging && bow.drawing) bow.cancel();
     if (bow.drawing && (this.isDashing(clock) || this.isStaggered(clock))) {
       bow.cancel();
@@ -27,7 +25,7 @@ export class RangedPlayer extends Player {
     }
     if (!bow.isReadyToRelease(clock)) return;
     bow.release();
-    world.sound('bowShot');
+    world.events.sound('bowShot');
     const spawn = bow.arrowSpawn(this.x, this.y, this.aimAngle);
     world.projectiles.push(new Arrow({ x: spawn.x, y: spawn.y, angle: this.aimAngle, owner: this, color: this.classDef.color }));
   }
@@ -43,26 +41,10 @@ export class RangedPlayer extends Player {
     world.projectiles.push(new Arrow({ x: spawn.x, y: spawn.y, angle, owner: this, color: this.classDef.color, heavy: { scale, multiplier: release.multiplier, strength } }));
     this.bow.releaseHeavy(clock, release.fraction, strength);
     this.nextAttackAt = Math.max(this.nextAttackAt, clock + heavy.heavyRecovery);
-    this.playHeavyLaunch(clock, world, angle, strength);
+    world.events.emit('heavyImpact', { player: this, hitStop: heavy.launch.hitStop * strength, shake: { ...heavy.shake, magnitude: heavy.shake.magnitude * strength } });
+    world.events.emit('bowHeavyLaunch', { player: this, angle, strength });
     this.startForcedMove(clock, back, { ...heavy.recoil, distance: heavy.recoil.distance * strength });
-    world.camera.kick(back, { ...heavy.kick, distance: heavy.kick.distance * strength });
-    world.camera.zoomPunch({ ...heavy.zoom, peak: 1 + (heavy.zoom.peak - 1) * strength });
-    world.sound('bowShot');
-  }
-
-  playHeavyLaunch(clock, world, angle, strength) {
-    const heavy = this.classDef.heavy;
-    const { launch } = heavy;
-    const muzzle = { x: this.x + Math.cos(angle) * this.bow.settings.radius, y: this.y + Math.sin(angle) * this.bow.settings.radius };
-    world.playHeavyImpact({ hitStop: launch.hitStop * strength, shake: { ...heavy.shake, magnitude: heavy.shake.magnitude * strength } });
-    world.effects.addScreen(new ScreenFlashEffect({ ...launch.flash, opacity: launch.flash.opacity * strength }));
-    world.effects.ring(muzzle.x, muzzle.y, CONFIG.heavyAttack.color, { ...launch.ring, endRadius: launch.ring.startRadius + (launch.ring.endRadius - launch.ring.startRadius) * strength });
-    const count = Math.max(launch.sparks.colors.length, Math.round(launch.sparks.count * strength));
-    launch.sparks.colors.forEach((color, index) => {
-      const share = Math.round(count / launch.sparks.colors.length) + (index === 0 ? count % launch.sparks.colors.length : 0);
-      world.effects.fanSparks(muzzle.x, muzzle.y, angle, color, { ...launch.sparks, count: share });
-    });
-    world.effects.add(new SpeedLinesEffect(muzzle.x, muzzle.y, angle, heavy.range, launch.speedLines, strength));
+    world.events.sound('bowShot');
   }
 
   resetMotion() {
@@ -74,13 +56,13 @@ export class RangedPlayer extends Player {
 
   onDefendSuccess(attacker, clock, world) {
     this.showFeedback('Evade!', CONFIG.theme.telegraph.gold, clock);
-    world.sound('evade');
+    world.events.sound('evade');
     world.startTimeSlow(clock, this.skillConfig.slowDuration, this.skillConfig.slowFactor, attacker);
     const { slide } = this.skillConfig;
     this.guard(clock, slide.invincibility);
-    world.effects.ghost(this.x, this.y, this.radius, this.classDef.color, slide.ghost);
+    world.events.emit('evade', { player: this });
     this.startForcedMove(clock, this.slideDirection(attacker, world), slide, { afterimagesLeft: slide.afterimages.count });
-    world.playDefenseFeedback(this, false);
+    world.events.emit('defense', { player: this, slowMo: false });
   }
 
   slideDirection(attacker, world) {
@@ -108,7 +90,7 @@ export class RangedPlayer extends Player {
       const mark = (afterimages.count - move.afterimagesLeft + 1) * afterimages.spacing;
       if (move.traveled < mark - CONFIG.loop.timeEpsilon) return;
       const point = this.pointAlong(move, mark);
-      world.effects.ghost(point.x, point.y, this.radius, this.classDef.color, afterimages);
+      world.events.emit('evadeAfterimage', { player: this, x: point.x, y: point.y });
       move.afterimagesLeft--;
     }
   }
@@ -119,9 +101,5 @@ export class RangedPlayer extends Player {
 
   updatePreview(clock) {
     if (this.bow.isReadyToRelease(clock)) this.bow.release();
-  }
-
-  renderWeaponFront(ctx, clock) {
-    this.bow.render(ctx, this.x, this.y, this.aimAngle, clock, this.classDef.color);
   }
 }

@@ -1,50 +1,45 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
 import { StatSystem } from '../systems/StatSystem.js';
-import { GameMap } from '../world/GameMap.js';
+import { CombatWorld } from '../world/CombatWorld.js';
+import { MapView } from '../views/MapView.js';
 import { Camera } from '../world/Camera.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
-import { SaveSystem } from '../systems/SaveSystem.js';
-import { DamageSystem } from '../systems/DamageSystem.js';
-import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
+import { DeviceStorage } from '../systems/DeviceStorage.js';
 import { DamageNumberSystem } from '../effects/DamageNumberSystem.js';
 import { ReachIndicator } from '../ui/ReachIndicator.js';
-import { VignetteEffect } from '../effects/VignetteEffect.js';
 import { DeathEffectSystem } from '../systems/DeathEffectSystem.js';
-import { WaterSystem } from '../systems/WaterSystem.js';
-import { DropSystem } from '../systems/DropSystem.js';
+import { WaterEffects } from '../systems/WaterEffects.js';
+import { EventPresenter } from '../systems/presenters/EventPresenter.js';
 import { InventoryDebugView } from '../ui/InventoryDebugView.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 import { Button } from '../ui/Button.js';
 import { TutorialHub } from '../tutorial/TutorialHub.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
-import { PathfindingSystem } from '../systems/PathfindingSystem.js';
 import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { CharacterButton } from '../ui/CharacterButton.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
+import { OnlineText } from '../systems/online/OnlineText.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
     super(game);
-    this.map = new GameMap(areaConfig);
-    this.water = new WaterSystem(this.map, areaConfig);
-    this.map.ponds = this.water.ponds;
-    this.pathfinding = new PathfindingSystem(this.map);
+    this.world = this.createWorld(areaConfig);
+    this.views = game.views;
+    this.mapView = new MapView(this.world.map);
     this.camera = new Camera(CONFIG.canvas.width, CONFIG.canvas.height);
     const { width, height } = CONFIG.canvas;
     const bar = CONFIG.hud.healthBar;
     this.healthBar = new ProgressBar(width / 2, height - bar.bottom - bar.height, bar.width, bar.height, CONFIG.theme.healthBar);
     this.levelBadge = new LevelBadge();
     this.notice = new NoticeBanner(CONFIG.save.updateNotice);
+    this.connectionBanner = new NoticeBanner(CONFIG.net.reconnectBanner);
     this.skillCluster = new SkillCluster(width, height);
     this.pointerOverUi = false;
-    this.tracksPlaytime = true;
-    this.autosaves = false;
-    this.autosaveTimer = 0;
     this.showsHelpButton = true;
     const help = CONFIG.tutorial.helpButton;
     this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: 18 });
@@ -54,27 +49,131 @@ export class CombatState extends State {
     this.allowsCharacterScreen = true;
     this.hub = new TutorialHub(game.tutorialProgress);
     this.hubSource = null;
-    this.paused = false;
+    this.session = null;
+    this.pausedFlag = false;
     this.pauseMenu = new PauseMenu();
     this.effects = new EffectsSystem();
     this.damageNumbers = new DamageNumberSystem(this.camera);
     this.deathEffects = new DeathEffectSystem();
+    this.waterEffects = new WaterEffects();
     this.reachIndicator = new ReachIndicator();
     this.showsReachIndicator = true;
-    this.player = null;
-    this.enemies = [];
-    this.projectiles = [];
-    this.drops = new DropSystem();
-    this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
+    this.presenter = new EventPresenter(this);
+    this.events.listen((type, data) => {
+      this.presenter.handle(type, data);
+      this.onWorldEvent(type, data);
+    });
+  }
+
+  static newSeed() {
+    return Math.floor(Math.random() * 2 ** 32);
+  }
+
+  createWorld(areaConfig) {
+    return new CombatWorld(areaConfig, this.game.time, CombatState.newSeed());
+  }
+
+  onWorldEvent() {}
+
+  get paused() {
+    return this.pausedFlag;
+  }
+
+  set paused(paused) {
+    if (this.pausedFlag === paused) return;
+    this.pausedFlag = paused;
+    this.session?.pause(paused);
+  }
+
+  get remote() {
+    return this.session !== null;
+  }
+
+  useSession(params) {
+    this.session = params.remote ? this.game.solo : null;
+    this.session?.prediction.world.use(this.world);
+    return this.remote;
+  }
+
+  get playerClock() {
+    return this.session?.prediction.active ? this.session.playerClock : this.game.clock;
+  }
+
+  applyRemote() {
+    if (!this.session) return;
+    const lists = this.session.lists;
+    if (!lists.player) return;
+    const { world } = this;
+    world.player = lists.player;
+    world.enemies = lists.enemies;
+    world.projectiles = lists.projectiles;
+    world.drops.drops = lists.drops;
+    world.slow = lists.slow;
+    this.applyRemoteWorld(this.session.snapshot.world, lists);
+    this.game.run.player = lists.player;
+  }
+
+  applyRemoteWorld() {}
+
+  presentRemote(events) {
+    events.forEach(({ type, data }) => {
+      this.presenter.handle(type, data);
+      this.onWorldEvent(type, data);
+    });
+  }
+
+  updateRemoteArea() {}
+
+  get events() {
+    return this.world.events;
+  }
+
+  get map() {
+    return this.world.map;
+  }
+
+  get water() {
+    return this.world.water;
+  }
+
+  get pathfinding() {
+    return this.world.pathfinding;
+  }
+
+  get drops() {
+    return this.world.drops;
+  }
+
+  get player() {
+    return this.world.player;
+  }
+
+  set player(player) {
+    this.world.player = player;
+  }
+
+  get enemies() {
+    return this.world.enemies;
+  }
+
+  set enemies(enemies) {
+    this.world.enemies = enemies;
+  }
+
+  get projectiles() {
+    return this.world.projectiles;
+  }
+
+  set projectiles(projectiles) {
+    this.world.projectiles = projectiles;
   }
 
   resetCombat() {
     this.paused = false;
-    this.projectiles = [];
-    this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
+    this.world.reset();
     this.effects.clear();
     this.deathEffects.clear();
-    this.water.clear();
+    this.waterEffects.clear();
     this.damageNumbers.clear();
     this.reachIndicator.reset();
     this.camera.reset();
@@ -99,20 +198,19 @@ export class CombatState extends State {
       return;
     }
     this.handleHudInput(input);
-    const aimPoint = this.camera.screenToWorld(input.mouse);
-    this.water.update(dt, [this.player, ...this.enemies]);
     this.skillCluster.notePresses(input, this.player);
-    this.player.update(dt, clock, input, aimPoint, this);
-    this.reachIndicator.update(dt, this.player, clock);
-    this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
-    this.projectiles.forEach((projectile) => projectile.update(dt, clock, this));
-    this.projectiles = this.projectiles.filter((projectile) => projectile.alive);
-    this.separateEnemies();
-    this.separatePlayer(clock);
-    this.deathEffects.updateGame(dt, this);
-    this.removeDeadEnemies();
-    this.drops.update(dt, this.player, this);
+    this.deathEffects.updateGame(dt);
+    this.world.focusSpeed = this.focusScale();
+    const frame = input.frame(this.camera.screenToWorld(input.mouse), this.pointerOverUi);
+    if (this.remote) this.session.sendInput(frame, this.game.clock);
+    else this.world.step(dt, clock, frame);
+    this.enemies.forEach((enemy) => this.views.of(enemy).track(this.map));
+    this.reachIndicator.update(dt, this.player, this.playerClock);
     this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
+    if (this.remote) {
+      this.updateRemoteArea(dt, clock);
+      return;
+    }
 
     if (!this.player.alive) {
       this.onPlayerDefeated();
@@ -123,11 +221,7 @@ export class CombatState extends State {
 
   updateArea() {}
 
-  onPlayerDefeated() {
-    this.sound('defeat');
-    this.game.recordDeath();
-    this.game.changeState('End', { result: 'loss' });
-  }
+  onPlayerDefeated() {}
 
   pause() {
     this.paused = true;
@@ -171,31 +265,13 @@ export class CombatState extends State {
       return;
     }
     if (this.pauseMenu.volumeControl.handleInput(input, this.game.audio)) {
-      SaveSystem.saveSettings(this.game.audio.settings);
+      DeviceStorage.saveSettings(this.game.audio.settings);
     }
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
     if (action === 'tutorial') this.openHub('pause');
-    if (action === 'save') this.game.exitRun(true);
-    if (action === 'discard') this.game.exitRun(false);
-  }
-
-  removeDeadEnemies() {
-    this.enemies.filter((enemy) => !enemy.alive).forEach((enemy) => this.onEnemyDefeated(enemy));
-    this.enemies = this.enemies.filter((enemy) => enemy.alive);
-  }
-
-  onEnemyDefeated(enemy) {
-    this.sound('enemyDeath');
-    this.deathEffects.spawn(enemy);
-    const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
-    const rewarded = !enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp;
-    if (rewarded && !explodes) this.rewardKill(enemy);
-  }
-
-  onEnemyExploded(enemy) {
-    if (!enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp) this.rewardKill(enemy);
+    if (action === 'exit') this.game.exitRun();
   }
 
   sound(name) {
@@ -240,7 +316,7 @@ export class CombatState extends State {
     const { clock } = this.game;
     this.paused = false;
     this.game.setPointer(false);
-    if (this.characterScreen.levelsGained(this.player) > 0) this.player.startHealGlow();
+    if (this.characterScreen.levelsGained(this.player) > 0) this.views.of(this.player).startHealGlow();
     if (this.player.isStaggered(clock)) this.startStunLoop(this.player.staggeredUntil - clock);
   }
 
@@ -255,19 +331,9 @@ export class CombatState extends State {
     this.game.setPointer(false);
   }
 
-  updateAutosave(realDt) {
-    if (!this.autosaves || !this.player?.alive) return;
-    this.autosaveTimer += realDt;
-    if (this.autosaveTimer < CONFIG.save.autosaveInterval) return;
-    this.autosaveTimer = 0;
-    this.game.saveRun();
-  }
-
   updateRealtime(realDt) {
-    if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
-    this.updateAutosave(realDt);
-    this.map.update(realDt);
-    this.water.updateEffects(realDt);
+    this.mapView.update(realDt);
+    this.waterEffects.update(realDt);
     this.effects.update(realDt);
     this.deathEffects.update(realDt);
     this.damageNumbers.update(realDt);
@@ -275,89 +341,26 @@ export class CombatState extends State {
     this.healthBar.update(realDt);
     this.characterButton.update(realDt);
     this.notice.update(realDt);
-    this.skillCluster.update(realDt, this.player, this.game.clock);
-    this.player?.updateRealtime(realDt, this.game.clock, this);
-  }
-
-  playHeavyImpact(settings) {
-    if (settings.hitStop && settings.stackHitStop) this.game.time.extendStop(settings.hitStop);
-    else if (settings.hitStop) this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
-    if (settings.shake) this.camera.shake(settings.shake);
-  }
-
-  playDefenseFeedback(player, withSlowMo) {
-    const { hitStop, parrySlowMo } = CONFIG.feel;
-    const phases = [{ type: 'stop', duration: hitStop.defend }];
-    if (withSlowMo) phases.push({ type: 'slow', duration: parrySlowMo.duration, factor: parrySlowMo.factor });
-    this.game.time.play(phases);
-    this.effects.burst(player.x, player.y, CONFIG.theme.telegraph.gold);
-    this.camera.zoomPunch(CONFIG.feel.zoom.defend);
-    this.camera.shake();
-  }
-
-  playGoldImpact(player, direction, amount) {
-    if (player !== this.player) return;
-    const impact = CONFIG.feel.goldImpact;
-    const gold = CONFIG.theme.telegraph.gold;
-    this.game.time.play([
-      { type: 'stop', duration: impact.hitStop },
-      { type: 'slow', duration: impact.slowMo.duration, factor: impact.slowMo.factor },
-    ]);
-    const effect = this.effects.add(new GoldImpactEffect(player.x, player.y, player.radius, gold));
-    this.effects.ring(player.x, player.y, gold, impact.shockwave);
-    this.effects.addScreen(new VignetteEffect(gold, impact.vignette));
-    this.camera.shake(impact.shake);
-    this.camera.kick(direction, impact.kick);
-    this.camera.zoomPunch(impact.zoom);
-    this.healthBar.impact((player.hp + amount) / player.maxHp, impact.hpBar);
-    player.applyKnockback(direction, this.game.clock, effect);
-  }
-
-  playWallSlam(player, direction) {
-    const { wallSlam, wallSlamDamage } = CONFIG.combat;
-    const { clock } = this.game;
-    this.game.time.interrupt({ type: 'stop', duration: wallSlam.hitStop });
-    this.camera.shake(wallSlam.shake);
-    const contactX = player.x + direction.x * player.radius;
-    const contactY = player.y + direction.y * player.radius;
-    this.effects.fanSparks(contactX, contactY, Math.atan2(-direction.y, -direction.x), CONFIG.theme.telegraph.gold, wallSlam.sparks);
-    this.sound('hit');
-    if (wallSlamDamage > 0) DamageSystem.deal(null, player, { attackType: 'wallSlam', clock, flat: wallSlamDamage, world: this });
-  }
-
-  playDashFeedback(player, attackType) {
-    if (attackType === 'normal') {
-      this.effects.afterimages(player);
-      return;
-    }
-    const color = CONFIG.theme.telegraph[attackType];
-    this.game.time.play([{ type: 'stop', duration: CONFIG.feel.hitStop.dash }]);
-    this.effects.rimAfterimages(player, color);
-    this.effects.dodgeBurst(player.dashOrigin.x, player.dashOrigin.y, color);
-    this.camera.zoomPunch(CONFIG.feel.zoom.dodge);
+    this.skillCluster.update(realDt, this.player, this.playerClock);
+    if (this.player) this.views.of(this.player).updateRealtime(realDt, this.playerClock, this);
+    this.session?.prediction.decay(realDt);
+    this.updateConnectionBanner(realDt);
   }
 
   focusScale() {
     return 1;
   }
 
-  timeScale(clock) {
-    return clock < this.slow.until - CONFIG.loop.timeEpsilon ? this.slow.factor : 1;
-  }
-
-  startTimeSlow(clock, duration, factor, focus = null) {
-    const active = clock < this.slow.until - CONFIG.loop.timeEpsilon;
-    this.slow = { startedAt: active ? this.slow.startedAt : clock, until: clock + duration, factor, focus };
-  }
-
-  goldHitIn(player) {
-    const threats = [...this.enemies, ...this.projectiles].map((source) => source.goldHitIn?.(player) ?? Infinity);
-    return Math.min(Infinity, ...threats);
+  updateConnectionBanner(realDt) {
+    const banner = this.connectionBanner;
+    if (!this.session?.reconnecting) banner.hide();
+    else if (!banner.text) banner.show(OnlineText.pick('soloReconnecting', this.game.online.simple));
+    banner.update(realDt);
   }
 
   dimAmount(clock) {
     const { brightness, fadeIn, fadeOut } = CONFIG.feel.evadeDim;
-    const { startedAt, until, focus } = this.slow;
+    const { startedAt, until, focus } = this.world.slow;
     if (!focus) return 0;
     const elapsed = clock - startedAt;
     const remaining = until - clock;
@@ -375,83 +378,37 @@ export class CombatState extends State {
     ctx.restore();
   }
 
-  separateEnemies() {
-    for (let i = 0; i < this.enemies.length; i++) {
-      for (let j = i + 1; j < this.enemies.length; j++) {
-        const a = this.enemies[i];
-        const b = this.enemies[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const distance = Math.hypot(dx, dy);
-        const overlap = a.radius + b.radius - distance;
-        if (overlap <= 0 || distance === 0) continue;
-        const pushX = (dx / distance) * (overlap / 2);
-        const pushY = (dy / distance) * (overlap / 2);
-        a.x -= pushX;
-        a.y -= pushY;
-        b.x += pushX;
-        b.y += pushY;
-        this.map.resolveCircle(a);
-        this.map.resolveCircle(b);
-      }
-    }
-  }
-
-  separatePlayer(clock) {
-    const { player } = this;
-    if (!player.alive || player.isDashing(clock) || player.isHeavyDashing()) return;
-    for (const enemy of this.enemies) {
-      const dx = player.x - enemy.x;
-      const dy = player.y - enemy.y;
-      const distance = Math.hypot(dx, dy);
-      const minDistance = player.radius + enemy.radius;
-      if (distance >= minDistance) continue;
-      const nx = distance === 0 ? 1 : dx / distance;
-      const ny = distance === 0 ? 0 : dy / distance;
-      player.x += nx * (minDistance - distance);
-      player.y += ny * (minDistance - distance);
-      this.map.resolveCircle(player);
-      const remaining = minDistance - Math.hypot(player.x - enemy.x, player.y - enemy.y);
-      if (remaining <= 0) continue;
-      enemy.x -= nx * remaining;
-      enemy.y -= ny * remaining;
-      this.map.resolveCircle(enemy);
-    }
-  }
-
-  rewardKill(enemy) {
-    this.drops.spawnFor(enemy, this.game.run.difficulty);
-  }
-
-  saveProgress() {
-    this.game.saveRun();
-  }
-
-
-
   render(ctx) {
+    this.session?.prediction.shift();
+    this.renderScene(ctx);
+    this.session?.prediction.unshift();
+  }
+
+  renderScene(ctx) {
     const { clock } = this.game;
+    const playerClock = this.playerClock;
     ctx.save();
     this.camera.apply(ctx);
-    this.map.render(ctx, this.camera, [this.player, ...this.enemies]);
+    this.mapView.render(ctx, this.camera, [this.player, ...this.allies(), ...this.enemies]);
     this.renderArea(ctx, clock);
-    this.water.render(ctx);
+    this.waterEffects.render(ctx);
     this.deathEffects.renderGround(ctx);
-    this.drops.render(ctx);
-    if (this.showsReachIndicator) this.reachIndicator.render(ctx, this.player, this, clock);
-    this.player.renderHeavyPreview(ctx, clock, this);
+    this.drops.drops.forEach((drop) => this.views.render(ctx, drop));
+    if (this.showsReachIndicator) this.reachIndicator.render(ctx, this.player, this, playerClock);
+    this.views.of(this.player).renderHeavyPreview(ctx, playerClock, this);
     const dim = this.dimAmount(clock);
-    const focus = dim > 0 ? this.slow.focus : null;
+    const focus = dim > 0 ? this.world.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
-    this.enemies.filter((enemy) => enemy !== focus).forEach((enemy) => enemy.render(ctx, clock));
+    this.enemies.filter((enemy) => enemy !== focus).forEach((enemy) => this.views.render(ctx, enemy, clock));
     this.deathEffects.renderBodies(ctx);
-    this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
+    this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => this.views.render(ctx, projectile));
     this.effects.renderWorld(ctx);
     if (dim > 0) this.renderDim(ctx, dim);
-    if (focus && this.enemies.includes(focus)) focus.render(ctx, clock);
-    playerArrows.forEach((projectile) => projectile.render(ctx));
+    if (focus && this.enemies.includes(focus)) this.views.render(ctx, focus, clock);
+    playerArrows.forEach((projectile) => this.views.render(ctx, projectile));
     this.effects.renderGame(ctx);
-    this.player.render(ctx, clock);
+    this.renderAllies(ctx, clock);
+    this.views.render(ctx, this.player, playerClock);
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
     ctx.restore();
@@ -463,7 +420,7 @@ export class CombatState extends State {
   }
 
   renderHudLayer(ctx, clock) {
-    this.skillCluster.render(ctx, this.player, clock);
+    this.skillCluster.render(ctx, this.player, this.playerClock);
     this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player));
     const bar = this.healthBar;
     this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
@@ -474,6 +431,7 @@ export class CombatState extends State {
     if (CONFIG.inventoryDebug) InventoryDebugView.render(ctx, this.player.inventory);
     this.renderRunInfo(ctx);
     this.notice.render(ctx);
+    this.connectionBanner.render(ctx);
     this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
   }
@@ -488,6 +446,12 @@ export class CombatState extends State {
   }
 
   renderUnderPause() {}
+
+  allies() {
+    return [];
+  }
+
+  renderAllies() {}
 
   renderPaused(ctx) {
     if (this.characterScreen.active) {

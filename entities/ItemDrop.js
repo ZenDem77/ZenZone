@@ -1,11 +1,11 @@
 import { CONFIG } from '../data/config.js';
-import { ItemIcon } from '../ui/ItemIcon.js';
+import { Random } from '../systems/Random.js';
 
 export class ItemDrop {
   constructor(item, x, y, count = 1) {
     const { popSpread } = this.settings;
-    const angle = Math.random() * Math.PI * 2;
-    const distance = popSpread.min + Math.random() * (popSpread.max - popSpread.min);
+    const angle = Random.next() * Math.PI * 2;
+    const distance = popSpread.min + Random.next() * (popSpread.max - popSpread.min);
     this.item = item;
     this.count = count;
     this.x = x;
@@ -79,43 +79,5 @@ export class ItemDrop {
     this.count += other.count;
     this.age = Math.min(this.age, other.age);
     other.collected = true;
-  }
-
-  visible() {
-    const { lifetime, blinkTime, blinkRate } = this.settings;
-    const remaining = lifetime - this.age;
-    if (remaining > blinkTime) return true;
-    return Math.floor(remaining * blinkRate * 2) % 2 === 0;
-  }
-
-  render(ctx) {
-    if (!this.visible()) return;
-    const settings = this.settings;
-    const bob = this.landed && !this.magnetized ? Math.sin(this.age * settings.bob.rate * Math.PI * 2) * settings.bob.height : 0;
-    const y = this.y - this.height - bob;
-    ctx.save();
-    ctx.globalAlpha = settings.shadowOpacity;
-    ctx.fillStyle = settings.outline;
-    ctx.beginPath();
-    ctx.ellipse(this.x, this.y + this.radius * 0.6, this.radius * 0.9, this.radius * 0.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ItemIcon.draw(ctx, this.item, this.x, y, this.radius);
-    if (this.count > 1) this.renderCount(ctx, y);
-    ctx.restore();
-  }
-
-
-  renderCount(ctx, y) {
-    const { countLabel, outline } = this.settings;
-    ctx.font = `bold ${countLabel.size}px ${CONFIG.theme.font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = countLabel.outlineWidth;
-    ctx.strokeStyle = outline;
-    ctx.fillStyle = CONFIG.theme.text;
-    const label = `x${this.count}`;
-    ctx.strokeText(label, this.x, y - this.radius - countLabel.offset);
-    ctx.fillText(label, this.x, y - this.radius - countLabel.offset);
   }
 }
