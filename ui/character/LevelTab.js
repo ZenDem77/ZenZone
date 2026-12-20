@@ -170,6 +170,15 @@ export class LevelTab extends CharacterTab {
     state.saveProgress();
   }
 
+  guideRects() {
+    if (!this.buttons) return null;
+    const { minus, max, levelUp } = this.buttons;
+    return {
+      levelSelector: { x: minus.x, y: minus.y, width: max.x + max.width - minus.x, height: minus.height },
+      levelUpButton: { x: levelUp.x, y: levelUp.y, width: levelUp.width, height: levelUp.height },
+    };
+  }
+
   isHovering(mouse) {
     return this.hoveredChip !== null || Object.values(this.buttons ?? {}).some((button) => button.enabled && button.isHovered(mouse));
   }

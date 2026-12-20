@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { GuideRecord } from '../guide/GuideRecord.js';
 
 export class Run {
   constructor(classId, slot) {
@@ -8,6 +9,7 @@ export class Run {
     this.playtime = 0;
     this.player = null;
     this.bossesDefeated = [];
+    this.guide = GuideRecord.completed();
   }
 
   get bossDefeated() {

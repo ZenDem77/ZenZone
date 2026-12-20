@@ -11,11 +11,10 @@ export class TutorialHubState extends State {
 
   enter(params = {}) {
     this.params = { returnTo: 'menu', classId: null, ...params };
-    const fromNewGame = this.params.returnTo === 'newGame';
     this.hub.open({
       classId: this.params.classId,
-      allowClassChange: !fromNewGame,
-      closeLabel: fromNewGame ? TUTORIAL_UI.continueGame : TUTORIAL_UI.back,
+      allowClassChange: true,
+      closeLabel: TUTORIAL_UI.back,
     });
   }
 
@@ -28,9 +27,7 @@ export class TutorialHubState extends State {
       this.game.changeState('Tutorial', { lessonId: action.lessonId, classId: action.classId, returnTo: 'hub', hubParams });
       return;
     }
-    if (action?.type !== 'close') return;
-    if (this.params.returnTo === 'newGame') this.game.changeState('SlotSelect', { mode: 'new', classId: this.params.classId });
-    else this.game.changeState('Menu');
+    if (action?.type === 'close') this.game.changeState('Menu');
   }
 
   updateRealtime(realDt) {

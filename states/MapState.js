@@ -6,6 +6,7 @@ import { BossEntrance } from '../world/BossEntrance.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { Minimap } from '../ui/Minimap.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
+import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class MapState extends CombatState {
   constructor(game) {
@@ -15,6 +16,8 @@ export class MapState extends CombatState {
     this.minimap = new Minimap(CONFIG.canvas.width);
     this.worldReady = false;
     this.autosaves = true;
+    this.showsGuide = true;
+    this.observesGuide = true;
   }
 
   enter(params) {
@@ -99,6 +102,14 @@ export class MapState extends CombatState {
       entrance: this.entrance,
       camera: this.camera,
     });
+  }
+
+  guideTarget(name, context) {
+    if (name === 'entrance') return this.worldTarget(this.entrance, this.entrance.radius);
+    if (name !== 'minimapEntrance') return super.guideTarget(name, context);
+    const marker = this.minimap.entrancePoint(this.player, this.entrance);
+    if (marker) return GuideTarget.circle(marker.x, marker.y, CONFIG.minimap.entranceSize);
+    return GuideTarget.circle(this.minimap.centerX, this.minimap.centerY, this.minimap.radius);
   }
 
   renderArea(ctx, clock) {

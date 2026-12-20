@@ -70,15 +70,16 @@ export class StatSystem {
     const reference = StatSystem.referenceStats(level);
     const normal = CONFIG.damage.multipliers.normal;
     const defense = reference.defense * targets.defenseMultiplier;
+    const scale = CONFIG.difficulty.levels[difficulty - 1]?.enemyStatScale?.[tierId] ?? 1;
     const stats = { defense };
     if (targets.playerHitsToKill) {
       const hit = reference.damage * normal * DamageSystem.mitigation(defense, reference.penetration, level);
-      stats.hp = Math.max(1, Math.round(targets.playerHitsToKill * hit));
+      stats.hp = Math.max(1, Math.round(targets.playerHitsToKill * hit * scale));
     }
     if (targets.enemyHitsToKill) {
       const perHit = reference.maxHp / targets.enemyHitsToKill;
       const multiplier = CONFIG.difficultyEnemyDamageMultiplier[difficulty] ?? 1;
-      stats.damage = perHit / (normal * DamageSystem.mitigation(reference.defense, 0, level)) * multiplier;
+      stats.damage = perHit / (normal * DamageSystem.mitigation(reference.defense, 0, level)) * multiplier * scale;
     }
     return stats;
   }

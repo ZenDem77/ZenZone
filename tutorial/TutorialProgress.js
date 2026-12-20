@@ -5,7 +5,7 @@ export class TutorialProgress {
     const data = SaveSystem.loadTutorialProgress();
     this.simpleMode = data.simpleMode;
     this.finished = new Set(data.finished);
-    this.hidePrompt = data.hidePrompt;
+    this.guideStarted = data.guideStarted;
   }
 
   isFinished(lessonId) {
@@ -22,12 +22,13 @@ export class TutorialProgress {
     this.save();
   }
 
-  setHidePrompt(hidden) {
-    this.hidePrompt = hidden;
+  markGuideStarted() {
+    if (this.guideStarted) return;
+    this.guideStarted = true;
     this.save();
   }
 
   save() {
-    SaveSystem.saveTutorialProgress({ simpleMode: this.simpleMode, finished: [...this.finished], hidePrompt: this.hidePrompt });
+    SaveSystem.saveTutorialProgress({ simpleMode: this.simpleMode, finished: [...this.finished], guideStarted: this.guideStarted });
   }
 }

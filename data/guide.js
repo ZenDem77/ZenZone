@@ -1,0 +1,312 @@
+export const GUIDE_MOMENTS = [
+  {
+    id: 'welcome',
+    pages: [
+      {
+        target: 'player',
+        title: { standard: 'Only one walks out', simple: 'Your goal' },
+        text: {
+          standard: 'You are locked in with {bossName}. Defeat enemies, collect the materials they drop and level up. When you are strong enough, find the boss entrance and defeat {bossName}. Only one of you walks out.',
+          simple: 'Beat enemies and level up. Then find {bossName} and win. Only one walks out.',
+        },
+      },
+      {
+        target: 'minimapEntrance',
+        title: { standard: 'The boss entrance', simple: 'The boss door' },
+        text: {
+          standard: 'The octagon on the minimap marks the boss entrance. Walk into it to face {bossName}.',
+          simple: 'The octagon on the small map is the boss door.',
+        },
+      },
+      {
+        target: 'player',
+        title: { standard: 'Moving', simple: 'Walking' },
+        text: {
+          standard: 'Walk with W A S D. W moves up, S down, A left and D right. Try it now.',
+          simple: 'Press W, A, S or D to walk. Try it now.',
+        },
+      },
+    ],
+    tryIt: { keys: ['W', 'A', 'S', 'D'], text: { standard: 'Walk with', simple: 'Walk' } },
+  },
+  {
+    id: 'attack',
+    pages: [
+      {
+        target: 'enemy',
+        title: { standard: 'An enemy noticed you', simple: 'An enemy saw you' },
+        text: {
+          standard: 'This enemy has seen you and is coming to fight. Defeat it to make it drop materials.',
+          simple: 'This enemy is coming for you. Beat it.',
+        },
+      },
+      {
+        target: 'attackIcon',
+        title: { standard: 'Attacking', simple: 'Hitting' },
+        text: {
+          standard: 'Point the mouse at the enemy and click left mouse to attack with your {weapon}. You can attack every {attackSpeed}s.',
+          simple: 'Point at the enemy. Click the left mouse button.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'heavy',
+    pages: [
+      {
+        target: 'heavyIcon',
+        title: { standard: 'Heavy attack', simple: 'Big hit' },
+        text: {
+          standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to x{maxMultiplier} damage. Let go to fire. Then it needs {heavyCooldown}s before you can use it again.',
+          simple: 'Hold the left mouse button, then let go for a big hit. Then wait {heavyCooldown}s.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'dash',
+    pages: [
+      {
+        target: 'enemy',
+        title: { standard: 'An attack is coming', simple: 'Watch out' },
+        text: {
+          standard: 'This enemy is winding up an attack. Get out of the way before it lands.',
+          simple: 'This enemy is about to hit you.',
+        },
+      },
+      {
+        target: 'dashIcon',
+        title: { standard: 'Dashing', simple: 'Dash' },
+        text: {
+          standard: 'Press right mouse to dash the way you are moving. You cannot be hit for {dashInvincibility}s. You have {dashCharges} charges, and both refill {dashCooldown}s after your first dash.',
+          simple: 'Press the right mouse button to dash away. You have {dashCharges} dashes.',
+        },
+      },
+    ],
+    tryIt: { keys: ['RMB'], check: 'dash', text: { standard: 'Dash with', simple: 'Dash' } },
+  },
+  {
+    id: 'red',
+    freeze: true,
+    pages: [
+      {
+        target: 'ring',
+        title: { standard: 'Red attack', simple: 'Red means dash' },
+        text: {
+          standard: 'A red ring means a red attack. It hits hard and stuns you for {redStun}s. You cannot {defendName} it: Space does not work against red.',
+          simple: 'Red ring: a big hit. Space does not work.',
+        },
+      },
+      {
+        target: 'dashIcon',
+        title: { standard: 'Red means dash', simple: 'Dash away' },
+        text: {
+          standard: 'Dash with right mouse before the ring closes on the enemy.',
+          simple: 'Press the right mouse button before the ring closes.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'gold',
+    freeze: true,
+    pages: [
+      {
+        target: 'ring',
+        title: { standard: 'Gold attack', simple: 'Gold means Space' },
+        text: {
+          standard: 'A gold ring means a gold attack, the strongest kind. If it hits, it stuns you for {goldStun}s.',
+          simple: 'Gold ring: the biggest hit.',
+        },
+      },
+      {
+        target: 'defendIcon',
+        title: { standard: 'Gold means {defendName}', simple: 'Press Space' },
+        text: {
+          standard: 'Press Space in the last {defendWindow}s before the hit, as the ring closes, to {defendName}. {defendEffect} Try it on this attack.',
+          simple: 'Press Space when the ring closes. Try it now.',
+        },
+      },
+    ],
+    tryIt: { keys: ['SPACE'], check: 'defend', text: { standard: '{defendSuccess} with', simple: '{defendSuccess} with' } },
+  },
+  {
+    id: 'stun',
+    pages: [
+      {
+        target: 'stun',
+        title: { standard: 'Stunned', simple: 'Stunned' },
+        text: {
+          standard: 'You are stunned. A red hit stuns you for {redStun}s and a gold hit for {goldStun}s. Nothing works until the bar under you runs out and the stars fade.',
+          simple: 'You are stunned. You cannot move until the bar runs out.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'legend',
+    pages: [
+      {
+        target: 'enemy',
+        title: { standard: 'A legend', simple: 'A legend' },
+        text: {
+          standard: 'Pentagons are legends, the strongest enemies on the map. A legend explodes when defeated: stay out of the red circle, or dash through it.',
+          simple: 'This enemy explodes when it dies. Get out of the red circle, or dash through it.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'materials',
+    pages: [
+      {
+        target: 'pickup',
+        title: { standard: 'Materials', simple: 'Materials' },
+        text: {
+          standard: 'You picked up a material. Materials go straight into your inventory.',
+          simple: 'You got a material. It goes in your bag.',
+        },
+      },
+      {
+        target: 'characterButton',
+        title: { standard: 'Spend them on levels', simple: 'Use them to level up' },
+        text: {
+          standard: 'Materials are spent on levels in your character book. Press {characterKey} or click this button to open it.',
+          simple: 'Use materials to level up. Press {characterKey} to open your book.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'levelUp',
+    pages: [
+      {
+        target: 'characterButton',
+        title: { standard: 'You can level up', simple: 'Level up!' },
+        text: {
+          standard: 'You have enough materials for a new level. Press {characterKey} or click the book button to open your character book.',
+          simple: 'You can level up. Press {characterKey} or click the book.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'levelBook',
+    where: 'book',
+    pages: [
+      {
+        target: 'levelSelector',
+        title: { standard: 'Choose a level', simple: 'Pick a level' },
+        text: {
+          standard: 'Choose the target level with - and +, or Max for the highest you can reach. The mouse wheel works too.',
+          simple: 'Press + or - to pick a level.',
+        },
+      },
+      {
+        target: 'levelUpButton',
+        title: { standard: 'Level up', simple: 'Level up' },
+        text: {
+          standard: 'Then press Level Up. The materials are spent and your stats grow.',
+          simple: 'Press Level Up. You get stronger.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'heal',
+    pages: [
+      {
+        target: 'hpBar',
+        title: { standard: 'Low HP', simple: 'Low health' },
+        text: {
+          standard: 'Your HP is below half. If it reaches zero, you fall.',
+          simple: 'Your health is low.',
+        },
+      },
+      {
+        target: 'healIcon',
+        title: { standard: 'Healing', simple: 'Heal' },
+        text: {
+          standard: 'Press {healKey} to restore {healPct}% of your max HP over {healDuration}s. Taking damage stops the rest of the heal. Then it needs {healCooldown}s before you can heal again.',
+          simple: 'Press {healKey} to heal. Then wait {healCooldown}s.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'bossEntrance',
+    pages: [
+      {
+        target: 'entrance',
+        title: { standard: 'The boss entrance', simple: 'The boss door' },
+        text: {
+          standard: 'This is the way to {bossName}. Once inside, the door locks until {bossName} falls, and you cannot level up in the boss room. {bossName} is level {bossLevel} here, so reaching at least that level first is recommended.',
+          simple: 'This door leads to {bossName}. You cannot level up inside. Try to reach level {bossLevel} first.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'death',
+    where: 'end',
+    pages: [
+      {
+        target: 'reviveButton',
+        title: { standard: 'You fell', simple: 'You fell' },
+        text: {
+          standard: 'Revive starts you again at the map center on a fresh map. On {casualName} you keep everything: your level, level progress and materials. Harder difficulties cost levels when you fall.',
+          simple: 'Press Revive to try again. On {casualName} you keep everything.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'challenger',
+    difficulty: 2,
+    pages: [
+      {
+        target: 'difficultyLabel',
+        title: { standard: 'Welcome to {challengerName}', simple: '{challengerName}' },
+        text: {
+          standard: 'On {challengerName}, a fall costs {challengerLoss} level and your level progress. Checkpoints are at levels {challengerOffsets} of every {challengerPeriod}, and a fall never takes you below the last one you reached.',
+          simple: 'Falling now costs {challengerLoss} level. Checkpoints keep you safe.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'apex',
+    difficulty: 3,
+    pages: [
+      {
+        target: 'difficultyLabel',
+        title: { standard: 'Welcome to {apexName}', simple: '{apexName}' },
+        text: {
+          standard: 'On {apexName}, a fall costs {apexLoss} levels, and only every {apexInterval}th level is a checkpoint. Enemy levels now follow yours, so they grow as you do.',
+          simple: 'Falling now costs {apexLoss} levels. Enemies grow with you.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'lessons',
+    pages: [
+      {
+        target: 'helpButton',
+        title: { standard: 'Master each skill', simple: 'Practice' },
+        text: {
+          standard: 'You know the basics now. The ? button opens the lessons, where you can practice each mechanic in a safe room, from the {defendName} to the boss fight.',
+          simple: 'Press the ? button to practice in short lessons.',
+        },
+      },
+    ],
+  },
+];
+
+export const GUIDE_UI = {
+  continue: { standard: 'Click to continue ▸', simple: 'Click to go on ▸' },
+  page: { standard: '{page} / {pages}', simple: '{page} / {pages}' },
+  skipTip: { standard: 'Skip tip', simple: 'Skip tip' },
+  skipGuide: { standard: 'Skip guide', simple: 'Skip guide' },
+  goodJob: { standard: 'Good job!', simple: 'Good job!' },
+};

@@ -451,7 +451,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Save slots', simple: 'Saving' },
         text: {
-          standard: 'You have {slotCount} save slots. The game saves when you level up, beat {bossName}, or close the page. Esc, then Save and exit, saves too.',
+          standard: 'You have {slotCount} save slots. The game saves when you level up, beat {bossName}, or close the page. Esc, then Save and exit, saves too. Each slot also remembers which guide tips you have seen, so a tip never shows twice.',
           simple: 'The game saves by itself. It saves when you level up.',
         },
         keys: [],
@@ -572,7 +572,6 @@ export const TUTORIAL_UI = {
   classLabel: { standard: 'Class', simple: 'Class' },
   back: { standard: 'Back', simple: 'Back' },
   resume: { standard: 'Resume', simple: 'Resume' },
-  continueGame: { standard: 'Continue', simple: 'Continue' },
   next: { standard: 'Next', simple: 'Next' },
   ready: { standard: 'Ready', simple: 'Ready' },
   readyHint: { standard: 'Read the text, then press Ready or Enter to start.', simple: 'Press Ready to start.' },
@@ -591,13 +590,4 @@ export const TUTORIAL_UI = {
   timingOff: { standard: 'Timing: Off', simple: 'Timing: Off' },
   resetRoom: { standard: 'Reset room', simple: 'Reset room' },
   dashThrough: { standard: 'Dash through it!', simple: 'Dash, do not walk!' },
-  promptTitle: { standard: 'New to ZenZone?', simple: 'New here?' },
-  promptText: {
-    standard: 'A few short lessons teach moving, attacking, the heavy attack and dashing.',
-    simple: 'Short lessons teach the basics.',
-  },
-  learnBasics: { standard: 'Learn the basics', simple: 'Learn the basics' },
-  letMeChoose: { standard: 'Let me choose', simple: 'Let me choose' },
-  skipPrompt: { standard: 'Skip', simple: 'Skip' },
-  dontShowAgain: { standard: "Don't show again", simple: "Don't show again" },
 };

@@ -108,6 +108,41 @@ export class SoundLibrary {
     this.noise(output, { filter: 'bandpass', from: frequency, q, decay: duration, peak: volume });
   }
 
+  guideOpen(output) {
+    const { rustle, thock } = CONFIG.audio.guide.open;
+    this.noise(output, { filter: 'bandpass', from: rustle.frequency, q: rustle.q, attack: 0.01, decay: rustle.duration, peak: rustle.volume });
+    this.tone(output, { type: 'triangle', from: thock.from, to: thock.to, decay: thock.duration, peak: thock.volume });
+    this.noise(output, { filter: 'lowpass', from: thock.cutoff, decay: thock.duration, peak: thock.noiseVolume });
+  }
+
+  guideInk(output) {
+    const { frequency, q, duration, volume } = CONFIG.audio.guide.ink;
+    this.noise(output, { filter: 'bandpass', from: frequency, q, attack: 0.002, decay: duration, peak: volume });
+  }
+
+  guideSpotlight(output) {
+    const { from, to, sweep, volume, air } = CONFIG.audio.guide.spotlight;
+    this.sweepTone(output, { type: 'sine', from, to, sweep, decay: sweep, peak: volume });
+    this.noise(output, { filter: 'bandpass', from: air.frequency, q: air.q, attack: sweep / 2, decay: sweep / 2, peak: air.volume });
+  }
+
+  guideTimeStop(output) {
+    const { from, to, duration, volume, tone } = CONFIG.audio.guide.timeStop;
+    this.noise(output, { filter: 'lowpass', from, to, attack: 0.01, decay: duration, peak: volume });
+    this.tone(output, { from: tone.from, to: tone.to, decay: duration, peak: tone.volume });
+  }
+
+  guideFlick(output) {
+    const { from, to, q, duration, volume } = CONFIG.audio.guide.flick;
+    this.noise(output, { filter: 'bandpass', from, to, q, attack: 0.003, decay: duration, peak: volume });
+  }
+
+  guideBookClose(output) {
+    const { from, to, duration, volume, cutoff, noiseVolume } = CONFIG.audio.guide.bookClose;
+    this.tone(output, { from, to, decay: duration, peak: volume });
+    this.noise(output, { filter: 'lowpass', from: cutoff, decay: duration / 2, peak: noiseVolume });
+  }
+
   pickup(output) {
     const { from, to, sweep, volume } = CONFIG.audio.pickup;
     this.sweepTone(output, { type: 'sine', from, to, sweep, decay: sweep, peak: volume });
