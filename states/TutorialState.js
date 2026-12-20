@@ -69,7 +69,7 @@ export class TutorialState extends CombatState {
   }
 
   enter(params = {}) {
-    this.params = { returnTo: 'hub', sequence: null, ...params };
+    this.params = { returnTo: 'hub', ...params };
     this.startLesson(this.params.lessonId);
   }
 
@@ -145,12 +145,6 @@ export class TutorialState extends CombatState {
   }
 
   finishLesson() {
-    const { sequence } = this.params;
-    const position = sequence ? sequence.indexOf(this.lesson.id) : -1;
-    if (position >= 0 && position + 1 < sequence.length) {
-      this.startLesson(sequence[position + 1]);
-      return;
-    }
     this.leave();
   }
 
@@ -158,7 +152,6 @@ export class TutorialState extends CombatState {
     Speech.stop();
     const { returnTo, classId, hubParams } = this.params;
     if (returnTo === 'run') this.game.resumeSuspendedRun();
-    else if (returnTo === 'newGame') this.game.changeState('SlotSelect', { mode: 'new', classId });
     else this.game.changeState('TutorialHub', hubParams ?? { returnTo: 'menu', classId });
   }
 

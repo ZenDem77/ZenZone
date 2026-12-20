@@ -18,6 +18,12 @@ export class Minimap {
     };
   }
 
+  entrancePoint(player, entrance) {
+    const point = this.toScreen(player, entrance.x, entrance.y);
+    const inside = Math.hypot(point.x - this.centerX, point.y - this.centerY) <= this.radius - this.settings.entranceSize;
+    return inside ? point : null;
+  }
+
   render(ctx, { player, enemies, map, entrance, camera }) {
     const { settings } = this;
     ctx.save();

@@ -14,6 +14,8 @@ import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
+import { FirstRunGuide } from './guide/FirstRunGuide.js';
+import { GuideRecord } from './guide/GuideRecord.js';
 
 export class Game {
   constructor(canvas) {
@@ -39,6 +41,7 @@ export class Game {
     if (CONFIG.statDebug) StatSystem.printDebug();
     this.audio = new AudioSystem(SaveSystem.loadSettings());
     this.tutorialProgress = new TutorialProgress();
+    this.guide = new FirstRunGuide(this);
     this.suspended = null;
     this.states = {
       Menu: new MenuState(this),
@@ -85,6 +88,9 @@ export class Game {
 
   startRun(classId, slot) {
     this.run = new Run(classId, slot);
+    this.run.guide = GuideRecord.fresh(this.tutorialProgress.guideStarted);
+    this.guide.reset();
+    this.guide.request('welcome');
     this.changeState('Map', { classId });
   }
 
@@ -120,6 +126,8 @@ export class Game {
     this.run.difficulty = data.difficulty;
     this.run.playtime = data.playtime;
     this.run.bossesDefeated = [...(data.bossesDefeated ?? [])];
+    this.run.guide = new GuideRecord(data.guide);
+    this.guide.reset();
     const snapshot = revive ? null : data.snapshot ?? null;
     this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });
     return true;
@@ -143,6 +151,7 @@ export class Game {
   exitRun(save) {
     if (save) this.saveRun();
     this.run = null;
+    this.guide.reset();
     this.changeState('Menu');
   }
 

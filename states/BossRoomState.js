@@ -20,6 +20,7 @@ export class BossRoomState extends CombatState {
     this.locked = true;
     this.victoryAt = null;
     this.autosaves = true;
+    this.showsGuide = true;
   }
 
   enter(params) {
@@ -111,6 +112,10 @@ export class BossRoomState extends CombatState {
 
   renderUnderPause(ctx) {
     if (this.intro.fadingIn) this.intro.renderScreen(ctx);
+  }
+
+  canShowGuide() {
+    return false;
   }
 
   canOpenCharacterScreen() {

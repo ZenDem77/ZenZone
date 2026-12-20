@@ -80,7 +80,10 @@ export class Projectile {
     this.cueRemaining = this.timeToReach(world.player);
     this.flashing = this.telegraphed && this.hits === 'player' && world.player.alive && !this.passedThrough.has(world.player)
       && this.cueRemaining <= CONFIG.combat.flashDuration + CONFIG.loop.timeEpsilon;
-    if (this.flashing && !this.cueShown) world.sound(`${this.attackType}Cue`);
+    if (this.flashing && !this.cueShown) {
+      world.sound(`${this.attackType}Cue`);
+      world.onCueStart?.(this);
+    }
     if (this.flashing) this.cueShown = true;
     if (this.cueShown && this.cueRemaining === Infinity && !this.dodgeResolved) {
       this.dodgeResolved = true;

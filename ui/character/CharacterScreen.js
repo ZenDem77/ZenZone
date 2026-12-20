@@ -56,6 +56,15 @@ export class CharacterScreen {
     context.state.sound(this.settings.pageTurn.sound);
   }
 
+  onLevelPage() {
+    return this.phase === 'open' && !this.turn && this.activeTab.definition.id === this.settings.levelTabId;
+  }
+
+  levelGuideRects() {
+    if (!this.onLevelPage()) return null;
+    return this.activeTab.guideRects();
+  }
+
   levelsGained(player) {
     return player.level - this.openedAtLevel;
   }

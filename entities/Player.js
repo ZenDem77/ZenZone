@@ -26,6 +26,7 @@ export class Player {
     this.heavy = new HeavyCharge(classDef.heavy);
     this.heavyVisual = new HeavyChargeVisual(classDef.heavy);
     this.heavyRelease = null;
+    this.chargeSounding = false;
     this.nextAttackAt = -Infinity;
 
     this.dashCharges = CONFIG.dash.charges;
@@ -232,7 +233,10 @@ export class Player {
   onDashAvoid(attackType, clock, world) {
     if (!this.isDashInvincible(clock) && clock < this.guardUntil - CONFIG.loop.timeEpsilon) return;
     this.counters.dodges[attackType]++;
-    if (attackType !== 'normal') this.showFeedback('Perfect dodge!', CONFIG.theme.telegraph[attackType], clock);
+    if (attackType !== 'normal') {
+      this.showFeedback('Perfect dodge!', CONFIG.theme.telegraph[attackType], clock);
+      world.sound('dodge');
+    }
     world.playDashFeedback(this, attackType);
   }
 
@@ -254,8 +258,16 @@ export class Player {
     this.releaseDetachedSquash(clock);
     if (!this.isStaggered(clock)) this.updateActions(dt, clock, input, aimPoint, world);
     this.updateWeapon(clock, world);
+    this.updateChargeSound(world);
     world.map.resolveCircle(this);
     this.healSkill.update(this, dt, clock);
+  }
+
+  updateChargeSound(world) {
+    if (this.heavy.charging === this.chargeSounding) return;
+    this.chargeSounding = this.heavy.charging;
+    if (this.chargeSounding) world.startSound('charge');
+    else world.stopSound('charge');
   }
 
   updateActions(dt, clock, input, aimPoint, world) {

@@ -289,6 +289,7 @@ export class Enemy {
     if (!this.cuePlayed && this.isFlashing()) {
       this.cuePlayed = true;
       world.sound(`${this.attackType}Cue`);
+      world.onCueStart?.(this);
     }
     if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player, dt);
     else if (!this.aimLocked) {

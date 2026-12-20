@@ -26,6 +26,7 @@ import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { CharacterButton } from '../ui/CharacterButton.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
+import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -52,6 +53,9 @@ export class CombatState extends State {
     this.characterScreen = new CharacterScreen();
     this.characterQueued = false;
     this.allowsCharacterScreen = true;
+    this.showsGuide = false;
+    this.observesGuide = false;
+    this.pausedBeforeGuide = false;
     this.hub = new TutorialHub(game.tutorialProgress);
     this.hubSource = null;
     this.paused = false;
@@ -119,6 +123,7 @@ export class CombatState extends State {
       return;
     }
     this.updateArea(dt, clock);
+    if (this.showsGuide && this.game.currentState === this) this.game.guide.update(this, input);
   }
 
   updateArea() {}
@@ -127,6 +132,67 @@ export class CombatState extends State {
     this.sound('defeat');
     this.game.recordDeath();
     this.game.changeState('End', { result: 'loss' });
+  }
+
+  canShowGuide() {
+    const { clock, time } = this.game;
+    if (this.paused || this.cinematic || time.scale() !== 1 || this.timeScale(clock) !== 1) return false;
+    return Boolean(this.player?.alive) && !this.player.heavy.charging;
+  }
+
+  canShowBookGuide() {
+    return this.characterScreen.onLevelPage();
+  }
+
+  openGuide() {
+    this.pausedBeforeGuide = this.paused;
+    this.paused = true;
+    this.game.input.suppressHeld();
+    if (!this.pausedBeforeGuide) this.stopStunLoop();
+  }
+
+  closeGuide() {
+    const { clock } = this.game;
+    this.paused = this.pausedBeforeGuide;
+    if (!this.paused && this.player.isStaggered(clock)) this.startStunLoop(this.player.staggeredUntil - clock);
+  }
+
+  onCueStart(source) {
+    if (this.observesGuide) this.game.guide.cueStarted(this, source);
+  }
+
+  isOnScreen(entity) {
+    const point = this.camera.worldToScreen(entity);
+    const { width, height } = CONFIG.canvas;
+    return point.x >= 0 && point.x <= width && point.y >= 0 && point.y <= height;
+  }
+
+  stunReach() {
+    const { stars, bar } = CONFIG.combat.stun;
+    return Math.max(this.player.radius + stars.orbitOffset + stars.size + stars.bob.amplitude, this.player.radius + bar.offset + bar.height);
+  }
+
+  worldTarget(point, radius) {
+    const screen = this.camera.worldToScreen(point);
+    return GuideTarget.circle(screen.x, screen.y, radius * this.camera.zoom);
+  }
+
+  guideTarget(name, context = {}) {
+    const { width, height } = CONFIG.canvas;
+    const icon = name.endsWith('Icon') ? CONFIG.skillCluster.icons[name.slice(0, -4)] : null;
+    if (icon) return GuideTarget.circle(width + icon.offsetX, height + icon.offsetY, icon.size / 2);
+    const button = { helpButton: this.helpButton, characterButton: this.characterButton }[name];
+    if (button) return GuideTarget.rect(button.x, button.y, button.width, button.height);
+    const bar = this.healthBar;
+    if (name === 'hpBar') return GuideTarget.rect(bar.centerX - bar.width / 2, bar.y, bar.width, bar.height);
+    if (name === 'player') return this.worldTarget(this.player, this.player.radius);
+    if (name === 'enemy') return this.worldTarget(context.enemy, context.enemy.radius);
+    if (name === 'pickup') return this.worldTarget(context.point, CONFIG.guide.pickupRadius);
+    if (name === 'ring') return this.worldTarget(context.source, context.source.radius + CONFIG.combat.cueRing.startOffset + CONFIG.combat.cueRing.lineWidth);
+    if (name === 'stun') return this.worldTarget(this.player, this.stunReach());
+    if (name === 'difficultyLabel') return this.runInfoRect();
+    const rect = this.characterScreen.levelGuideRects()?.[name];
+    return rect ? GuideTarget.rect(rect.x, rect.y, rect.width, rect.height) : null;
   }
 
   pause() {
@@ -158,6 +224,10 @@ export class CombatState extends State {
 
   updatePaused() {
     const { input } = this.game;
+    if (this.game.guide.showingCard) {
+      this.game.guide.updateCard(this, input);
+      return;
+    }
     if (this.characterScreen.active) {
       this.updateCharacterScreen();
       return;
@@ -187,6 +257,7 @@ export class CombatState extends State {
   }
 
   onEnemyDefeated(enemy) {
+    if (this.showsGuide) this.game.guide.noteKill();
     this.sound('enemyDeath');
     this.deathEffects.spawn(enemy);
     const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
@@ -200,6 +271,14 @@ export class CombatState extends State {
 
   sound(name) {
     this.game.audio.play(name);
+  }
+
+  startSound(name) {
+    this.game.audio.startSample(name);
+  }
+
+  stopSound(name) {
+    this.game.audio.stopLoop(name);
   }
 
   startStunLoop(duration) {
@@ -231,6 +310,7 @@ export class CombatState extends State {
 
   updateCharacterScreen() {
     const { input } = this.game;
+    if (this.showsGuide && this.game.guide.updateBook(this)) return;
     this.characterScreen.update(this.game.step, input, this.characterContext());
     this.game.setPointer(this.characterScreen.isHovering(input.mouse));
     if (!this.characterScreen.active) this.closeCharacterScreen();
@@ -249,10 +329,11 @@ export class CombatState extends State {
   }
 
   handleHudInput(input) {
+    const overGuide = this.showsGuide && this.game.guide.handleBannerInput(this, input);
     const overButtons = this.showsHelpButton && (this.helpButton.contains(input.mouse) || this.characterButton.contains(input.mouse));
-    this.pointerOverUi = overButtons;
+    this.pointerOverUi = overButtons || overGuide;
     if (this.pointerOverUi && input.wasPressed('Mouse0')) input.suppressHeld();
-    this.game.setPointer(false);
+    this.game.setPointer(overGuide);
   }
 
   updateAutosave(realDt) {
@@ -277,6 +358,7 @@ export class CombatState extends State {
     this.notice.update(realDt);
     this.skillCluster.update(realDt, this.player, this.game.clock);
     this.player?.updateRealtime(realDt, this.game.clock, this);
+    if (this.showsGuide) this.game.guide.updateRealtime(realDt);
   }
 
   playHeavyImpact(settings) {
@@ -363,6 +445,22 @@ export class CombatState extends State {
     const remaining = until - clock;
     if (remaining <= 0) return 0;
     return (1 - brightness) * Math.max(0, Math.min(1, elapsed / fadeIn, remaining / fadeOut));
+  }
+
+  renderFreeze(ctx, clock) {
+    const { guide } = this.game;
+    const amount = guide.freezeAmount();
+    if (amount <= 0) return;
+    const { margin } = CONFIG.feel.evadeDim;
+    const view = this.camera.visibleBounds();
+    ctx.save();
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.globalAlpha = amount * CONFIG.guide.freeze.saturation;
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(view.left - margin, view.top - margin, view.right - view.left + margin * 2, view.bottom - view.top + margin * 2);
+    ctx.restore();
+    const focus = guide.freezeFocus;
+    if (focus?.alive !== false) focus?.render(ctx, clock);
   }
 
   renderDim(ctx, amount) {
@@ -454,12 +552,15 @@ export class CombatState extends State {
     this.player.render(ctx, clock);
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
+    if (this.showsGuide) this.renderFreeze(ctx, clock);
     ctx.restore();
     this.renderScreenTint(ctx);
     this.renderHudLayer(ctx, clock);
     this.effects.renderScreen(ctx);
     this.renderUnderPause(ctx);
+    if (this.showsGuide) this.game.guide.renderHud(ctx);
     if (this.paused) this.renderPaused(ctx);
+    if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
   }
 
   renderHudLayer(ctx, clock) {
@@ -478,13 +579,26 @@ export class CombatState extends State {
     this.renderOverlay(ctx, clock);
   }
 
+  runInfoText() {
+    return `${this.game.run.difficultyName} · ${this.game.run.formattedPlaytime}`;
+  }
+
+  runInfoRect() {
+    const { right, y, fontSize } = CONFIG.hud.runInfo;
+    const ctx = CombatState.measureContext ??= document.createElement('canvas').getContext('2d');
+    ctx.font = `bold ${fontSize}px ${CONFIG.theme.font}`;
+    const width = ctx.measureText(this.runInfoText()).width;
+    return GuideTarget.rect(CONFIG.canvas.width - right - width, y, width, fontSize);
+  }
+
   renderRunInfo(ctx) {
     const { theme } = CONFIG;
+    const { right, y, fontSize } = CONFIG.hud.runInfo;
     ctx.fillStyle = theme.text;
-    ctx.font = `bold 15px ${theme.font}`;
+    ctx.font = `bold ${fontSize}px ${theme.font}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText(`${this.game.run.difficultyName} · ${this.game.run.formattedPlaytime}`, CONFIG.canvas.width - 16, 60);
+    ctx.fillText(this.runInfoText(), CONFIG.canvas.width - right, y);
   }
 
   renderUnderPause() {}
@@ -494,6 +608,7 @@ export class CombatState extends State {
       this.characterScreen.render(ctx, this.characterContext());
       return;
     }
+    if (this.game.guide.showingCard) return;
     if (this.hubSource) {
       this.hub.render(ctx, this.game.input.mouse);
       return;

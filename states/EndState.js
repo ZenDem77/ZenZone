@@ -4,6 +4,7 @@ import { Button } from '../ui/Button.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
 import { Run } from '../world/Run.js';
+import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class EndState extends State {
   constructor(game) {
@@ -12,6 +13,7 @@ export class EndState extends State {
     this.player = null;
     this.buttons = [];
     this.confirming = false;
+    this.age = 0;
   }
 
   enter(params) {
@@ -19,6 +21,23 @@ export class EndState extends State {
     this.player = params.player ?? null;
     this.confirming = false;
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
+    this.age = 0;
+    this.game.guide.dismissTryIt();
+    if (this.result === 'loss') this.game.guide.request('death');
+  }
+
+  canShowEndGuide() {
+    return this.result === 'loss' && !this.confirming && this.age >= CONFIG.guide.triggers.endDelay;
+  }
+
+  openGuide() {}
+
+  closeGuide() {}
+
+  guideTarget(name) {
+    if (name !== 'reviveButton' || this.result !== 'loss') return null;
+    const { button } = this.buttons[0];
+    return GuideTarget.rect(button.x, button.y, button.width, button.height);
   }
 
   winButtons() {
@@ -83,13 +102,29 @@ export class EndState extends State {
   }
 
   update() {
-    const { input } = this.game;
+    const { input, guide } = this.game;
+    if (guide.showingCard) {
+      guide.updateCard(this, input);
+      return;
+    }
+    guide.showNext(this);
+    if (guide.showingCard) return;
     const clicked = this.buttons.find(({ button }) => button.isClicked(input));
     this.game.setPointer(this.buttons.some(({ button }) => button.isHovered(input.mouse)));
     if (clicked) clicked.action();
   }
 
+  updateRealtime(realDt) {
+    this.age += realDt;
+    this.game.guide.updateRealtime(realDt);
+  }
+
   render(ctx) {
+    this.renderScreen(ctx);
+    this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  renderScreen(ctx) {
     const { theme } = CONFIG;
     const { run } = this.game;
     if (this.confirming) {

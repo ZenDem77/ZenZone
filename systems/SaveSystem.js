@@ -28,7 +28,19 @@ export class SaveSystem {
       difficulty: run.difficulty,
       playtime: Math.floor(run.playtime),
       bossesDefeated: [...run.bossesDefeated],
+      guide: run.guide.serialize(),
     };
+  }
+
+  static readGuide(value) {
+    if (!value || typeof value !== 'object' || !Array.isArray(value.seen)) return { seen: [], skipped: true, offerSkip: false };
+    return { seen: value.seen.filter((id) => typeof id === 'string'), skipped: value.skipped === true, offerSkip: value.offerSkip === true };
+  }
+
+  static saveGuide(slot, guide) {
+    const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
+    if (!stored || typeof stored !== 'object') return false;
+    return SaveSystem.write(slot, { ...stored, guide });
   }
 
   static saveRevive(run) {
@@ -182,7 +194,7 @@ export class SaveSystem {
     const { checkpoint, snapshot, ...record } = data;
     const loaded = { ...record, legacyCheckpoint: checkpoint };
     const restored = SnapshotSystem.isValid(snapshot) ? { snapshot } : {};
-    return { ...record, ...restored, checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
+    return { ...record, ...restored, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
   static hasAnySave() {
@@ -249,14 +261,14 @@ export class SaveSystem {
   }
 
   static loadTutorialProgress() {
-    const defaults = { simpleMode: false, finished: [], hidePrompt: false };
+    const defaults = { simpleMode: false, finished: [], guideStarted: false };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.tutorialKey) ?? 'null');
       if (!data || typeof data !== 'object') return defaults;
       return {
         simpleMode: data.simpleMode === true,
         finished: Array.isArray(data.finished) ? data.finished.filter((id) => typeof id === 'string') : [],
-        hidePrompt: data.hidePrompt === true,
+        guideStarted: data.guideStarted === true,
       };
     } catch {
       return defaults;
