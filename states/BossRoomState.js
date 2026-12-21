@@ -63,6 +63,11 @@ export class BossRoomState extends CombatState {
     return this.focus.timeScale;
   }
 
+  clearTimeEffects() {
+    super.clearTimeEffects();
+    this.focus.reset();
+  }
+
   get cinematic() {
     return this.intro.playing;
   }

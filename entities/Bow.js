@@ -123,7 +123,7 @@ export class Bow {
     return { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
   }
 
-  render(ctx, x, y, angle, clock, arrowColor) {
+  render(ctx, x, y, angle, clock) {
     const { radius, thickness, stringWidth, color, stringColor, restArcDegrees } = this.settings;
     const pose = this.pose(clock);
     const bend = pose.bend || (restArcDegrees * Math.PI) / 180;
@@ -158,7 +158,7 @@ export class Bow {
     if (pose.nocked) {
       const scale = pose.arrowScale ?? 1;
       const offset = nockX + Arrow.tailOffsetFor(scale);
-      Arrow.drawShape(ctx, x + Math.cos(angle) * offset, y + Math.sin(angle) * offset, angle, arrowColor, 1, scale);
+      Arrow.drawShape(ctx, x + Math.cos(angle) * offset, y + Math.sin(angle) * offset, angle, 1, scale);
     }
   }
 }

@@ -21,7 +21,7 @@ export class MeleePlayer extends Player {
   }
 
   attack(clock, world) {
-    world.sound('swordSwing');
+    world.sound('swipe');
     const halfArc = (this.attackConfig.arcDegrees * Math.PI) / 360;
     this.sweepSide = -this.sweepSide;
     this.swing = {

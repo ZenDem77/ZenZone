@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { SlashTrail } from '../effects/SlashTrail.js';
 
 const TAU = Math.PI * 2;
 const DEGREES = Math.PI / 180;
@@ -93,6 +94,11 @@ export class Sword {
   parryBlend(clock) {
     const step = Math.max(0, clock - this.parryChangedAt) / this.settings.parry.easeIn;
     return this.parryActive ? Math.min(1, this.parryBlendFrom + step) : Math.max(0, this.parryBlendFrom - step);
+  }
+
+  bladeBase(player) {
+    const { hand, blade } = this.settings;
+    return (hand.distance + blade.start) * player.radius;
   }
 
   bladeLength(player) {
@@ -337,66 +343,28 @@ export class Sword {
     const { trail } = this.settings;
     const { elapsed, strike } = phases;
     if (elapsed > strike + trail.fade) return;
-    const fade = elapsed <= strike ? 1 : 1 - (elapsed - strike) / trail.fade;
-    const head = this.swingAngle(player, clock).angle;
-    const tail = this.swing.fromAngle;
-    const outer = player.reach;
-    const thickness = trail.thickness * player.radius;
-    ctx.save();
-    ctx.fillStyle = trail.color;
-    for (let i = 0; i < trail.segments; i++) {
-      const a = i / trail.segments;
-      const b = (i + 1) / trail.segments;
-      const angleA = tail + (head - tail) * a;
-      const angleB = tail + (head - tail) * b;
-      const innerA = outer - thickness * a;
-      const innerB = outer - thickness * b;
-      ctx.globalAlpha = trail.opacity * fade * b;
-      ctx.beginPath();
-      ctx.moveTo(player.x + Math.cos(angleA) * outer, player.y + Math.sin(angleA) * outer);
-      ctx.lineTo(player.x + Math.cos(angleB) * outer, player.y + Math.sin(angleB) * outer);
-      ctx.lineTo(player.x + Math.cos(angleB) * innerB, player.y + Math.sin(angleB) * innerB);
-      ctx.lineTo(player.x + Math.cos(angleA) * innerA, player.y + Math.sin(angleA) * innerA);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
+    const fade = elapsed <= strike ? 0 : (elapsed - strike) / trail.fade;
+    const head = elapsed <= strike ? this.swingAngle(player, clock).angle : this.swing.toAngle;
+    SlashTrail.render(ctx, player, this.bladeBase(player), player.reach, this.swing.fromAngle, head, trail, {
+      colors: trail.colors,
+      opacity: trail.opacity,
+      fade,
+    });
   }
 
   renderHeavyTrail(ctx, player, clock) {
     const { trail: heavyTrail, strike } = this.heavySwing.settings;
+    const { trail } = this.settings;
     const elapsed = this.heavyElapsed(clock);
     if (elapsed <= 0 || elapsed > strike + heavyTrail.fade) return;
-    const fade = elapsed <= strike ? 1 : 1 - (elapsed - strike) / heavyTrail.fade;
+    const fade = elapsed <= strike ? 0 : (elapsed - strike) / heavyTrail.fade;
     const { from, to } = this.heavyArc();
     const head = elapsed <= strike ? from + (to - from) * (elapsed / strike) ** 3 : to;
-    const thickness = this.settings.trail.thickness * heavyTrail.widthScale * player.radius;
-    this.fillTrail(ctx, player, from, head, thickness, heavyTrail.color, heavyTrail.opacity * fade);
-    this.fillTrail(ctx, player, from, head, thickness * heavyTrail.edgeShare, heavyTrail.edgeColor, heavyTrail.opacity * fade);
-  }
-
-  fillTrail(ctx, player, tail, head, thickness, color, opacity) {
-    const { segments } = this.settings.trail;
-    const outer = player.reach;
-    ctx.save();
-    ctx.fillStyle = color;
-    for (let i = 0; i < segments; i++) {
-      const a = i / segments;
-      const b = (i + 1) / segments;
-      const angleA = tail + (head - tail) * a;
-      const angleB = tail + (head - tail) * b;
-      const innerA = outer - thickness * a;
-      const innerB = outer - thickness * b;
-      ctx.globalAlpha = opacity * b;
-      ctx.beginPath();
-      ctx.moveTo(player.x + Math.cos(angleA) * outer, player.y + Math.sin(angleA) * outer);
-      ctx.lineTo(player.x + Math.cos(angleB) * outer, player.y + Math.sin(angleB) * outer);
-      ctx.lineTo(player.x + Math.cos(angleB) * innerB, player.y + Math.sin(angleB) * innerB);
-      ctx.lineTo(player.x + Math.cos(angleA) * innerA, player.y + Math.sin(angleA) * innerA);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
+    SlashTrail.render(ctx, player, this.bladeBase(player), player.reach, from, head, trail, {
+      colors: heavyTrail.colors,
+      opacity: heavyTrail.opacity,
+      fade,
+    });
   }
 
   lerpAngle(from, to, amount) {

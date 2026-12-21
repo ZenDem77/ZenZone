@@ -4,10 +4,11 @@ import { HeavyChargeVisual } from '../effects/HeavyChargeVisual.js';
 import { StunIndicator } from '../effects/StunIndicator.js';
 import { StunStarBurst } from '../effects/StunStarBurst.js';
 import { VignetteEffect } from '../effects/VignetteEffect.js';
-import { RegenGlow } from '../effects/RegenGlow.js';
+import { HealAura } from '../effects/HealAura.js';
 import { HealSkill } from './HealSkill.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { Inventory } from '../systems/Inventory.js';
+import { DustPuff } from '../effects/DustPuff.js';
 
 export class Player {
   constructor(classDef, x, y) {
@@ -49,7 +50,7 @@ export class Player {
     this.hp = this.maxHp;
     this.hitFlashUntil = -Infinity;
     this.healGlowAge = Infinity;
-    this.glowTime = 0;
+    this.healAura = new HealAura();
     this.healSkill = new HealSkill();
     this.staggeredUntil = -Infinity;
     this.staggerDuration = 0;
@@ -121,11 +122,12 @@ export class Player {
       move.launched = true;
       this.startSquash(move.startedAt, angle, { ...knockback.stretch, hold: Infinity }, move);
       world.effects.fanSparks(this.x, this.y, angle, CONFIG.theme.telegraph.gold, knockback.sparks);
+      world.effects.add(new DustPuff(this.x, this.y, angle + Math.PI, knockback.dust, knockback.dust.launchScale));
     }
     move.impact.addScrapePoint(this.x, this.y);
     while (move.traveled >= move.nextDustAt - CONFIG.loop.timeEpsilon) {
       const point = this.pointAlong(move, move.nextDustAt);
-      world.effects.fanSparks(point.x, point.y, angle + Math.PI, knockback.dust.color, knockback.dust);
+      world.effects.add(new DustPuff(point.x, point.y, angle + Math.PI, knockback.dust));
       move.nextDustAt += knockback.dust.spacing;
     }
   }
@@ -363,7 +365,7 @@ export class Player {
 
   updateRealtime(realDt, clock, world) {
     this.healGlowAge += realDt;
-    this.glowTime += realDt;
+    if (this.healAura.update(realDt, this.healGlowStrength())) world.sound('healSparkle');
     this.healSkill.updateGlow(realDt, clock);
     if (this.isStaggered(clock)) this.stunAge += realDt;
     this.heavyVisual.update(realDt, this, clock, world);
@@ -585,7 +587,6 @@ export class Player {
     ctx.save();
     if (charge) ctx.translate(charge.offsetX, charge.offsetY);
     this.applyStunTransform(ctx, clock, stunned);
-    RegenGlow.render(ctx, this.x, this.y, this.radius, this.healGlowStrength(), this.glowTime);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
     this.renderWeapon(ctx, clock);
     ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.classDef.color;
@@ -598,10 +599,23 @@ export class Player {
     if (this.inStance(clock)) this.renderStanceOutline(ctx);
     this.renderWeaponFront(ctx, clock);
     ctx.restore();
+    this.healAura.render(ctx, this.x, this.y, this.radius, this.healGlowStrength());
     if (stunned) this.renderStagger(ctx, clock);
     this.heavyVisual.render(ctx, this, clock);
     this.renderEffects(ctx, clock);
     this.renderFeedback(ctx, clock);
+  }
+
+  renderSilhouette(ctx, clock) {
+    ctx.save();
+    ctx.fillStyle = this.classDef.color;
+    ctx.strokeStyle = CONFIG.theme.outline;
+    ctx.lineWidth = 4;
+    this.traceBody(ctx, clock);
+    ctx.fill();
+    ctx.stroke();
+    this.renderWeaponFront(ctx, clock);
+    ctx.restore();
   }
 
   renderFeedback(ctx, clock) {

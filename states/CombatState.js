@@ -27,6 +27,8 @@ import { CharacterButton } from '../ui/CharacterButton.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
+import { PlayerDustDeath } from '../effects/PlayerDustDeath.js';
+import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -68,6 +70,8 @@ export class CombatState extends State {
     this.player = null;
     this.enemies = [];
     this.projectiles = [];
+    this.fadingProjectiles = [];
+    this.dying = null;
     this.drops = new DropSystem();
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
   }
@@ -75,6 +79,8 @@ export class CombatState extends State {
   resetCombat() {
     this.paused = false;
     this.projectiles = [];
+    this.fadingProjectiles = [];
+    this.dying = null;
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
     this.effects.clear();
     this.deathEffects.clear();
@@ -87,6 +93,10 @@ export class CombatState extends State {
 
   update(dt) {
     const { input, clock } = this.game;
+    if (this.dying) {
+      this.updateDying(dt, clock);
+      return;
+    }
     if (input.wasPressed('Escape')) {
       this.pause();
       return;
@@ -119,7 +129,7 @@ export class CombatState extends State {
     this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
 
     if (!this.player.alive) {
-      this.onPlayerDefeated();
+      this.startDying();
       return;
     }
     this.updateArea(dt, clock);
@@ -128,9 +138,47 @@ export class CombatState extends State {
 
   updateArea() {}
 
-  onPlayerDefeated() {
-    this.sound('defeat');
+  startDying() {
+    const settings = CONFIG.deathEffects.player;
     this.game.recordDeath();
+    this.sound('playerDeath');
+    this.stopStunLoop();
+    this.stopSound('charge');
+    this.clearTimeEffects();
+    this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
+    this.effects.addScreen(new ScreenFlashEffect(settings.screenFlash));
+    this.camera.shake(settings.shake);
+    this.fadingProjectiles = this.projectiles.map((projectile) => ({ projectile, age: 0 }));
+    this.projectiles = [];
+    this.dying = { effect: new PlayerDustDeath(this.player, this.game.clock), waited: 0 };
+    this.game.setPointer(false);
+  }
+
+  clearTimeEffects() {
+    this.game.time.clear();
+    this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
+  }
+
+  updateDying(dt, clock) {
+    if (!this.dying.effect.finished) return;
+    this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
+    this.separateEnemies();
+  }
+
+  updateDyingRealtime(realDt) {
+    const { effect } = this.dying;
+    const { projectileFade, endDelay } = CONFIG.deathEffects.player;
+    effect.update(realDt);
+    this.fadingProjectiles.forEach((fading) => { fading.age += realDt; });
+    this.fadingProjectiles = this.fadingProjectiles.filter((fading) => fading.age < projectileFade);
+    if (!effect.finished) return;
+    this.dying.waited += realDt;
+    if (this.dying.waited >= endDelay) this.onPlayerDefeated();
+  }
+
+  onPlayerDefeated() {
+    this.dying = null;
+    this.sound('defeat');
     this.game.changeState('End', { result: 'loss' });
   }
 
@@ -197,7 +245,6 @@ export class CombatState extends State {
 
   pause() {
     this.paused = true;
-    this.pauseMenu.open();
   }
 
   openHub(source) {
@@ -217,8 +264,7 @@ export class CombatState extends State {
     const action = this.hub.handleInput(input);
     if (action?.type === 'start') this.game.startLessonFromRun({ lessonId: action.lessonId, classId: this.game.run.classId });
     if (action?.type !== 'close') return;
-    if (this.hubSource === 'pause') this.pauseMenu.open();
-    else this.paused = false;
+    if (this.hubSource !== 'pause') this.paused = false;
     this.hubSource = null;
   }
 
@@ -228,6 +274,7 @@ export class CombatState extends State {
       this.game.guide.updateCard(this, input);
       return;
     }
+    if (this.showsGuide) this.game.guide.updateFading(this.game.step);
     if (this.characterScreen.active) {
       this.updateCharacterScreen();
       return;
@@ -248,7 +295,6 @@ export class CombatState extends State {
     if (action === 'resume') this.paused = false;
     if (action === 'tutorial') this.openHub('pause');
     if (action === 'save') this.game.exitRun(true);
-    if (action === 'discard') this.game.exitRun(false);
   }
 
   removeDeadEnemies() {
@@ -357,8 +403,9 @@ export class CombatState extends State {
     this.characterButton.update(realDt);
     this.notice.update(realDt);
     this.skillCluster.update(realDt, this.player, this.game.clock);
-    this.player?.updateRealtime(realDt, this.game.clock, this);
+    if (!this.dying) this.player?.updateRealtime(realDt, this.game.clock, this);
     if (this.showsGuide) this.game.guide.updateRealtime(realDt);
+    if (this.dying) this.updateDyingRealtime(realDt);
   }
 
   playHeavyImpact(settings) {
@@ -536,20 +583,22 @@ export class CombatState extends State {
     this.water.render(ctx);
     this.deathEffects.renderGround(ctx);
     this.drops.render(ctx);
-    if (this.showsReachIndicator) this.reachIndicator.render(ctx, this.player, this, clock);
-    this.player.renderHeavyPreview(ctx, clock, this);
+    if (this.showsReachIndicator && !this.dying) this.reachIndicator.render(ctx, this.player, this, clock);
+    if (!this.dying) this.player.renderHeavyPreview(ctx, clock, this);
     const dim = this.dimAmount(clock);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     this.enemies.filter((enemy) => enemy !== focus).forEach((enemy) => enemy.render(ctx, clock));
     this.deathEffects.renderBodies(ctx);
     this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
+    this.renderFadingProjectiles(ctx);
     this.effects.renderWorld(ctx);
     if (dim > 0) this.renderDim(ctx, dim);
     if (focus && this.enemies.includes(focus)) focus.render(ctx, clock);
     playerArrows.forEach((projectile) => projectile.render(ctx));
     this.effects.renderGame(ctx);
-    this.player.render(ctx, clock);
+    if (this.dying) this.dying.effect.render(ctx);
+    else this.player.render(ctx, clock);
     this.effects.renderOver(ctx);
     this.damageNumbers.render(ctx);
     if (this.showsGuide) this.renderFreeze(ctx, clock);
@@ -561,6 +610,16 @@ export class CombatState extends State {
     if (this.showsGuide) this.game.guide.renderHud(ctx);
     if (this.paused) this.renderPaused(ctx);
     if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  renderFadingProjectiles(ctx) {
+    const fade = CONFIG.deathEffects.player.projectileFade;
+    this.fadingProjectiles.forEach(({ projectile, age }) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - age / fade);
+      projectile.render(ctx);
+      ctx.restore();
+    });
   }
 
   renderHudLayer(ctx, clock) {

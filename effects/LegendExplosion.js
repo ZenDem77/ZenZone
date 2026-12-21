@@ -9,8 +9,10 @@ export class LegendExplosion {
     this.blastRadius = enemy.radius + this.settings.blastPadding;
     this.elapsed = 0;
     this.exploded = false;
-    this.shardAge = 0;
-    this.shards = [];
+    this.burstAge = 0;
+    this.chunks = [];
+    this.streaks = [];
+    this.spikes = [];
   }
 
   get settings() {
@@ -26,7 +28,8 @@ export class LegendExplosion {
   }
 
   get alive() {
-    return !this.exploded || this.shardAge < this.settings.shards.duration;
+    const { frames, frameDuration } = this.settings.burst;
+    return !this.exploded || this.burstAge < frames.length * frameDuration;
   }
 
   updateGame(dt) {
@@ -34,17 +37,31 @@ export class LegendExplosion {
   }
 
   update(realDt) {
-    if (this.exploded) this.shardAge += realDt;
+    if (this.exploded) this.burstAge += realDt;
   }
 
   explode() {
-    const { shards } = this.settings;
+    const { chunkCount, streakCount, spikeCount, chunkSides, chunkJitter, toneJitter } = this.settings.burst;
     this.exploded = true;
     const random = (min, max) => min + Math.random() * (max - min);
-    this.shards = Array.from({ length: shards.count }, (_, index) => ({
-      angle: (index / shards.count) * Math.PI * 2 + random(-0.2, 0.2),
-      distance: random(shards.minDistance, shards.maxDistance),
-      spin: random(-shards.spin, shards.spin),
+    const spread = (count, index) => (index / count) * Math.PI * 2 + random(-0.25, 0.25);
+    this.chunks = Array.from({ length: chunkCount }, (_, index) => ({
+      angle: spread(chunkCount, index),
+      reach: random(0.75, 1.15),
+      size: random(0.6, 1.4),
+      tone: random(-toneJitter, toneJitter),
+      rank: Math.random(),
+      rotation: random(0, Math.PI * 2),
+      corners: Array.from({ length: chunkSides }, () => random(1 - chunkJitter, 1 + chunkJitter)),
+    }));
+    this.streaks = Array.from({ length: streakCount }, (_, index) => ({
+      angle: spread(streakCount, index),
+      reach: random(0.8, 1.1),
+      rank: Math.random(),
+    }));
+    this.spikes = Array.from({ length: spikeCount }, (_, index) => ({
+      angle: spread(spikeCount, index),
+      reach: random(0.7, 1.1),
     }));
   }
 
@@ -60,7 +77,7 @@ export class LegendExplosion {
 
   render(ctx) {
     if (this.exploded) {
-      this.renderShards(ctx);
+      this.renderBurst(ctx);
       return;
     }
     const { color, flashColor, shakeFrequency, early } = this.settings;
@@ -115,32 +132,125 @@ export class LegendExplosion {
     ctx.restore();
   }
 
-  renderShards(ctx) {
-    const { shards, color } = this.settings;
-    const progress = Math.min(1, this.shardAge / shards.duration);
-    const travel = 1 - (1 - progress) ** 3;
+  renderBurst(ctx) {
+    const { frames, frameDuration } = this.settings.burst;
+    const frame = frames[Math.min(frames.length - 1, Math.floor(this.burstAge / frameDuration))];
+    const size = this.blastRadius;
     ctx.save();
-    ctx.globalAlpha = 1 - progress;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = CONFIG.theme.outline;
-    ctx.lineWidth = 1.5;
-    this.shards.forEach((shard) => {
-      const x = this.x + Math.cos(shard.angle) * shard.distance * travel;
-      const y = this.y + Math.sin(shard.angle) * shard.distance * travel;
-      const rotation = shard.angle + shard.spin * this.shardAge;
+    ctx.translate(this.x, this.y);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (frame.flash) this.renderFlash(ctx, frame.flash * size);
+    if (frame.streaks) this.renderStreaks(ctx, frame.streaks, size);
+    if (frame.star) this.renderStar(ctx, frame.star, size);
+    if (frame.chunks) this.renderChunks(ctx, frame.chunks, size);
+    if (frame.highlights) this.renderHighlights(ctx, frame.highlights * size);
+    ctx.restore();
+  }
+
+  renderFlash(ctx, radius) {
+    const { tones, highlight, outlineWidth } = this.settings.burst;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = tones[0].fill;
+    ctx.fill();
+    ctx.strokeStyle = tones[0].outline;
+    ctx.lineWidth = outlineWidth;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(radius * 0.15, -radius * 0.1, radius * 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = highlight;
+    ctx.fill();
+  }
+
+  renderStar(ctx, star, size) {
+    const { star: colors, outlineWidth } = this.settings.burst;
+    ctx.beginPath();
+    this.spikes.forEach((spike, index) => {
+      const next = this.spikes[(index + 1) % this.spikes.length];
+      const gap = (next.angle - spike.angle + Math.PI * 2) % (Math.PI * 2);
+      const tip = star.outer * spike.reach * size;
+      const valley = star.inner * size;
+      const valleyAngle = spike.angle + gap / 2;
+      if (index === 0) ctx.moveTo(Math.cos(spike.angle) * tip, Math.sin(spike.angle) * tip);
+      else ctx.lineTo(Math.cos(spike.angle) * tip, Math.sin(spike.angle) * tip);
+      ctx.lineTo(Math.cos(valleyAngle) * valley, Math.sin(valleyAngle) * valley);
+    });
+    ctx.closePath();
+    ctx.fillStyle = colors.fill;
+    ctx.fill();
+    ctx.strokeStyle = colors.outline;
+    ctx.lineWidth = outlineWidth;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, star.inner * size * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = colors.core;
+    ctx.fill();
+  }
+
+  renderStreaks(ctx, streaks, size) {
+    const { tones } = this.settings.burst;
+    const tone = tones[1];
+    this.streaks.filter((streak) => streak.rank < streaks.keep).forEach((streak) => {
+      const cos = Math.cos(streak.angle);
+      const sin = Math.sin(streak.angle);
+      const from = streaks.from * streak.reach * size;
+      const to = streaks.to * streak.reach * size;
       ctx.beginPath();
-      for (let i = 0; i < 3; i++) {
-        const corner = rotation + (i * Math.PI * 2) / 3;
-        const length = i === 0 ? shards.size : shards.size * 0.6;
-        const px = x + Math.cos(corner) * length;
-        const py = y + Math.sin(corner) * length;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      ctx.moveTo(cos * from, sin * from);
+      ctx.lineTo(cos * to, sin * to);
+      ctx.strokeStyle = tone.fill;
+      ctx.lineWidth = streaks.width * size;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cos * to, sin * to, streaks.droplet * size, 0, Math.PI * 2);
+      ctx.fillStyle = tone.fill;
       ctx.fill();
+    });
+  }
+
+  renderChunks(ctx, chunks, size) {
+    const { tones, outlineWidth } = this.settings.burst;
+    this.chunks.filter((chunk) => chunk.rank < chunks.keep).forEach((chunk) => {
+      const toneIndex = Math.max(0, Math.min(tones.length - 1, Math.round(chunks.tone + chunk.tone)));
+      const tone = tones[toneIndex];
+      const distance = chunks.distance * chunk.reach * size;
+      const radius = chunks.size * chunk.size * size;
+      const x = Math.cos(chunk.angle) * distance;
+      const y = Math.sin(chunk.angle) * distance;
+      const points = chunk.corners.map((corner, index) => {
+        const angle = chunk.rotation + (index / chunk.corners.length) * Math.PI * 2;
+        return { x: x + Math.cos(angle) * radius * corner, y: y + Math.sin(angle) * radius * corner };
+      });
+      LegendExplosion.traceBlob(ctx, points);
+      ctx.fillStyle = tone.fill;
+      ctx.fill();
+      ctx.strokeStyle = tone.outline;
+      ctx.lineWidth = outlineWidth;
       ctx.stroke();
     });
-    ctx.restore();
+  }
+
+  static traceBlob(ctx, points) {
+    const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const start = middle(points[points.length - 1], points[0]);
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    points.forEach((point, index) => {
+      const end = middle(point, points[(index + 1) % points.length]);
+      ctx.quadraticCurveTo(point.x, point.y, end.x, end.y);
+    });
+    ctx.closePath();
+  }
+
+  renderHighlights(ctx, radius) {
+    const { highlight } = this.settings.burst;
+    ctx.fillStyle = highlight;
+    this.chunks.slice(0, 3).forEach((chunk, index) => {
+      const distance = radius * (0.6 + index * 0.5);
+      ctx.beginPath();
+      ctx.arc(Math.cos(chunk.angle) * distance, Math.sin(chunk.angle) * distance, radius * (1 - index * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 }

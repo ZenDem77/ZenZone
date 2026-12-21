@@ -14,6 +14,7 @@ export class CombatSystem {
     const targetIsPlayer = target === world?.player;
     const stunSound = targetIsPlayer && (attackType === 'red' || attackType === 'gold');
     world?.sound(stunSound ? `${attackType}Stun` : targetIsPlayer ? 'hurt' : 'hit');
+    if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
     const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
     if (stagger > 0 && target.applyStagger) {
       target.applyStagger(clock, stagger, { type: attackType, direction: direction ?? CombatSystem.directionBetween(attacker, target), world });
