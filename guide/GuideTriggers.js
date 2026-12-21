@@ -25,7 +25,7 @@ export class GuideTriggers {
     if (!state.observesGuide || !this.guide.record) return;
     const { player } = state;
     const inFight = this.inFight(state);
-    const noticing = state.enemies.find((enemy) => enemy.alive && enemy.state === 'chasing' && state.isOnScreen(enemy));
+    const noticing = state.enemies.find((enemy) => enemy.alive && ['alerted', 'chasing'].includes(enemy.state) && state.isOnScreen(enemy));
     if (noticing) this.guide.request('attack', { enemy: noticing });
     if (this.has('attack') && this.heavyReady(state)) this.guide.request('heavy');
     const windup = state.enemies.find((enemy) => this.isNormalWindup(enemy) && state.isOnScreen(enemy));

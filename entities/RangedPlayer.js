@@ -122,6 +122,6 @@ export class RangedPlayer extends Player {
   }
 
   renderWeaponFront(ctx, clock) {
-    this.bow.render(ctx, this.x, this.y, this.aimAngle, clock, this.classDef.color);
+    this.bow.render(ctx, this.x, this.y, this.aimAngle, clock);
   }
 }

@@ -194,7 +194,7 @@ export class Arrow extends Projectile {
     if (alpha <= 0) return;
     this.renderTrail(ctx, alpha);
     const shape = this.heavy ? this.heavyShape() : { along: 1, across: 1 };
-    Arrow.drawShape(ctx, this.x, this.y, this.angle, this.color, alpha, this.scale, shape.along, shape.across);
+    Arrow.drawShape(ctx, this.x, this.y, this.angle, alpha, this.scale, shape.along, shape.across);
   }
 
   heavyShape() {
@@ -253,40 +253,67 @@ export class Arrow extends Projectile {
     return (headLength / 2 + shaftLength) * scale;
   }
 
-  static drawShape(ctx, x, y, angle, fletchColor, alpha = 1, scale = 1, along = 1, across = 1) {
-    const { shaftLength, shaftWidth, headLength, headWidth, fletchLength, fletchWidth, shaftColor, headColor } = CONFIG.classAttacks.ranged.arrow;
+  static drawShape(ctx, x, y, angle, alpha = 1, scale = 1, along = 1, across = 1) {
+    const settings = CONFIG.classAttacks.ranged.arrow;
+    const { shaftLength, shaftWidth, headLength, headWidth, headBarb, fletchLength, fletchWidth, fletchSweep, nockLength, outlineColor, outlineWidth, shaftColors, steelColors } = settings;
+    const half = shaftWidth / 2;
     const headBase = -headLength / 2;
     const tail = headBase - shaftLength;
+    const tip = headLength / 2;
+    const fletches = [-1, 1].map((side) => [
+      [tail + fletchLength, side * half],
+      [tail + fletchLength * fletchSweep, side * (half + fletchWidth)],
+      [tail - nockLength, side * (half + fletchWidth)],
+      [tail, side * half],
+    ]);
+    const head = [[tip, 0], [headBase, -headWidth / 2], [headBase + headLength * headBarb, 0], [headBase, headWidth / 2]];
+    const shaft = [[tail - nockLength, -half], [headBase + headLength * headBarb, -half], [headBase + headLength * headBarb, half], [tail - nockLength, half]];
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(scale * along, scale * across);
-    ctx.strokeStyle = CONFIG.theme.outline;
-    ctx.lineWidth = 1.5 / scale;
-
-    ctx.fillStyle = fletchColor;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(tail + fletchLength, side * shaftWidth / 2);
-      ctx.lineTo(tail, side * (shaftWidth / 2 + fletchWidth));
-      ctx.lineTo(tail, side * shaftWidth / 2);
-      ctx.closePath();
-      ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = outlineColor;
+    ctx.lineWidth = (outlineWidth * 2) / scale;
+    [shaft, ...fletches, head].forEach((points) => {
+      Arrow.tracePolygon(ctx, points);
       ctx.stroke();
-    }
-
-    ctx.fillStyle = shaftColor;
-    ctx.fillRect(tail, -shaftWidth / 2, shaftLength, shaftWidth);
-
-    ctx.fillStyle = headColor;
-    ctx.beginPath();
-    ctx.moveTo(headLength / 2, 0);
-    ctx.lineTo(headBase, headWidth / 2);
-    ctx.lineTo(headBase, -headWidth / 2);
-    ctx.closePath();
+    });
+    Arrow.tracePolygon(ctx, shaft);
+    ctx.fillStyle = shaftColors.bottom;
     ctx.fill();
-    ctx.stroke();
+    ctx.fillStyle = shaftColors.top;
+    ctx.fillRect(tail - nockLength, -half, shaftLength + nockLength + headLength * headBarb, half);
+    fletches.forEach((points, index) => {
+      Arrow.tracePolygon(ctx, points);
+      ctx.fillStyle = steelColors.fill;
+      ctx.fill();
+      const side = index === 0 ? -1 : 1;
+      ctx.fillStyle = steelColors.highlight;
+      Arrow.tracePolygon(ctx, [
+        [tail + fletchLength * 0.72, side * half],
+        [tail + fletchLength * fletchSweep * 0.9, side * (half + fletchWidth * 0.8)],
+        [tail + fletchLength * 0.2, side * (half + fletchWidth * 0.8)],
+        [tail + fletchLength * 0.4, side * half],
+      ]);
+      ctx.fill();
+    });
+    Arrow.tracePolygon(ctx, head);
+    ctx.fillStyle = steelColors.fill;
+    ctx.fill();
+    ctx.fillStyle = steelColors.highlight;
+    Arrow.tracePolygon(ctx, [[tip, 0], [headBase + headLength * 0.15, -headWidth * 0.3], [headBase + headLength * 0.45, 0]]);
+    ctx.fill();
     ctx.restore();
+  }
+
+  static tracePolygon(ctx, points) {
+    ctx.beginPath();
+    points.forEach(([px, py], index) => {
+      if (index === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
   }
 }

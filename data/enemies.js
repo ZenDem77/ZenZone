@@ -82,6 +82,7 @@ export const TUTORIAL_TRAINERS = {
 };
 
 export const ENEMY_BEHAVIOR = {
+  alertDuration: 0.6,
   leashMultiplier: 1.5,
   homeTolerance: 6,
   returnHealPerSecond: 0.2,
@@ -114,7 +115,7 @@ export const ENEMY_AI = {
     afterimages: { count: 2, duration: 0.2, opacity: 0.5 },
     fanArcDegrees: 180,
     eligibleModes: ['approach', 'strafe'],
-    eligibleStates: ['idle', 'recovery'],
+    eligibleStates: ['idle', 'alerted', 'recovery'],
     text: { label: 'Dodged', color: '#ffffff', outline: '#2b1d2b', size: 16, offset: 30, rise: 24, duration: 0.6 },
   },
   historyPadding: 0.05,

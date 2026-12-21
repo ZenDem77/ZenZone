@@ -1,12 +1,13 @@
 import { StunIndicator } from '../effects/StunIndicator.js';
 import { CONFIG } from '../data/config.js';
-import { RegenGlow } from '../effects/RegenGlow.js';
+import { HealAura } from '../effects/HealAura.js';
 import { ENEMY_BEHAVIOR, ENEMY_PROFILES } from '../data/enemies.js';
 import { EnemyBrain } from '../ai/EnemyBrain.js';
 import { AiDebugView } from '../ai/AiDebugView.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
 import { CueRing } from '../ui/CueRing.js';
+import { AlertMark } from '../ui/AlertMark.js';
 import { WindupAnimator } from '../animation/WindupAnimator.js';
 import { AttackPreview } from '../effects/AttackPreview.js';
 
@@ -30,6 +31,8 @@ export class Enemy {
     this.time = 0;
     this.timeScale = 1;
     this.state = 'idle';
+    this.alertStartedAt = 0;
+    this.alertEndsAt = 0;
     this.angle = Math.random() * Math.PI * 2;
     this.windupStartedAt = 0;
     this.feintCancelAt = null;
@@ -45,12 +48,14 @@ export class Enemy {
     this.slashShownUntil = -Infinity;
     this.lastSlash = null;
     this.hitFlashUntil = -Infinity;
+    this.recoilHit = null;
     this.invincibleUntil = -Infinity;
     this.dormantUntil = -Infinity;
     this.knockback = null;
     this.squash = null;
     this.regenGlow = 0;
     this.regenerating = false;
+    this.healAura = new HealAura();
     this.path = null;
     this.pathGoal = null;
     this.repathAt = -Infinity;
@@ -92,7 +97,17 @@ export class Enemy {
     this.hp -= amount;
     this.hitFlashUntil = clock + CONFIG.combat.hitFlashDuration;
     if (this.hp <= 0) this.alive = false;
-    if (this.state === 'idle' || this.state === 'returning') this.state = 'chasing';
+    if (['idle', 'returning', 'alerted'].includes(this.state)) this.state = 'chasing';
+  }
+
+  startAlert(target) {
+    const duration = this.behavior.alertDuration ?? 0;
+    this.state = duration > 0 ? 'alerted' : 'chasing';
+    if (duration <= 0) return;
+    this.faceToward(target);
+    this.alertStartedAt = this.time;
+    this.alertEndsAt = this.time + duration;
+    this.startSquash(this.angle, CONFIG.alertMark.startle);
   }
 
   isFlashing() {
@@ -136,16 +151,20 @@ export class Enemy {
     if (!this.brain?.heavyDodge.update(dt, clock, world)) {
       switch (this.state) {
         case 'idle':
-          if (detects) this.state = 'chasing';
+          if (detects) this.startAlert(seen);
           else this.regenerate(dt);
           break;
         case 'returning':
           this.regenerate(dt);
           if (detects) {
-            this.state = 'chasing';
+            this.startAlert(seen);
           } else if (this.returnHome(dt, world) <= this.behavior.homeTolerance) {
             this.state = 'idle';
           }
+          break;
+        case 'alerted':
+          this.faceToward(seen);
+          if (this.time >= this.alertEndsAt - CONFIG.loop.timeEpsilon) this.state = 'chasing';
           break;
         case 'chasing':
           if (this.brain) this.brain.update(dt, world);
@@ -165,6 +184,7 @@ export class Enemy {
 
     const fade = dt / CONFIG.regenGlow.fadeTime;
     this.regenGlow = Math.min(1, Math.max(0, this.regenGlow + (this.regenerating ? fade : -fade)));
+    if (this.healAura.update(dt, this.regenGlow) && world.isOnScreen?.(this)) world.sound('healSparkleEnemy');
     world.map.resolveCircle(this);
     this.animator.track(this, world.map);
   }
@@ -235,7 +255,7 @@ export class Enemy {
   }
 
   forceAttack(player, type, style) {
-    if (!['idle', 'returning', 'chasing'].includes(this.state)) return false;
+    if (!['idle', 'returning', 'alerted', 'chasing'].includes(this.state)) return false;
     this.attackType = type;
     this.attackStyle = style;
     this.faceToward(player);
@@ -455,6 +475,26 @@ export class Enemy {
     return distance - travel;
   }
 
+  recoil(direction, clock) {
+    if (CONFIG.combat.hitRecoil.excludeTiers.includes(this.tierId)) return;
+    this.recoilHit = { direction, at: clock };
+  }
+
+  recoilOffset(clock) {
+    if (!this.recoilHit) return null;
+    const { distance, peakShare } = CONFIG.combat.hitRecoil;
+    const progress = (clock - this.recoilHit.at) / CONFIG.combat.hitFlashDuration;
+    if (progress < 0 || progress >= 1) {
+      this.recoilHit = null;
+      return null;
+    }
+    const amount = progress < peakShare
+      ? 1 - (1 - progress / peakShare) ** 2
+      : 0.5 + 0.5 * Math.cos(Math.PI * (progress - peakShare) / (1 - peakShare));
+    const { direction } = this.recoilHit;
+    return { x: direction.x * distance * amount, y: direction.y * distance * amount };
+  }
+
   bodyColor(clock) {
     if (clock < this.hitFlashUntil) return CONFIG.theme.hitFlash;
     return this.tier.color;
@@ -469,9 +509,10 @@ export class Enemy {
     const pose = this.animator.current(this);
     const body = pose ? this.animator.place(this, pose) : { x: this.x, y: this.y };
     AttackPreview.render(ctx, this, pose, body);
-    RegenGlow.render(ctx, this.x, this.y, this.radius, this.regenGlow, this.time);
     const squash = this.squashScale();
+    const recoil = this.recoilOffset(clock);
     ctx.save();
+    if (recoil) ctx.translate(recoil.x, recoil.y);
     if (squash) {
       ctx.translate(body.x, body.y);
       ctx.rotate(squash.angle);
@@ -501,7 +542,9 @@ export class Enemy {
     ctx.stroke();
     ctx.restore();
 
+    this.healAura.render(ctx, this.x, this.y, this.radius, this.regenGlow);
     if (this.state === 'staggered') this.renderStagger(ctx);
+    if (this.state === 'alerted') AlertMark.render(ctx, this.x, this.y, this.radius, this.angle, this.time - this.alertStartedAt, this.alertEndsAt - this.alertStartedAt);
     if (this.isFlashing()) {
       CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining());
     }

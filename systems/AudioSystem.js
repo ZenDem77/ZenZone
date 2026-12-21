@@ -11,6 +11,7 @@ export class AudioSystem {
     this.library = null;
     this.lastPlayed = new Map();
     this.samples = new Map();
+    this.sampleTurns = new Map();
     this.loops = new Map();
   }
 
@@ -31,13 +32,27 @@ export class AudioSystem {
   }
 
   loadSamples() {
-    for (const [name, path] of Object.entries(CONFIG.audio.samples)) {
-      fetch(path)
-        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(path))))
-        .then((data) => this.context.decodeAudioData(data))
-        .then((buffer) => this.samples.set(name, buffer))
-        .catch(() => {});
+    for (const [name, paths] of Object.entries(CONFIG.audio.samples)) {
+      Promise.all([paths].flat().map((path) => this.loadSample(path)))
+        .then((buffers) => buffers.filter(Boolean))
+        .then((buffers) => {
+          if (buffers.length) this.samples.set(name, buffers);
+        });
     }
+  }
+
+  loadSample(path) {
+    return fetch(path)
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(path))))
+      .then((data) => this.context.decodeAudioData(data))
+      .catch(() => null);
+  }
+
+  nextSample(name) {
+    const buffers = this.samples.get(name);
+    const turn = this.sampleTurns.get(name) ?? 0;
+    this.sampleTurns.set(name, (turn + 1) % buffers.length);
+    return buffers[turn % buffers.length];
   }
 
   playSample(buffer) {
@@ -53,7 +68,7 @@ export class AudioSystem {
   startSample(name) {
     this.stopLoop(name);
     if (!this.context || this.context.state !== 'running' || this.muted || !this.samples.has(name)) return;
-    const { source, gain } = this.playSample(this.samples.get(name));
+    const { source, gain } = this.playSample(this.nextSample(name));
     const stop = () => {
       const now = this.context.currentTime;
       const fade = CONFIG.audio.sampleStopFade;
@@ -119,7 +134,7 @@ export class AudioSystem {
     const now = this.context.currentTime;
     if (now - (this.lastPlayed.get(name) ?? -Infinity) < CONFIG.audio.repeatGap) return;
     this.lastPlayed.set(name, now);
-    if (this.samples.has(name)) this.playSample(this.samples.get(name));
+    if (this.samples.has(name)) this.playSample(this.nextSample(name));
     else this.library[name](ui ? this.master : this.bus);
   }
 }

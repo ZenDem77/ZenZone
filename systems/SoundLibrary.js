@@ -34,12 +34,13 @@ export class SoundLibrary {
     oscillator.stop(at + attack + decay + 0.05);
   }
 
-  noise(output, { filter = 'bandpass', from, to = from, q = 1, start = 0, attack = 0.005, decay, peak }) {
+  noise(output, { filter = 'bandpass', from, to = from, q = 1, start = 0, attack = 0.005, decay, peak, loop = false }) {
     const at = this.context.currentTime + start;
     const source = this.context.createBufferSource();
     const biquad = this.context.createBiquadFilter();
     const gain = this.context.createGain();
     source.buffer = this.noiseBuffer;
+    source.loop = loop;
     biquad.type = filter;
     biquad.Q.value = q;
     biquad.frequency.setValueAtTime(from, at);
@@ -288,6 +289,27 @@ export class SoundLibrary {
     this.noise(output, { filter: 'bandpass', from: shimmer.from, to: shimmer.to, q: 4, attack: 0.05, decay: shimmer.duration, peak: shimmer.volume });
   }
 
+  healSparkle(output) {
+    this.sparkle(output, CONFIG.audio.healSparkle.player);
+  }
+
+  healSparkleEnemy(output) {
+    this.sparkle(output, CONFIG.audio.healSparkle.enemy);
+  }
+
+  sparkle(output, volume) {
+    const { steps, notes, count, gap, gapJitter, detune, decay, shimmer } = CONFIG.audio.healSparkle;
+    const base = notes[Math.floor(Math.random() * notes.length)];
+    const total = count[0] + Math.floor(Math.random() * (count[1] - count[0] + 1));
+    let start = 0;
+    for (let i = 0; i < total; i++) {
+      const frequency = base * steps[i % steps.length] * (1 + (Math.random() * 2 - 1) * detune);
+      this.tone(output, { type: 'sine', from: frequency, to: frequency * 1.02, start, attack: 0.004, decay, peak: volume });
+      start += gap * (1 + (Math.random() * 2 - 1) * gapJitter);
+    }
+    this.noise(output, { filter: 'bandpass', from: shimmer.from, to: shimmer.to, q: 5, attack: 0.03, decay: shimmer.duration, peak: volume * shimmer.volume });
+  }
+
   statTick(output) {
     const { frequency, duration, volume } = CONFIG.audio.statTick;
     this.tone(output, { type: 'square', from: frequency, attack: 0.002, decay: duration, peak: volume });
@@ -304,6 +326,13 @@ export class SoundLibrary {
     [392, 523, 659, 784, 1047].forEach((frequency, index) => {
       this.tone(output, { type: 'triangle', from: frequency, start: index * 0.11, decay: index === 4 ? 0.9 : 0.3, peak: 0.22 });
     });
+  }
+
+  playerDeath(output) {
+    const { thud, crumble, wind } = CONFIG.audio.playerDeath;
+    this.tone(output, { type: 'sine', from: thud.from, to: thud.to, decay: thud.decay, peak: thud.volume });
+    this.noise(output, { filter: 'lowpass', from: crumble.from, to: crumble.to, start: crumble.delay, decay: crumble.decay, peak: crumble.volume });
+    this.noise(output, { filter: 'bandpass', from: wind.from, to: wind.to, q: wind.q, start: wind.delay, attack: wind.attack, decay: wind.decay, peak: wind.volume, loop: true });
   }
 
   defeat(output) {

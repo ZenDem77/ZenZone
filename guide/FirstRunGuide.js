@@ -110,6 +110,13 @@ export class FirstRunGuide {
     if (this.card.update(realDt) > 0) this.sound('ink');
   }
 
+  updateFading(realDt) {
+    this.time += realDt;
+    this.spotlight.update(realDt);
+    this.updateFreeze(realDt);
+    this.card.update(realDt);
+  }
+
   open(state, entry) {
     this.record.markSeen(entry.definition.id);
     this.persist();

@@ -277,7 +277,7 @@ export class TutorialState extends CombatState {
     this.player.showFeedback(TutorialText.pick(TUTORIAL_UI.dashThrough, this.simple), CONFIG.theme.danger, this.game.clock);
   }
 
-  onPlayerDefeated() {
+  startDying() {
     this.player.heal(this.player.maxHp);
     this.projectiles = [];
   }
