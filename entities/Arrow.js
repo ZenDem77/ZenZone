@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { PICKUP_COMBO } from '../data/sounds.js';
 import { Projectile } from './Projectile.js';
 import { GlowLineEffect } from '../effects/GlowLineEffect.js';
-import { PierceText } from '../effects/PierceText.js';
+import { CalloutText } from '../effects/CalloutText.js';
 
 export class Arrow extends Projectile {
   constructor({ x, y, angle, owner, color, heavy = null }) {
@@ -60,31 +61,33 @@ export class Arrow extends Projectile {
   updateHeavyTravel(world) {
     const { travelRing, glowLine } = this.heavySettings.arrow;
     if (!this.glow) {
-      this.glow = world.effects.add(new GlowLineEffect(CONFIG.heavyAttack.color, glowLine));
+      this.glow = world.effects.add(new GlowLineEffect(this.heavySettings.color, glowLine));
       this.glow.addPoint(this.origin.x, this.origin.y);
     }
     this.glow.addPoint(this.x, this.y);
     const ring = { ...travelRing, endRadius: travelRing.startRadius + (travelRing.endRadius - travelRing.startRadius) * this.strength };
     while (this.traveled >= this.nextRingAt) {
       const point = { x: this.origin.x + Math.cos(this.angle) * this.nextRingAt, y: this.origin.y + Math.sin(this.angle) * this.nextRingAt };
-      world.effects.ring(point.x, point.y, CONFIG.heavyAttack.color, ring);
+      world.effects.ring(point.x, point.y, this.heavySettings.color, ring);
       this.nextRingAt += travelRing.spacing;
     }
   }
 
-  onExpire(world) {
+  onExpire(world, blocked) {
     if (this.heavy) this.finishHeavy(world);
+    else if (blocked) world.sound('arrowStick', { at: this });
   }
 
   finishHeavy(world) {
     if (this.finished) return;
     this.finished = true;
+    world.sound('arrowBurst', { at: this });
     this.glow?.addPoint(this.x, this.y);
     this.glow?.finish();
     const { end } = this.heavySettings.arrow;
     const strength = this.strength;
-    world.effects.sparks(this.x, this.y, CONFIG.heavyAttack.color, { ...end.sparks, count: Math.max(1, Math.round(end.sparks.count * strength)) });
-    world.effects.ring(this.x, this.y, CONFIG.heavyAttack.color, { ...end.ring, endRadius: end.ring.startRadius + (end.ring.endRadius - end.ring.startRadius) * strength });
+    world.effects.sparks(this.x, this.y, this.heavySettings.color, { ...end.sparks, count: Math.max(1, Math.round(end.sparks.count * strength)) });
+    world.effects.ring(this.x, this.y, this.heavySettings.color, { ...end.ring, endRadius: end.ring.startRadius + (end.ring.endRadius - end.ring.startRadius) * strength });
   }
 
   static normalFlight() {
@@ -141,7 +144,12 @@ export class Arrow extends Projectile {
     this.vy = Math.sin(this.angle) * speed;
   }
 
+  multiplierFor(target) {
+    return this.multiplier * (this.owner.passive?.arrowDamage(this.origin, target) ?? 1);
+  }
+
   onHit(world, target, result, clock) {
+    if (result.outcome === 'hit') this.owner.passive?.onArrowHit(this.origin, target, world);
     if (!this.heavy) {
       world.effects.sparks(this.x, this.y, this.color, this.settings.hitSparks);
       return false;
@@ -149,10 +157,11 @@ export class Arrow extends Projectile {
     const { arrow, heavyArrowPierceFalloff, heavyArrowMaxPierce } = this.heavySettings;
     const { hit } = arrow;
     this.pierced += 1;
+    world.sound('pierce', { at: target, pitch: PICKUP_COMBO.steps[Math.min(this.pierced, PICKUP_COMBO.steps.length) - 1] });
     this.multiplier = this.baseMultiplier * Math.max(0, 1 - heavyArrowPierceFalloff) ** this.pierced;
     const boost = 1 + Math.min(hit.pierceBoost.max, hit.pierceBoost.perEnemy * (this.pierced - 1));
     const power = this.strength * boost;
-    const color = CONFIG.heavyAttack.color;
+    const color = this.heavySettings.color;
     const direction = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
     const hitStop = Math.min(hit.maxHitStop - this.hitStopUsed, hit.hitStop * power);
     this.hitStopUsed += Math.max(0, hitStop);
@@ -166,7 +175,7 @@ export class Arrow extends Projectile {
     this.popAt = this.age;
     if (this.pierced >= arrow.pierceText.fromCount) {
       this.pierceText?.dismiss();
-      this.pierceText = world.effects.add(new PierceText(this.owner, this.pierced, arrow.pierceText));
+      this.pierceText = world.effects.add(new CalloutText(this.owner, `PIERCE x${this.pierced}`, arrow.pierceText));
     }
     if (this.pierced >= heavyArrowMaxPierce) {
       this.finishHeavy(world);
@@ -186,7 +195,7 @@ export class Arrow extends Projectile {
       return { segments: trailSegments, duration: trailDuration, width: trailWidth, color: this.color };
     }
     const { trail } = this.heavySettings.arrow;
-    return { ...trail, width: trail.width * this.strength, color: CONFIG.heavyAttack.color };
+    return { ...trail, width: trail.width * this.strength, color: this.heavySettings.color };
   }
 
   render(ctx) {
@@ -208,7 +217,7 @@ export class Arrow extends Projectile {
     let pop = 1;
     if (this.popAt !== null && this.age - this.popAt < piercePop.duration) {
       const progress = (this.age - this.popAt) / piercePop.duration;
-      const overshoot = 1.70158;
+      const overshoot = CONFIG.easing.backOvershoot;
       const eased = 1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2;
       pop = piercePop.scale + (1 - piercePop.scale) * eased;
     }

@@ -5,6 +5,7 @@ export class HealSkill {
     this.readyAt = -Infinity;
     this.endsAt = -Infinity;
     this.glow = 0;
+    this.broken = false;
   }
 
   get settings() {
@@ -23,9 +24,11 @@ export class HealSkill {
     const { cooldown, duration } = this.settings;
     this.readyAt = clock + cooldown;
     this.endsAt = clock + duration;
+    this.broken = false;
   }
 
   cancel(clock) {
+    this.broken ||= this.isActive(clock);
     this.endsAt = Math.min(this.endsAt, clock);
   }
 

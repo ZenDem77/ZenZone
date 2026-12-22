@@ -1,12 +1,27 @@
+import { MapLook } from '../render/MapLook.js';
+import { MapImage } from '../render/MapImage.js';
 import { MapRenderer } from '../render/MapRenderer.js';
 
 export class GameMap {
-  constructor({ width, height, obstacles }) {
+  constructor({ width, height, obstacles, grade = 'meadow', landscape = null }) {
+    this.landscape = landscape;
+    this.look = MapLook.create(grade);
+    this.grade = grade;
+    this.biomes = landscape?.biomes ?? [];
     this.width = width;
     this.height = height;
     this.obstacles = obstacles;
     this.ponds = [];
     this.renderer = null;
+    this.mapImage = null;
+  }
+
+  biomeAt(point) {
+    return this.biomes.find((biome) => biome.contains(point)) ?? null;
+  }
+
+  lookAt(point) {
+    return this.biomeAt(point)?.look ?? this.look;
   }
 
   get center() {
@@ -61,7 +76,22 @@ export class GameMap {
 
   get visuals() {
     this.renderer ??= new MapRenderer(this);
-    return this.renderer;
+    return this.renderer.finish();
+  }
+
+  get isBuilt() {
+    return Boolean(this.renderer?.ready);
+  }
+
+  get image() {
+    this.mapImage ??= new MapImage(this, MapRenderer.createCanvas);
+    return this.mapImage;
+  }
+
+  buildSteps() {
+    if (this.isBuilt) return [];
+    this.renderer ??= new MapRenderer(this);
+    return this.renderer.parts.map(() => () => this.renderer.buildNext());
   }
 
   update(dt) {
@@ -70,5 +100,9 @@ export class GameMap {
 
   render(ctx, camera, actors = []) {
     this.visuals.render(ctx, camera, actors);
+  }
+
+  renderCanopy(ctx, camera, actors = []) {
+    this.visuals.renderCanopy(ctx, camera, actors);
   }
 }

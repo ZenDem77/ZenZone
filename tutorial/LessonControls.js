@@ -6,10 +6,11 @@ import { TutorialText } from './TutorialText.js';
 export class LessonControls {
   constructor() {
     const { width, height } = CONFIG.tutorial.controls;
-    const make = () => new Button({ x: 0, y: 0, width, height, label: '', fontSize: 15 });
-    this.back = make();
+    const make = (sound) => new Button({ x: 0, y: 0, width, height, label: '', fontSize: 15, quiet: true, sound });
+    this.back = make('uiBack');
     this.skip = make();
-    this.next = make();
+    this.next = make(null);
+    this.next.quiet = false;
     this.replay = make();
   }
 

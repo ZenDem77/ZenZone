@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { TutorialText } from './TutorialText.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
 import { TextFit } from '../ui/TextFit.js';
+import { UiSounds } from '../ui/UiSounds.js';
 
 export class LessonCard {
   constructor(lesson, x, y, order) {
@@ -30,6 +31,7 @@ export class LessonCard {
   }
 
   update(realDt, mouse) {
+    if (this.isHovered(mouse)) UiSounds.hover(`lesson-${this.lesson.id}`);
     const step = realDt / this.settings.hover.duration;
     this.hover = Math.max(0, Math.min(1, this.hover + (this.isHovered(mouse) ? step : -step)));
   }

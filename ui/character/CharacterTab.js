@@ -42,8 +42,8 @@ export class CharacterTab {
     return ctx.measureText(String(value)).width;
   }
 
-  button({ x, y, width, height = this.settings.button.height, label, enabled = true, fontSize = this.settings.button.fontSize }) {
-    return new Button({ x, y, width, height, label, enabled, fontSize, style: this.settings.button.style, font: this.font });
+  button({ x, y, width, height = this.settings.button.height, label, enabled = true, fontSize = this.settings.button.fontSize, sound }) {
+    return new Button({ x, y, width, height, label, enabled, fontSize, style: this.settings.button.style, font: this.font, sound });
   }
 
   heading(ctx, rect, title = this.label, subtitle = null) {
@@ -78,7 +78,7 @@ export class CharacterTab {
     ctx.beginPath();
     ctx.roundRect(x, y, width, height, card.cornerRadius);
     ctx.fill();
-    ctx.globalAlpha = card.outlineOpacity;
+    ctx.globalAlpha *= card.outlineOpacity;
     ctx.strokeStyle = card.outlineColor;
     ctx.lineWidth = card.outlineWidth;
     ctx.stroke();

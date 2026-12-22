@@ -2,12 +2,13 @@ export const RARITIES = {
   common: { name: 'Common', color: '#cfd8e3', ink: '#5d6470' },
   rare: { name: 'Rare', color: '#4fc3ff', ink: '#2f6a8c' },
   epic: { name: 'Epic', color: '#c77dff', ink: '#6b3f8c' },
+  legendary: { name: 'Legendary', color: '#d9ccff', ink: '#5233a8' },
 };
 
 const MATERIAL_SHAPES = {
-  shard: { name: 'Shard', rarity: 'common', shape: 'diamond' },
-  crystal: { name: 'Crystal', rarity: 'rare', shape: 'hexagon' },
-  core: { name: 'Core', rarity: 'epic', shape: 'core' },
+  shard: { name: 'Shard', rarity: 'common', shape: 'diamond', sound: 'pickup' },
+  crystal: { name: 'Crystal', rarity: 'rare', shape: 'hexagon', sound: 'pickupRare' },
+  core: { name: 'Core', rarity: 'epic', shape: 'core', sound: 'pickupEpic' },
 };
 
 const MATERIAL_EXP = {
@@ -18,7 +19,22 @@ const MATERIAL_EXP = {
 
 const MATERIAL_STACK_LIMIT = 9999;
 
-export const ITEMS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([difficulty, values]) => (
+export const CLASS_CRYSTAL = {
+  id: 'hexaCrystal',
+  type: 'classCrystal',
+  kind: 'hexa',
+  name: 'Hexa Crystal',
+  rarity: 'legendary',
+  shape: 'hexa',
+  sound: 'crystalGain',
+  difficulty: 0,
+  exp: 0,
+  stackLimit: 3,
+  lines: ['Zen drops one on each difficulty,', 'the first time you beat him.'],
+  hint: 'Spend it on the Class page',
+};
+
+const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([difficulty, values]) => (
   Object.entries(values).map(([kind, exp]) => {
     const id = `${kind}${difficulty}`;
     return [id, {
@@ -32,6 +48,8 @@ export const ITEMS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([d
     }];
   })
 )));
+
+export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL };
 
 export function getItem(id) {
   return ITEMS[id] ?? null;

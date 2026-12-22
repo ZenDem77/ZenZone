@@ -4,18 +4,19 @@ import { GlyphRenderer } from '../GlyphRenderer.js';
 import { CharacterTab } from './CharacterTab.js';
 
 export class SkillsTab extends CharacterTab {
-  render(ctx, rect, { player }) {
-    const top = this.heading(ctx, rect, this.label, player.classDef.name);
-    const cards = skillCards(player.classDef);
+  render(ctx, rect, { player, state }) {
+    const top = this.heading(ctx, rect, this.label, player.className);
+    const cards = skillCards(player, state.game.tutorialProgress.simpleMode);
+    const compact = cards.length >= this.settings.skills.compactFrom;
     const height = (rect.y + rect.height - top) / cards.length;
     cards.forEach((card, index) => {
       const y = top + index * height;
-      this.renderEntry(ctx, card, rect.x, y, rect.width, player.classDef.skillGlyphs?.[card.slot] ?? CONFIG.skillCluster.icons[card.slot]?.glyph);
+      this.renderEntry(ctx, card, rect.x, y, rect.width, compact, (card.slot === 'skill' ? player.pathGlyph : player.classDef.skillGlyphs?.[card.slot]) ?? CONFIG.skillCluster.icons[card.slot]?.glyph);
       if (index < cards.length - 1) this.rule(ctx, rect.x, y + height - 8, rect.width);
     });
   }
 
-  renderEntry(ctx, card, x, y, width, glyph) {
+  renderEntry(ctx, card, x, y, width, compact, glyph) {
     const { skills, text } = this.settings;
     const radius = skills.glyphRadius;
     const cx = x + radius + 2;
@@ -34,9 +35,10 @@ export class SkillsTab extends CharacterTab {
     const textX = cx + radius + 16;
     const textWidth = x + width - textX;
     this.text(ctx, card.title, textX, y + 22, { size: text.heading, bold: true });
-    this.renderKey(ctx, CONFIG.skillCluster.icons[card.slot].key, x + width, y + 16);
-    this.text(ctx, `Cooldown: ${card.cooldown}`, textX, y + 40, { size: text.small, bold: true, color: text.accent });
-    let lineY = y + 58;
+    this.renderKey(ctx, (CONFIG.skillCluster.icons[card.slot] ?? CONFIG.skillCluster[card.slot]).key, x + width, y + 16);
+    const cooldownX = compact ? textX + this.measure(card.title, text.heading) + 10 : textX;
+    this.text(ctx, `Cooldown: ${card.cooldown}`, cooldownX, compact ? y + 22 : y + 40, { size: text.small, bold: true, color: text.accent });
+    let lineY = compact ? y + 40 : y + 58;
     for (const line of this.wrap(ctx, card.description, textWidth, text.small)) {
       this.text(ctx, line, textX, lineY, { size: text.small });
       lineY += skills.lineHeight;
@@ -51,7 +53,7 @@ export class SkillsTab extends CharacterTab {
   rule(ctx, x, y, width) {
     const { text, skills } = this.settings;
     ctx.save();
-    ctx.globalAlpha = skills.ruleOpacity;
+    ctx.globalAlpha *= skills.ruleOpacity;
     ctx.strokeStyle = text.color;
     ctx.lineWidth = 1;
     ctx.beginPath();

@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Discoveries } from './Discoveries.js';
 import { GuideRecord } from '../guide/GuideRecord.js';
 
 export class Run {
@@ -9,7 +10,9 @@ export class Run {
     this.playtime = 0;
     this.player = null;
     this.bossesDefeated = [];
+    this.crystalsClaimed = [];
     this.guide = GuideRecord.completed();
+    this.discoveries = new Discoveries();
   }
 
   get bossDefeated() {

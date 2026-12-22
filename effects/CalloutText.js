@@ -1,9 +1,9 @@
 import { CONFIG } from '../data/config.js';
 
-export class PierceText {
-  constructor(target, count, settings) {
+export class CalloutText {
+  constructor(target, text, settings) {
     this.target = target;
-    this.count = count;
+    this.text = text;
     this.settings = settings;
     this.age = 0;
   }
@@ -49,10 +49,9 @@ export class PierceText {
     ctx.lineJoin = 'round';
     ctx.lineWidth = outlineWidth;
     ctx.strokeStyle = CONFIG.theme.outline;
-    const text = `PIERCE x${this.count}`;
-    ctx.strokeText(text, 0, 0);
+    ctx.strokeText(this.text, 0, 0);
     ctx.fillStyle = color;
-    ctx.fillText(text, 0, 0);
+    ctx.fillText(this.text, 0, 0);
     ctx.restore();
   }
 }

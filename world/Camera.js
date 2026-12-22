@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Comfort } from '../systems/Comfort.js';
 
 export class Camera {
   constructor(viewWidth, viewHeight) {
@@ -95,9 +96,10 @@ export class Camera {
     const decay = shake.decay ? this.shakeRemaining / shake.duration : 1;
     const magnitude = this.shakeRemaining > 0 ? shake.magnitude * decay : 0;
     const kick = this.kickOffset();
+    const { shake: comfort } = Comfort;
     this.shakeOffset = {
-      x: (Math.random() * 2 - 1) * magnitude + kick.x,
-      y: (Math.random() * 2 - 1) * magnitude + kick.y,
+      x: ((Math.random() * 2 - 1) * magnitude + kick.x) * comfort,
+      y: ((Math.random() * 2 - 1) * magnitude + kick.y) * comfort,
     };
   }
 

@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Comfort } from '../systems/Comfort.js';
 
 export class GoldImpactEffect {
   constructor(x, y, radius, color) {
@@ -87,7 +88,7 @@ export class GoldImpactEffect {
 
   renderOver(ctx) {
     const { flash } = this.settings;
-    const strength = this.fade(flash.duration);
+    const strength = Comfort.flash(this.fade(flash.duration));
     if (strength <= 0) return;
     const radius = this.radius + flash.radiusPadding;
     const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, radius);

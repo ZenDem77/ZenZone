@@ -29,9 +29,18 @@ export class MeleePlayer extends Player {
       fromAngle: this.aimAngle - halfArc * this.sweepSide,
       toAngle: this.aimAngle + halfArc * this.sweepSide,
       hit: new Set(),
+      multiplier: this.passive?.takeSwing(clock, world) ?? 1,
     };
     this.sword.startSwing(clock, this.swing.fromAngle, this.swing.toAngle, this.stat('attackSpeed'));
     this.updateWeapon(clock, world);
+  }
+
+  slam(clock, angle, { swingArc, recovery }) {
+    const half = (swingArc * Math.PI) / 360;
+    this.swing = null;
+    this.sweepSide = -this.sweepSide;
+    this.sword.startSwing(clock, angle - half * this.sweepSide, angle + half * this.sweepSide, recovery);
+    this.startSquash(clock, angle, this.classDef.heavy.dash.landing);
   }
 
   sweepProgress(clock) {
@@ -56,7 +65,7 @@ export class MeleePlayer extends Player {
       if (!enemy.alive || hit.has(enemy)) continue;
       if (CombatSystem.circleInArc(this, facing, this.reach, sweptDegrees, enemy)) {
         hit.add(enemy);
-        if (CombatSystem.resolveHit(this, enemy, { clock, world }).outcome === 'hit') this.emitHitSparks(enemy, world);
+        if (CombatSystem.resolveHit(this, enemy, { clock, world, multiplier: this.swing.multiplier }).outcome === 'hit') this.emitHitSparks(enemy, world);
       }
     }
     if (this.sweepProgress(clock) >= 1) this.swing.done = true;
@@ -83,7 +92,7 @@ export class MeleePlayer extends Player {
     });
     this.startSquash(clock, angle, dash.stretch, this.forcedMove);
     this.sword.startHeavy(clock, swing, dash.duration, angle, side);
-    world.sound('swordSwing');
+    world.sound('heavySlash', CombatSystem.strengthSound(release.fraction));
   }
 
   updateHeavySwing(clock, world) {
@@ -117,7 +126,7 @@ export class MeleePlayer extends Player {
     const { swing } = this.classDef.heavy;
     const state = this.heavyAttack;
     const { shockwave } = swing;
-    world.effects.ring(this.x, this.y, CONFIG.heavyAttack.color, {
+    world.effects.ring(this.x, this.y, this.classDef.heavy.color, {
       startRadius: shockwave.startRadius,
       endRadius: this.reach + shockwave.extraRadius,
       duration: shockwave.duration,
@@ -125,6 +134,8 @@ export class MeleePlayer extends Player {
     });
     world.camera.zoomPunch(swing.zoom);
     world.camera.shake(swing.shake);
+    world.sound('heavyLand');
+    world.water.splash('heavy', { x: this.x + Math.cos(state.angle) * this.radius, y: this.y + Math.sin(state.angle) * this.radius }, world);
     for (const enemy of world.enemies) {
       if (!enemy.alive || state.hit.has(enemy)) continue;
       if (!CombatSystem.circleInArc(this, state.angle, this.reach, swing.arcDegrees, enemy)) continue;
@@ -155,7 +166,7 @@ export class MeleePlayer extends Player {
 
   heavyHit(enemy, knockbackDirection, clock, world) {
     const { hit, firstHit } = this.classDef.heavy.dash;
-    const { color } = CONFIG.heavyAttack;
+    const { color } = this.classDef.heavy;
     const state = this.heavyAttack;
     const result = CombatSystem.resolveHit(this, enemy, { attackType: 'heavy', clock, world, multiplier: state.multiplier });
     if (result.outcome !== 'hit') return;
@@ -184,7 +195,7 @@ export class MeleePlayer extends Player {
       const mark = (move.distance * index) / (afterimages.count + 1);
       if (move.traveled < mark - CONFIG.loop.timeEpsilon) return;
       const point = this.pointAlong(move, mark);
-      world.effects.afterimage(point.x, point.y, this.radius, CONFIG.heavyAttack.color, afterimages);
+      world.effects.afterimage(point.x, point.y, this.radius, this.classDef.heavy.color, afterimages);
       state.afterimagesLeft--;
     }
   }

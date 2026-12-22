@@ -1,7 +1,6 @@
-import { CONFIG } from '../data/config.js';
-
 export class CloudShadows {
-  constructor(map, random) {
+  constructor(map, random, look) {
+    this.look = look;
     this.map = map;
     const { clouds, referenceArea } = this.settings;
     const scale = (map.width * map.height) / referenceArea;
@@ -14,7 +13,7 @@ export class CloudShadows {
   }
 
   get settings() {
-    return CONFIG.mapVisuals;
+    return this.look;
   }
 
   wrap(value, min, max) {

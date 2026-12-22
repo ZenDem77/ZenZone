@@ -5,6 +5,7 @@ import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { CheckpointSystem } from '../../systems/CheckpointSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { ItemIcon } from '../ItemIcon.js';
+import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { LevelUpAnimation } from './LevelUpAnimation.js';
 
@@ -120,14 +121,14 @@ export class LevelTab extends CharacterTab {
     const { selector } = this.levelSettings;
     const open = !lock && LevelSystem.canAffordLevel(player);
     const x = rect.x + selector.left;
-    const small = (offset, width, label, enabled) => this.button({ x: x + offset, y: layout.selectorY, width, height: selector.size, label, enabled, fontSize: selector.fontSize });
+    const small = (offset, width, label, enabled) => this.button({ x: x + offset, y: layout.selectorY, width, height: selector.size, label, enabled, fontSize: selector.fontSize, sound: 'uiTick' });
     const reachable = LevelPlanner.highestReachable(player);
     const label = lock && lock.reason !== 'max' ? lock.label : lock ? 'Max level' : `Level Up to Lv ${this.target}`;
     this.buttons = {
       minus: small(0, selector.size, '-', open && this.target > player.level + 1),
       plus: small(selector.size + selector.valueWidth + selector.gap * 2, selector.size, '+', open && this.target < reachable),
       max: small(selector.size * 2 + selector.valueWidth + selector.gap * 3, selector.maxWidth, 'Max', open && this.target < reachable),
-      levelUp: this.button({ ...layout.button, label, enabled: open }),
+      levelUp: this.button({ ...layout.button, label, enabled: open, sound: null }),
     };
     return open;
   }
@@ -143,25 +144,38 @@ export class LevelTab extends CharacterTab {
     const entries = this.chipEntries(player);
     this.hoveredChip = entries.length > 0 ? this.chipAt(input.mouse, layout.chips, entries) : null;
     const wheel = input.takeWheel();
-    if (!open) return;
+    if (this.hoveredChip) UiSounds.hover(`chip-${this.hoveredChip}`);
+    const enter = input.wasPressed(this.levelSettings.levelUpButton.enterKey) !== null;
+    if (!open) {
+      if (enter || Object.values(this.buttons).some((button) => button.contains(input.mouse) && input.wasPressed('Mouse0'))) UiSounds.emit('uiFail');
+      return;
+    }
     const reachable = LevelPlanner.highestReachable(player);
-    if (wheel !== 0) this.setTarget(player, Math.min(reachable, Math.max(player.level + 1, this.target - Math.sign(wheel))));
+    if (wheel !== 0) this.scrollTarget(player, reachable, wheel);
     if (this.buttons.minus.isClicked(input)) this.setTarget(player, this.target - 1);
     else if (this.buttons.plus.isClicked(input)) this.setTarget(player, this.target + 1);
     else if (this.buttons.max.isClicked(input)) this.setTarget(player, reachable);
     else if (this.hoveredChip && input.wasPressed('Mouse0')) {
-      if (this.addMaterial(player, this.hoveredChip)) state.sound('useMaterial');
+      UiSounds.result(this.addMaterial(player, this.hoveredChip), 'useMaterial');
     } else if (this.hoveredChip && input.wasPressed('Mouse2')) {
-      this.removeMaterial(player, this.hoveredChip);
+      UiSounds.result(this.removeMaterial(player, this.hoveredChip), 'removeMaterial');
     }
-    const enter = input.wasPressed(this.levelSettings.levelUpButton.enterKey) !== null;
     if (this.buttons.levelUp.isClicked(input) || enter) this.levelUp(player, state, rect, layout);
+  }
+
+  scrollTarget(player, reachable, wheel) {
+    const before = this.target;
+    this.setTarget(player, Math.min(reachable, Math.max(player.level + 1, before - Math.sign(wheel))));
+    if (this.target !== before) UiSounds.emit('uiTick');
   }
 
   levelUp(player, state, rect, layout) {
     const before = CONFIG.stats.map((stat) => player.stat(stat.key));
     const gained = LevelSystem.levelUpWith(player, this.selection);
-    if (gained === 0) return;
+    if (gained === 0) {
+      UiSounds.emit('uiFail');
+      return;
+    }
     const rows = CONFIG.stats.map((stat, index) => ({ key: stat.key, from: before[index], to: player.stat(stat.key) }));
     const center = { x: rect.x + this.levelWidth(player) / 2, y: layout.levelCenterY };
     this.animation = new LevelUpAnimation(rows, center);
@@ -361,15 +375,15 @@ export class LevelTab extends CharacterTab {
 
   renderChipTooltip(ctx, item, player, mouse, rect) {
     const { text } = this.settings;
-    const { tooltipWidth, tooltipPadding } = this.settings.inventory;
+    const { tooltipWidth, tooltipPadding, tooltipOffset, tooltipFirstLine, tooltipLineHeight } = this.settings.inventory;
     const width = tooltipWidth + 50;
-    const height = tooltipPadding * 2 + 62;
-    const x = Math.min(mouse.x + 16, rect.x + rect.width - width);
-    const y = Math.min(mouse.y + 16, rect.y + rect.height - height);
+    const height = tooltipPadding * 2 + tooltipLineHeight * 3 + 2;
+    const x = Math.min(mouse.x + tooltipOffset, rect.x + rect.width - width);
+    const y = Math.min(mouse.y + tooltipOffset, rect.y + rect.height - height);
     this.tooltipBox(ctx, x, y, width, height, RARITIES[item.rarity].ink);
-    this.text(ctx, `${item.name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + 14, { bold: true, color: RARITIES[item.rarity].ink });
-    this.text(ctx, `${item.exp} exp each · ${player.inventory.count(item.id)} held`, x + tooltipPadding, y + tooltipPadding + 34, { size: text.small });
-    this.text(ctx, 'Click to add one, right-click to remove one', x + tooltipPadding, y + tooltipPadding + 54, { size: text.small, color: text.muted });
+    this.text(ctx, `${item.name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine, { bold: true, color: RARITIES[item.rarity].ink });
+    this.text(ctx, `${item.exp} exp each · ${player.inventory.count(item.id)} held`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight, { size: text.small });
+    this.text(ctx, 'Click to add one, right-click to remove one', x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small, color: text.muted });
   }
 
   renderBar(ctx, bar, fraction, label) {

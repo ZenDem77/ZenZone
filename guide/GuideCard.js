@@ -134,7 +134,7 @@ export class GuideCard {
     let left = x;
     return labels.map(([action, label]) => {
       const width = ctx.measureText(label).width + button.paddingX * 2;
-      const made = new Button({ x: left, y, width, height: button.height, label, fontSize: button.fontSize, style: this.book.button.style, font: this.book.font });
+      const made = new Button({ x: left, y, width, height: button.height, label, fontSize: button.fontSize, style: this.book.button.style, font: this.book.font, sound: null });
       left += width + button.gap;
       return { action, button: made };
     });

@@ -20,8 +20,10 @@ export class SkillIcon {
 
   update(realDt, ready) {
     this.time += realDt;
-    if (ready && !this.wasReady) this.readyAt = this.time;
+    const becameReady = ready && !this.wasReady;
+    if (becameReady) this.readyAt = this.time;
     this.wasReady = ready;
+    return becameReady;
   }
 
   press() {
@@ -53,6 +55,7 @@ export class SkillIcon {
     if (state.cooldown) this.renderCooldown(ctx, radius, state.cooldown);
     if (state.stunned) this.renderTint(ctx, radius, state.stunned);
     this.renderOutline(ctx, radius, state);
+    if (state.ring) this.renderRing(ctx, radius, state.ring);
     if (state.pips) this.renderPips(ctx, radius, state.pips);
     this.renderKey(ctx, radius, key);
     ctx.restore();
@@ -74,12 +77,12 @@ export class SkillIcon {
   }
 
   renderCharge(ctx, radius, charge) {
-    const { color, opacity, shimmer } = this.settings.chargeFill;
+    const { opacity, shimmer } = this.settings.chargeFill;
     ctx.save();
     this.circle(ctx, radius);
     ctx.clip();
     ctx.globalAlpha *= opacity;
-    ctx.fillStyle = color;
+    ctx.fillStyle = charge.color;
     const height = radius * 2 * charge.fraction;
     ctx.fillRect(-radius, radius - height, radius * 2, height);
     if (charge.full) {
@@ -154,6 +157,37 @@ export class SkillIcon {
     ctx.lineWidth = stancePulse.width;
     this.circle(ctx, radius + stancePulse.width);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  renderRing(ctx, radius, { ready, color, remaining, progress }) {
+    const { gap, width, track, trackOpacity, readyOpacity, coolingOpacity, fontSize, textGap } = this.settings.heavy.ring;
+    const { textColor, textOutline } = this.settings.cooldown;
+    const top = -Math.PI / 2;
+    ctx.save();
+    const opacity = ctx.globalAlpha;
+    ctx.lineWidth = width;
+    ctx.globalAlpha = opacity * trackOpacity;
+    ctx.strokeStyle = track;
+    this.circle(ctx, radius + gap);
+    ctx.stroke();
+    ctx.globalAlpha = opacity * (ready ? readyOpacity : coolingOpacity);
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius + gap, top, top + Math.PI * 2 * progress);
+    ctx.stroke();
+    ctx.globalAlpha = opacity;
+    if (!ready) {
+      ctx.font = `bold ${fontSize}px ${CONFIG.theme.font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = textOutline;
+      ctx.fillStyle = textColor;
+      const y = -radius - gap - textGap;
+      ctx.strokeText(remaining.toFixed(1), 0, y);
+      ctx.fillText(remaining.toFixed(1), 0, y);
+    }
     ctx.restore();
   }
 

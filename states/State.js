@@ -9,11 +9,19 @@ export class State {
 
   exit() {}
 
+  loadSteps() {
+    return [];
+  }
+
   update() {}
 
   updateRealtime() {}
 
   render() {}
+
+  get soundscape() {
+    return null;
+  }
 
   drawCenteredText(ctx, text, y, size, color = CONFIG.theme.text, outline = null) {
     ctx.fillStyle = color;

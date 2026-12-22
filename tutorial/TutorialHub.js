@@ -2,9 +2,11 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
 import { TUTORIAL_GROUPS, TUTORIAL_LESSONS, TUTORIAL_BASICS, TUTORIAL_UI } from '../data/tutorial.js';
 import { Button } from '../ui/Button.js';
+import { Backdrop } from '../ui/Backdrop.js';
 import { LessonCard } from './LessonCard.js';
 import { TutorialText } from './TutorialText.js';
 import { GlossaryPage } from './GlossaryPage.js';
+import { UiSounds } from '../ui/UiSounds.js';
 
 export class TutorialHub {
   constructor(progress) {
@@ -18,10 +20,10 @@ export class TutorialHub {
     this.page = 'lessons';
     const { buttons, toggle } = CONFIG.tutorial.hub;
     const toggleY = buttons.y + (buttons.height - toggle.height) / 2;
-    this.closeButton = new Button({ x: 0, y: buttons.y, width: buttons.width, height: buttons.height, label: '', fontSize: 20 });
-    this.simpleButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18 });
-    this.classButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18 });
-    this.glossaryButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18 });
+    this.closeButton = new Button({ x: 0, y: buttons.y, width: buttons.width, height: buttons.height, label: '', fontSize: 20, quiet: true, sound: null });
+    this.simpleButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18, quiet: true, sound: 'uiToggle' });
+    this.classButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18, quiet: true, sound: 'uiToggle' });
+    this.glossaryButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18, quiet: true, sound: 'uiOpen' });
     this.placeButtons();
   }
 
@@ -92,6 +94,7 @@ export class TutorialHub {
 
   handleInput(input) {
     const leaving = input.wasPressed('Escape') || this.closeButton.isClicked(input);
+    if (leaving) UiSounds.emit(this.page === 'glossary' ? 'uiBack' : 'uiClose');
     if (leaving && this.page === 'glossary') {
       this.showPage('lessons');
       return null;
@@ -112,16 +115,16 @@ export class TutorialHub {
     }
     if (!input.wasPressed('Mouse0')) return null;
     const card = this.cards.find((entry) => entry.isHovered(input.mouse));
+    if (card) UiSounds.emit('uiConfirm');
     return card ? { type: 'start', lessonId: card.lesson.id, classId: this.classId } : null;
   }
 
   render(ctx, mouse) {
     const { theme } = CONFIG;
-    const { width, height } = CONFIG.canvas;
+    const { width } = CONFIG.canvas;
     const simple = this.simple;
     ctx.save();
-    ctx.fillStyle = theme.background;
-    ctx.fillRect(0, 0, width, height);
+    Backdrop.render(ctx, 'menu');
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.text;

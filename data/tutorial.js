@@ -95,12 +95,12 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Cooldown', simple: 'Wait for it' },
         text: {
-          standard: 'The heavy attack now has a {heavyCooldown}s [[cooldown]]. Watch the HOLD LMB icon at the bottom right count down.',
-          simple: 'The big hit needs a rest. Watch its icon count down.',
+          standard: 'The heavy attack now has a {heavyCooldown}s [[cooldown]]. The ring around the attack button fills up again as it recovers, with the time left above it. Normal attacks still work.',
+          simple: 'The big hit needs a rest. Watch the ring around the attack button fill up.',
         },
         keys: [],
         task: { type: 'heavyReady' },
-        hint: { standard: 'The icon at the bottom right shows the time left.', simple: 'Look at the bottom right.' },
+        hint: { standard: 'The ring around the attack button shows the time left.', simple: 'Look at the bottom right.' },
       },
     ],
   },
@@ -347,6 +347,15 @@ export const TUTORIAL_LESSONS = [
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
       },
       {
+        title: { standard: 'Class upgrades', simple: 'A stronger class' },
+        text: {
+          standard: '{bossName} drops one [[Hexa Crystal]] on each difficulty. Spend one on the Class page at level {firstUpgradeLevel} to pick a path and gain a [[passive]], and another at level {secondUpgradeLevel} to unlock a [[class skill]] on {skillKey}.',
+          simple: 'Beat {bossName} to get a [[Hexa Crystal]]. Use it in your book to upgrade your class.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
         title: { standard: 'What you can lose', simple: 'Falling' },
         text: {
           standard: 'If you fall in {challengerName} you lose {challengerLoss} level, and in {apexName} {apexLoss} levels, but never below your last [[checkpoint]]. You keep your materials, and lost levels are not refunded. The Level page shows what is at risk.',
@@ -378,8 +387,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Legend corners', simple: 'Find the corners' },
         text: {
-          standard: 'In a run, the minimap at the top left shows the area around you. Here is the whole map. [[Legends|legend]] live only in its four corners: click each corner to find them.',
-          simple: 'This is the whole map. Strong enemies hide in corners. Click each corner.',
+          standard: 'In a run, the minimap at the top left shows the area around you, and {mapKey} opens the whole map. Here it is. [[Legends|legend]] live only in its four corners: click each corner to find them.',
+          simple: 'This is the whole map. In a run, press {mapKey} to see it. Strong enemies hide in corners. Click each corner.',
         },
         keys: ['LMB'],
         mapPreview: true,
@@ -509,14 +518,14 @@ export const TUTORIAL_EXHIBITS = {
     },
   },
   elite: {
-    title: { standard: 'Elite · Square', simple: 'Green square' },
+    title: { standard: 'Elite · Square', simple: 'Violet square' },
     text: {
       standard: 'Found across the map at levels {eliteMin} to {eliteMax}. It lunges or shoots, and can use red attacks. Drops at least {eliteExp} exp in materials.',
       simple: 'Stronger. It can use red attacks.',
     },
   },
   legend: {
-    title: { standard: 'Legend · Pentagon', simple: 'Blue pentagon' },
+    title: { standard: 'Legend · Pentagon', simple: 'Dark violet pentagon' },
     text: {
       standard: 'Lives only in the four map corners, levels {legendMin} to {legendMax}. It uses red and gold attacks and a wide slash, and explodes shortly after dying. Drops at least {legendExp} exp in materials.',
       simple: 'Lives in the corners. Uses red and gold. It explodes when it dies.',
@@ -525,7 +534,7 @@ export const TUTORIAL_EXHIBITS = {
   boss: {
     title: { standard: 'Zen · Octagon', simple: 'Zen, the boss' },
     text: {
-      standard: 'The boss, waiting behind the entrance at the top of the map. Zen mixes every attack color. Beat Zen to clear a difficulty.',
+      standard: 'The boss, waiting behind the entrance at the top of the map. Zen mixes every attack color. Beat Zen to clear a difficulty and earn a [[Hexa Crystal]].',
       simple: 'The boss. Beat Zen to win.',
     },
   },
@@ -555,7 +564,6 @@ export const TUTORIAL_KEY_CODES = {
   'HOLD LMB': ['Mouse0'],
   RMB: ['Mouse2'],
   SPACE: ['Space'],
-  E: ['KeyE'],
   C: ['KeyC'],
 };
 
@@ -584,7 +592,7 @@ export const TUTORIAL_UI = {
   stepOf: { standard: 'Step {step} of {steps}', simple: 'Step {step} of {steps}' },
   lessonOf: { standard: 'Lesson {number}', simple: 'Lesson {number}' },
   dummyAuto: { standard: 'Dummy: Auto', simple: 'Dummy: Auto' },
-  dummyManual: { standard: 'Dummy: Manual (E)', simple: 'Dummy: Press E' },
+  dummyManual: { standard: 'Dummy: Manual (Q)', simple: 'Dummy: Press Q' },
   speed: { standard: 'Speed: {speed}x', simple: 'Speed: {speed}x' },
   timingOn: { standard: 'Timing: On', simple: 'Timing: On' },
   timingOff: { standard: 'Timing: Off', simple: 'Timing: Off' },

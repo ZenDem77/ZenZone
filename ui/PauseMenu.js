@@ -1,20 +1,29 @@
 import { CONFIG } from '../data/config.js';
 import { Button } from './Button.js';
+import { ComfortControl } from './ComfortControl.js';
 import { VolumeControl } from './VolumeControl.js';
 
 export class PauseMenu {
   constructor() {
     const { width, height } = CONFIG.canvas;
-    this.panel = { width: 420, height: 434 };
+    const { panel, button, volume, comfort } = CONFIG.menus.pause;
+    this.panel = { width: panel.width, height: panel.height };
     this.panel.x = (width - this.panel.width) / 2;
     this.panel.y = (height - this.panel.height) / 2;
-    const buttonWidth = 320;
-    const buttonX = (width - buttonWidth) / 2;
-    const top = this.panel.y + 220;
-    this.resumeButton = new Button({ x: buttonX, y: top, width: buttonWidth, height: 52, label: 'Resume' });
-    this.tutorialButton = new Button({ x: buttonX, y: top + 66, width: buttonWidth, height: 52, label: 'Tutorial' });
-    this.saveButton = new Button({ x: buttonX, y: top + 132, width: buttonWidth, height: 52, label: 'Save & Exit' });
-    this.volumeControl = new VolumeControl(width / 2 + 60, this.panel.y + 160);
+    const createButton = (label, index, sound) => new Button({
+      x: (width - button.width) / 2,
+      y: this.panel.y + button.y + index * button.spacing,
+      width: button.width,
+      height: button.height,
+      label,
+      quiet: index > 0,
+      sound,
+    });
+    this.resumeButton = createButton('Resume', 0, 'uiClose');
+    this.tutorialButton = createButton('Tutorial', 1, 'uiOpen');
+    this.saveButton = createButton('Save & Exit', 2, null);
+    this.volumeControl = new VolumeControl(width / 2 + volume.right, this.panel.y + volume.y);
+    this.comfortControl = new ComfortControl(width / 2, this.panel.y + comfort.y);
   }
 
   get buttons() {
@@ -22,7 +31,7 @@ export class PauseMenu {
   }
 
   isHovering(mouse) {
-    return this.buttons.some((button) => button.isHovered(mouse)) || this.volumeControl.contains(mouse);
+    return this.buttons.some((button) => button.isHovered(mouse)) || this.volumeControl.contains(mouse) || this.comfortControl.contains(mouse);
   }
 
   handleInput(input) {
@@ -34,15 +43,16 @@ export class PauseMenu {
 
   render(ctx, run, audio, mouse) {
     const { theme } = CONFIG;
+    const { panel, title, detail, volume } = CONFIG.menus.pause;
     const { x, y, width, height } = this.panel;
     ctx.fillStyle = theme.pauseDim;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
 
     ctx.fillStyle = theme.panel;
     ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = CONFIG.menus.card.outlineWidth;
     ctx.beginPath();
-    ctx.roundRect(x, y, width, height, 14);
+    ctx.roundRect(x, y, width, height, panel.cornerRadius);
     ctx.fill();
     ctx.stroke();
 
@@ -50,18 +60,19 @@ export class PauseMenu {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.text;
-    ctx.font = `bold 40px ${theme.font}`;
-    ctx.fillText('Paused', centerX, y + 50);
-    ctx.font = `bold 20px ${theme.font}`;
-    ctx.fillText(`Difficulty: ${run.difficultyName}`, centerX, y + 100);
+    ctx.font = `bold ${title.size}px ${theme.font}`;
+    ctx.fillText('Paused', centerX, y + title.y);
+    ctx.font = `bold ${detail.size}px ${theme.font}`;
+    ctx.fillText(`Difficulty: ${run.difficultyName}`, centerX, y + detail.rows[0]);
     ctx.fillStyle = theme.textMuted;
-    ctx.fillText(`Playtime ${run.formattedPlaytime}`, centerX, y + 128);
+    ctx.fillText(`Playtime ${run.formattedPlaytime}`, centerX, y + detail.rows[1]);
 
     ctx.fillStyle = theme.text;
-    ctx.font = `bold 18px ${theme.font}`;
+    ctx.font = `bold ${volume.labelSize}px ${theme.font}`;
     ctx.textAlign = 'right';
-    ctx.fillText('Volume', this.volumeControl.x - 14, this.volumeControl.y + this.volumeControl.height / 2);
+    ctx.fillText('Volume', this.volumeControl.x - volume.labelGap, this.volumeControl.y + this.volumeControl.height / 2);
     this.volumeControl.render(ctx, audio);
+    this.comfortControl.render(ctx, mouse);
 
     this.resumeButton.render(ctx, mouse);
     this.tutorialButton.render(ctx, mouse);

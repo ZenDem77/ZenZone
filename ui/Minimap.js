@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { MapIcons } from './MapIcons.js';
+import { OutlinedText } from './OutlinedText.js';
 
 export class Minimap {
   constructor(viewWidth) {
@@ -11,6 +13,10 @@ export class Minimap {
     this.worldRadius = this.radius / this.scale;
   }
 
+  contains(point) {
+    return Math.hypot(point.x - this.centerX, point.y - this.centerY) <= this.radius;
+  }
+
   toScreen(origin, x, y) {
     return {
       x: this.centerX + (x - origin.x) * this.scale,
@@ -18,120 +24,102 @@ export class Minimap {
     };
   }
 
-  entrancePoint(player, entrance) {
-    const point = this.toScreen(player, entrance.x, entrance.y);
-    const inside = Math.hypot(point.x - this.centerX, point.y - this.centerY) <= this.radius - this.settings.entranceSize;
-    return inside ? point : null;
+  isInside(point, size) {
+    return Math.hypot(point.x - this.centerX, point.y - this.centerY) <= this.radius - size;
   }
 
-  render(ctx, { player, enemies, map, entrance, camera }) {
-    const { settings } = this;
+  entrancePoint(player, entrance) {
+    const point = this.toScreen(player, entrance.x, entrance.y);
+    return this.isInside(point, this.settings.entranceSize) ? point : null;
+  }
+
+  render(ctx, { player, enemies, map, markers, pin, mouse }) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(this.centerX, this.centerY, this.radius, 0, Math.PI * 2);
-    ctx.globalAlpha = settings.backgroundAlpha;
-    ctx.fillStyle = settings.background;
-    ctx.fill();
-    ctx.globalAlpha = 1;
     ctx.clip();
-
-    this.renderMapArea(ctx, player, map);
-    this.renderPonds(ctx, player, map);
-    this.renderObstacles(ctx, player, map);
-    this.renderEntrance(ctx, player, entrance);
-    this.renderEnemies(ctx, player, enemies);
-    this.renderCameraView(ctx, player, camera);
-    this.renderPlayer(ctx);
-    ctx.restore();
-
-    ctx.beginPath();
-    ctx.arc(this.centerX, this.centerY, this.radius, 0, Math.PI * 2);
-    ctx.strokeStyle = settings.border;
-    ctx.lineWidth = settings.borderWidth;
-    ctx.stroke();
-  }
-
-  renderPonds(ctx, player, map) {
-    ctx.fillStyle = CONFIG.water.minimapColor;
-    for (const pond of map.ponds) {
-      ctx.beginPath();
-      pond.outline().forEach((point, index) => {
-        const screen = this.toScreen(player, point.x, point.y);
-        if (index === 0) ctx.moveTo(screen.x, screen.y);
-        else ctx.lineTo(screen.x, screen.y);
-      });
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-
-  renderMapArea(ctx, player, map) {
-    const { settings } = this;
+    ctx.fillStyle = map.look.map.rim;
+    ctx.fillRect(this.centerX - this.radius, this.centerY - this.radius, this.radius * 2, this.radius * 2);
     const corner = this.toScreen(player, 0, 0);
-    const width = map.width * this.scale;
-    const height = map.height * this.scale;
-    ctx.globalAlpha = settings.floorAlpha;
-    ctx.fillStyle = settings.floor;
-    ctx.fillRect(corner.x, corner.y, width, height);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = settings.mapEdge;
-    ctx.lineWidth = settings.mapEdgeWidth;
-    ctx.strokeRect(corner.x, corner.y, width, height);
+    map.image.draw(ctx, corner.x, corner.y, this.scale);
+    this.renderGaze(ctx, player);
+    markers.filter((marker) => marker.type !== 'entrance').forEach((marker) => this.renderMarker(ctx, player, marker, this.settings.markerSize));
+    this.renderEnemies(ctx, player, enemies);
+    ctx.restore();
+    this.renderFrame(ctx, mouse);
+    markers.filter((marker) => marker.type === 'entrance').forEach((marker) => this.renderEdgeMarker(ctx, player, marker, this.settings.entranceSize));
+    if (pin) this.renderEdgeMarker(ctx, player, { ...pin, type: 'pin' }, this.settings.markerSize);
+    MapIcons.draw(ctx, 'player', this.centerX, this.centerY, this.settings.playerSize, { angle: player.aimAngle });
   }
 
-  renderObstacles(ctx, player, map) {
-    ctx.fillStyle = this.settings.obstacle;
-    for (const obstacle of map.obstacles) {
-      const corner = this.toScreen(player, obstacle.x, obstacle.y);
-      ctx.fillRect(corner.x, corner.y, obstacle.width * this.scale, obstacle.height * this.scale);
-    }
-  }
-
-  renderEntrance(ctx, player, entrance) {
-    if (!entrance) return;
-    const { settings } = this;
-    const point = this.toScreen(player, entrance.x, entrance.y);
-    const size = settings.entranceSize;
-    const sides = CONFIG.boss.sides;
+  renderGaze(ctx, player) {
+    const { gaze } = this.settings;
+    const angle = player.aimAngle;
+    const gradient = ctx.createRadialGradient(this.centerX, this.centerY, 0, this.centerX, this.centerY, gaze.reach);
+    gradient.addColorStop(0, gaze.color);
+    gradient.addColorStop(1, `${gaze.color}00`);
+    ctx.save();
+    ctx.globalAlpha = gaze.opacity;
+    ctx.fillStyle = gradient;
     ctx.beginPath();
-    for (let i = 0; i < sides; i++) {
-      const angle = (i * Math.PI * 2) / sides + Math.PI / sides;
-      const vx = point.x + Math.cos(angle) * size;
-      const vy = point.y + Math.sin(angle) * size;
-      if (i === 0) ctx.moveTo(vx, vy);
-      else ctx.lineTo(vx, vy);
-    }
-    ctx.closePath();
-    ctx.fillStyle = settings.entrance;
+    ctx.moveTo(this.centerX, this.centerY);
+    ctx.arc(this.centerX, this.centerY, gaze.reach, angle - gaze.spread, angle + gaze.spread);
     ctx.fill();
-    ctx.strokeStyle = settings.entranceOutline;
-    ctx.lineWidth = settings.entranceOutlineWidth;
-    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderMarker(ctx, player, marker, size) {
+    const point = this.toScreen(player, marker.x, marker.y);
+    if (this.isInside(point, -size)) MapIcons.draw(ctx, marker.type, point.x, point.y, size, marker);
+  }
+
+  renderEdgeMarker(ctx, player, marker, size) {
+    const point = this.toScreen(player, marker.x, marker.y);
+    if (this.isInside(point, size)) {
+      MapIcons.draw(ctx, marker.type, point.x, point.y, size, marker);
+      return;
+    }
+    const angle = Math.atan2(point.y - this.centerY, point.x - this.centerX);
+    MapIcons.draw(ctx, marker.type, this.centerX + Math.cos(angle) * this.radius, this.centerY + Math.sin(angle) * this.radius, size * this.settings.edgeScale, marker);
   }
 
   renderEnemies(ctx, player, enemies) {
-    const { enemyDotRadius } = this.settings;
+    const { enemyOutline } = this.settings;
+    ctx.strokeStyle = enemyOutline.color;
+    ctx.lineWidth = enemyOutline.width;
     for (const enemy of enemies) {
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) > this.worldRadius) continue;
       const point = this.toScreen(player, enemy.x, enemy.y);
-      ctx.fillStyle = enemy.tier.color;
+      const dot = enemy.tier.mapDot;
+      ctx.fillStyle = dot.color;
       ctx.beginPath();
-      ctx.arc(point.x, point.y, enemyDotRadius, 0, Math.PI * 2);
+      ctx.arc(point.x, point.y, dot.radius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
   }
 
-  renderCameraView(ctx, player, camera) {
-    const corner = this.toScreen(player, camera.x, camera.y);
-    ctx.strokeStyle = this.settings.viewOutline;
-    ctx.lineWidth = this.settings.viewOutlineWidth;
-    ctx.strokeRect(corner.x, corner.y, camera.viewWidth * this.scale, camera.viewHeight * this.scale);
-  }
-
-  renderPlayer(ctx) {
-    ctx.fillStyle = this.settings.player;
-    ctx.beginPath();
-    ctx.arc(this.centerX, this.centerY, this.settings.playerDotSize / 2, 0, Math.PI * 2);
-    ctx.fill();
+  renderFrame(ctx, mouse) {
+    const { frame, keyHint } = this.settings;
+    const hovered = mouse && this.contains(mouse);
+    ctx.save();
+    for (const [color, width] of [[frame.outer, frame.width], [hovered ? frame.hover : frame.inner, frame.width / 3]]) {
+      ctx.beginPath();
+      ctx.arc(this.centerX, this.centerY, this.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    for (let index = 0; index < 4; index++) {
+      const angle = (index * Math.PI) / 2;
+      MapIcons.fillShape(ctx, frame.inner, [[-1, 0], [0, -1.6], [1, 0], [0, 1.6]].map(([x, y]) => [
+        this.centerX + Math.cos(angle) * this.radius + x * frame.gem,
+        this.centerY + Math.sin(angle) * this.radius + y * frame.gem,
+      ]));
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    OutlinedText.render(ctx, keyHint.text, this.centerX, this.centerY + this.radius + keyHint.offset, keyHint.size);
+    ctx.restore();
   }
 }

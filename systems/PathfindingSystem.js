@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { RectIndex } from '../world/RectIndex.js';
 
 export class PathfindingSystem {
   constructor(map) {
@@ -19,10 +20,18 @@ export class PathfindingSystem {
     const clearance = this.clearance(radius);
     if (this.grids.has(clearance)) return this.grids.get(clearance);
     const blocked = new Uint8Array(this.cols * this.rows);
+    const solid = new RectIndex(this.map.obstacles, this.cell, clearance);
+    const { width, height } = this.map;
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.cols; col++) {
-        const center = this.cellCenter(col, row);
-        blocked[row * this.cols + col] = this.map.blocksEntity({ ...center, radius: clearance }) ? 1 : 0;
+        const { x, y } = this.cellCenter(col, row);
+        const outside = x < clearance || y < clearance || x > width - clearance || y > height - clearance;
+        const hit = outside || solid.near({ x, y }).some((rect) => {
+          const dx = x - Math.min(Math.max(x, rect.x), rect.x + rect.width);
+          const dy = y - Math.min(Math.max(y, rect.y), rect.y + rect.height);
+          return Math.hypot(dx, dy) < clearance;
+        });
+        blocked[row * this.cols + col] = hit ? 1 : 0;
       }
     }
     const grid = { blocked, clearance };

@@ -1,13 +1,12 @@
-import { CONFIG } from '../data/config.js';
-
 export class AmbientParticles {
-  constructor(random) {
+  constructor(random, look) {
+    this.look = look;
     this.random = random;
     this.particles = null;
   }
 
   get settings() {
-    return CONFIG.mapVisuals;
+    return this.look;
   }
 
   create(view) {
@@ -60,7 +59,8 @@ export class AmbientParticles {
     return Math.min(1, Math.max(0, distance / fadeMargin));
   }
 
-  render(ctx, view, time) {
+  render(ctx, view, time, presence = 1) {
+    if (presence <= 0) return;
     this.particles ??= this.create(view);
     const { seeds, leaves } = this.settings.particles;
     ctx.save();
@@ -69,12 +69,12 @@ export class AmbientParticles {
       this.wrapInto(particle, view);
       if (particle.kind === 'seed') {
         const y = particle.y + seeds.bob * Math.sin(Math.PI * 2 * seeds.bobFrequency * time + particle.phase);
-        const alpha = this.edgeFade(particle.x, y, view) * seeds.opacity;
+        const alpha = this.edgeFade(particle.x, y, view) * seeds.opacity * presence;
         if (alpha <= 0) continue;
         this.renderSeed(ctx, particle.x, y, alpha, seeds);
       } else {
         const x = particle.x + leaves.sway * Math.sin(Math.PI * 2 * leaves.swayFrequency * time + particle.phase);
-        const alpha = this.edgeFade(x, particle.y, view);
+        const alpha = this.edgeFade(x, particle.y, view) * presence;
         if (alpha <= 0) continue;
         ctx.globalAlpha = alpha;
         ctx.fillStyle = particle.color;

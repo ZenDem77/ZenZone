@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
+import { UiSounds } from '../ui/UiSounds.js';
 
 export class GlossaryCard {
   constructor() {
@@ -20,10 +21,13 @@ export class GlossaryCard {
   }
 
   show(termId) {
-    if (GlossaryCard.find(termId)) this.termId = termId;
+    if (!GlossaryCard.find(termId)) return;
+    this.termId = termId;
+    UiSounds.emit('uiOpen');
   }
 
   close() {
+    if (this.open) UiSounds.emit('uiClose');
     this.termId = null;
     this.rect = null;
   }

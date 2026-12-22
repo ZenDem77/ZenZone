@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { GroundLight } from '../render/GroundLight.js';
+import { OutlinedText } from '../ui/OutlinedText.js';
 
 export class BossEntrance {
   constructor({ x, y, radius, exitOffset }) {
@@ -18,14 +20,16 @@ export class BossEntrance {
 
   render(ctx, clock) {
     const { theme } = CONFIG;
+    const { outlineWidth, outlineColor, light, spinSpeed, pulse, label } = CONFIG.bossEntranceView;
     const sides = CONFIG.boss.sides;
+    GroundLight.render(ctx, this.x, this.y, this.radius, light);
     ctx.save();
     ctx.fillStyle = theme.portal;
-    ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = outlineColor;
+    ctx.lineWidth = outlineWidth;
     ctx.beginPath();
     for (let i = 0; i < sides; i++) {
-      const angle = clock * 0.4 + (i * Math.PI * 2) / sides;
+      const angle = clock * spinSpeed + (i * Math.PI * 2) / sides;
       const vx = this.x + Math.cos(angle) * this.radius;
       const vy = this.y + Math.sin(angle) * this.radius;
       if (i === 0) ctx.moveTo(vx, vy);
@@ -35,19 +39,17 @@ export class BossEntrance {
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = theme.textInverse;
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = light.color;
+    ctx.globalAlpha = pulse.opacity;
+    ctx.lineWidth = pulse.width;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius * (0.35 + 0.15 * Math.sin(clock * 3)), 0, Math.PI * 2);
+    ctx.arc(this.x, this.y, this.radius * (pulse.size + pulse.amount * Math.sin(clock * pulse.speed)), 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    ctx.fillStyle = theme.text;
-    ctx.font = `bold 18px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(CONFIG.boss.name, this.x, this.y - this.radius - 18);
+    OutlinedText.render(ctx, CONFIG.boss.name, this.x, this.y - this.radius - label.offset, label.size);
     ctx.restore();
   }
 }

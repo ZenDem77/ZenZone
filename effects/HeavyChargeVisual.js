@@ -11,7 +11,7 @@ export class HeavyChargeVisual {
   }
 
   get settings() {
-    return CONFIG.heavyAttack;
+    return { ...CONFIG.heavyAttack, color: this.classHeavy.color };
   }
 
   reset() {

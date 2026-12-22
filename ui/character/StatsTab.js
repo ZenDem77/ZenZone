@@ -4,7 +4,7 @@ import { CharacterTab } from './CharacterTab.js';
 
 export class StatsTab extends CharacterTab {
   render(ctx, rect, { player }) {
-    const top = this.heading(ctx, rect, this.label, `Level ${player.level} ${player.classDef.name}`);
+    const top = this.heading(ctx, rect, this.label, `Level ${player.level} ${player.className}`);
     const rowHeight = (rect.y + rect.height - top) / CONFIG.stats.length;
     CONFIG.stats.forEach((stat, index) => this.renderRow(ctx, rect, top + index * rowHeight, rowHeight, stat, player));
   }
@@ -15,7 +15,7 @@ export class StatsTab extends CharacterTab {
     const baseline = y + stats.nameOffset;
     const value = StatSystem.format(stat.key, breakdown.total);
     ctx.save();
-    ctx.globalAlpha = stats.swatchOpacity;
+    ctx.globalAlpha *= stats.swatchOpacity;
     ctx.fillStyle = stat.color;
     ctx.beginPath();
     ctx.arc(rect.x + stats.swatch / 2, baseline - stats.swatch / 2 - 1, stats.swatch / 2, 0, Math.PI * 2);
@@ -31,7 +31,7 @@ export class StatsTab extends CharacterTab {
       this.text(ctx, line, nameX, baseline + stats.detailGap + index * stats.detailLineHeight, { size: text.small, color: text.muted });
     });
     ctx.save();
-    ctx.globalAlpha = stats.ruleOpacity;
+    ctx.globalAlpha *= stats.ruleOpacity;
     ctx.strokeStyle = text.color;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -45,7 +45,7 @@ export class StatsTab extends CharacterTab {
     const { stats, text } = this.settings;
     ctx.save();
     ctx.fillStyle = text.color;
-    ctx.globalAlpha = stats.leaderOpacity;
+    ctx.globalAlpha *= stats.leaderOpacity;
     for (let x = from; x <= to; x += stats.leaderSpacing) {
       ctx.beginPath();
       ctx.arc(x, y, stats.leaderDot, 0, Math.PI * 2);
@@ -62,7 +62,8 @@ export class StatsTab extends CharacterTab {
     if (modifiers.length === 0) return [...lines, 'No modifiers'];
     const bySource = new Map();
     for (const modifier of modifiers) {
-      const label = modifier.type === 'percent' ? `+${Number((modifier.value * 100).toFixed(1))}%` : `+${StatSystem.format(key, modifier.value)}`;
+      const sign = modifier.value < 0 ? '' : '+';
+      const label = modifier.type === 'percent' ? `${sign}${Number((modifier.value * 100).toFixed(1))}%` : `${sign}${StatSystem.format(key, modifier.value)}`;
       bySource.set(modifier.source, [...(bySource.get(modifier.source) ?? []), label]);
     }
     return [...lines, [...bySource].map(([source, labels]) => `${source}: ${labels.join(' ')}`).join(' · ')];

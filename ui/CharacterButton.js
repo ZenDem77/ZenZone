@@ -12,7 +12,7 @@ const BOOK_GLYPH = [
 
 export class CharacterButton extends Button {
   constructor({ x, y, size }) {
-    super({ x, y, width: size, height: size, label: '' });
+    super({ x, y, width: size, height: size, label: '', quiet: true, sound: null });
     this.time = 0;
   }
 

@@ -1,8 +1,11 @@
 import { CONFIG } from '../data/config.js';
 import { TextFit } from './TextFit.js';
+import { UiSounds } from './UiSounds.js';
 
 export class Button {
-  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null }) {
+  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null, quiet = false, sound = 'uiPress' }) {
+    this.quiet = quiet;
+    this.sound = sound;
     this.x = x;
     this.y = y;
     this.width = width;
@@ -24,12 +27,14 @@ export class Button {
   }
 
   isClicked(input) {
-    return this.enabled && input.wasPressed('Mouse0') !== null && this.contains(input.mouse);
+    if (input.wasPressed('Mouse0') === null || !this.contains(input.mouse)) return false;
+    return UiSounds.result(this.enabled, this.sound);
   }
 
   render(ctx, mouse) {
+    if (this.isHovered(mouse)) UiSounds.hover(`${this.x},${this.y}`);
     const { theme } = CONFIG;
-    const style = this.style ?? { fill: theme.button, hover: theme.buttonHover, disabled: theme.buttonDisabled, outline: theme.outline, text: theme.textInverse, lineWidth: 4, radius: 8 };
+    const style = this.style ?? { fill: this.quiet ? theme.buttonQuiet : theme.button, hover: this.quiet ? theme.buttonQuietHover : theme.buttonHover, disabled: theme.buttonDisabled, outline: theme.outline, text: theme.textInverse, lineWidth: 4, radius: 8 };
     ctx.fillStyle = !this.enabled ? style.disabled : this.isHovered(mouse) ? style.hover : style.fill;
     ctx.strokeStyle = style.outline;
     ctx.lineWidth = style.lineWidth;

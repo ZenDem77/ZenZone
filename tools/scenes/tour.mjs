@@ -1,0 +1,106 @@
+export default async (page) => {
+  const scene = async (name, action, ...args) => {
+    await page.evaluate(action, ...args);
+    await page.shot(name);
+  };
+  await page.open();
+  await scene('01-menu', () => window.step(0.1));
+  await scene('02-class-select', () => { window.game.changeState('ClassSelect'); window.step(0.1); });
+  await scene('03-slots', () => {
+    window.game.startRun('ranged', 2);
+    window.game.exitRun(true);
+    window.game.changeState('SlotSelect', { mode: 'load' });
+    window.step(0.1);
+  });
+  await scene('04-guide', () => { window.game.startRun('melee', 1); window.step(3); });
+  await scene('05-map', () => {
+    window.game.run.guide.skipped = true;
+    window.game.guide.reset();
+    window.game.currentState.closeGuide();
+    window.step(0.5);
+  });
+  await scene('06-pause', () => {
+    window.game.input.pressed.push({ code: 'Escape', time: window.game.clock });
+    window.step(0.1);
+  });
+  await scene('07-book-level', () => {
+    const { game } = window;
+    game.input.pressed.push({ code: 'Escape', time: game.clock });
+    window.step(0.1);
+    game.currentState.enemies = [];
+    for (const [id, count] of [['shard1', 12], ['crystal1', 6], ['core1', 2], ['shard2', 3]]) game.run.player.inventory.add(id, count);
+    game.currentState.openCharacterScreen();
+    window.step(0.6);
+  });
+  for (const [index, name] of ['stats', 'skills', 'inventory'].entries()) {
+    await scene(`08-book-${index + 1}-${name}`, (id) => {
+      const book = window.game.currentState.characterScreen;
+      book.selectTab(book.tabs.findIndex((tab) => tab.definition.id === id));
+      window.step(0.1);
+    }, name);
+  }
+  await scene('09-fight', () => {
+    const { game } = window;
+    game.exitRun(false);
+    game.startRun('ranged', 1);
+    game.run.guide.skipped = true;
+    game.guide.reset();
+    window.step(0.1);
+    const { player, enemies } = game.currentState;
+    const legend = enemies.find((enemy) => enemy.tierId === 'legend');
+    Object.assign(legend, { x: player.x + 150, y: player.y - 60, attackType: 'red', attackStyle: 'slash', state: 'chasing' });
+    legend.faceToward(player);
+    legend.beginWindup();
+    window.step(0.7);
+  });
+  for (const difficulty of [2, 3]) {
+    await scene(`09-area-${difficulty}-camp`, (level) => {
+      const { game } = window;
+      game.run.difficulty = level;
+      game.changeState('Map', { resume: true, rescale: true, player: game.run.player });
+      const state = game.currentState;
+      const camp = state.map.landscape.camps[1];
+      Object.assign(state.player, { x: camp.x, y: camp.y + 330 });
+      window.step(1);
+    }, difficulty);
+    await scene(`09-area-${difficulty}-map`, () => {
+      window.game.currentState.openMap();
+      window.step(0.5);
+    });
+  }
+  for (const [name, x, y] of [['snow', 2170, 980], ['desert', 8000, 5650], ['rain', 4500, 3300]]) {
+    await scene(`09-biome-${name}`, (at) => {
+      const { game } = window;
+      const state = game.currentState;
+      if (state.paused) {
+        game.input.pressed.push({ code: 'Escape', time: game.clock });
+        window.step(0.2);
+      }
+      Object.assign(state.player, at);
+      state.weather.entries.forEach((entry) => Object.assign(entry, { level: entry.settings.cycle.strong, strong: true, left: 60 }));
+      window.step(1);
+    }, { x, y });
+  }
+  await scene('10-boss-walk-in', () => { window.game.changeState('BossRoom', { player: window.game.run.player }); window.step(0.6); });
+  await scene('10-boss-shards', () => window.step(3.5));
+  await scene('10-boss-intro', () => window.step(1.5));
+  await scene('11-boss-fight', () => window.step(3.5));
+  await scene('12-defeat', () => {
+    window.game.run.player.hp = 0;
+    for (let i = 0; i < 600 && window.game.currentStateName !== 'End'; i++) window.game.update();
+    window.step(0.5);
+  });
+  await scene('12-zen-defeated', () => {
+    const { game } = window;
+    game.reviveRun();
+    game.changeState('BossRoom', { player: game.run.player });
+    const room = game.currentState;
+    room.intro.finish(false);
+    window.step(0.5);
+    room.boss.takeDamage(1e9, game.clock, room.player);
+    window.step(2.5);
+  });
+  await scene('12-zen-walk-out', () => window.step(3));
+  await scene('13-tutorial-hub', () => { window.game.exitRun(false); window.game.startTutorial(); window.step(2); });
+  await scene('14-lesson', () => { window.game.changeState('Tutorial', { lessonId: 'defend', classId: 'melee' }); window.step(2); });
+};

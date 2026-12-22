@@ -54,7 +54,7 @@ export class FirstRunGuide {
   }
 
   sound(key) {
-    this.game.audio.play(CONFIG.guide.sounds[key], { ui: true });
+    this.game.audio.play(CONFIG.guide.sounds[key]);
   }
 
   definition(id) {

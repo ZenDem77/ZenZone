@@ -12,7 +12,8 @@ export class RangedPlayer extends Player {
     this.bow = new Bow();
   }
 
-  attack(clock) {
+  attack(clock, world) {
+    world.sound('bowDraw');
     this.bow.startDraw(clock, this.stat('attackSpeed'));
   }
 
@@ -47,7 +48,7 @@ export class RangedPlayer extends Player {
     this.startForcedMove(clock, back, { ...heavy.recoil, distance: heavy.recoil.distance * strength });
     world.camera.kick(back, { ...heavy.kick, distance: heavy.kick.distance * strength });
     world.camera.zoomPunch({ ...heavy.zoom, peak: 1 + (heavy.zoom.peak - 1) * strength });
-    world.sound('bowShot');
+    world.sound('heavyShot', CombatSystem.strengthSound(release.fraction));
   }
 
   playHeavyLaunch(clock, world, angle, strength) {
@@ -56,7 +57,7 @@ export class RangedPlayer extends Player {
     const muzzle = { x: this.x + Math.cos(angle) * this.bow.settings.radius, y: this.y + Math.sin(angle) * this.bow.settings.radius };
     world.playHeavyImpact({ hitStop: launch.hitStop * strength, shake: { ...heavy.shake, magnitude: heavy.shake.magnitude * strength } });
     world.effects.addScreen(new ScreenFlashEffect({ ...launch.flash, opacity: launch.flash.opacity * strength }));
-    world.effects.ring(muzzle.x, muzzle.y, CONFIG.heavyAttack.color, { ...launch.ring, endRadius: launch.ring.startRadius + (launch.ring.endRadius - launch.ring.startRadius) * strength });
+    world.effects.ring(muzzle.x, muzzle.y, heavy.color, { ...launch.ring, endRadius: launch.ring.startRadius + (launch.ring.endRadius - launch.ring.startRadius) * strength });
     const count = Math.max(launch.sparks.colors.length, Math.round(launch.sparks.count * strength));
     launch.sparks.colors.forEach((color, index) => {
       const share = Math.round(count / launch.sparks.colors.length) + (index === 0 ? count % launch.sparks.colors.length : 0);

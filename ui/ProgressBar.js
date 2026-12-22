@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
 
 export class ProgressBar {
-  constructor(centerX, y, width, height, color) {
+  constructor(centerX, y, width, height, color, low = null) {
+    this.low = low;
     this.centerX = centerX;
     this.y = y;
     this.width = width;
@@ -57,7 +58,7 @@ export class ProgressBar {
 
     const filled = this.width * Math.min(1, Math.max(0, fraction));
     if (filled > 0) {
-      ctx.fillStyle = this.color;
+      ctx.fillStyle = this.low && fraction <= this.low.below ? this.low.color : this.color;
       ctx.beginPath();
       ctx.roundRect(x, this.y, Math.max(this.height, filled), this.height, radius);
       ctx.fill();
@@ -75,7 +76,7 @@ export class ProgressBar {
     }
 
     ctx.fillStyle = theme.textInverse;
-    ctx.strokeStyle = theme.outline;
+    ctx.strokeStyle = theme.healthBarBack;
     ctx.lineWidth = 3;
     ctx.font = `bold 14px ${theme.font}`;
     ctx.textAlign = 'center';

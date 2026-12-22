@@ -63,5 +63,6 @@ export class InputSystem {
 
   endTick() {
     this.pressed.length = 0;
+    this.wheel = 0;
   }
 }

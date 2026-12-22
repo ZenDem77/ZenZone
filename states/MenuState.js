@@ -6,16 +6,16 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 export class MenuState extends State {
   constructor(game) {
     super(game);
-    const width = 280;
-    const height = 60;
+    const { width, height, y, spacing } = CONFIG.menus.main.button;
     const x = (CONFIG.canvas.width - width) / 2;
-    this.newGameButton = new Button({ x, y: 380, width, height, label: 'New Game' });
-    this.loadButton = new Button({ x, y: 460, width, height, label: 'Load Save', enabled: false });
-    this.tutorialButton = new Button({ x, y: 540, width, height, label: 'Tutorial' });
+    this.newGameButton = new Button({ x, y, width, height, label: 'New Game' });
+    this.loadButton = new Button({ x, y: y + spacing, width, height, label: 'Load Save', enabled: false });
+    this.tutorialButton = new Button({ x, y: y + spacing * 2, width, height, label: 'Tutorial', quiet: true, sound: 'uiOpen' });
   }
 
   enter() {
     this.loadButton.enabled = SaveSystem.hasAnySave();
+    this.newGameButton.quiet = this.loadButton.enabled;
   }
 
   update() {
@@ -28,8 +28,9 @@ export class MenuState extends State {
 
   render(ctx) {
     const { mouse } = this.game.input;
-    this.drawCenteredText(ctx, 'ZenZone', 220, 84);
-    this.drawCenteredText(ctx, 'Only One Walks Out', 290, 28, CONFIG.theme.textMuted);
+    const { title, subtitle } = CONFIG.menus.main;
+    this.drawCenteredText(ctx, 'ZenZone', title.y, title.size);
+    this.drawCenteredText(ctx, 'Only One Walks Out', subtitle.y, subtitle.size, CONFIG.theme.textMuted);
     this.newGameButton.render(ctx, mouse);
     this.loadButton.render(ctx, mouse);
     this.tutorialButton.render(ctx, mouse);

@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
+import { ClassSystem } from './ClassSystem.js';
 import { CheckpointSystem } from './CheckpointSystem.js';
 import { LevelPlanner } from './LevelPlanner.js';
 import { SnapshotSystem } from './SnapshotSystem.js';
@@ -22,13 +23,16 @@ export class SaveSystem {
     return {
       version: CONFIG.save.version,
       classId: run.classId,
+      classPath: [...player.path],
       level: player.level,
       levelProgress: player.levelProgress,
       inventory: player.inventory.serialize(),
       difficulty: run.difficulty,
       playtime: Math.floor(run.playtime),
       bossesDefeated: [...run.bossesDefeated],
+      crystalsClaimed: [...run.crystalsClaimed],
       guide: run.guide.serialize(),
+      discoveries: run.discoveries.serialize(),
     };
   }
 
@@ -194,7 +198,9 @@ export class SaveSystem {
     const { checkpoint, snapshot, ...record } = data;
     const loaded = { ...record, legacyCheckpoint: checkpoint };
     const restored = SnapshotSystem.isValid(snapshot) ? { snapshot } : {};
-    return { ...record, ...restored, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
+    const crystalsClaimed = SaveSystem.isValidBossList(record.crystalsClaimed) ? record.crystalsClaimed : [];
+    const classPath = ClassSystem.cleanPath(getClass(record.classId), record.classPath);
+    return { ...record, ...restored, crystalsClaimed, classPath, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
   static hasAnySave() {
@@ -213,7 +219,10 @@ export class SaveSystem {
 
   static migrateLegacySave() {
     const legacy = SaveSystem.read(CONFIG.save.legacyKey);
-    if (legacy && !SaveSystem.load(1)) SaveSystem.write(1, legacy);
+    if (legacy) {
+      const slot = SaveSystem.slots.find((entry) => SaveSystem.load(entry) === null);
+      if (!slot || !SaveSystem.write(slot, legacy)) return;
+    }
     try {
       localStorage.removeItem(CONFIG.save.legacyKey);
     } catch {
@@ -249,12 +258,16 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, shake: 1, reduceFlashes: false };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
-      if (!volumeValid || typeof data.muted !== 'boolean') return defaults;
-      return { volume: data.volume, muted: data.muted };
+      const comfort = {
+        shake: CONFIG.comfort.shakeLevels.includes(data?.shake) ? data.shake : defaults.shake,
+        reduceFlashes: data?.reduceFlashes === true,
+      };
+      if (!volumeValid || typeof data.muted !== 'boolean') return { ...defaults, ...comfort };
+      return { volume: data.volume, muted: data.muted, ...comfort };
     } catch {
       return defaults;
     }
@@ -295,6 +308,7 @@ export class SaveSystem {
 
   static applyToPlayer(data, player) {
     player.level = data.level;
+    player.setPath(data.classPath);
     player.checkpoint = CheckpointSystem.copy(data.checkpoint);
     player.inventory.load(data.inventory);
     player.levelProgress = SaveSystem.isValidProgress(data.levelProgress, data.level, data.difficulty) ? data.levelProgress : 0;

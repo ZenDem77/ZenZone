@@ -6,11 +6,12 @@ import { TutorialText } from './TutorialText.js';
 export class PracticeOptions {
   constructor() {
     const { x, y, width, height, gap } = CONFIG.tutorial.options;
-    const make = (index) => new Button({ x, y: y + index * (height + gap), width, height, label: '', fontSize: 15 });
+    const make = (index) => new Button({ x, y: y + index * (height + gap), width, height, label: '', fontSize: 15, quiet: true, sound: 'uiToggle' });
     this.dummyButton = make(0);
     this.speedButton = make(1);
     this.timingButton = make(2);
     this.resetButton = make(3);
+    this.resetButton.sound = 'uiPress';
     this.simpleButton = make(4);
     this.dummyMode = 'auto';
     this.speedIndex = 0;

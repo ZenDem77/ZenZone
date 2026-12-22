@@ -13,6 +13,10 @@ export class LevelSystem {
 
   static levelLock(player, world, clock) {
     if (LevelSystem.isMaxLevel(player)) return { reason: 'max', label: 'Max level' };
+    return LevelSystem.battleLock(player, world, clock);
+  }
+
+  static battleLock(player, world, clock) {
     if (world?.blocksLeveling) return { reason: 'boss', label: 'Not in the boss room' };
     const { combatGrace, combatStates } = CONFIG.leveling;
     const remaining = combatGrace - (clock - player.lastCombatAt);

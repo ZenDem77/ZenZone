@@ -146,12 +146,12 @@ export class CharacterPortrait {
     const { grass } = this.settings;
     const y = center.y + this.bodyRadius() * grass.offset;
     ctx.save();
-    ctx.globalAlpha = grass.opacity;
+    ctx.globalAlpha *= grass.opacity;
     ctx.fillStyle = grass.color;
     ctx.beginPath();
     ctx.ellipse(center.x, y, grass.width / 2, grass.height / 2, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha /= grass.opacity;
     ctx.strokeStyle = grass.ink;
     ctx.lineWidth = 1.5;
     ctx.stroke();
@@ -182,7 +182,7 @@ export class CharacterPortrait {
     const x = page.x + page.width / 2;
     let y = page.y + info.top;
     const difficulty = CONFIG.difficulty.levels[player.difficulty - 1]?.name ?? '';
-    this.label(ctx, player.classDef.name, x, y, { size: info.nameSize, bold: true });
+    this.label(ctx, player.className, x, y, { size: info.nameSize, bold: true });
     y += info.lineGap;
     this.label(ctx, `Lv ${player.level} / ${player.levelCap}`, x, y, { bold: true, color: this.text.accent });
     y += info.lineGap;
@@ -219,7 +219,7 @@ export class CharacterPortrait {
       ctx.strokeStyle = this.text.color;
       ctx.lineWidth = slots.lineWidth;
       ctx.setLineDash(slots.dash);
-      ctx.globalAlpha = this.hoveredSlot === index ? 1 : 0.7;
+      ctx.globalAlpha *= this.hoveredSlot === index ? 1 : 0.7;
       ctx.beginPath();
       ctx.arc(x, y, slots.radius, 0, Math.PI * 2);
       ctx.stroke();

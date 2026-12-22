@@ -144,7 +144,7 @@ export class TaskTracker {
     if (type === 'entrance') return { world: state.bossPreview.entrance };
     if (type === 'corners') return { screen: state.mapPreview.nextCornerPoint() };
     if (type === 'intro') return null;
-    if (type === 'heavyReady') return { icon: 'heavy' };
+    if (type === 'heavyReady') return { icon: 'attack' };
     if (type === 'dashRefilled') return { icon: 'dash' };
     return { keys: true };
   }

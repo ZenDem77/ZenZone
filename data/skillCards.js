@@ -1,10 +1,12 @@
 import { CONFIG } from './config.js';
+import { PathText } from '../ui/character/PathText.js';
 
 const seconds = (value) => `${value}s`;
 const pixels = (value) => `${value} px`;
 const times = (value) => `x${value}`;
 
-export function skillCards(classDef) {
+export function skillCards(player, simple = false) {
+  const { classDef, pathSkill } = player;
   const melee = classDef.id === 'melee';
   const { dash, defend, damage, heavyAttack, classAttacks, classSkills, heal } = CONFIG;
   const heavy = classDef.heavy;
@@ -13,7 +15,7 @@ export function skillCards(classDef) {
     {
       slot: 'attack',
       title: melee ? 'Sword swing' : 'Bow shot',
-      cooldown: seconds(classDef.stats.attackSpeed),
+      cooldown: seconds(player.stat('attackSpeed')),
       description: melee ? 'Sweep your sword in an arc toward the cursor.' : 'Fire an arrow toward the cursor.',
       stats: melee
         ? [['Damage', times(damage.multipliers.normal)], ['Reach', pixels(classAttacks.melee.reach)], ['Arc', `${classAttacks.melee.arcDegrees}°`]]
@@ -46,6 +48,13 @@ export function skillCards(classDef) {
         ? [['Window', seconds(defend.window)], ['Counter damage', times(damage.multipliers.parry)], ['Stance', seconds(defend.stanceDuration)]]
         : [['Window', seconds(defend.window)], ['Enemy slow', `${Math.round((1 - evade.slowFactor) * 100)}% for ${seconds(evade.slowDuration)}`], ['Stance', seconds(defend.stanceDuration)]],
     },
+    ...(pathSkill ? [{
+      slot: 'skill',
+      title: pathSkill.settings.name,
+      cooldown: seconds(pathSkill.settings.cooldown),
+      description: PathText.describe(pathSkill.settings, classDef, simple),
+      stats: [],
+    }] : []),
     {
       slot: 'heal',
       title: 'Heal',

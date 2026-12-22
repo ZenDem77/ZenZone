@@ -12,6 +12,9 @@ export class Boss extends Enemy {
       sides: settings.sides,
       radius: settings.radius,
       color: settings.color,
+      outline: settings.outline,
+      light: settings.light,
+      face: settings.face,
       moveSpeed: settings.moveSpeed,
       windups: settings.windups,
       recovery: settings.recovery,
@@ -24,6 +27,10 @@ export class Boss extends Enemy {
     this.lastAttackKey = null;
     this.normalsSinceRed = 0;
     this.redsSinceGold = 0;
+  }
+
+  get controlShare() {
+    return this.settings.controlShare;
   }
 
   planAttack() {

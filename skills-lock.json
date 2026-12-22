@@ -1,0 +1,77 @@
+{
+  "skills": {
+    "animation-principles": {
+      "commit": "1af52293e16d104cf95e2f56f8b13b73a1e5d476",
+      "computedHash": "23b5620d07754d39c7749f1385f66e65a148cb26f1e3286050774ba45be331cf",
+      "installMode": "copy",
+      "skillPath": "skills/animation-principles/SKILL.md",
+      "source": "iart-ai/motion-design-skills",
+      "sourceType": "github"
+    },
+    "audio-design": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "25322f6d81b0eb243bcfe2c890252cb6fc986481ed1ff6995dfb9c0dc31ea2d6",
+      "installMode": "copy",
+      "skillPath": "skills/disciplines/audio-design/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "248fea646fa7fdc2ebee05b7c083550047bc884b",
+      "computedHash": "049631f8f56e3cab50f24a50e0f05aaa2ba8f0181e68e15b4566dad0e5c03883",
+      "installMode": "copy",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "game-balance-analysis": {
+      "commit": "aa3718e41d3b38af7e51109915a5b7c628e87d0f",
+      "computedHash": "b4940a8911c95b01bc93601d2ddff2a6eeeb6642a628554b8b5e9c40add24acf",
+      "installMode": "copy",
+      "skillPath": "skills/game-balance-analysis/SKILL.md",
+      "source": "Yuki001/game-dev-skills",
+      "sourceType": "github"
+    },
+    "game-cinematic-cutscene-design": {
+      "commit": "c1b1f01a544c46f161360d1506bc99ee7bf114c5",
+      "computedHash": "616c7944ee666abb0ea5da06e08bcfadacea4f0f4996c270ea2da26c9736a32e",
+      "installMode": "copy",
+      "skillPath": "skills/game-cinematic-cutscene-design/SKILL.md",
+      "source": "jeremylongworth-source/AgentSkills",
+      "sourceType": "github"
+    },
+    "game-feel": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "46e1d4adef01ae2b63aa69ca6faa41d1830da3088a04f6655eeb1bc29e6c7cb2",
+      "installMode": "copy",
+      "skillPath": "skills/disciplines/game-feel/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "rpg": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "7ae3719463b4854c81bafd55e1f981ce5af87937849786e92b20ba90664c9399",
+      "installMode": "copy",
+      "skillPath": "skills/genres/rpg/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "vfx-and-lighting-2d": {
+      "commit": "056b13a91db5d0bb6a195f5271360aaf82270fdb",
+      "computedHash": "a9f32e3f9f424b82139d2660b4d2530b65a02ff898951b9dbdfa831f9e6264ef",
+      "installMode": "copy",
+      "skillPath": "skills/game/2d/vfx-and-lighting-2d/SKILL.md",
+      "source": "ProkStudio/skills",
+      "sourceType": "github"
+    },
+    "web-game-playtest": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "5538c61501a1f7c37665d9290601d1ba98bdb4c40efe7b4392e586624a9f0e60",
+      "installMode": "copy",
+      "skillPath": "skills/web-engines/web-game-playtest/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -77,7 +77,7 @@ export class GuideBanner {
     });
     left += gap;
     const buttons = labels.map(([action, label], index) => {
-      const made = new Button({ x: left, y: centerY - button.height / 2, width: buttonWidths[index], height: button.height, label, fontSize: button.fontSize, style: this.book.button.style, font: this.book.font });
+      const made = new Button({ x: left, y: centerY - button.height / 2, width: buttonWidths[index], height: button.height, label, fontSize: button.fontSize, style: this.book.button.style, font: this.book.font, sound: null });
       left += buttonWidths[index] + gap;
       return { action, button: made };
     });
