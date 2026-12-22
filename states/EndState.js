@@ -1,9 +1,12 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
+import { CLASS_CRYSTAL } from '../data/items.js';
+import { ItemIcon } from '../ui/ItemIcon.js';
 import { Button } from '../ui/Button.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
 import { Run } from '../world/Run.js';
+import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class EndState extends State {
@@ -11,6 +14,8 @@ export class EndState extends State {
     super(game);
     this.result = 'loss';
     this.player = null;
+    this.fadesIn = false;
+    this.crystalGained = false;
     this.buttons = [];
     this.confirming = false;
     this.age = 0;
@@ -19,11 +24,17 @@ export class EndState extends State {
   enter(params) {
     this.result = params.result;
     this.player = params.player ?? null;
+    this.fadesIn = params.fadesIn ?? false;
+    this.crystalGained = params.crystalGained ?? false;
     this.confirming = false;
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
     this.age = 0;
     this.game.guide.dismissTryIt();
     if (this.result === 'loss') this.game.guide.request('death');
+  }
+
+  get backdrop() {
+    return this.result === 'win' && !this.confirming ? 'win' : 'loss';
   }
 
   canShowEndGuide() {
@@ -42,20 +53,20 @@ export class EndState extends State {
 
   winButtons() {
     const { run } = this.game;
-    const entries = [{ label: `Stay in ${run.difficultyName}`, action: () => this.stayInDifficulty() }];
+    const entries = [{ label: `Stay in ${run.difficultyName}`, primary: run.difficulty >= run.maxDifficulty, sound: 'uiConfirm', action: () => this.stayInDifficulty() }];
     if (run.difficulty < run.maxDifficulty) {
-      entries.push({ label: `Continue to ${Run.difficultyName(run.difficulty + 1)}`, action: () => this.showWarning() });
+      entries.push({ label: `Continue to ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'uiWarn', action: () => this.showWarning() });
     }
-    entries.push({ label: `Fight ${CONFIG.boss.name} again`, action: () => this.fightAgain() });
-    entries.push({ label: 'End', action: () => this.game.exitRun(true) });
+    entries.push({ label: `Fight ${CONFIG.boss.name} again`, sound: 'uiConfirm', action: () => this.fightAgain() });
+    entries.push({ label: 'End', sound: null, action: () => this.game.exitRun(true) });
     return this.layout(entries);
   }
 
   warningButtons() {
     const { run } = this.game;
     return this.layout([
-      { label: `Enter ${Run.difficultyName(run.difficulty + 1)}`, action: () => this.continueRun() },
-      { label: 'Back', action: () => this.hideWarning() },
+      { label: `Enter ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'runStart', action: () => this.continueRun() },
+      { label: 'Back', sound: 'uiBack', action: () => this.hideWarning() },
     ], CONFIG.endScreen.warning.buttonsY);
   }
 
@@ -79,8 +90,8 @@ export class EndState extends State {
 
   lossButtons() {
     return this.layout([
-      { label: 'Revive', action: () => this.game.reviveRun() },
-      { label: 'Main Menu', action: () => this.game.exitRun(false) },
+      { label: 'Revive', primary: true, sound: null, action: () => this.game.reviveRun() },
+      { label: 'Main Menu', sound: 'uiBack', action: () => this.game.exitRun(false) },
     ]);
   }
 
@@ -88,7 +99,7 @@ export class EndState extends State {
     const { width, height, spacing } = CONFIG.endScreen.button;
     const x = (CONFIG.canvas.width - width) / 2;
     return entries.map((entry, index) => ({
-      button: new Button({ x, y: top + index * spacing, width, height, label: entry.label }),
+      button: new Button({ x, y: top + index * spacing, width, height, label: entry.label, quiet: !entry.primary, sound: entry.sound }),
       action: entry.action,
     }));
   }
@@ -121,7 +132,13 @@ export class EndState extends State {
 
   render(ctx) {
     this.renderScreen(ctx);
+    this.renderWinFade(ctx);
     this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  renderWinFade(ctx) {
+    const { duration, color } = CONFIG.endScreen.winFade;
+    if (this.fadesIn) CinematicOverlay.renderFill(ctx, color, 1 - Math.min(1, this.age / duration));
   }
 
   renderScreen(ctx) {
@@ -132,11 +149,21 @@ export class EndState extends State {
       return;
     }
     const won = this.result === 'win';
-    this.drawCenteredText(ctx, won ? 'Victory' : 'Defeated', 200, 72, won ? theme.doorOpen : theme.text, won ? CONFIG.endScreen.titleOutline : null);
-    this.drawCenteredText(ctx, won ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`, 262, 24, theme.textMuted);
-    this.drawCenteredText(ctx, `Playtime ${run.formattedPlaytime}`, 330, 26);
-    this.drawCenteredText(ctx, `Difficulty: ${run.difficultyName}`, 370, 26);
+    const { title, message, details } = CONFIG.endScreen;
+    this.drawCenteredText(ctx, won ? 'Victory' : 'Defeated', title.y, title.size, won ? theme.doorOpen : theme.text, won ? CONFIG.endScreen.titleOutline : null);
+    this.drawCenteredText(ctx, won ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`, message.y, message.size, theme.textMuted);
+    this.drawCenteredText(ctx, `Playtime ${run.formattedPlaytime}`, details.rows[0], details.size);
+    this.drawCenteredText(ctx, `Difficulty: ${run.difficultyName}`, details.rows[1], details.size);
+    if (won && this.crystalGained) this.renderCrystal(ctx);
     this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
+  }
+
+  renderCrystal(ctx) {
+    const { y, size, color, iconGap, iconSize } = CONFIG.endScreen.crystal;
+    const text = `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`;
+    this.drawCenteredText(ctx, text, y, size, color);
+    const half = ctx.measureText(text).width / 2;
+    [-1, 1].forEach((side) => ItemIcon.draw(ctx, CLASS_CRYSTAL, CONFIG.canvas.width / 2 + side * (half + iconGap), y, iconSize));
   }
 
   renderWarning(ctx) {
@@ -147,14 +174,14 @@ export class EndState extends State {
     const cap = run.settings.levelCap;
     const level = this.player?.level ?? 1;
     const ready = level >= cap;
-    this.drawCenteredText(ctx, `Entering ${next}`, warning.titleY, 56, theme.danger);
+    this.drawCenteredText(ctx, `Entering ${next}`, warning.titleY, warning.titleSize, theme.danger);
     warning.lines.forEach((line, index) => {
-      this.drawCenteredText(ctx, line, warning.linesY + index * warning.lineSpacing, 22, theme.textMuted);
+      this.drawCenteredText(ctx, line, warning.linesY + index * warning.lineSpacing, warning.lineSize, theme.textMuted);
     });
     const advice = ready
       ? `You are at the ${run.difficultyName} level cap (${cap}). You are ready.`
       : `Recommended: reach the ${run.difficultyName} level cap (${cap}) first. You are level ${level}.`;
-    this.drawCenteredText(ctx, advice, warning.adviceY, 24, ready ? theme.doorOpen : theme.text, ready ? CONFIG.endScreen.textOutline : null);
+    this.drawCenteredText(ctx, advice, warning.adviceY, warning.adviceSize, ready ? theme.doorOpen : theme.text, ready ? CONFIG.endScreen.textOutline : null);
     this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
   }
 }

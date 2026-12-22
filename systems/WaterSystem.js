@@ -1,26 +1,47 @@
 import { CONFIG } from '../data/config.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { Pond } from '../world/Pond.js';
-import { ShockwaveEffect } from '../effects/ShockwaveEffect.js';
-import { WaterDroplet } from '../effects/WaterDroplet.js';
+import { WadeRenderer } from '../render/WadeRenderer.js';
+import { WaterInteraction } from './WaterInteraction.js';
 
 export class WaterSystem {
   constructor(map, areaConfig) {
     this.map = map;
-    this.ponds = areaConfig.hasPonds ? this.createPonds(areaConfig) : [];
+    this.ponds = areaConfig.hasPonds ? this.createPonds(areaConfig, this.createLakes()) : [];
     this.states = new WeakMap();
-    this.effects = [];
+    this.interaction = new WaterInteraction(this);
+    this.time = 0;
   }
 
   get settings() {
     return CONFIG.water;
   }
 
-  createPonds(areaConfig) {
-    const { pondCount, shape, placement, shoreWidth } = this.settings;
+  createLakes() {
+    const { landscape } = this.map;
+    if (!landscape) return [];
+    const { rivers } = landscape;
+    const lakes = landscape.lakes.map((spec) => Object.assign(this.pondFrom(spec), { baked: true }));
+    lakes.forEach((lake) => lake.openToward(rivers, CONFIG.landscape.river.foam.inset));
+    rivers.forEach((river) => river.samples.forEach((sample) => { sample.merged = lakes.some((lake) => lake.contains(sample)); }));
+    return [...lakes, ...rivers];
+  }
+
+  pondFrom(spec) {
+    const { shape, shoreWidth } = this.settings;
+    const random = new SeededRandom(CONFIG.mapVisuals.mapSeed).fork(spec.seed ?? 0);
+    const count = random.int(shape.minVertices, shape.maxVertices);
+    const radii = Array.from({ length: count }, () => spec.radius * (1 + random.range(-shape.jitter, shape.jitter)));
+    return new Pond(spec.x, spec.y, radii, random.next() * Math.PI * 2, shoreWidth, shape.outlineSteps);
+  }
+
+  createPonds(areaConfig, water) {
+    const { shape, placement, shoreWidth } = this.settings;
+    const pondCount = areaConfig.pondCount ?? this.settings.pondCount;
+    const tries = placement.tries * (pondCount / this.settings.pondCount);
     const random = new SeededRandom(CONFIG.mapVisuals.mapSeed).fork(placement.seedSalt);
     const ponds = [];
-    for (let attempt = 0; attempt < placement.tries && ponds.length < pondCount; attempt++) {
+    for (let attempt = 0; attempt < tries && ponds.length < pondCount; attempt++) {
       const base = random.range(shape.minRadius, shape.maxRadius);
       const count = random.int(shape.minVertices, shape.maxVertices);
       const radii = Array.from({ length: count }, () => base * (1 + random.range(-shape.jitter, shape.jitter)));
@@ -31,17 +52,11 @@ export class WaterSystem {
       const pond = new Pond(x, y, radii, rotation, shoreWidth, shape.outlineSteps);
       if (this.fits(pond, ponds, areaConfig)) ponds.push(pond);
     }
-    return ponds;
+    return [...water, ...ponds];
   }
 
   setPonds(specs) {
-    const { shape, shoreWidth } = this.settings;
-    this.ponds = specs.map((spec) => {
-      const random = new SeededRandom(CONFIG.mapVisuals.mapSeed).fork(spec.seed ?? 0);
-      const count = random.int(shape.minVertices, shape.maxVertices);
-      const radii = Array.from({ length: count }, () => spec.radius * (1 + random.range(-shape.jitter, shape.jitter)));
-      return new Pond(spec.x, spec.y, radii, random.next() * Math.PI * 2, shoreWidth, shape.outlineSteps);
-    });
+    this.ponds = specs.map((spec) => this.pondFrom(spec));
     this.clear();
     return this.ponds;
   }
@@ -53,6 +68,7 @@ export class WaterSystem {
     if (pond.x - extent < placement.edgeMargin || pond.y - extent < placement.edgeMargin) return false;
     if (pond.x + extent > this.map.width - placement.edgeMargin || pond.y + extent > this.map.height - placement.edgeMargin) return false;
     if (!awayFrom(this.map.center, placement.spawnGap)) return false;
+    if (this.map.landscape && !this.map.landscape.isFreeDisc(pond, extent)) return false;
     if (areaConfig.bossEntrance && !awayFrom(areaConfig.bossEntrance, placement.entranceGap)) return false;
     if (ponds.some((other) => Math.hypot(other.x - pond.x, other.y - pond.y) - extent - other.extent < placement.pondGap)) return false;
     if (this.map.obstacles.some((rect) => this.rectDistance(rect, pond) - extent < placement.obstacleGap)) return false;
@@ -80,6 +96,14 @@ export class WaterSystem {
     return this.ponds.find((pond) => pond.contains(point)) ?? null;
   }
 
+  crossingAt(point) {
+    for (const pond of this.ponds) {
+      const crossing = pond.flows && pond.bankDistance(point) < pond.shoreWidth ? pond.crossingAt(point) : null;
+      if (crossing) return crossing;
+    }
+    return null;
+  }
+
   inWater(entity) {
     return this.pondAt(entity) !== null;
   }
@@ -88,33 +112,39 @@ export class WaterSystem {
     let state = this.states.get(entity);
     if (!state) {
       const inside = this.inWater(entity);
-      state = { inside, blend: inside ? 1 : 0, wakeTimer: this.settings.wake.interval };
+      state = { inside, blend: inside ? 1 : 0, wet: 0, wake: 0, idle: 0, marked: 0, moved: 0, speed: 0, angle: 0, last: null, rushing: false };
       this.states.set(entity, state);
     }
     return state;
   }
 
-  update(dt, entities) {
-    const { easeTime, wake } = this.settings;
+  update(dt, entities, world = null) {
+    if (this.ponds.length === 0) return;
+    const { interaction } = this;
     for (const entity of entities) {
       if (!entity.alive) continue;
       const state = this.state(entity);
       const inside = this.inWater(entity);
-      if (inside && !state.inside) {
-        this.splash(entity);
-        state.wakeTimer = wake.interval;
-      }
-      if (inside) {
-        state.wakeTimer -= dt;
-        if (state.wakeTimer <= 0) {
-          state.wakeTimer += wake.interval;
-          this.effects.push(new ShockwaveEffect(entity.x, entity.y, wake.color, wake.ring));
-        }
-      }
+      interaction.track(entity, state, dt);
+      if (inside && !state.inside) interaction.enter(entity, state, world);
+      if (!inside && state.inside) interaction.leave(entity, state, world);
+      if (inside) interaction.wade(entity, state, dt, world);
+      else if (state.wet > 0) interaction.drip(entity, state, dt);
       state.inside = inside;
-      const step = dt / easeTime;
+      const step = dt / this.settings.easeTime;
       state.blend = inside ? Math.min(1, state.blend + step) : Math.max(0, state.blend - step);
     }
+    world?.projectiles.forEach((projectile) => interaction.skim(projectile, dt));
+  }
+
+  splash(kind, point, world, radius) {
+    return this.interaction.splash(kind, point, world, radius);
+  }
+
+  wading(entity) {
+    const state = this.states.get(entity);
+    if (!state?.inside) return 0;
+    return Math.min(1, state.speed / this.settings.interaction.wadeFullSpeed);
   }
 
   speedMultiplier(entity) {
@@ -130,27 +160,33 @@ export class WaterSystem {
     return this.inWater(entity) ? this.settings.waterSpeedMultiplier : 1;
   }
 
-  splash(entity) {
-    const { splash } = this.settings;
-    this.effects.push(new ShockwaveEffect(entity.x, entity.y, splash.color, splash.ring));
-    const { count } = splash.droplets;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-      this.effects.push(new WaterDroplet(entity.x, entity.y, angle, splash.droplets));
-    }
-  }
-
-  updateEffects(realDt) {
-    this.effects.forEach((effect) => effect.update(realDt));
-    this.effects = this.effects.filter((effect) => effect.alive);
+  updateEffects(realDt, world = null) {
+    this.time += realDt;
+    this.interaction.updateEffects(realDt);
+    if (world && this.ponds.length > 0) this.interaction.updateAmbient(realDt, world);
   }
 
   clear() {
-    this.effects = [];
+    this.interaction.clear();
     this.states = new WeakMap();
   }
 
-  render(ctx) {
-    this.effects.forEach((effect) => effect.render(ctx));
+  render(ctx, entities) {
+    this.interaction.renderMarks(ctx);
+    this.interaction.renderSurface(ctx);
+    for (const entity of entities) this.renderWade(ctx, entity, WadeRenderer.renderUnder);
+  }
+
+  renderOver(ctx, entity) {
+    this.renderWade(ctx, entity, WadeRenderer.renderOver);
+  }
+
+  renderSpray(ctx) {
+    this.interaction.renderSpray(ctx);
+  }
+
+  renderWade(ctx, entity, draw) {
+    const blend = entity.alive ? this.states.get(entity)?.blend ?? 0 : 0;
+    if (blend > 0) draw(ctx, entity, blend, this.time);
   }
 }

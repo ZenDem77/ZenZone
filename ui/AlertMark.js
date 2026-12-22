@@ -21,6 +21,7 @@ export class AlertMark {
     ctx.rotate(side * settings.lean * toRadians);
     ctx.scale(scale, scale);
     ctx.lineJoin = 'round';
+    ctx.beginPath();
     [-1, 1].forEach((offset) => AlertMark.traceBang(ctx, offset * settings.spacing / 2, settings));
     ctx.strokeStyle = settings.outline;
     ctx.lineWidth = settings.outlineWidth * 2;

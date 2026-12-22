@@ -1,4 +1,5 @@
 import { getItem } from '../data/items.js';
+import { CampSystem } from './CampSystem.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 import { CONFIG } from '../data/config.js';
 
@@ -23,6 +24,7 @@ export class SnapshotSystem {
       attackCooldown: SnapshotSystem.remaining(player.nextAttackAt, clock),
       heavyCooldown: SnapshotSystem.remaining(player.heavy.cooldownEndsAt, clock),
       healCooldown: SnapshotSystem.remaining(player.healSkill.readyAt, clock),
+      skillCooldown: player.pathSkill ? SnapshotSystem.remaining(player.pathSkill.readyAt, clock) : 0,
       healLeft: SnapshotSystem.remaining(player.healSkill.endsAt, clock),
       sinceCombat: Number.isFinite(player.lastCombatAt) ? clock - player.lastCombatAt : null,
     };
@@ -39,6 +41,7 @@ export class SnapshotSystem {
     player.nextAttackAt = clock + number(data.attackCooldown);
     player.heavy.cooldownEndsAt = clock + number(data.heavyCooldown);
     player.healSkill.readyAt = clock + number(data.healCooldown);
+    if (player.pathSkill) player.pathSkill.readyAt = clock + number(data.skillCooldown);
     player.healSkill.endsAt = clock + number(data.healLeft);
     player.lastCombatAt = SnapshotSystem.isNumber(data.sinceCombat) ? clock - number(data.sinceCombat) : -Infinity;
   }
@@ -53,6 +56,8 @@ export class SnapshotSystem {
       hp: enemy.hp,
       roaming: Boolean(enemy.roaming),
       aggro: !CALM_STATES.includes(enemy.state),
+      ...(enemy.camp ? { camp: enemy.camp } : {}),
+      ...(enemy.activity ? { activity: { id: enemy.activity.id, facing: enemy.activity.facing } } : {}),
     };
   }
 
@@ -60,6 +65,8 @@ export class SnapshotSystem {
     enemy.home = { x: data.home.x, y: data.home.y };
     enemy.hp = Math.min(enemy.maxHp, Math.max(1, data.hp));
     enemy.roaming = data.roaming === true;
+    enemy.camp = typeof data.camp === 'string' ? data.camp : null;
+    enemy.activity = CampSystem.activityFrom(data.activity);
     enemy.state = data.aggro === true ? 'chasing' : 'idle';
     return enemy;
   }

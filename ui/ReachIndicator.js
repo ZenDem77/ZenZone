@@ -110,7 +110,7 @@ export class ReachIndicator {
     const { gap, arm, lineWidth, opacity } = CONFIG.heavyAttack.reachPreview.targetBrackets;
     const scale = 1 + (player.classDef.heavy.arrow.maxScale - 1) * player.heavy.fraction(clock);
     ctx.save();
-    ctx.strokeStyle = CONFIG.heavyAttack.color;
+    ctx.strokeStyle = player.classDef.heavy.color;
     ctx.lineWidth = lineWidth;
     ctx.globalAlpha = opacity * this.visibility;
     for (const enemy of this.enemiesOnLine(path, world, this.arrow.radius * scale)) {

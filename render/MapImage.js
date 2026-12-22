@@ -1,0 +1,157 @@
+import { CONFIG } from '../data/config.js';
+import { SeededRandom } from './SeededRandom.js';
+import { TerrainPainter } from './TerrainPainter.js';
+
+export class MapImage {
+  constructor(map, createCanvas) {
+    const { scale, pad } = this.settings;
+    this.map = map;
+    this.look = map.look;
+    this.canvas = createCanvas(Math.ceil((map.width + pad * 2) * scale), Math.ceil((map.height + pad * 2) * scale));
+    const ctx = this.canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.translate(pad, pad);
+    const paint = () => this.paint(ctx, new SeededRandom(CONFIG.mapVisuals.mapSeed).fork(90));
+    paint();
+    for (const biome of map.biomes) {
+      this.look = biome.look;
+      biome.clip(ctx, paint);
+    }
+  }
+
+  get settings() {
+    return CONFIG.worldMap.image;
+  }
+
+  draw(ctx, x, y, scale) {
+    const { pad } = this.settings;
+    ctx.drawImage(this.canvas, x - pad * scale, y - pad * scale, (this.map.width + pad * 2) * scale, (this.map.height + pad * 2) * scale);
+  }
+
+  paint(ctx, random) {
+    const { map, look } = this;
+    const terrain = new TerrainPainter(map, look);
+    this.paintRim(ctx, random);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(0, 0, map.width, map.height, this.settings.corner);
+    ctx.fillStyle = look.palette.grass;
+    ctx.fill();
+    ctx.clip();
+    this.paintBlotches(ctx, random);
+    if (map.landscape) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      terrain.paintPaths(ctx, map.landscape.paths);
+      map.landscape.camps.forEach((camp) => terrain.paintEarth(ctx, camp));
+      map.landscape.ruins.forEach((ruin) => terrain.paintTiles(ctx, ruin));
+    }
+    terrain.paintWater(ctx, map.ponds);
+    map.ponds.forEach((pond) => pond.crossings?.forEach((crossing) => this.paintCrossing(ctx, crossing)));
+    map.obstacles.filter((rock) => !rock.kind || rock.kind === 'falls').forEach((rock) => this.paintRock(ctx, rock));
+    map.landscape?.props.forEach((prop) => this.paintProp(ctx, prop));
+    ctx.restore();
+    ctx.strokeStyle = look.map.ink;
+    ctx.lineWidth = this.settings.outline;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, map.width, map.height, this.settings.corner);
+    ctx.stroke();
+  }
+
+  paintRim(ctx, random) {
+    const { map, look } = this;
+    const { pad, peaks } = this.settings;
+    const around = (map.width + map.height) * 2;
+    ctx.fillStyle = look.map.rim;
+    ctx.fillRect(-pad, -pad, map.width + pad * 2, map.height + pad * 2);
+    const count = Math.round(around / peaks.spacing);
+    const points = Array.from({ length: count }, (_, index) => {
+      const at = (index / count) * around;
+      const out = random.range(0.15, 0.8) * pad;
+      if (at < map.width) return { x: at, y: -out };
+      if (at < map.width + map.height) return { x: map.width + out, y: at - map.width };
+      if (at < map.width * 2 + map.height) return { x: at - map.width - map.height, y: map.height + out };
+      return { x: -out, y: at - map.width * 2 - map.height };
+    }).sort((a, b) => a.y - b.y);
+    for (const { x, y } of points) {
+      const size = random.range(peaks.min, peaks.max);
+      ctx.fillStyle = random.pick(look.palette.mountains);
+      ctx.beginPath();
+      ctx.moveTo(x - size, y + size * 0.6);
+      ctx.lineTo(x, y - size * 0.8);
+      ctx.lineTo(x + size, y + size * 0.6);
+      ctx.fill();
+      ctx.fillStyle = look.palette.stoneTop;
+      ctx.beginPath();
+      ctx.moveTo(x - size * 0.28, y - size * 0.4);
+      ctx.lineTo(x, y - size * 0.8);
+      ctx.lineTo(x + size * 0.28, y - size * 0.4);
+      ctx.fill();
+    }
+  }
+
+  paintBlotches(ctx, random) {
+    const { map, look } = this;
+    const { blotches } = this.settings;
+    const { grassLight, grassDark } = look.palette;
+    const count = Math.round((map.width * map.height) / blotches.area);
+    ctx.globalAlpha = blotches.opacity;
+    for (let index = 0; index < count; index++) {
+      ctx.fillStyle = index % 2 ? grassLight : grassDark;
+      ctx.beginPath();
+      ctx.ellipse(random.range(0, map.width), random.range(0, map.height), random.range(blotches.min, blotches.max), random.range(blotches.min, blotches.max) * 0.6, random.range(-0.5, 0.5), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  paintCrossing(ctx, { type, x, y, angle, length, width }) {
+    const { palette } = this.look;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = type === 'bridge' ? CONFIG.landscape.river.bridge.colors[1] : palette.stoneTop;
+    ctx.fillRect(-width / 2, -length / 2, width, length);
+    ctx.restore();
+  }
+
+  paintRock(ctx, rock) {
+    const { palette, water } = this.look;
+    const depth = rock.depth ?? this.settings.rockDepth;
+    ctx.fillStyle = palette.stoneShadow;
+    ctx.beginPath();
+    ctx.roundRect(rock.x, rock.y, rock.width, rock.height, 26);
+    ctx.fill();
+    ctx.fillStyle = palette.stoneTop;
+    ctx.beginPath();
+    ctx.roundRect(rock.x, rock.y, rock.width, rock.height - depth, 26);
+    ctx.fill();
+    if (rock.kind !== 'falls') return;
+    ctx.fillStyle = water.colors.shallow;
+    ctx.fillRect(rock.baseX - rock.stream / 2, rock.y + 40, rock.stream, rock.height - 30);
+    ctx.fillStyle = CONFIG.landscape.fall.foam;
+    ctx.globalAlpha = 0.8;
+    ctx.fillRect(rock.baseX - rock.stream / 2 - 12, rock.baseY - 12, rock.stream + 24, 30);
+    ctx.globalAlpha = 1;
+  }
+
+  paintProp(ctx, { kind, x, y, species }) {
+    const { trees, palette } = this.map.lookAt({ x, y });
+    const { tree, post } = this.settings;
+    if (kind === 'waypoint') return;
+    if (kind !== 'tree') {
+      ctx.fillStyle = kind === 'pillar' ? palette.stoneShadow : post.color;
+      ctx.beginPath();
+      ctx.roundRect(x - post.size, y - post.size * 1.6, post.size * 2, post.size * 1.6, 8);
+      ctx.fill();
+      return;
+    }
+    const [mid, dark, light] = trees[species];
+    for (const [color, radius, lift] of [[dark, tree.size, 0], [mid, tree.size * 0.85, 10], [light, tree.size * 0.4, 22]]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x - lift * 0.3, y - 24 - lift, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}

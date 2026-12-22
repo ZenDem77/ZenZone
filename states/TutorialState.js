@@ -15,6 +15,7 @@ import { GlossaryCard } from '../tutorial/GlossaryCard.js';
 import { MapPreview } from '../tutorial/MapPreview.js';
 import { BossPreview } from '../tutorial/BossPreview.js';
 import { CheckpointTrack } from '../tutorial/CheckpointTrack.js';
+import { UiSounds } from '../ui/UiSounds.js';
 
 export class TutorialState extends CombatState {
   constructor(game) {
@@ -79,6 +80,8 @@ export class TutorialState extends CombatState {
 
   startLesson(lessonId) {
     this.lesson = TUTORIAL_LESSONS.find((entry) => entry.id === lessonId && entry.steps.length > 0) ?? TUTORIAL_LESSONS[0];
+    this.lastCompletionClock = -Infinity;
+    this.lastDamageClock = -Infinity;
     this.buildRoom();
     this.startStep(0);
   }
@@ -124,6 +127,10 @@ export class TutorialState extends CombatState {
     if (step.showBoss) this.bossPreview.showBoss();
   }
 
+  get portal() {
+    return this.bossPreview.entrance;
+  }
+
   get cinematic() {
     return this.bossPreview.playing;
   }
@@ -140,7 +147,7 @@ export class TutorialState extends CombatState {
     this.progress.markFinished(this.lesson.id);
     this.phase = 'lessonDone';
     this.banner.show(TutorialText.pick(TUTORIAL_UI.lessonComplete, this.simple));
-    this.sound('tutorialChime');
+    this.sound('lessonComplete');
     this.lessonDoneAt = this.realTime;
   }
 
@@ -160,6 +167,7 @@ export class TutorialState extends CombatState {
       this.glossaryCard.close();
       return;
     }
+    UiSounds.emit('uiBack');
     this.leave();
   }
 
@@ -185,7 +193,13 @@ export class TutorialState extends CombatState {
     const term = this.panel.termAt(input.mouse);
     if (term) this.glossaryCard.show(term);
     else this.glossaryCard.click(input.mouse);
-    if (this.step?.mapPreview && this.armed) this.mapPreview.click(input.mouse);
+    if (this.step?.mapPreview && this.armed) this.clickMapPreview(input.mouse);
+  }
+
+  clickMapPreview(point) {
+    const before = this.mapPreview.foundCount;
+    const found = this.mapPreview.click(point);
+    if (found && this.mapPreview.foundCount === before) UiSounds.emit('uiTick');
   }
 
   handleUiInput(input) {
@@ -228,7 +242,7 @@ export class TutorialState extends CombatState {
   }
 
   pressNext() {
-    if (!this.canNext()) return;
+    if (!UiSounds.result(this.canNext(), 'uiPress')) return;
     if (this.waitingForReady) {
       this.armed = true;
       this.idleTime = 0;
@@ -255,6 +269,7 @@ export class TutorialState extends CombatState {
     const before = this.tracker.count;
     if (this.phase === 'step' && this.armed) this.tracker.update(this, this.game.input, clock);
     if (this.tracker.count !== before) this.idleTime = 0;
+    if (this.tracker.count > before && !this.tracker.done) this.sound('taskTick');
     this.room.update(dt, clock, this, this.options, this.game.input, this.armed);
     this.updatePracticeHp(clock);
     if (this.phase === 'step' && this.tracker.done && !this.step.waitForNext) this.completeStep(clock);
@@ -305,13 +320,13 @@ export class TutorialState extends CombatState {
       if (this.bossPreview.intro.fadingIn) this.bossPreview.renderScreen(ctx);
       return;
     }
-    const { clock } = this.game;
+    const clock = this.game.clock + this.bossPreview.intro.time;
     ctx.save();
     this.camera.apply(ctx);
-    this.map.render(ctx, this.camera, [this.player]);
+    this.map.render(ctx, this.camera, this.bossPreview.intro.presence() < 1 ? [] : [this.player]);
     this.renderArea(ctx, clock);
-    this.player.render(ctx, clock);
-    this.bossPreview.renderWorld(ctx, clock);
+    this.bossPreview.renderTraveler(ctx, clock);
+    this.bossPreview.renderWorld(ctx);
     this.effects.renderWorld(ctx);
     ctx.restore();
     this.bossPreview.renderScreen(ctx);
@@ -388,7 +403,7 @@ export class TutorialState extends CombatState {
     if (target.world) point = this.camera.worldToScreen({ x: target.world.x, y: target.world.y - (target.world.radius ?? 0) });
     if (target.icon) {
       const layout = CONFIG.skillCluster.icons[target.icon];
-      point = { x: CONFIG.canvas.width + layout.offsetX, y: CONFIG.canvas.height + layout.offsetY - layout.size / 2 - (target.icon === 'dash' ? CONFIG.skillCluster.pips.offset + CONFIG.skillCluster.pips.size : 0) };
+      point = { x: CONFIG.canvas.width + layout.offsetX, y: CONFIG.canvas.height + layout.offsetY - layout.size / 2 - (layout.hintLift ?? 0) };
     }
     const pointsUp = Boolean(target.keys);
     if (pointsUp && this.panel.keyCenters.length) point = { x: this.panel.keyCenters[0].x, y: this.panel.keyCenters[0].y + CONFIG.tutorial.keyCap.size };

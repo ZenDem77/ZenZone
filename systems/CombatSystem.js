@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { DamageSystem } from './DamageSystem.js';
+import { TIER_PITCH } from '../data/sounds.js';
 
 export class CombatSystem {
   static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1 }) {
@@ -12,8 +13,8 @@ export class CombatSystem {
     const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
     const effects = CONFIG.combat.hitEffects[attackType];
     const targetIsPlayer = target === world?.player;
-    const stunSound = targetIsPlayer && (attackType === 'red' || attackType === 'gold');
-    world?.sound(stunSound ? `${attackType}Stun` : targetIsPlayer ? 'hurt' : 'hit');
+    if (targetIsPlayer) world.sound(attackType === 'red' || attackType === 'gold' ? `${attackType}Stun` : 'hurt');
+    else world?.sound(CombatSystem.hitSound(attacker, attackType), { at: target, pitch: TIER_PITCH[target.tierId] });
     if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
     const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
     if (stagger > 0 && target.applyStagger) {
@@ -23,6 +24,16 @@ export class CombatSystem {
       world?.playGoldImpact?.(target, direction ?? CombatSystem.directionBetween(attacker, target), amount);
     }
     return { outcome: 'hit', amount };
+  }
+
+  static strengthSound(fraction) {
+    const { gain, pitch } = CONFIG.audio.heavyStrength;
+    return { gain: gain.min + (gain.max - gain.min) * fraction, pitch: pitch.min + (pitch.max - pitch.min) * fraction };
+  }
+
+  static hitSound(attacker, attackType) {
+    if (attackType === 'heavy') return 'heavyHit';
+    return (attackType === 'normal' && attacker?.classDef?.sounds.hit) || 'hit';
   }
 
   static resolveMiss(attackType, target, { clock, world }) {

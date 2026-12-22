@@ -54,9 +54,10 @@ export class BossFocusSystem {
     const along = dx * Math.cos(boss.angle) + dy * Math.sin(boss.angle);
     const across = Math.abs(-dx * Math.sin(boss.angle) + dy * Math.cos(boss.angle));
     if (boss.attackStyle === 'projectile') return along > 0 && across - player.radius <= danger.projectilePathWidth / 2;
-    const halfArc = (danger.slashArcDegrees * Math.PI) / 360;
+    const { radius, arcDegrees } = boss.behavior.goldSlash;
+    const halfArc = (arcDegrees * Math.PI) / 360;
     const facing = Math.abs(Math.atan2(across, along));
-    return Math.hypot(dx, dy) - player.radius <= danger.slashRadius && facing <= halfArc;
+    return Math.hypot(dx, dy) - player.radius <= radius && facing <= halfArc;
   }
 
   start(world, boss) {

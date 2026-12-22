@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
+import { UiSounds } from '../ui/UiSounds.js';
 
 export class GlossaryPage {
   constructor() {
@@ -31,7 +32,9 @@ export class GlossaryPage {
   }
 
   select(termId) {
-    if (GLOSSARY_TERMS.some((entry) => entry.id === termId)) this.selectedId = termId;
+    if (!GLOSSARY_TERMS.some((entry) => entry.id === termId)) return;
+    this.selectedId = termId;
+    UiSounds.emit('pageTurn');
   }
 
   handleInput(input) {
@@ -51,6 +54,7 @@ export class GlossaryPage {
     for (const chip of this.chips) {
       const selected = chip.entry.id === this.selectedId;
       const hovered = this.chipAt(mouse) === chip;
+      if (hovered) UiSounds.hover(`term-${chip.entry.id}`);
       ctx.beginPath();
       ctx.roundRect(chip.x, chip.y, chip.width, chip.height, chip.height / 2);
       ctx.fillStyle = selected ? settings.selected : hovered ? theme.panelHover : theme.panel;

@@ -1,14 +1,16 @@
 import { CONFIG } from '../data/config.js';
 import { materialsFor } from '../data/items.js';
+import { PICKUP_COMBO } from '../data/sounds.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 
 export class DropSystem {
   constructor() {
-    this.drops = [];
+    this.clear();
   }
 
   clear() {
     this.drops = [];
+    this.combo = { count: 0, at: -Infinity };
   }
 
   static split(exp, difficulty) {
@@ -33,6 +35,15 @@ export class DropSystem {
   spawnFor(enemy, difficulty) {
     for (const { item, count } of DropSystem.split(enemy.exp, difficulty)) {
       for (let i = 0; i < count; i++) this.add(new ItemDrop(item, enemy.x, enemy.y));
+    }
+  }
+
+  scatter(exp, point, difficulty, maxPieces) {
+    const parts = DropSystem.split(exp, difficulty);
+    const perPart = Math.max(1, Math.floor(maxPieces / Math.max(1, parts.length)));
+    for (const { item, count } of parts) {
+      const pieces = Math.min(count, perPart);
+      for (let i = 0; i < pieces; i++) this.add(new ItemDrop(item, point.x, point.y, Math.floor(count / pieces) + (i < count % pieces ? 1 : 0)));
     }
   }
 
@@ -64,15 +75,31 @@ export class DropSystem {
   }
 
   update(dt, player, world) {
-    this.drops.forEach((drop) => drop.update(dt, world.map));
+    this.drops.forEach((drop) => this.updateDrop(drop, dt, world));
     if (player?.alive) this.collect(dt, player, world);
     this.merge();
     this.drops = this.drops.filter((drop) => drop.alive);
   }
 
+  updateDrop(drop, dt, world) {
+    const fresh = drop.age === 0;
+    const wasLanded = drop.landed;
+    drop.update(dt, world.map);
+    if (fresh) world.sound('dropPop', { at: drop });
+    if (drop.landed && !wasLanded && !world.water?.splash('drop', drop, world)) world.sound('dropLand', { at: drop });
+  }
+
+  playPickup(item, world) {
+    const { clock } = world.game;
+    const { window, steps } = PICKUP_COMBO;
+    const count = clock - this.combo.at <= window ? this.combo.count + 1 : 0;
+    this.combo = { count, at: clock };
+    world.sound(item.sound, { pitch: steps[Math.min(count, steps.length - 1)] });
+  }
+
   collect(dt, player, world) {
     const { magnetRadius, pickupPadding } = CONFIG.itemDrops;
-    let picked = false;
+    let best = null;
     for (const drop of this.drops) {
       if (drop.popping || !drop.alive) continue;
       const hasSpace = player.inventory.space(drop.item.id) > 0;
@@ -85,12 +112,12 @@ export class DropSystem {
       drop.pullToward(player, dt);
       if (Math.hypot(player.x - drop.x, player.y - drop.y) > player.radius + pickupPadding) continue;
       const added = player.inventory.add(drop.item.id, drop.count);
+      if (added > 0 && (!best || drop.item.exp > best.exp)) best = drop.item;
       drop.count -= added;
       player.counters.pickups += added;
       if (drop.count <= 0) drop.collected = true;
-      picked = true;
     }
-    if (picked) world.sound('pickup');
+    if (best) this.playPickup(best, world);
   }
 
   merge() {

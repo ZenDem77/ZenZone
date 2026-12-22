@@ -2,11 +2,16 @@ import { CONFIG } from '../data/config.js';
 
 export class DamageSystem {
   static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1 }) {
-    const amount = flat ?? DamageSystem.calculate(attacker, target, attackType, multiplier);
+    const sneaks = flat === null && target.isAsleep === true && attacker !== null && attacker === world?.player;
+    const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier : multiplier;
+    const bonus = (attacker?.passive?.damageDealt() ?? 1) * (target.passive?.damageTaken() ?? 1);
+    const full = flat ?? DamageSystem.calculate(attacker, target, attackType, boost * bonus);
+    const amount = target.pathSkill?.absorb(full, clock, world) ?? full;
     target.takeDamage(amount, clock, attacker);
     attacker?.noteCombat?.(clock);
     target.noteCombat?.(clock);
-    world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });
+    if (amount > 0) world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });
+    if (sneaks) world.onSneakHit?.(target);
     return amount;
   }
 

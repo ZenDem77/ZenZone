@@ -10,13 +10,23 @@ export class SkillCluster {
   }
 
   notePresses(input, player) {
-    for (const [slot, icon] of Object.entries(this.icons)) {
+    for (const [slot, icon] of this.slots(player)) {
       const code = CONFIG.skillCluster.icons[slot].input;
       if (code && input.wasPressed(code)) icon.press();
     }
     const charging = player.heavy.charging;
-    if (charging && !this.wasCharging) this.icons.heavy.press();
+    if (charging && !this.wasCharging) this.icons.attack.press();
     this.wasCharging = charging;
+  }
+
+  glyph(slot, player) {
+    if (slot === 'skill') return player.pathGlyph;
+    const name = slot === 'attack' && player.heavy.charging ? 'heavy' : slot;
+    return player.classDef.skillGlyphs?.[name] ?? CONFIG.skillCluster.icons[slot].glyph;
+  }
+
+  slots(player) {
+    return Object.entries(this.icons).filter(([slot]) => slot !== 'skill' || player.pathSkill);
   }
 
   dashCooldown(player, clock) {
@@ -30,30 +40,35 @@ export class SkillCluster {
     return { remaining: player.healSkill.cooldownRemaining(clock), progress: player.healSkill.cooldownProgress(clock) };
   }
 
-  heavyCooldown(player, clock) {
-    if (player.heavy.isReady(clock)) return null;
-    return { remaining: player.heavy.cooldownRemaining(clock), progress: player.heavy.cooldownProgress(clock) };
+  skillCooldown({ pathSkill }, clock) {
+    if (!pathSkill || pathSkill.isReady(clock)) return null;
+    return { remaining: pathSkill.cooldownRemaining(clock), progress: pathSkill.cooldownProgress(clock) };
   }
 
-  update(realDt, player, clock) {
+  heavyRing({ heavy, classDef }, clock) {
+    const ready = heavy.isReady(clock);
+    return { ready, color: classDef.heavy.color, remaining: ready ? 0 : heavy.cooldownRemaining(clock), progress: ready ? 1 : heavy.cooldownProgress(clock) };
+  }
+
+  update(realDt, player, clock, onReady = () => {}) {
     if (!player) return;
-    this.icons.attack.update(realDt, true);
-    this.icons.heavy.update(realDt, player.heavy.isReady(clock));
+    if (this.icons.attack.update(realDt, player.heavy.isReady(clock))) onReady('heavy');
     this.icons.dash.update(realDt, player.dashCooldownEndsAt === null);
     this.icons.defend.update(realDt, true);
-    this.icons.heal.update(realDt, player.healSkill.isReady(clock));
+    if (this.icons.heal.update(realDt, player.healSkill.isReady(clock))) onReady('heal');
+    if (player.pathSkill && this.icons.skill.update(realDt, player.pathSkill.isReady(clock))) onReady('skill');
   }
 
   render(ctx, player, clock) {
     const stunned = player.isStaggered(clock) ? player.stunColor : null;
-    const charge = player.heavy.charging ? { fraction: player.heavy.fraction(clock), full: player.heavy.isFull(clock) } : null;
+    const charge = player.heavy.charging ? { fraction: player.heavy.fraction(clock), full: player.heavy.isFull(clock), color: player.classDef.heavy.color } : null;
     const states = {
-      attack: { stunned },
-      heavy: { stunned, cooldown: this.heavyCooldown(player, clock), charge },
+      attack: { stunned, charge, ring: this.heavyRing(player, clock) },
       dash: { stunned, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },
       defend: { stunned, stance: CONFIG.defend.stanceLockEnabled && player.inStance(clock) },
+      skill: { stunned, cooldown: this.skillCooldown(player, clock) },
       heal: { stunned, cooldown: this.healCooldown(player, clock) },
     };
-    for (const [slot, icon] of Object.entries(this.icons)) icon.render(ctx, this.cornerX, this.cornerY, player.classDef.skillGlyphs?.[slot] ?? CONFIG.skillCluster.icons[slot].glyph, states[slot]);
+    for (const [slot, icon] of this.slots(player)) icon.render(ctx, this.cornerX, this.cornerY, this.glyph(slot, player), states[slot]);
   }
 }

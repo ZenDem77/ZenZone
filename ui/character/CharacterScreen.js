@@ -4,6 +4,9 @@ import { GlyphRenderer } from '../GlyphRenderer.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
 import { BookRenderer } from './BookRenderer.js';
 import { CharacterPortrait } from './CharacterPortrait.js';
+import { ClassSystem } from '../../systems/ClassSystem.js';
+import { CloseButton } from './CloseButton.js';
+import { UiSounds } from '../UiSounds.js';
 
 export class CharacterScreen {
   static lastIndex = 0;
@@ -17,6 +20,8 @@ export class CharacterScreen {
     this.turn = null;
     this.book = new BookRenderer();
     this.portrait = new CharacterPortrait();
+    this.closeButton = new CloseButton(this.book.rect);
+    this.seenPath = null;
     this.openedAtLevel = 0;
     this.seenLevel = 0;
   }
@@ -53,7 +58,8 @@ export class CharacterScreen {
     this.portrait.reset(context.player);
     this.openedAtLevel = context.player.level;
     this.seenLevel = context.player.level;
-    context.state.sound(this.settings.pageTurn.sound);
+    this.seenPath = context.player.path;
+    UiSounds.emit(this.settings.open.sound);
   }
 
   onLevelPage() {
@@ -70,6 +76,8 @@ export class CharacterScreen {
   }
 
   startingIndex({ player, state }) {
+    const classIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.classTabId);
+    if (ClassSystem.canUpgrade(player) && !LevelSystem.battleLock(player, state, state.game.clock)) return classIndex;
     const levelIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.levelTabId);
     const ready = LevelSystem.canAffordLevel(player) && !LevelSystem.levelLock(player, state, state.game.clock);
     return ready && levelIndex !== -1 ? levelIndex : Math.min(CharacterScreen.lastIndex, this.tabs.length - 1);
@@ -84,6 +92,7 @@ export class CharacterScreen {
     if (this.phase !== 'open' && this.phase !== 'opening') return;
     this.phase = 'closing';
     this.time = 0;
+    UiSounds.emit(this.settings.close.sound);
   }
 
   progress() {
@@ -104,9 +113,9 @@ export class CharacterScreen {
     return 0;
   }
 
-  startTurn(index, context) {
+  startTurn(index) {
     this.turn = { to: index, time: 0, swapped: false };
-    context.state.sound(this.settings.pageTurn.sound);
+    UiSounds.emit(this.settings.pageTurn.sound);
   }
 
   updateTurn(realDt, context) {
@@ -134,7 +143,7 @@ export class CharacterScreen {
       if (this.time >= this.settings.close.duration) this.phase = 'closed';
       return;
     }
-    if (input.wasPressed('Escape') || input.wasPressed(this.settings.key)) {
+    if (input.wasPressed('Escape') || input.wasPressed(this.settings.key) || this.closeButton.isClicked(input)) {
       this.close();
       return;
     }
@@ -146,12 +155,14 @@ export class CharacterScreen {
       return;
     }
     this.hoveredRibbon = this.ribbonAt(input.mouse);
+    if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex) UiSounds.hover(`ribbon-${this.hoveredRibbon}`);
     if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex && input.wasPressed('Mouse0')) {
-      this.startTurn(this.hoveredRibbon, context);
+      this.startTurn(this.hoveredRibbon);
       return;
     }
     this.activeTab.update(input, this.contentRect, context, realDt);
-    if (context.player.level > this.seenLevel) this.portrait.celebrate();
+    if (context.player.level > this.seenLevel || context.player.path !== this.seenPath) this.portrait.celebrate();
+    this.seenPath = context.player.path;
     this.seenLevel = context.player.level;
   }
 
@@ -172,6 +183,7 @@ export class CharacterScreen {
   }
 
   isHovering(mouse) {
+    if (this.closeButton.contains(mouse)) return true;
     if (this.phase !== 'open') return false;
     if (this.portrait.isHovering() || (this.ribbonAt(mouse) !== null && this.ribbonAt(mouse) !== this.activeIndex)) return true;
     return !this.turn && this.activeTab.isHovering(mouse);
@@ -193,6 +205,7 @@ export class CharacterScreen {
     this.portrait.render(ctx, this.book.pages.left, context);
     if (this.turn) this.renderTurningPage(ctx, context);
     else this.activeTab.render(ctx, this.contentRect, context);
+    this.closeButton.render(ctx, context.mouse);
     this.portrait.renderOverlay(ctx, context.mouse);
     if (this.hoveredRibbon !== null) this.renderRibbonLabel(ctx, this.hoveredRibbon);
     ctx.restore();

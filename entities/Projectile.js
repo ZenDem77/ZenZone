@@ -42,6 +42,10 @@ export class Projectile {
     return Math.max(0, distance - this.radius - target.radius) / closingSpeed;
   }
 
+  multiplierFor() {
+    return this.multiplier;
+  }
+
   goldHitIn(player) {
     if (this.hits !== 'player' || this.attackType !== 'gold' || this.passedThrough.has(player)) return Infinity;
     return this.timeToReach(player);
@@ -57,13 +61,14 @@ export class Projectile {
     if (this.age >= this.lifetime - CONFIG.loop.timeEpsilon || blocked) {
       this.alive = false;
       this.onExpire(world, blocked);
+      world.water?.splash('plop', this, world);
       return;
     }
 
     for (const target of this.targetsIn(world)) {
       if (!target.alive || this.passedThrough.has(target) || !this.sweptOverlap(previous, target)) continue;
       const direction = CombatSystem.directionBetween({ x: 0, y: 0 }, { x: this.vx, y: this.vy });
-      const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction, multiplier: this.multiplier });
+      const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction, multiplier: this.multiplierFor(target) });
       if (result.outcome === 'avoided' || (result.outcome === 'defended' && target.skillConfig?.letsAttackPass)) {
         this.passedThrough.add(target);
         this.dodgeResolved = true;
@@ -81,7 +86,7 @@ export class Projectile {
     this.flashing = this.telegraphed && this.hits === 'player' && world.player.alive && !this.passedThrough.has(world.player)
       && this.cueRemaining <= CONFIG.combat.flashDuration + CONFIG.loop.timeEpsilon;
     if (this.flashing && !this.cueShown) {
-      world.sound(`${this.attackType}Cue`);
+      world.sound(`${this.attackType}Cue`, { at: this });
       world.onCueStart?.(this);
     }
     if (this.flashing) this.cueShown = true;
@@ -111,12 +116,14 @@ export class Projectile {
     return false;
   }
 
-  onExpire() {}
+  onExpire(world, blocked) {
+    if (blocked) world.sound('shotBreak', { at: this });
+  }
 
   render(ctx) {
     ctx.fillStyle = this.color;
     ctx.strokeStyle = CONFIG.theme.outline;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = CONFIG.enemyView.projectileOutline;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();

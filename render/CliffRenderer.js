@@ -1,25 +1,32 @@
-import { CONFIG } from '../data/config.js';
-
 export class CliffRenderer {
-  constructor(obstacles, random, createCanvas) {
+  constructor(obstacles, random, createCanvas, map) {
+    this.look = map.look;
     this.createCanvas = createCanvas;
-    this.formations = obstacles.map((obstacle) => ({ obstacle, design: this.design(obstacle, random), canvas: null }));
+    this.formations = obstacles.map((obstacle) => {
+      this.look = map.lookAt({ x: obstacle.x + obstacle.width / 2, y: obstacle.y + obstacle.height / 2 });
+      return { obstacle, look: this.look, design: this.design(obstacle, random), canvas: null };
+    });
   }
 
   get settings() {
-    return CONFIG.mapVisuals;
+    return this.look;
+  }
+
+  depthOf(obstacle) {
+    return obstacle.depth ?? this.settings.cliffs.frontDepth;
   }
 
   design(obstacle, random) {
     const { cliffs, palette } = this.settings;
     const pad = cliffs.padding;
-    const topHeight = obstacle.height - cliffs.frontDepth;
+    const frontDepth = this.depthOf(obstacle);
+    const topHeight = obstacle.height - frontDepth;
     const top = this.irregularPolygon(pad, pad, obstacle.width, topHeight, cliffs.jitter, random);
     const crackCount = random.int(cliffs.minCracks, cliffs.maxCracks);
     const cracks = Array.from({ length: crackCount }, (_, index) => ({
-      x: pad + obstacle.width * ((index + 0.5) / crackCount) + random.range(-0.08, 0.08) * obstacle.width,
-      lean: random.range(-3, 3),
-      length: random.range(0.55, 0.85) * cliffs.frontDepth,
+      x: pad + obstacle.width * ((index + 0.5) / crackCount) + random.range(-cliffs.crackSpread, cliffs.crackSpread) * obstacle.width,
+      lean: random.range(-cliffs.crackLean, cliffs.crackLean),
+      length: random.range(cliffs.crackLength.min, cliffs.crackLength.max) * frontDepth,
     }));
     const mossWidth = obstacle.width * random.range(cliffs.moss.minWidth, cliffs.moss.maxWidth);
     const moss = {
@@ -32,9 +39,9 @@ export class CliffRenderer {
     const tufts = [];
     const tones = [palette.grass, palette.grassLight, palette.grassDark];
     for (let x = pad + cliffs.tufts.spacing / 2; x < pad + obstacle.width; x += cliffs.tufts.spacing) {
-      tufts.push({ x: x + random.range(-4, 4), height: random.range(cliffs.tufts.minHeight, cliffs.tufts.maxHeight), color: random.pick(tones) });
+      tufts.push({ x: x + random.range(-cliffs.tufts.jitter, cliffs.tufts.jitter), height: random.range(cliffs.tufts.minHeight, cliffs.tufts.maxHeight), color: random.pick(tones) });
     }
-    return { top, cracks, moss, tufts, tier: this.designTier(obstacle, topHeight, random) };
+    return { top, cracks, moss, tufts, tier: obstacle.depth ? null : this.designTier(obstacle, topHeight, random) };
   }
 
   designTier(obstacle, topHeight, random) {
@@ -97,9 +104,11 @@ export class CliffRenderer {
     }
   }
 
-  paint({ obstacle, design }) {
+  paint({ obstacle, look, design }) {
+    this.look = look;
     const { cliffs, palette, shadow } = this.settings;
     const pad = cliffs.padding;
+    const frontDepth = this.depthOf(obstacle);
     const canvas = this.createCanvas(obstacle.width + pad * 2, obstacle.height + pad * 2);
     const ctx = canvas.getContext('2d');
     ctx.lineJoin = 'round';
@@ -108,12 +117,12 @@ export class CliffRenderer {
     ctx.save();
     ctx.globalAlpha = shadow.opacity;
     ctx.fillStyle = palette.tealShadow;
-    this.sweepPath(ctx, design.top, cliffs.frontDepth, shadow.x, shadow.y);
+    this.sweepPath(ctx, design.top, frontDepth, shadow.x, shadow.y);
     ctx.fill();
     ctx.restore();
 
     this.renderTufts(ctx, design.tufts, pad + obstacle.height);
-    this.renderBlock(ctx, design.top, cliffs.frontDepth, design.cracks, pad + obstacle.height);
+    this.renderBlock(ctx, design.top, frontDepth, design.cracks, pad + obstacle.height);
     this.renderMoss(ctx, design.top, design.moss);
     if (design.tier) this.renderBlock(ctx, design.tier, cliffs.tier.raise, [], 0);
     return canvas;

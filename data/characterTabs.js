@@ -1,6 +1,7 @@
 import { StatsTab } from '../ui/character/StatsTab.js';
 import { LevelTab } from '../ui/character/LevelTab.js';
 import { SkillsTab } from '../ui/character/SkillsTab.js';
+import { ClassTab } from '../ui/character/ClassTab.js';
 import { InventoryTab } from '../ui/character/InventoryTab.js';
 
 export const CHARACTER_TABS = [
@@ -31,6 +32,18 @@ export const CHARACTER_TABS = [
     tab: SkillsTab,
     icon: [
       { type: 'fill', points: [[0.15, -0.95], [-0.6, 0.12], [-0.06, 0.12], [-0.22, 0.95], [0.6, -0.16], [0.06, -0.16]] },
+    ],
+  },
+  {
+    id: 'class',
+    label: 'Class',
+    ribbonColor: '#5233a8',
+    tab: ClassTab,
+    icon: [
+      { type: 'line', points: [[0, 0.85], [0, 0.15], [-0.6, -0.35]] },
+      { type: 'line', points: [[0, 0.15], [0.6, -0.35]] },
+      { type: 'circle', cx: -0.6, cy: -0.6, r: 0.25, fill: true },
+      { type: 'circle', cx: 0.6, cy: -0.6, r: 0.25, fill: true },
     ],
   },
   {

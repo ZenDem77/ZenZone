@@ -1,22 +1,37 @@
 import { CONFIG } from '../data/config.js';
+import { RectIndex } from '../world/RectIndex.js';
 import { SpatialGrid } from './SpatialGrid.js';
 import { PoissonDiskSampler } from './PoissonDiskSampler.js';
 
+const GOLDEN_SHARE = 0.618034;
+
 export class GrassField {
-  constructor(map, random) {
+  constructor(map, random, look) {
+    this.look = look;
     this.map = map;
     const settings = this.settings;
     const scale = (map.width * map.height) / settings.referenceArea;
     const detail = settings.detailLevels[settings.mapDetailLevel];
     const count = (base) => Math.round(base * scale);
-    this.stones = this.index(this.createStones(random.fork(1), count(settings.stones.count)));
-    this.flowers = this.index(this.createFlowers(random.fork(2), count(settings.flowers.count)));
-    this.tufts = this.index(this.createTufts(random.fork(3), count(detail.tufts)));
-    this.pinwheels = this.index(this.createPinwheels(random.fork(4), count(settings.pinwheels.count)));
+    this.solid = new RectIndex(map.obstacles, settings.cellSize, settings.obstacleReach);
+    this.patches = this.createPatches({
+      stones: this.createStones(random.fork(1), count(settings.stones.count)),
+      flowers: this.createFlowers(random.fork(2), count(settings.flowers.count)),
+      tufts: this.createTufts(random.fork(3), count(detail.tufts)),
+      pinwheels: this.createPinwheels(random.fork(4), count(settings.pinwheels.count)),
+    });
   }
 
   get settings() {
-    return CONFIG.mapVisuals;
+    return this.look;
+  }
+
+  createPatches(plants) {
+    return [null, ...this.map.biomes].map((biome) => {
+      const grows = (kind) => (item, index) => this.map.biomeAt(item) === biome && (!biome || (index * GOLDEN_SHARE) % 1 < biome.settings.plants[kind]);
+      const grids = Object.entries(plants).map(([kind, items]) => [kind, this.index(items.filter(grows(kind)))]);
+      return { look: biome?.look ?? this.look, ...Object.fromEntries(grids) };
+    });
   }
 
   index(items) {
@@ -26,7 +41,8 @@ export class GrassField {
   isOpen(point, margin) {
     const gap = margin + this.settings.obstaclePadding;
     if (this.map.ponds.some((pond) => pond.contains(point, pond.shoreWidth + margin + CONFIG.water.decorGap))) return false;
-    return !this.map.obstacles.some((rect) =>
+    if (this.map.landscape && !this.map.landscape.growsAt(point)) return false;
+    return !this.solid.near(point).some((rect) =>
       point.x > rect.x - gap && point.x < rect.x + rect.width + gap && point.y > rect.y - gap && point.y < rect.y + rect.height + gap);
   }
 
@@ -39,10 +55,25 @@ export class GrassField {
   }
 
   spacedPoints(random, count, margin) {
+    if (this.map.landscape) return this.scatteredPoints(random, count, margin);
     const { grassMinSpacing, poissonSampling } = this.settings;
     const bounds = { left: margin, top: margin, right: this.map.width - margin, bottom: this.map.height - margin };
     const sampler = new PoissonDiskSampler(bounds, (point) => this.isOpen(point, margin), poissonSampling);
     return sampler.sampleCount(random, count, grassMinSpacing);
+  }
+
+  scatteredPoints(random, count, margin) {
+    const { width, height } = this.map;
+    const cell = Math.sqrt((width * height) / count);
+    const points = [];
+    for (let y = 0; y < height; y += cell) {
+      for (let x = 0; x < width; x += cell) {
+        const point = { x: x + random.range(0, cell), y: y + random.range(0, cell) };
+        const inside = point.x > margin && point.y > margin && point.x < width - margin && point.y < height - margin;
+        if (inside && this.isOpen(point, margin)) points.push(point);
+      }
+    }
+    return points;
   }
 
   createMany(count, random, margin, build) {
@@ -117,16 +148,32 @@ export class GrassField {
     }));
   }
 
-  render(ctx, view, time, actors) {
-    this.renderStones(ctx, view);
-    this.renderFlowers(ctx, view);
-    this.renderTufts(ctx, view, time, actors);
-    this.renderPinwheels(ctx, view, time);
+  near(kind, point, radius) {
+    const view = { left: point.x, right: point.x, top: point.y, bottom: point.y };
+    return this.patches.flatMap((patch) => patch[kind].query(view, radius)).find((item) => Math.hypot(item.x - point.x, item.y - point.y) <= radius) ?? null;
   }
 
-  renderStones(ctx, view) {
-    const { stones, palette } = this.settings;
-    const visible = this.stones.query(view, stones.maxSize + stones.shadow.y);
+  hasPlantNear(point, radius) {
+    return this.near('tufts', point, radius) !== null || this.near('flowers', point, radius) !== null;
+  }
+
+  pinwheelNear(point, radius) {
+    return this.near('pinwheels', point, radius);
+  }
+
+  render(ctx, view, time, actors) {
+    for (const patch of this.patches) {
+      this.renderStones(ctx, view, patch);
+      this.renderFlowers(ctx, view, patch);
+      this.renderTufts(ctx, view, time, actors, patch);
+      this.renderPinwheels(ctx, view, time, patch);
+    }
+  }
+
+  renderStones(ctx, view, patch) {
+    const { stones, palette } = patch.look;
+    const visible = patch.stones.query(view, stones.maxSize + stones.shadow.y);
+    if (!visible.length) return;
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.globalAlpha = stones.shadow.opacity;
@@ -165,9 +212,10 @@ export class GrassField {
     ctx.closePath();
   }
 
-  renderFlowers(ctx, view) {
-    const { flowers } = this.settings;
-    const visible = this.flowers.query(view, flowers.maxPetalRadius * 3);
+  renderFlowers(ctx, view, patch) {
+    const { flowers } = patch.look;
+    const visible = patch.flowers.query(view, flowers.maxPetalRadius * 3);
+    if (!visible.length) return;
     flowers.colors.forEach((color, colorIndex) => {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -189,10 +237,11 @@ export class GrassField {
     ctx.fill();
   }
 
-  renderTufts(ctx, view, time, actors) {
-    const { grass, palette } = this.settings;
+  renderTufts(ctx, view, time, actors, patch) {
+    const { grass, palette } = patch.look;
     const tones = [palette.grassLight, palette.grassDark, palette.tealShadow];
-    const visible = this.tufts.query(view, grass.maxHeight);
+    const visible = patch.tufts.query(view, grass.maxHeight);
+    if (!visible.length) return;
     const reach = grass.bend.reach;
     const nearby = actors.filter((actor) =>
       actor.x > view.left - actor.radius - reach && actor.x < view.right + actor.radius + reach
@@ -258,13 +307,13 @@ export class GrassField {
   }
 
   easeOutBack(t) {
-    const overshoot = 1.70158;
+    const overshoot = CONFIG.easing.backOvershoot;
     return 1 + (overshoot + 1) * (t - 1) ** 3 + overshoot * (t - 1) ** 2;
   }
 
-  renderPinwheels(ctx, view, time) {
+  renderPinwheels(ctx, view, time, patch) {
     const { pinwheels } = this.settings;
-    const visible = this.pinwheels.query(view, pinwheels.radius);
+    const visible = patch.pinwheels.query(view, pinwheels.radius);
     const spin = (pinwheels.degreesPerSecond * Math.PI / 180) * time;
     const step = (Math.PI * 2) / pinwheels.blades;
     ctx.save();

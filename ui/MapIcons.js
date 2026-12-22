@@ -1,0 +1,86 @@
+import { CONFIG } from '../data/config.js';
+
+const TAU = Math.PI * 2;
+
+export class MapIcons {
+  static get colors() {
+    return CONFIG.worldMap.icons;
+  }
+
+  static draw(ctx, type, x, y, size, options = {}) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 0.22;
+    ctx.strokeStyle = MapIcons.colors.outline;
+    MapIcons[type](ctx, options);
+    ctx.restore();
+  }
+
+  static fillShape(ctx, color, points) {
+    ctx.beginPath();
+    points.forEach(([x, y], index) => (index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  static player(ctx, { angle = 0 }) {
+    ctx.rotate(angle + Math.PI / 2);
+    MapIcons.fillShape(ctx, MapIcons.colors.player, [[0, -1.1], [0.8, 0.85], [0, 0.4], [-0.8, 0.85]]);
+  }
+
+  static entrance(ctx) {
+    const { portal, portalEdge } = MapIcons.colors;
+    const { sides } = CONFIG.boss;
+    const points = Array.from({ length: sides }, (_, index) => {
+      const angle = ((index + 0.5) * TAU) / sides;
+      return [Math.cos(angle), Math.sin(angle)];
+    });
+    MapIcons.fillShape(ctx, portalEdge, points);
+    MapIcons.fillShape(ctx, portal, points.map(([x, y]) => [x * 0.7, y * 0.7]));
+  }
+
+  static waypoint(ctx, { unlocked = false }) {
+    const { waypoint, waypointCore, locked } = MapIcons.colors;
+    MapIcons.fillShape(ctx, unlocked ? waypoint : locked, [[0, -1.25], [0.8, 0], [0, 1.25], [-0.8, 0]]);
+    ctx.fillStyle = unlocked ? waypointCore : MapIcons.colors.lockedCore;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.62);
+    ctx.lineTo(0.36, 0);
+    ctx.lineTo(0, 0.62);
+    ctx.lineTo(-0.36, 0);
+    ctx.fill();
+  }
+
+  static camp(ctx, { status = 'held' }) {
+    const { camp, campDone, cloth } = MapIcons.colors;
+    MapIcons.fillShape(ctx, status === 'held' ? camp : campDone, [[0, -1], [1.1, 0.85], [-1.1, 0.85]]);
+    ctx.fillStyle = cloth;
+    ctx.beginPath();
+    ctx.moveTo(0, -0.05);
+    ctx.lineTo(0.42, 0.85);
+    ctx.lineTo(-0.42, 0.85);
+    ctx.fill();
+    if (status === 'cleared') MapIcons.fillShape(ctx, MapIcons.colors.chest, [[0.45, -1.1], [1.35, -1.1], [1.35, -0.35], [0.45, -0.35]]);
+  }
+
+  static pin(ctx) {
+    const { pin, cloth } = MapIcons.colors;
+    ctx.beginPath();
+    ctx.moveTo(0, 0.1);
+    ctx.quadraticCurveTo(-1, -1, -0.8, -1.5);
+    ctx.arc(0, -1.6, 0.8, Math.PI, 0);
+    ctx.quadraticCurveTo(1, -1, 0, 0.1);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = pin;
+    ctx.fill();
+    ctx.fillStyle = cloth;
+    ctx.beginPath();
+    ctx.arc(0, -1.55, 0.34, 0, TAU);
+    ctx.fill();
+  }
+}

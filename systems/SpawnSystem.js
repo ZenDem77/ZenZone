@@ -1,14 +1,18 @@
 import { ENEMY_TIERS, ENEMY_SPAWNS } from '../data/enemies.js';
+import { CAMP_RULES } from '../data/camps.js';
+import { WandererSystem } from './WandererSystem.js';
 import { Enemy } from '../entities/Enemy.js';
 import { StatSystem } from './StatSystem.js';
 import { SnapshotSystem } from './SnapshotSystem.js';
 
 export class SpawnSystem {
-  constructor(map, entrance = null) {
+  constructor(map, entrance = null, population = 1, roamingLegends = 1) {
     this.map = map;
+    this.population = population;
+    this.roamingLegends = roamingLegends;
     this.entrance = entrance;
     this.pending = [];
-    this.settings = { enemyScale: 1, levelCap: 1 };
+    this.settings = { enemyScale: 1, expMultiplier: 1, levelCap: 1 };
     this.difficulty = 1;
     this.levelCap = 1;
     this.playerLevel = 1;
@@ -31,33 +35,39 @@ export class SpawnSystem {
     ];
   }
 
-  spawnInitial(player) {
+  spawnInitial(player, camps = null) {
     this.pending = [];
     this.playerLevel = player.level;
-    const enemies = this.corners().map((corner) => this.createEnemy('legend', corner));
+    const residents = camps?.spawnAll(this) ?? [];
+    const enemies = [...this.corners().map((corner) => this.createEnemy('legend', corner)), ...residents];
     for (const [tierId, count] of Object.entries(ENEMY_SPAWNS.counts)) {
-      for (let i = 0; i < count; i++) {
+      const housed = residents.filter((enemy) => enemy.tierId === tierId).length;
+      for (let i = housed; i < count * this.population; i++) {
         const position = this.findOpenPosition(ENEMY_TIERS[tierId], player, ENEMY_SPAWNS.playerSafeRadius);
         if (position) enemies.push(this.createEnemy(tierId, position));
       }
     }
-    for (let i = 0; i < ENEMY_SPAWNS.roamingLegend.count; i++) {
+    for (let i = 0; i < this.roamingLegends; i++) {
       const position = this.roamingPosition(player, ENEMY_SPAWNS.playerSafeRadius, enemies);
       if (position) enemies.push(this.createRoamingLegend(position));
       else this.pending.push({ tierId: 'legend', roaming: true, remaining: 0 });
     }
+    if (camps) WandererSystem.assign(enemies, this.map);
     return enemies;
   }
 
   restore(player, saved) {
     this.playerLevel = player.level;
     this.pending = saved.pending.filter(SnapshotSystem.isPendingData).filter((entry) => ENEMY_TIERS[entry.tierId]).map(SnapshotSystem.capturePending);
-    return saved.enemies
+    const enemies = saved.enemies
       .filter((data) => ENEMY_TIERS[data?.tierId] && SnapshotSystem.isEnemyData(data))
       .map((data) => {
         const level = Math.min(data.level, this.levelCap);
         return SnapshotSystem.restoreEnemy(this.createEnemy(data.tierId, data, level), data);
       });
+    const roaming = [...enemies, ...this.pending].filter((entry) => entry.roaming).length;
+    for (let i = roaming; i < this.roamingLegends; i++) this.pending.push({ tierId: 'legend', roaming: true, remaining: 0 });
+    return enemies;
   }
 
   snapshotPending() {
@@ -135,7 +145,14 @@ export class SpawnSystem {
   }
 
   expFor(tier, level) {
-    return tier.exp * (1 + tier.expPerLevel * (level - 1));
+    return tier.exp * this.settings.expMultiplier * (1 + tier.expPerLevel * (level - 1));
+  }
+
+  isReserved(point) {
+    const { landscape } = this.map;
+    if (!landscape) return false;
+    const near = (radius) => (spot) => Math.hypot(spot.x - point.x, spot.y - point.y) < radius;
+    return landscape.camps.some(near(CAMP_RULES.spawnClearRadius)) || landscape.waypoints.some(near(ENEMY_SPAWNS.waypointExclusion));
   }
 
   findOpenPosition(tier, player, minPlayerDistance, avoid = null) {
@@ -149,8 +166,9 @@ export class SpawnSystem {
       const nearEntrance = this.entrance !== null
         && Math.hypot(this.entrance.x - x, this.entrance.y - y) < ENEMY_SPAWNS.bossEntranceExclusion;
       const nearAvoided = avoid !== null && avoid.points.some((point) => Math.hypot(point.x - x, point.y - y) < avoid.distance);
+      const inPlace = this.isReserved({ x, y });
       const inPond = this.map.ponds.some((pond) => pond.contains({ x, y }, pond.shoreWidth + radius));
-      if (!nearPlayer && !nearCorner && !nearEntrance && !nearAvoided && !inPond && !this.map.blocksCircle({ x, y, radius })) return { x, y };
+      if (!nearPlayer && !nearCorner && !nearEntrance && !nearAvoided && !inPlace && !inPond && !this.map.blocksCircle({ x, y, radius })) return { x, y };
     }
     return null;
   }

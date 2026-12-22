@@ -1,5 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { SOUNDS, LOOPS } from '../data/sounds.js';
 import { SoundLibrary } from './SoundLibrary.js';
+import { SoundSpace } from './SoundSpace.js';
+import { VoiceLimiter } from './VoiceLimiter.js';
 
 export class AudioSystem {
   constructor(settings) {
@@ -7,28 +10,67 @@ export class AudioSystem {
     this.muted = settings.muted;
     this.context = null;
     this.master = null;
-    this.bus = null;
+    this.buses = null;
+    this.reverbs = null;
     this.library = null;
+    this.space = new SoundSpace();
+    this.voices = new VoiceLimiter();
     this.lastPlayed = new Map();
+    this.lastUiAt = -Infinity;
     this.samples = new Map();
     this.sampleTurns = new Map();
     this.loops = new Map();
+    this.beds = new Map();
+  }
+
+  get canPlay() {
+    return this.context?.state === 'running' && !this.muted;
   }
 
   unlock() {
     if (!this.context) {
       const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
       if (!AudioContextClass) return;
-      this.context = new AudioContextClass();
-      this.master = this.context.createGain();
-      this.master.connect(this.context.destination);
-      this.bus = this.context.createGain();
-      this.bus.connect(this.master);
-      this.library = new SoundLibrary(this.context);
-      this.applyVolume();
+      this.connect(new AudioContextClass());
       this.loadSamples();
     }
     if (this.context.state === 'suspended') this.context.resume();
+  }
+
+  connect(context) {
+    this.context = context;
+    this.library = new SoundLibrary(context);
+    this.master = context.createGain();
+    this.master.gain.value = this.outputLevel;
+    const limiter = this.library.createLimiter();
+    this.master.connect(limiter.input);
+    limiter.output.connect(context.destination);
+    const { game, ui, ambience } = CONFIG.audio.buses;
+    this.buses = { game: this.createBus(game, this.master), ui: this.createBus(ui, this.master) };
+    this.buses.ambience = this.createBus(ambience, this.buses.game);
+    this.reverbs = { game: this.createSend(this.buses.game), ui: this.createSend(this.buses.ui) };
+    this.reverbs.ambience = this.reverbs.game;
+  }
+
+  createBus(level, output) {
+    const bus = this.context.createGain();
+    bus.gain.value = level;
+    bus.connect(output);
+    return bus;
+  }
+
+  createSend(bus) {
+    const reverb = this.library.createReverb();
+    reverb.output.connect(bus);
+    return reverb.input;
+  }
+
+  sleep() {
+    this.context?.suspend();
+  }
+
+  wake() {
+    this.context?.resume();
   }
 
   loadSamples() {
@@ -60,14 +102,14 @@ export class AudioSystem {
     const gain = this.context.createGain();
     source.buffer = buffer;
     source.connect(gain);
-    gain.connect(this.bus);
+    gain.connect(this.buses.game);
     source.start();
     return { source, gain };
   }
 
   startSample(name) {
     this.stopLoop(name);
-    if (!this.context || this.context.state !== 'running' || this.muted || !this.samples.has(name)) return;
+    if (!this.canPlay || !this.samples.has(name)) return;
     const { source, gain } = this.playSample(this.nextSample(name));
     const stop = () => {
       const now = this.context.currentTime;
@@ -89,6 +131,10 @@ export class AudioSystem {
     return this.muted ? 0 : this.volume;
   }
 
+  get outputLevel() {
+    return this.effectiveVolume * CONFIG.audio.maxGain;
+  }
+
   setVolume(volume) {
     this.volume = Math.min(1, Math.max(0, Math.round(volume * 100) / 100));
     this.muted = this.volume === 0;
@@ -103,13 +149,18 @@ export class AudioSystem {
 
   applyVolume() {
     if (!this.master) return;
-    this.master.gain.setTargetAtTime(this.effectiveVolume * CONFIG.audio.maxGain, this.context.currentTime, 0.01);
+    this.master.gain.setTargetAtTime(this.outputLevel, this.context.currentTime, 0.01);
   }
 
   startLoop(name, duration) {
     this.stopLoop(name);
-    if (!this.context || this.context.state !== 'running' || this.muted || !this.library[name]) return;
-    this.loops.set(name, this.library[name](this.bus, duration));
+    if (!this.canPlay || !LOOPS[name]) return;
+    const { stop } = this.library.loop(LOOPS[name], this.channel(LOOPS[name]).input);
+    const safety = setTimeout(() => this.stopLoop(name), duration * 1000);
+    this.loops.set(name, () => {
+      clearTimeout(safety);
+      stop();
+    });
   }
 
   stopLoop(name) {
@@ -119,22 +170,72 @@ export class AudioSystem {
     stop();
   }
 
-  duck(level, duration) {
-    if (!this.bus) return;
+  syncBeds(wanted) {
+    for (const [name, bed] of this.beds) {
+      if (this.canPlay && wanted[name]) continue;
+      bed.stop();
+      this.beds.delete(name);
+    }
+    if (!this.canPlay) return;
     const now = this.context.currentTime;
-    const { gain } = this.bus;
-    gain.cancelScheduledValues(now);
-    gain.setValueAtTime(gain.value, now);
-    gain.linearRampToValueAtTime(level, now + duration);
+    for (const [name, { level, at = null }] of Object.entries(wanted)) {
+      const bed = this.beds.get(name) ?? this.startBed(name, level);
+      bed.level.setTargetAtTime(level, now, CONFIG.audio.ambience.smoothing);
+      bed.pan?.setTargetAtTime(this.space.pan(at), now, CONFIG.audio.ambience.smoothing);
+    }
   }
 
-  play(name, { ui = false } = {}) {
-    if (!this.context || this.context.state !== 'running' || this.muted) return;
-    if (!this.samples.has(name) && !this.library[name]) return;
+  startBed(name, level) {
+    const channel = this.channel(LOOPS[name]);
+    const bed = { ...this.library.loop(LOOPS[name], channel.input), pan: channel.pan };
+    bed.level.value = level;
+    this.beds.set(name, bed);
+    return bed;
+  }
+
+  duck(level, duration) {
+    if (!this.buses) return;
     const now = this.context.currentTime;
-    if (now - (this.lastPlayed.get(name) ?? -Infinity) < CONFIG.audio.repeatGap) return;
+    const { gain } = this.buses.game;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(level * CONFIG.audio.buses.game, now + duration);
+  }
+
+  channel({ bus = 'game', reverb = 0 }, pan = 0) {
+    const input = this.context.createGain();
+    input.gain.value = CONFIG.audio.synthGain;
+    const panner = this.context.createStereoPanner?.() ?? null;
+    if (panner) panner.pan.value = pan;
+    const output = panner ? input.connect(panner) : input;
+    output.connect(this.buses[bus]);
+    if (reverb > 0) {
+      const send = this.context.createGain();
+      send.gain.value = reverb;
+      output.connect(send).connect(this.reverbs[bus]);
+    }
+    return { input, pan: panner?.pan ?? null };
+  }
+
+  play(name, { at = null, pitch = 1, gain = 1 } = {}) {
+    if (!this.canPlay) return false;
+    const sampled = this.samples.has(name);
+    const recipe = SOUNDS[name];
+    if (!sampled && !recipe) return false;
+    const now = this.context.currentTime;
+    if (now - (this.lastPlayed.get(name) ?? -Infinity) < (recipe?.gap ?? CONFIG.audio.repeatGap)) return false;
+    if (sampled) {
+      this.lastPlayed.set(name, now);
+      this.playSample(this.nextSample(name));
+      return true;
+    }
+    if (now - this.lastUiAt < (recipe.yields ?? 0)) return false;
+    const place = this.space.place(at, recipe.floor);
+    if (place.gain <= 0) return false;
+    if (!this.voices.claim(name, recipe, now, SoundLibrary.duration(recipe))) return false;
     this.lastPlayed.set(name, now);
-    if (this.samples.has(name)) this.playSample(this.nextSample(name));
-    else this.library[name](ui ? this.master : this.bus);
+    if (recipe.bus === 'ui' && !recipe.yields) this.lastUiAt = now;
+    this.library.play(recipe, this.channel(recipe, place.pan).input, { pitch, gain: gain * place.gain });
+    return true;
   }
 }

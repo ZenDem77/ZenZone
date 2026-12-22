@@ -1,4 +1,5 @@
 import { CONFIG } from './data/config.js';
+import { Backdrop } from './ui/Backdrop.js';
 import { InputSystem } from './systems/InputSystem.js';
 import { TimeSystem } from './systems/TimeSystem.js';
 import { MenuState } from './states/MenuState.js';
@@ -10,10 +11,15 @@ import { SlotSelectState } from './states/SlotSelectState.js';
 import { TutorialState } from './states/TutorialState.js';
 import { TutorialHubState } from './states/TutorialHubState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
+import { Discoveries } from './world/Discoveries.js';
 import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
+import { Comfort } from './systems/Comfort.js';
+import { AmbienceSystem } from './systems/AmbienceSystem.js';
+import { LoadingScreen } from './ui/LoadingScreen.js';
+import { UiSounds } from './ui/UiSounds.js';
 import { FirstRunGuide } from './guide/FirstRunGuide.js';
 import { GuideRecord } from './guide/GuideRecord.js';
 
@@ -33,16 +39,21 @@ export class Game {
     this.updatesThisSecond = 0;
     this.measuredUps = 0;
     this.upsWindowStart = 0;
+    this.updatedSinceRender = false;
 
     this.input = new InputSystem(canvas, () => this.clock);
     this.time = new TimeSystem();
     this.run = null;
     SaveSystem.migrateLegacySave();
     if (CONFIG.statDebug) StatSystem.printDebug();
-    this.audio = new AudioSystem(SaveSystem.loadSettings());
+    const settings = SaveSystem.loadSettings();
+    Comfort.apply(settings);
+    this.audio = new AudioSystem(settings);
+    this.ambience = new AmbienceSystem(this.audio);
     this.tutorialProgress = new TutorialProgress();
     this.guide = new FirstRunGuide(this);
     this.suspended = null;
+    this.loading = new LoadingScreen();
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
@@ -60,7 +71,12 @@ export class Game {
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('pagehide', () => this.saveRun());
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.saveRun();
+      if (document.hidden) {
+        this.saveRun();
+        this.audio.sleep();
+      } else {
+        this.audio.wake();
+      }
     });
     window.addEventListener('pointerdown', () => this.audio.unlock());
     window.addEventListener('keydown', () => this.audio.unlock());
@@ -84,6 +100,11 @@ export class Game {
     this.currentStateName = name;
     this.currentState.enter(params);
     this.input.suppressHeld();
+    if (this.currentState === next) this.showLoading(next.loadSteps());
+  }
+
+  showLoading(steps, info = {}) {
+    if (steps.length > 0) this.loading.begin({ ...this.currentState.loadInfo(), ...info }, steps);
   }
 
   startRun(classId, slot) {
@@ -91,6 +112,7 @@ export class Game {
     this.run.guide = GuideRecord.fresh(this.tutorialProgress.guideStarted);
     this.guide.reset();
     this.guide.request('welcome');
+    UiSounds.emit('runStart');
     this.changeState('Map', { classId });
   }
 
@@ -99,7 +121,7 @@ export class Game {
   }
 
   startLessonFromRun(params) {
-    this.suspended = { state: this.currentState, name: this.currentStateName };
+    this.suspended = { state: this.currentState, name: this.currentStateName, clock: this.clock };
     this.changeState('Tutorial', { ...params, returnTo: 'run' });
   }
 
@@ -110,6 +132,7 @@ export class Game {
       return;
     }
     this.suspended = null;
+    this.clock = suspended.clock;
     this.currentState?.exit();
     this.time.clear();
     this.setPointer(false);
@@ -126,7 +149,9 @@ export class Game {
     this.run.difficulty = data.difficulty;
     this.run.playtime = data.playtime;
     this.run.bossesDefeated = [...(data.bossesDefeated ?? [])];
+    this.run.crystalsClaimed = [...data.crystalsClaimed];
     this.run.guide = new GuideRecord(data.guide);
+    this.run.discoveries = new Discoveries(data.discoveries);
     this.guide.reset();
     const snapshot = revive ? null : data.snapshot ?? null;
     this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });
@@ -134,8 +159,12 @@ export class Game {
   }
 
   saveRun() {
+    const { clock } = this;
     const state = this.suspended?.state ?? this.currentState;
-    return SaveSystem.save(this.run, state?.snapshot?.() ?? null);
+    this.clock = this.suspended?.clock ?? clock;
+    const saved = SaveSystem.save(this.run, state?.snapshot?.() ?? null);
+    this.clock = clock;
+    return saved;
   }
 
   recordDeath() {
@@ -145,11 +174,11 @@ export class Game {
   }
 
   reviveRun() {
-    if (!this.continueRun(this.run.slot, { revive: true })) this.exitRun(false);
+    if (!UiSounds.result(this.continueRun(this.run.slot, { revive: true }), 'revive')) this.exitRun(false);
   }
 
   exitRun(save) {
-    if (save) this.saveRun();
+    if (save) UiSounds.result(this.saveRun(), 'uiSuccess');
     this.run = null;
     this.guide.reset();
     this.changeState('Menu');
@@ -168,14 +197,27 @@ export class Game {
     }
 
     this.trackUps(now);
+    if (this.loading.covers) this.loading.work();
     this.render();
     requestAnimationFrame((time) => this.frame(time));
   }
 
   update() {
+    this.updatedSinceRender = true;
+    if (this.loading.active) {
+      this.loading.update(this.step);
+      this.audio.syncBeds({});
+      UiSounds.flush(this.audio);
+      this.input.endTick();
+      if (!this.loading.active) this.input.suppressHeld();
+      this.updatesThisSecond++;
+      return;
+    }
     const stateBefore = this.currentState;
     const pausedBefore = Boolean(stateBefore.paused);
     this.runUpdate();
+    this.ambience.update(this.step, this.currentState, this.clock);
+    UiSounds.flush(this.audio);
     if (this.currentState !== stateBefore || (pausedBefore && !this.currentState.paused)) this.input.suppressHeld();
   }
 
@@ -206,9 +248,15 @@ export class Game {
 
   render() {
     const { ctx } = this;
-    ctx.fillStyle = CONFIG.theme.background;
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    if (this.loading.covers) {
+      this.loading.render(ctx);
+      return;
+    }
+    Backdrop.render(ctx, this.currentState.backdrop ?? 'menu');
     this.currentState.render(ctx);
+    if (this.updatedSinceRender) UiSounds.settleHover();
+    this.updatedSinceRender = false;
+    if (this.loading.active) this.loading.render(ctx);
     if (CONFIG.debug.showStats) this.renderDebug(ctx);
   }
 

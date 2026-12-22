@@ -1,39 +1,266 @@
 import { CombatState } from './CombatState.js';
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
+import { areaFor } from '../data/areas.js';
+import { Landscape } from '../world/Landscape.js';
+import { TerrainLayout } from '../world/TerrainLayout.js';
+import { CAMP_RULES } from '../data/camps.js';
+import { CampRenderer } from '../render/CampRenderer.js';
+import { CampSystem } from '../systems/CampSystem.js';
+import { WildlifeSystem } from '../systems/WildlifeSystem.js';
+import { WeatherRenderer } from '../render/WeatherRenderer.js';
+import { WeatherSystem } from '../systems/WeatherSystem.js';
+import { BIOME_SHAPE } from '../data/biomes.js';
+import { AiLodSystem } from '../systems/AiLodSystem.js';
 import { SpawnSystem } from '../systems/SpawnSystem.js';
 import { BossEntrance } from '../world/BossEntrance.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { LOADING_TEXT } from '../data/loading.js';
+import { WORLD_MAP_TEXT } from '../data/worldmap.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
+import { WaypointRenderer } from '../render/WaypointRenderer.js';
 import { Minimap } from '../ui/Minimap.js';
+import { NoticeBanner } from '../ui/NoticeBanner.js';
+import { WorldMap } from '../ui/WorldMap.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class MapState extends CombatState {
   constructor(game) {
-    super(game, CONFIG.map);
-    this.entrance = new BossEntrance(CONFIG.map.bossEntrance);
-    this.spawner = new SpawnSystem(this.map, this.entrance);
+    super(game, areaFor(1));
+    this.lod = new AiLodSystem();
     this.minimap = new Minimap(CONFIG.canvas.width);
+    this.worldMap = new WorldMap();
+    this.areaNotice = new NoticeBanner(CONFIG.worldMap.notice);
     this.worldReady = false;
     this.autosaves = true;
     this.showsGuide = true;
     this.observesGuide = true;
   }
 
+  loadArea(area) {
+    if (this.area === area) return;
+    this.area = area;
+    const landscape = area.landscape ? new Landscape(area) : null;
+    super.loadArea({ ...area, landscape, obstacles: TerrainLayout.obstacles(area, landscape) });
+    this.entrance = new BossEntrance(area.bossEntrance);
+    this.spawner = new SpawnSystem(this.map, this.entrance, area.population, area.roamingLegends);
+    this.camps = landscape ? new CampSystem(landscape.camps) : null;
+    this.wildlife = landscape ? new WildlifeSystem(this.map, this.water) : null;
+    this.weather = landscape ? new WeatherSystem(this.map, landscape.weather) : null;
+    this.weatherView = landscape ? new WeatherRenderer(this.weather) : null;
+    this.biome = null;
+    this.worldReady = false;
+  }
+
+  loadSteps() {
+    const steps = this.buildSteps();
+    return steps.length ? [() => this.map.image, ...steps] : [];
+  }
+
+  loadInfo() {
+    const { run, tutorialProgress } = this.game;
+    const { simpleMode } = tutorialProgress;
+    return { title: this.area.name, subtitle: TutorialText.pick(LOADING_TEXT.arrive, simpleMode), theme: this.area.grade, difficulty: run.difficulty, simple: simpleMode };
+  }
+
+  get landmarks() {
+    return this.map.landscape ?? { waypoints: [], camps: [] };
+  }
+
+  mapMarkers() {
+    const { discoveries } = this.game.run;
+    const waypoints = this.landmarks.waypoints.map((waypoint) => ({ ...waypoint, type: 'waypoint', unlocked: discoveries.has('waypoints', this.area.id, waypoint.id) }));
+    const camps = (this.camps?.camps ?? [])
+      .filter((camp) => discoveries.has('camps', this.area.id, camp.id))
+      .map(({ id, x, y, status, settings }) => ({ type: 'camp', id, x, y, status, name: settings.name }));
+    return [...camps, ...waypoints, { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+  }
+
+  get pin() {
+    return this.game.run.discoveries.pins[this.area.id] ?? null;
+  }
+
+  setPin(point) {
+    const { pins } = this.game.run.discoveries;
+    if (point) pins[this.area.id] = point;
+    else delete pins[this.area.id];
+  }
+
+  isFighting() {
+    return this.enemies.some((enemy) => enemy.alive && CONFIG.audio.ambience.restlessStates.includes(enemy.state));
+  }
+
+  update(dt) {
+    const { input } = this.game;
+    if (!this.dying && !input.wasPressed('Escape') && (input.wasPressed(CONFIG.worldMap.key) || (input.wasPressed('Mouse0') && this.minimap.contains(input.mouse)))) {
+      this.openMap();
+      return;
+    }
+    super.update(dt);
+  }
+
+  openMap() {
+    const { run, tutorialProgress } = this.game;
+    this.paused = true;
+    this.stopStunLoop();
+    this.game.input.suppressHeld();
+    this.game.input.takeWheel();
+    this.worldMap.open({
+      map: this.map,
+      player: this.player,
+      title: this.area.name,
+      subtitle: run.difficultyName,
+      simple: tutorialProgress.simpleMode,
+      markers: () => this.mapMarkers(),
+      pin: () => this.pin,
+      setPin: (point) => this.setPin(point),
+      canTravel: () => !this.isFighting(),
+    });
+  }
+
+  updatePaused() {
+    if (!this.worldMap.active || this.game.guide.showingCard) {
+      super.updatePaused();
+      return;
+    }
+    const { input, clock } = this.game;
+    const action = this.worldMap.update(this.game.step, input);
+    this.game.setPointer(this.worldMap.active && this.worldMap.isHovering(input.mouse));
+    if (this.worldMap.active) return;
+    this.paused = false;
+    if (action?.type === 'travel') this.travelTo(action.id);
+    else if (this.player.isStaggered(clock)) this.startStunLoop(this.player.staggeredUntil - clock);
+  }
+
+  renderPaused(ctx) {
+    if (this.worldMap.active) this.worldMap.render(ctx, this.game.input.mouse);
+    else super.renderPaused(ctx);
+  }
+
+  travelTo(id) {
+    const waypoint = this.landmarks.waypoints.find((entry) => entry.id === id);
+    this.player.resetMotion();
+    this.player.x = waypoint.x;
+    this.player.y = waypoint.y + CONFIG.landscape.waypoint.arrive;
+    this.map.resolveCircle(this.player);
+    this.resetCombat();
+    this.sound('waypointTravel');
+    const { visuals } = this.map;
+    const { ground } = CONFIG.mapVisuals;
+    const steps = Array.from({ length: ground.chunksOnScreen }, (_, index) => () => visuals.ground.prepare(this.camera.visibleBounds(), index));
+    const subtitle = TutorialText.pick(LOADING_TEXT.travel, this.game.tutorialProgress.simpleMode);
+    this.game.showLoading([...steps, () => this.render(this.game.ctx)], { title: waypoint.name, subtitle, minTime: CONFIG.loading.shortTime });
+  }
+
+  onCampFound(camp) {
+    this.game.run.discoveries.add('camps', this.area.id, camp.id);
+  }
+
+  onCampCleared(camp, chest) {
+    const { ring } = CONFIG.landscape.camp.chest;
+    this.sound('campCleared');
+    this.announce(WORLD_MAP_TEXT.camp.done, camp.settings.name);
+    this.effects.ring(chest.x, chest.y, ring.color, ring);
+  }
+
+  onChestOpened(camp, chest, exp) {
+    const { ring } = CONFIG.landscape.camp.chest;
+    this.sound('chestOpen', { at: chest });
+    this.effects.ring(chest.x, chest.y, ring.color, ring);
+    this.drops.scatter(exp, chest, this.game.run.difficulty, CAMP_RULES.chest.maxPieces);
+    this.game.saveRun();
+  }
+
+  get soundscape() {
+    return (this.player && this.map.biomeAt(this.player)?.id) ?? super.soundscape;
+  }
+
+  weatherBeds(player) {
+    return this.weather?.beds(player) ?? [];
+  }
+
+  updateBiome() {
+    const { enterDepth } = BIOME_SHAPE;
+    if (this.biome && this.biome.depth(this.player) < -enterDepth) this.biome = null;
+    const entered = this.map.biomes.find((biome) => biome !== this.biome && biome.depth(this.player) > enterDepth);
+    if (!entered) return;
+    this.biome = entered;
+    this.announce(WORLD_MAP_TEXT.biome[entered.id], entered.name);
+  }
+
+  natureNear(player) {
+    const { landscape } = this.map;
+    if (!landscape) return {};
+    return {
+      rivers: landscape.rivers.map((river) => river.nearest(player)),
+      falls: landscape.falls.map(({ baseX, baseY }) => ({ x: baseX, y: baseY })),
+      fires: this.camps.camps.filter(({ status }) => status === 'held'),
+    };
+  }
+
+  updateWaypoints() {
+    const { discoveries } = this.game.run;
+    for (const waypoint of this.landmarks.waypoints) {
+      if (Math.hypot(waypoint.x - this.player.x, waypoint.y - this.player.y) > CONFIG.landscape.waypoint.reach) continue;
+      if (!discoveries.add('waypoints', this.area.id, waypoint.id)) continue;
+      this.announce(WORLD_MAP_TEXT.waypoint.woken, waypoint.name);
+      this.sound('waypointWake', { at: waypoint });
+      this.effects.ring(waypoint.x, waypoint.y, CONFIG.landscape.waypoint.awake.face, CONFIG.landscape.waypoint.ring);
+      this.game.saveRun();
+    }
+  }
+
+  announce(entry, name) {
+    const mapKey = CONFIG.worldMap.key.replace('Key', '');
+    this.areaNotice.show(TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, { name, mapKey }));
+  }
+
+  updateRealtime(realDt) {
+    this.areaNotice.update(realDt);
+    if (!this.paused) {
+      this.wildlife?.update(realDt, this);
+      this.weather?.update(realDt);
+    }
+    super.updateRealtime(realDt);
+  }
+
+  renderOverlay(ctx) {
+    this.areaNotice.render(ctx);
+  }
+
+  renderSkyLife(ctx) {
+    this.wildlife?.renderSky(ctx, this.camera.visibleBounds());
+    this.mapMarkers().filter((marker) => marker.type === 'waypoint' && this.isOnScreen(marker)).forEach((marker) => WaypointRenderer.render(ctx, marker, this.map.visuals.time));
+    this.weatherView?.render(ctx, this.camera.visibleBounds(), this.cueFocus.amount);
+  }
+
+  nearEnemies() {
+    return AiLodSystem.active(this.enemies, this.player);
+  }
+
+  updateEnemies(dt, clock) {
+    this.lod.update(dt, clock, this);
+  }
+
   enter(params) {
+    this.worldMap.active = false;
     const { settings } = this.game.run;
+    this.loadArea(areaFor(this.game.run.difficulty));
     this.spawner.setDifficulty(settings, this.game.run.difficulty);
     if (params.resume) {
       this.player = params.player;
-      const exit = this.entrance.exitPoint;
-      this.player.x = exit.x;
-      this.player.y = exit.y;
+      const start = params.rescale ? this.map.center : this.entrance.exitPoint;
+      this.player.x = start.x;
+      this.player.y = start.y;
       this.player.resetMotion();
     } else {
       const { x, y } = this.map.center;
       const classDef = getClass(params.classId);
       this.player = new classDef.entity(classDef, x, y);
       if (params.saveData) SaveSystem.applyToPlayer(params.saveData, this.player);
+      ClassSystem.claimCrystals(this.game.run, this.player);
       if (params.saveData?.updateNotice) {
         this.notice.show(CONFIG.save.updateNotice.text);
         SaveSystem.acknowledgeNotice(this.game.run.slot);
@@ -47,7 +274,7 @@ export class MapState extends CombatState {
     this.player.levelCap = settings.levelCap;
     this.player.difficulty = this.game.run.difficulty;
     const { snapshot } = params;
-    if (snapshot) this.restoreWorld(snapshot.map);
+    if (snapshot) this.restoreWorld(this.fitWorld(snapshot));
     else if (!params.resume || params.rescale || !this.worldReady) this.spawnWorld();
     if (snapshot?.area === 'map') SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.resetCombat();
@@ -55,14 +282,28 @@ export class MapState extends CombatState {
     if (snapshot?.area === 'bossRoom') this.game.changeState('BossRoom', { player: this.player, snapshot });
   }
 
+  fitWorld(snapshot) {
+    const { map } = snapshot;
+    if ((map.area ?? areaFor(1).id) === this.area.id) return map;
+    const { center } = this.map;
+    if (snapshot.area === 'map') Object.assign(snapshot.player, center);
+    const drops = map.drops.filter(Boolean).map((drop, index) => {
+      const angle = index * CONFIG.itemDrops.movedSpread.angle;
+      const distance = CONFIG.itemDrops.movedSpread.distance * Math.sqrt(index + 1);
+      return { ...drop, x: center.x + Math.cos(angle) * distance, y: center.y + Math.sin(angle) * distance };
+    });
+    return { enemies: null, drops };
+  }
+
   spawnWorld() {
-    this.enemies = this.spawner.spawnInitial(this.player);
+    this.enemies = this.spawner.spawnInitial(this.player, this.camps);
     this.drops.clear();
     this.worldReady = true;
   }
 
   restoreWorld(saved) {
-    this.enemies = this.spawner.restore(this.player, saved);
+    this.enemies = saved.enemies ? this.spawner.restore(this.player, saved) : this.spawner.spawnInitial(this.player, this.camps);
+    if (saved.enemies) this.camps?.restore(saved.camps, this.enemies);
     this.drops.clear();
     saved.drops.map(SnapshotSystem.restoreDrop).filter(Boolean).forEach((drop) => this.drops.add(drop));
     this.worldReady = true;
@@ -70,8 +311,10 @@ export class MapState extends CombatState {
 
   snapshotWorld() {
     return {
+      area: this.area.id,
       enemies: this.enemies.filter((enemy) => enemy.alive).map(SnapshotSystem.captureEnemy),
       pending: this.spawner.snapshotPending(),
+      ...(this.camps ? { camps: this.camps.snapshot() } : {}),
       drops: this.drops.drops.filter((drop) => drop.alive).map(SnapshotSystem.captureDrop),
     };
   }
@@ -82,16 +325,25 @@ export class MapState extends CombatState {
   }
 
   onEnemyDefeated(enemy) {
-    this.spawner.queueRespawn(enemy);
+    if (enemy.camp) this.camps.onDefeated(enemy);
+    else this.spawner.queueRespawn(enemy);
     super.onEnemyDefeated(enemy);
   }
 
   updateArea(dt) {
     this.spawner.update(dt, this.player, this.enemies);
+    this.updateBiome();
+    this.updateWaypoints();
+    this.camps?.update(dt, this);
     if (!this.entrance.touches(this.player)) return;
     this.player.resetMotion();
+    this.sound('portalEnter');
     if (this.game.run.bossDefeated) this.game.changeState('End', { result: 'win', player: this.player });
     else this.game.changeState('BossRoom', { player: this.player });
+  }
+
+  get portal() {
+    return this.entrance;
   }
 
   renderHud(ctx) {
@@ -99,8 +351,9 @@ export class MapState extends CombatState {
       player: this.player,
       enemies: this.enemies,
       map: this.map,
-      entrance: this.entrance,
-      camera: this.camera,
+      markers: this.mapMarkers(),
+      pin: this.pin,
+      mouse: this.game.input.mouse,
     });
   }
 
@@ -113,6 +366,13 @@ export class MapState extends CombatState {
   }
 
   renderArea(ctx, clock) {
+    if (this.camps) {
+      const { visuals } = this.map;
+      const view = this.camera.visibleBounds();
+      const { margin } = CONFIG.landscape.camp;
+      CampRenderer.render(ctx, this.camps.camps.filter(({ x, y }) => x > view.left - margin && x < view.right + margin && y > view.top - margin && y < view.bottom + margin), visuals.time);
+      this.wildlife.renderGround(ctx, view);
+    }
     this.entrance.render(ctx, clock);
   }
 }

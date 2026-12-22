@@ -1,7 +1,9 @@
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
 import { Run } from '../world/Run.js';
 import { Button } from './Button.js';
+import { UiSounds } from './UiSounds.js';
 
 export class SaveSlotCard {
   constructor(slot, x, y, width, height) {
@@ -11,7 +13,8 @@ export class SaveSlotCard {
     this.width = width;
     this.height = height;
     this.data = null;
-    this.deleteButton = new Button({ x: x + 30, y: y + height - 60, width: width - 60, height: 40, label: 'Delete' });
+    const { margin, bottom, height: buttonHeight } = CONFIG.menus.slotCard.deleteButton;
+    this.deleteButton = new Button({ x: x + margin, y: y + height - bottom, width: width - margin * 2, height: buttonHeight, label: 'Delete', quiet: true, sound: null });
     this.notice = null;
   }
 
@@ -27,16 +30,19 @@ export class SaveSlotCard {
 
   render(ctx, mouse, { selectable, showDelete }) {
     const { theme } = CONFIG;
+    const { card, slotCard } = CONFIG.menus;
+    const { icon, name, detail, notice } = slotCard;
     const hovered = selectable && this.contains(mouse);
+    if (hovered) UiSounds.hover(`slot-${this.slot}`);
     const classDef = this.data ? getClass(this.data.classId) : null;
     const centerX = this.x + this.width / 2;
 
     ctx.fillStyle = hovered ? theme.panelHover : theme.panel;
     ctx.strokeStyle = hovered && classDef ? classDef.color : theme.outline;
-    ctx.lineWidth = 4;
-    ctx.globalAlpha = selectable ? 1 : 0.6;
+    ctx.lineWidth = card.outlineWidth;
+    ctx.globalAlpha = selectable ? 1 : slotCard.disabledOpacity;
     ctx.beginPath();
-    ctx.roundRect(this.x, this.y, this.width, this.height, 12);
+    ctx.roundRect(this.x, this.y, this.width, this.height, card.cornerRadius);
     ctx.fill();
     ctx.stroke();
     ctx.globalAlpha = 1;
@@ -44,34 +50,34 @@ export class SaveSlotCard {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.textMuted;
-    ctx.font = `bold 18px ${theme.font}`;
-    ctx.fillText(`Slot ${this.slot}`, centerX, this.y + 30);
+    ctx.font = `bold ${slotCard.slot.size}px ${theme.font}`;
+    ctx.fillText(`Slot ${this.slot}`, centerX, this.y + slotCard.slot.y);
 
     if (!this.data) {
       ctx.fillStyle = theme.textMuted;
-      ctx.font = `bold 26px ${theme.font}`;
+      ctx.font = `bold ${name.size}px ${theme.font}`;
       ctx.fillText('Empty', centerX, this.y + this.height / 2);
     } else {
       ctx.fillStyle = classDef.color;
       ctx.strokeStyle = theme.outline;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = card.outlineWidth;
       ctx.beginPath();
-      ctx.arc(centerX, this.y + 80, 24, 0, Math.PI * 2);
+      ctx.arc(centerX, this.y + icon.y, icon.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = theme.text;
-      ctx.font = `bold 26px ${theme.font}`;
-      ctx.fillText(classDef.name, centerX, this.y + 130);
-      ctx.font = `18px ${theme.font}`;
-      ctx.fillText(`Level ${this.data.level}`, centerX, this.y + 162);
-      ctx.fillText(`Difficulty: ${Run.difficultyName(this.data.difficulty)}`, centerX, this.y + 188);
-      ctx.fillText(`Playtime ${Run.formatTime(this.data.playtime)}`, centerX, this.y + 214);
+      ctx.font = `bold ${name.size}px ${theme.font}`;
+      ctx.fillText(ClassSystem.nameFor(classDef, this.data.classPath), centerX, this.y + name.y);
+      ctx.font = `${detail.size}px ${theme.font}`;
+      ctx.fillText(`Level ${this.data.level}`, centerX, this.y + detail.rows[0]);
+      ctx.fillText(`Difficulty: ${Run.difficultyName(this.data.difficulty)}`, centerX, this.y + detail.rows[1]);
+      ctx.fillText(`Playtime ${Run.formatTime(this.data.playtime)}`, centerX, this.y + detail.rows[2]);
     }
 
     if (this.notice) {
       ctx.fillStyle = theme.danger;
-      ctx.font = `bold 16px ${theme.font}`;
-      ctx.fillText(this.notice, centerX, this.y + this.height - (showDelete ? 78 : 30));
+      ctx.font = `bold ${notice.size}px ${theme.font}`;
+      ctx.fillText(this.notice, centerX, this.y + this.height - (showDelete ? notice.aboveDelete : notice.bottom));
     }
 
     this.deleteButton.enabled = showDelete && this.data !== null;

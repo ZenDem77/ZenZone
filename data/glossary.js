@@ -43,16 +43,16 @@ export const GLOSSARY_TERMS = [
     id: 'parry',
     term: { standard: 'Parry', simple: 'Parry' },
     definition: {
-      standard: 'Melee only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. Your sword blocks it, the attacker is [[staggered|stagger]] for {parryStagger}s, and you get a [[dash]] charge back.',
-      simple: 'Melee uses Space to block gold attacks. Press it as the ring closes.',
+      standard: 'Swordsman only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. Your sword blocks it, the attacker is [[staggered|stagger]] for {parryStagger}s, and you get a [[dash]] charge back.',
+      simple: 'The Swordsman uses Space to block gold attacks. Press it as the ring closes.',
     },
   },
   {
     id: 'evade',
     term: { standard: 'Evade', simple: 'Evade' },
     definition: {
-      standard: 'Ranged only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. You slide aside, enemies and their shots slow down for {evadeSlow}s, and you get a [[dash]] charge back.',
-      simple: 'Ranged uses Space to slide away. Press it as the ring closes.',
+      standard: 'Archer only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. You slide aside, enemies and their shots slow down for {evadeSlow}s, and you get a [[dash]] charge back.',
+      simple: 'The Archer uses Space to slide away. Press it as the ring closes.',
     },
   },
   {
@@ -99,7 +99,7 @@ export const GLOSSARY_TERMS = [
     id: 'heavy attack',
     term: { standard: 'Heavy attack', simple: 'Big hit' },
     definition: {
-      standard: 'Hold left mouse to [[charge]], then let go. Melee dashes forward and swings; ranged fires a huge arrow that can [[pierce]]. It has a {heavyCooldown}s [[cooldown]].',
+      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings; the Archer fires a huge arrow that can [[pierce]]. It has a {heavyCooldown}s [[cooldown]].',
       simple: 'Hold the left button. Let go for a big hit.',
     },
   },
@@ -243,16 +243,16 @@ export const GLOSSARY_TERMS = [
     id: 'elite',
     term: { standard: 'Elite', simple: 'Elite' },
     definition: {
-      standard: 'A green square, levels {eliteMin} to {eliteMax}. It lunges or shoots and can use [[red attacks|red attack]]. It notices you within {eliteDetect}px.',
-      simple: 'A green square. It can use red attacks.',
+      standard: 'A violet square, levels {eliteMin} to {eliteMax}. It lunges or shoots and can use [[red attacks|red attack]]. It notices you within {eliteDetect}px.',
+      simple: 'A violet square. It can use red attacks.',
     },
   },
   {
     id: 'legend',
     term: { standard: 'Legend', simple: 'Legend' },
     definition: {
-      standard: 'A blue pentagon living only in the four map corners, levels {legendMin} to {legendMax}. It uses red and gold attacks and a wide slash, and explodes shortly after it dies.',
-      simple: 'A blue pentagon in the corners. It explodes when it dies.',
+      standard: 'A dark violet pentagon living only in the four map corners, levels {legendMin} to {legendMax}. It uses red and gold attacks and a wide slash, and explodes shortly after it dies.',
+      simple: 'A dark violet pentagon in the corners. It explodes when it dies.',
     },
   },
   {
@@ -296,10 +296,66 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
+    id: 'camp',
+    term: { standard: 'Camp', simple: 'Camp' },
+    definition: {
+      standard: 'A group of enemies around a campfire, found from {challengerName} on. When one notices you, the rest soon join. Defeat them all to open their chest of [[materials|exp material]].',
+      simple: 'A group of enemies. Beat them all to get a chest.',
+    },
+  },
+  {
+    id: 'sneak attack',
+    term: { standard: 'Sneak attack', simple: 'Sneak attack' },
+    definition: {
+      standard: 'Your first hit on a sleeping enemy, which deals {sneakPct}% more [[damage]]. Enemies sleep from {challengerName} on.',
+      simple: 'Hit a sleeping enemy first. It hurts more.',
+    },
+  },
+  {
+    id: 'waypoint',
+    term: { standard: 'Waypoint', simple: 'Waypoint' },
+    definition: {
+      standard: 'A stone you wake by walking up to it, found from {challengerName} on. Press {mapKey} to open the map and travel to any awake one while no enemy is fighting you.',
+      simple: 'Walk to the stone. Then you can go back to it from the map.',
+    },
+  },
+  {
+    id: 'hexa crystal',
+    term: { standard: 'Hexa Crystal', simple: 'Hexa Crystal' },
+    definition: {
+      standard: 'A rare crystal {bossName} drops the first time you beat him on each [[difficulty]], three in all. You never lose it by falling. Each [[class upgrade]] costs {upgradeCost}, and a spare one can switch your path.',
+      simple: 'Beat {bossName} to get one. Use it to upgrade your class.',
+    },
+  },
+  {
+    id: 'class upgrade',
+    term: { standard: 'Class upgrade', simple: 'Class upgrade' },
+    definition: {
+      standard: 'A stronger form of your class, chosen on the Class page of your book. The first, at [[level]] {firstUpgradeLevel}, picks one of two paths and gives a [[passive]]. The second, at level {secondUpgradeLevel}, gives a [[class skill]]. Each costs {upgradeCost} [[Hexa Crystal]].',
+      simple: 'Make your class stronger at levels {firstUpgradeLevel} and {secondUpgradeLevel}. Press {characterKey} and open the Class page.',
+    },
+  },
+  {
+    id: 'passive',
+    term: { standard: 'Passive', simple: 'Passive' },
+    definition: {
+      standard: 'A power from your first [[class upgrade]] that works without a key. Some are always on, and others start when you meet a condition.',
+      simple: 'A power that works by itself.',
+    },
+  },
+  {
+    id: 'class skill',
+    term: { standard: 'Class skill', simple: 'Class skill' },
+    definition: {
+      standard: 'A strong skill from your second [[class upgrade]]. Press {skillKey} to use it, then wait for its [[cooldown]]. Slows and stuns from it are half as strong on {bossName}.',
+      simple: 'Press {skillKey} to use your special skill. Then wait.',
+    },
+  },
+  {
     id: 'pierce',
     term: { standard: 'Pierce', simple: 'Pierce' },
     definition: {
-      standard: 'Passing through enemies. The ranged [[heavy attack]] arrow pierces every enemy within its {heavyArrowReach}px reach and hits each one once.',
+      standard: 'Passing through enemies. The Archer\'s [[heavy attack]] arrow pierces every enemy within its {heavyArrowReach}px reach and hits each one once.',
       simple: 'The big arrow goes through enemies. It hits each one.',
     },
   },

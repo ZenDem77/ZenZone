@@ -1,10 +1,11 @@
 import { CONFIG } from '../data/config.js';
-import { StarPortal } from '../effects/StarPortal.js';
-
-const toRadians = (degrees) => (degrees * Math.PI) / 180;
-const clamp01 = (value) => Math.min(1, Math.max(0, value));
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const easeOut = (t) => 1 - (1 - t) ** 3;
+import { Comfort } from '../systems/Comfort.js';
+import { BossShatter } from '../effects/BossShatter.js';
+import { DimensionalRift } from '../effects/DimensionalRift.js';
+import { WorldPortal } from '../effects/WorldPortal.js';
+import { FaceRenderer } from '../render/FaceRenderer.js';
+import { CinematicOverlay } from './CinematicOverlay.js';
+import { Easing } from './Easing.js';
 
 export class BossIntro {
   constructor(state) {
@@ -13,10 +14,13 @@ export class BossIntro {
     this.finished = true;
     this.time = this.settings.duration;
     this.skipAge = null;
+    this.hold = 0;
     this.fadeInAge = Infinity;
-    this.fired = new Set();
-    this.portal = null;
+    this.events = [];
+    this.rift = null;
+    this.shatter = null;
     this.boss = null;
+    this.playerHome = null;
   }
 
   get playing() {
@@ -28,24 +32,68 @@ export class BossIntro {
   }
 
   get canSkip() {
-    return this.playing && this.skipAge === null && this.time >= this.settings.skip.showFrom;
+    return this.playing && this.skipAge === null && this.time >= this.settings.skip.showFrom && this.time < this.settings.zoomOut.start;
   }
 
   ramp(start, duration) {
-    return clamp01((this.time - start) / duration);
+    return Easing.clamp01((this.time - start) / duration);
   }
 
   start(boss) {
+    const { player } = this.state;
     this.boss = boss;
-    this.baseRadius = boss.radius;
+    boss.angle = (this.settings.boss.angle * Math.PI) / 180;
     this.finished = false;
     this.time = 0;
+    this.hold = 0;
     this.skipAge = null;
     this.fadeInAge = Infinity;
-    this.fired.clear();
-    this.portal = new StarPortal(boss.x, boss.y, this.settings.portal);
-    this.state.camera.shake(this.settings.lock.shake);
+    this.rift = new DimensionalRift(boss.x, boss.y, this.settings.rift, boss.radius);
+    this.shatter = new BossShatter(boss, CONFIG.bossOutro.shatter);
+    this.events = this.timeline();
+    this.playerHome = { x: player.x, y: player.y };
+    player.aimAngle = -Math.PI / 2;
+    this.movePlayer();
     this.applyCamera();
+  }
+
+  timeline() {
+    const { enter, gate, rumbleAt, form, nameCard } = this.settings;
+    const { state, boss } = this;
+    const steps = Array.from({ length: enter.steps }, (_, index) => ({
+      at: enter.walkStart + (index / enter.steps) * enter.walkDuration,
+      action: () => state.sound('cinematicStep'),
+    }));
+    return [
+      { at: gate.openStart, action: () => state.sound('portalOpen') },
+      { at: enter.emergeStart, action: () => state.sound('portalPass') },
+      ...steps,
+      {
+        at: gate.closeStart + gate.closeDuration,
+        always: true,
+        action: () => { state.camera.shake(gate.shake); state.sound('portalSeal'); },
+      },
+      { at: rumbleAt, action: () => state.sound('riftRumble') },
+      ...this.rift.events(state),
+      {
+        at: form.at,
+        action: () => {
+          this.hold = form.hold;
+          state.camera.shake(form.shake);
+          state.effects.ring(boss.x, boss.y, CONFIG.dimensionalRift.color, form.ring);
+          state.sound('introForm');
+        },
+      },
+      { at: nameCard.start + nameCard.slam.duration, action: () => state.sound('introName') },
+    ].map((event) => ({ ...event, fired: false }));
+  }
+
+  movePlayer() {
+    const { walkStart, walkDuration } = this.settings.enter;
+    const { player, room } = this.state;
+    const from = WorldPortal.spot(room).y;
+    player.x = this.playerHome.x;
+    player.y = from + (this.playerHome.y - from) * Easing.out(this.ramp(walkStart, walkDuration));
   }
 
   skip() {
@@ -55,7 +103,9 @@ export class BossIntro {
   update(realDt) {
     if (this.fadingIn) this.fadeInAge += realDt;
     if (!this.playing) return;
-    this.time += realDt;
+    const held = Math.min(this.hold, realDt);
+    this.hold -= held;
+    this.time += realDt - held;
     if (this.skipAge !== null) {
       this.skipAge += realDt;
       if (this.skipAge >= this.settings.skip.fadeOut) {
@@ -67,97 +117,83 @@ export class BossIntro {
       this.finish(false);
       return;
     }
-    this.fireEvents();
+    for (const event of this.events) {
+      if (event.fired || this.time < event.at) continue;
+      event.fired = true;
+      event.action();
+    }
+    this.movePlayer();
+    this.rift.time = this.time;
     this.applyCamera();
-    this.updatePortal();
   }
 
   finish(skipped) {
-    const { width, height } = this.state.room;
+    const { player, camera, room } = this.state;
     this.finished = true;
     this.time = this.settings.duration;
-    this.boss.radius = this.baseRadius;
-    this.boss.angle = toRadians(this.settings.boss.rotationTo);
-    this.state.camera.frame(width / 2, height / 2, 1);
+    this.events.filter((event) => event.always && !event.fired).forEach((event) => event.action());
+    player.x = this.playerHome.x;
+    player.y = this.playerHome.y;
+    camera.frame(room.width / 2, room.height / 2, 1);
     this.fadeInAge = skipped ? 0 : Infinity;
     this.state.startBattle();
   }
 
-  fireEvents() {
-    const { portal, close } = this.settings;
-    const events = [
-      ['portalOpen', portal.openStart, () => this.state.camera.shake(portal.shake)],
-      ['portalClose', portal.closeStart, () => {
-        this.state.camera.shake(close.shake);
-        this.state.effects.ring(this.boss.x, this.boss.y, portal.color, close.ring);
-      }],
-    ];
-    for (const [name, at, action] of events) {
-      if (this.time < at || this.fired.has(name)) continue;
-      this.fired.add(name);
-      action();
-    }
+  focusOn(point, zoom) {
+    const { camera, room } = this.state;
+    const halfWidth = camera.viewWidth / (2 * zoom);
+    const halfHeight = camera.viewHeight / (2 * zoom);
+    return {
+      x: Math.min(Math.max(point.x, halfWidth), room.width - halfWidth),
+      y: Math.min(Math.max(point.y, halfHeight), room.height - halfHeight),
+      zoom,
+    };
   }
 
   framing() {
-    const { pan, zoomOut } = this.settings;
+    const { enter, pan, push, zoomOut } = this.settings;
     const { width, height } = this.state.room;
-    const home = { x: width / 2, y: height / 2 };
-    const focus = { x: this.boss.x, y: this.boss.y };
-    const between = (from, to, amount) => ({ x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount });
-    if (this.time < pan.start) return { center: home, zoom: 1 };
-    if (this.time < pan.end) {
-      const amount = easeInOut(this.ramp(pan.start, pan.end - pan.start));
-      return { center: between(home, focus, amount), zoom: 1 + (pan.zoom - 1) * amount };
-    }
-    if (this.time < zoomOut.start) return { center: focus, zoom: pan.zoom };
-    const amount = easeOut(this.ramp(zoomOut.start, zoomOut.duration));
-    return { center: between(focus, home, amount), zoom: pan.zoom + (1 - pan.zoom) * amount };
+    const between = (from, to, amount) => ({
+      x: from.x + (to.x - from.x) * amount,
+      y: from.y + (to.y - from.y) * amount,
+      zoom: from.zoom + (to.zoom - from.zoom) * amount,
+    });
+    const entry = { x: width / 2, y: enter.cameraY, zoom: enter.zoom };
+    if (this.time < pan.end) return between(entry, this.focusOn(this.boss, pan.zoom), Easing.inOut(this.ramp(pan.start, pan.end - pan.start)));
+    const close = this.focusOn(this.boss, pan.zoom + (push.zoom - pan.zoom) * Easing.out(this.ramp(push.start, push.duration)));
+    return between(close, { x: width / 2, y: height / 2, zoom: 1 }, Easing.inOut(this.ramp(zoomOut.start, zoomOut.duration)));
   }
 
   applyCamera() {
-    const { camera, room } = this.state;
-    const { center, zoom } = this.framing();
-    const halfWidth = camera.viewWidth / (2 * zoom);
-    const halfHeight = camera.viewHeight / (2 * zoom);
-    const x = Math.min(Math.max(center.x, halfWidth), room.width - halfWidth);
-    const y = Math.min(Math.max(center.y, halfHeight), room.height - halfHeight);
-    camera.frame(x, y, zoom);
-  }
-
-  updatePortal() {
-    const settings = this.settings.portal;
-    const { portal } = this;
-    const emergeStart = this.settings.boss.emergeStart;
-    if (this.time < settings.openStart) return;
-    const opened = this.time - settings.openStart;
-    portal.spiralProgress = opened / settings.particles.duration;
-    if (this.time >= settings.closeStart) {
-      const closing = this.ramp(settings.closeStart, settings.closeDuration);
-      portal.scale = 1 - closing;
-      portal.rotation = toRadians(settings.openRotation + settings.closeRotation * closing);
-      return;
-    }
-    portal.rotation = toRadians(settings.openRotation) * clamp01(opened / settings.rotateDuration);
-    if (this.time >= emergeStart) {
-      const wave = 0.5 - 0.5 * Math.cos(((this.time - emergeStart) / settings.pulsePeriod) * Math.PI * 2);
-      portal.scale = settings.pulseMin + (settings.pulseMax - settings.pulseMin) * wave;
-      return;
-    }
-    const t = clamp01(opened / settings.scaleDuration);
-    const overshoot = settings.overshoot;
-    portal.scale = 1 + (overshoot + 1) * (t - 1) ** 3 + overshoot * (t - 1) ** 2;
+    const { x, y, zoom } = this.framing();
+    this.state.camera.frame(x, y, zoom);
   }
 
   hudAlpha() {
     if (!this.playing) return 1;
     const { hud } = this.settings;
-    if (this.time < hud.fadeInStart) return 1 - this.ramp(0, hud.fadeOut);
     return this.ramp(hud.fadeInStart, hud.fadeIn);
   }
 
-  sealProgress() {
-    return this.playing ? this.ramp(0, this.settings.lock.sealDuration) : 1;
+  get gateTheme() {
+    return 'arrive';
+  }
+
+  gateOpening() {
+    if (!this.playing) return 0;
+    const { openStart, openDuration, closeStart, closeDuration } = this.settings.gate;
+    return Easing.outBack(this.ramp(openStart, openDuration), CONFIG.worldPortal.overshoot) * (1 - Easing.in(this.ramp(closeStart, closeDuration)));
+  }
+
+  sealOpacity() {
+    if (!this.playing) return 1;
+    const { closeStart, closeDuration, sealFade } = this.settings.gate;
+    return this.ramp(closeStart + closeDuration, sealFade);
+  }
+
+  presence() {
+    const { emergeStart, emergeDuration } = this.settings.enter;
+    return this.playing ? Easing.out(this.ramp(emergeStart, emergeDuration)) : 1;
   }
 
   dimAmount() {
@@ -165,149 +201,106 @@ export class BossIntro {
     return this.ramp(dim.start, dim.fadeIn) * (1 - this.ramp(dim.fadeOutStart, dim.fadeOut));
   }
 
-  renderWorld(ctx, clock) {
-    const { dim } = this.settings;
-    const { width, height } = this.state.room;
-    const amount = this.dimAmount();
-    if (amount > 0) {
-      ctx.save();
-      ctx.globalAlpha = (1 - dim.brightness) * amount;
-      ctx.fillStyle = dim.color;
-      ctx.fillRect(0, 0, width, height);
-      ctx.restore();
+  renderWorld(ctx) {
+    const { form } = this.settings;
+    CinematicOverlay.renderDim(ctx, this.settings.dim, this.dimAmount(), this.state.room);
+    this.rift.render(ctx);
+    if (this.time < form.at) this.renderEmergence(ctx);
+    else {
+      this.renderBody(ctx, this.bodyScale(), 1 - this.ramp(form.healStart, form.healDuration), 0);
+      this.renderFace(ctx);
     }
-    this.portal.render(ctx);
-    this.renderBoss(ctx, clock);
+    this.rift.renderBolts(ctx);
   }
 
-  renderBoss(ctx, clock) {
-    const settings = this.settings.boss;
-    if (this.time < settings.emergeStart) return;
-    const amount = easeOut(this.ramp(settings.emergeStart, settings.emergeDuration));
-    const scale = settings.startScale + (1 - settings.startScale) * amount;
+  bodyScale() {
+    const { start, duration, from, hold, leapAt, leapDuration, overshoot } = this.settings.emerge;
+    const near = from + (hold - from) * Easing.inOut(this.ramp(start, duration));
+    return near + (1 - hold) * Easing.outBack(this.ramp(leapAt, leapDuration), overshoot);
+  }
+
+  renderBody(ctx, scale, energy, shade) {
     const { boss } = this;
-    boss.radius = this.baseRadius * scale;
-    boss.angle = toRadians(settings.rotationFrom + (settings.rotationTo - settings.rotationFrom) * amount);
-    boss.render(ctx, clock);
-    this.renderBossParticles(ctx, boss.radius);
-    boss.radius = this.baseRadius;
-  }
-
-  renderBossParticles(ctx, radius) {
-    const { count, orbitScale, size, spin, wobble, wobbleSpeed, color } = this.settings.boss.particles;
-    const age = this.time - this.settings.boss.emergeStart;
     ctx.save();
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 1 - this.ramp(this.settings.portal.closeStart, this.settings.portal.closeDuration);
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + age * spin * (i % 2 === 0 ? 1 : -1);
-      const distance = radius * orbitScale + Math.sin(age * wobbleSpeed + i) * wobble;
-      ctx.beginPath();
-      ctx.arc(this.boss.x + Math.cos(angle) * distance, this.boss.y + Math.sin(angle) * distance, size, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.translate(boss.x, boss.y);
+    ctx.scale(scale, scale);
+    ctx.translate(-boss.x, -boss.y);
+    this.shatter.renderBody(ctx, energy, this.time);
+    this.shatter.renderShade(ctx, this.settings.emerge.shade, shade);
     ctx.restore();
   }
 
+  renderEmergence(ctx) {
+    const { start, leapAt, duration } = this.settings.emerge;
+    const { boss, time } = this;
+    if (time < start) return;
+    const scale = this.bodyScale();
+    ctx.save();
+    if (time < leapAt) this.rift.clip(ctx);
+    ctx.save();
+    ctx.globalAlpha = this.ramp(start, duration);
+    this.renderBody(ctx, scale, 0, 1 - this.ramp(leapAt, this.settings.form.at - leapAt));
+    ctx.restore();
+    FaceRenderer.render(ctx, 'lurking', boss.x, boss.y, boss.radius * scale * CONFIG.enemyView.face.combatScale, { time, age: time - start, look: boss.tier.face });
+    ctx.restore();
+  }
+
+  renderFace(ctx) {
+    const { boss, time } = this;
+    const { faceAt } = this.settings.boss;
+    FaceRenderer.render(ctx, time < faceAt ? 'lurking' : boss.expression.id, boss.x, boss.y, boss.radius * CONFIG.enemyView.face.combatScale, { time, age: time < faceAt ? Infinity : time - faceAt, look: boss.tier.face });
+  }
+
   renderScreen(ctx) {
+    const { bars, dim, enter, form, skip } = this.settings;
     if (this.playing) {
-      this.renderVignette(ctx);
-      this.renderBars(ctx);
+      CinematicOverlay.renderVignette(ctx, dim, this.dimAmount());
+      CinematicOverlay.renderFill(ctx, CONFIG.dimensionalRift.flash.color, this.time < form.at ? this.rift.flash() : 0);
+      CinematicOverlay.renderBars(ctx, bars, 1 - Easing.out(this.ramp(bars.retractStart, bars.retract)));
       this.renderNameCard(ctx);
-      this.renderSkipHint(ctx);
-      this.renderCloseFlash(ctx);
+      if (this.canSkip) CinematicOverlay.renderSkipHint(ctx, skip, bars.height);
+      if (this.time >= form.at) CinematicOverlay.renderFill(ctx, form.flash.color, Comfort.flash(form.flash.opacity) * (1 - this.ramp(form.at, form.flash.duration)));
+      CinematicOverlay.renderFill(ctx, skip.fadeColor, 1 - this.ramp(0, enter.fadeIn));
     }
     this.renderBlack(ctx);
   }
 
-  renderVignette(ctx) {
-    const { dim } = this.settings;
-    const amount = this.dimAmount();
-    if (amount <= 0) return;
-    const { width, height } = CONFIG.canvas;
-    const outer = Math.hypot(width, height) / 2;
-    const gradient = ctx.createRadialGradient(width / 2, height / 2, outer * dim.vignetteInner, width / 2, height / 2, outer);
-    gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    gradient.addColorStop(1, dim.color);
-    ctx.save();
-    ctx.globalAlpha = dim.vignetteOpacity * amount;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-  }
-
-  renderBars(ctx) {
-    const { bars } = this.settings;
-    const amount = easeOut(this.ramp(0, bars.slideIn)) * (1 - easeOut(this.ramp(bars.retractStart, bars.retract)));
-    if (amount <= 0) return;
-    const { width, height } = CONFIG.canvas;
-    const size = bars.height * amount;
-    ctx.fillStyle = bars.color;
-    ctx.fillRect(0, 0, width, size);
-    ctx.fillRect(0, height - size, width, size);
-  }
-
   renderNameCard(ctx) {
     const card = this.settings.nameCard;
-    const alpha = this.ramp(card.start, card.fadeIn) * (1 - this.ramp(card.fadeOutStart, card.fadeOut));
+    const leaving = 1 - this.ramp(card.fadeOutStart, card.fadeOut);
+    const alpha = this.ramp(card.start, card.fadeIn) * leaving;
     if (alpha <= 0) return;
     const { theme, canvas } = CONFIG;
+    const scale = card.slam.from + (1 - card.slam.from) * Easing.in(this.ramp(card.start, card.slam.duration));
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.translate(canvas.width / 2, card.y);
     ctx.fillStyle = card.color;
     ctx.textBaseline = 'middle';
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
     ctx.font = `bold ${card.titleSize}px ${theme.font}`;
     ctx.textAlign = 'left';
     const letters = [...card.title];
     const widths = letters.map((letter) => ctx.measureText(letter).width);
-    const total = widths.reduce((sum, value) => sum + value, 0) + card.letterSpacing * (letters.length - 1);
-    let x = canvas.width / 2 - total / 2;
+    let x = -(widths.reduce((sum, value) => sum + value, 0) + card.letterSpacing * (letters.length - 1)) / 2;
     letters.forEach((letter, i) => {
-      ctx.fillText(letter, x, card.y);
+      ctx.fillText(letter, x, 0);
       x += widths[i] + card.letterSpacing;
     });
-    ctx.globalAlpha = alpha * card.subtitleOpacity;
+    ctx.restore();
+    ctx.globalAlpha = this.ramp(card.start + card.subtitleDelay, card.subtitleFade) * leaving * card.subtitleOpacity;
     ctx.font = `bold ${card.subtitleSize}px ${theme.font}`;
     ctx.textAlign = 'center';
-    ctx.fillText(card.subtitle, canvas.width / 2, card.y + card.gap);
-    ctx.restore();
-  }
-
-  renderSkipHint(ctx) {
-    const { skip, bars } = this.settings;
-    if (!this.canSkip) return;
-    const { theme, canvas } = CONFIG;
-    ctx.save();
-    ctx.globalAlpha = skip.opacity;
-    ctx.fillStyle = skip.color;
-    ctx.font = `${skip.size}px ${theme.font}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(skip.text, canvas.width - skip.margin, canvas.height - bars.height / 2);
-    ctx.restore();
-  }
-
-  renderCloseFlash(ctx) {
-    const { flash } = this.settings.close;
-    const age = this.time - this.settings.portal.closeStart;
-    if (age < 0 || age >= flash.duration) return;
-    ctx.save();
-    ctx.globalAlpha = flash.opacity * (1 - age / flash.duration);
-    ctx.fillStyle = flash.color;
-    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+    ctx.fillText(card.subtitle, 0, card.gap);
     ctx.restore();
   }
 
   renderBlack(ctx) {
     const { skip } = this.settings;
     let alpha = 0;
-    if (this.playing && this.skipAge !== null) alpha = clamp01(this.skipAge / skip.fadeOut);
-    else if (this.fadingIn) alpha = 1 - clamp01(this.fadeInAge / skip.fadeIn);
-    if (alpha <= 0) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = skip.fadeColor;
-    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
-    ctx.restore();
+    if (this.playing && this.skipAge !== null) alpha = Easing.clamp01(this.skipAge / skip.fadeOut);
+    else if (this.fadingIn) alpha = 1 - Easing.clamp01(this.fadeInAge / skip.fadeIn);
+    CinematicOverlay.renderFill(ctx, skip.fadeColor, alpha);
   }
 }

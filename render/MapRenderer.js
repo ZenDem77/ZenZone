@@ -6,19 +6,56 @@ import { BorderRenderer } from './BorderRenderer.js';
 import { GrassField } from './GrassField.js';
 import { CloudShadows } from './CloudShadows.js';
 import { AmbientParticles } from './AmbientParticles.js';
+import { AreaGrade } from './AreaGrade.js';
+import { GroundLight } from './GroundLight.js';
 import { WaterBody } from './WaterBody.js';
+import { RiverRenderer } from './RiverRenderer.js';
+import { WaterfallRenderer } from './WaterfallRenderer.js';
+import { PropRenderer } from './PropRenderer.js';
 
 export class MapRenderer {
   constructor(map, createCanvas = MapRenderer.createCanvas) {
     const random = new SeededRandom(CONFIG.mapVisuals.mapSeed);
-    this.ground = new GroundLayer(map, random.fork(10), createCanvas);
-    this.cliffs = new CliffRenderer(map.obstacles, random.fork(20), createCanvas);
-    this.border = new BorderRenderer(map, random.fork(30));
-    this.water = map.ponds.map((pond, index) => new WaterBody(pond, random.fork(80 + index), createCanvas));
-    this.grass = new GrassField(map, random.fork(40));
-    this.clouds = new CloudShadows(map, random.fork(50));
-    this.particles = new AmbientParticles(random.fork(60));
+    const { look, landscape } = map;
+    const rocks = map.obstacles.filter((obstacle) => !obstacle.kind || obstacle.kind === 'falls');
+    this.map = map;
+    this.look = look;
     this.time = 0;
+    this.edges = [];
+    this.rivers = [];
+    this.falls = [];
+    this.props = null;
+    this.parts = [
+      () => { this.ground = new GroundLayer(map, random.fork(10), createCanvas, look); },
+      () => { this.cliffs = new CliffRenderer(rocks, random.fork(20), createCanvas, map); },
+      () => { this.border = new BorderRenderer(map, random.fork(30), look); },
+      ...map.biomes.map((biome) => () => { this.edges.push({ biome, border: new BorderRenderer(map, random.fork(30), biome.look), grade: new AreaGrade(biome.id, createCanvas) }); }),
+      () => { this.water = map.ponds.filter((pond) => !pond.flows).map((pond, index) => new WaterBody(pond, random.fork(80 + index), createCanvas, map.lookAt(pond).water)); },
+      () => { this.grass = new GrassField(map, random.fork(40), look); },
+      () => {
+        this.clouds = new CloudShadows(map, random.fork(50), look);
+        this.particles = new AmbientParticles(random.fork(60), look);
+        this.grade = new AreaGrade(map.grade, createCanvas);
+      },
+    ];
+    if (landscape) this.parts.push(() => {
+      this.rivers = landscape.rivers.map((river, index) => new RiverRenderer(river, random.fork(120 + index), map));
+      this.falls = landscape.falls.map((fall, index) => new WaterfallRenderer(fall, random.fork(140 + index), map.lookAt({ x: fall.baseX, y: fall.baseY })));
+      this.props = new PropRenderer(landscape.props, map, createCanvas);
+    });
+  }
+
+  get ready() {
+    return this.parts.length === 0;
+  }
+
+  buildNext() {
+    this.parts.shift()?.();
+  }
+
+  finish() {
+    while (!this.ready) this.buildNext();
+    return this;
   }
 
   update(dt) {
@@ -36,35 +73,41 @@ export class MapRenderer {
   render(ctx, camera, actors) {
     const view = camera.visibleBounds();
     this.renderSky(ctx, view);
-    this.border.renderBackdrop(ctx, view);
+    const edges = this.edges.filter(({ biome }) => biome.cover(view) !== 'none');
+    this.renderBorder(ctx, view, edges, 'renderBackdrop');
     this.ground.render(ctx, view);
-    this.water.forEach((body) => body.render(ctx, view, this.time));
+    this.rivers.forEach((river) => river.render(ctx, view, this.time));
+    this.water.forEach((body) => body.render(ctx, view, this.time, actors));
     this.grass.render(ctx, view, this.time, actors);
-    this.border.renderWall(ctx, view);
-    this.border.renderTrees(ctx, view);
+    this.renderBorder(ctx, view, edges, 'renderWall');
+    this.renderBorder(ctx, view, edges, 'renderTrees');
     this.cliffs.render(ctx, view);
+    this.falls.forEach((fall) => fall.render(ctx, view, this.time));
     this.clouds.render(ctx, view, this.time);
-    this.particles.render(ctx, view, this.time);
-    this.renderSunlight(ctx, view);
+    const center = { x: (view.left + view.right) / 2, y: (view.top + view.bottom) / 2 };
+    const shares = edges.map(({ biome }) => biome.weight(center));
+    const home = shares.reduce((share, weight) => share * (1 - weight), 1);
+    this.particles.render(ctx, view, this.time, home);
+    this.grade.render(ctx, view, home);
+    edges.forEach(({ grade }, index) => grade.render(ctx, view, shares[index]));
+    actors.filter((actor) => actor.groundLight).forEach((actor) => GroundLight.render(ctx, actor.x, actor.y, actor.radius, actor.groundLight));
+  }
+
+  renderBorder(ctx, view, edges, layer) {
+    this.border[layer](ctx, view);
+    edges.forEach(({ biome, border }) => biome.clip(ctx, () => border[layer](ctx, view)));
+  }
+
+  renderCanopy(ctx, camera, actors) {
+    this.props?.render(ctx, camera.visibleBounds(), this.time, actors);
   }
 
   renderSky(ctx, view) {
-    const { palette } = CONFIG.mapVisuals;
+    const { palette } = this.look;
     const gradient = ctx.createLinearGradient(0, view.top, 0, view.bottom);
     gradient.addColorStop(0, palette.skyTop);
     gradient.addColorStop(1, palette.skyBottom);
     ctx.fillStyle = gradient;
     ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
-  }
-
-  renderSunlight(ctx, view) {
-    const { sunlight } = CONFIG.mapVisuals;
-    const width = view.right - view.left;
-    const height = view.bottom - view.top;
-    const gradient = ctx.createLinearGradient(view.left, view.top, view.left + width * sunlight.reach, view.top + height * sunlight.reach);
-    gradient.addColorStop(0, `rgba(255, 255, 255, ${sunlight.opacity})`);
-    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(view.left, view.top, width, height);
   }
 }

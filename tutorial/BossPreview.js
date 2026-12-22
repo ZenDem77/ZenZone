@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { Boss } from '../entities/Boss.js';
 import { BossEntrance } from '../world/BossEntrance.js';
+import { WorldPortal } from '../effects/WorldPortal.js';
 import { BossIntro } from '../cinematics/BossIntro.js';
 
 export class BossPreview {
@@ -16,6 +17,14 @@ export class BossPreview {
 
   get effects() {
     return this.state.effects;
+  }
+
+  get player() {
+    return this.state.player;
+  }
+
+  sound(name, options) {
+    this.state.sound(name, options);
   }
 
   get room() {
@@ -56,7 +65,8 @@ export class BossPreview {
 
   startIntro() {
     this.introDone = false;
-    this.state.sound('bossLock');
+    Object.assign(this.player, CONFIG.tutorial.bossPreview.playerSpawn);
+    this.player.resetMotion();
     this.intro.start(this.createBoss());
   }
 
@@ -75,34 +85,24 @@ export class BossPreview {
   renderArea(ctx, clock) {
     this.entrance?.render(ctx, clock);
     if (!this.inside) return;
-    this.renderDoor(ctx);
+    this.renderGate(ctx, clock);
     if (this.boss && !this.intro.playing) this.boss.render(ctx, clock);
   }
 
-  renderDoor(ctx) {
-    const { theme } = CONFIG;
-    const { doorWidth, doorThickness } = CONFIG.bossRoom;
-    const { width, height } = this.room;
-    const locked = this.boss !== null;
-    const doorSize = locked ? doorWidth * this.intro.sealProgress() : doorWidth;
-    const x = (width - doorSize) / 2;
-    const y = height - doorThickness;
-    ctx.save();
-    ctx.fillStyle = locked ? theme.doorLocked : theme.doorOpen;
-    ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = 4;
-    ctx.fillRect(x, y, doorSize, doorThickness);
-    ctx.strokeRect(x, y, doorSize, doorThickness);
-    ctx.fillStyle = theme.text;
-    ctx.font = `bold 14px ${theme.font}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(locked ? 'LOCKED' : 'OPEN', (width + doorWidth) / 2 + CONFIG.tutorial.bossPreview.labelGap, height);
-    ctx.restore();
+  renderGate(ctx, clock) {
+    const { intro, room } = this;
+    const spot = WorldPortal.spot(room);
+    const time = intro.playing ? intro.time : clock;
+    WorldPortal.render(ctx, spot, this.boss ? intro.gateOpening() : 1, time, intro.gateTheme);
+    if (this.boss) WorldPortal.renderSeal(ctx, spot, time, intro.sealOpacity());
   }
 
-  renderWorld(ctx, clock) {
-    this.intro.renderWorld(ctx, clock);
+  renderTraveler(ctx, clock) {
+    WorldPortal.renderTraveler(ctx, this.player, this.intro.presence(), clock, this.intro.gateTheme);
+  }
+
+  renderWorld(ctx) {
+    this.intro.renderWorld(ctx);
   }
 
   renderScreen(ctx) {

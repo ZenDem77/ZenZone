@@ -55,7 +55,7 @@ export class TutorialText {
     Object.entries(ENEMY_TIERS).forEach(([id, tier]) => {
       values[`${id}Min`] = tier.levelRange[0];
       values[`${id}Max`] = tier.levelRange[1];
-      values[`${id}Exp`] = tier.exp;
+      values[`${id}Exp`] = tier.exp * CONFIG.difficulty.levels[0].expMultiplier;
       values[`${id}Detect`] = tier.detectionRange;
     });
     return values;
@@ -92,10 +92,16 @@ export class TutorialText {
       challengerLoss: offsetRule.deathLevelLoss,
       apexLoss: intervalRule.deathLevelLoss,
       bossName: CONFIG.boss.name,
+      firstUpgradeLevel: CONFIG.classUpgrades.levels[0],
+      secondUpgradeLevel: CONFIG.classUpgrades.levels[1],
+      upgradeCost: CONFIG.classUpgrades.cost,
+      skillKey: CONFIG.classUpgrades.key.replace('Key', ''),
       defenseConstant: damage.defenseConstant,
       combatGrace: CONFIG.leveling.combatGrace,
       magnetRadius: CONFIG.itemDrops.magnetRadius,
       dropLifetime: CONFIG.itemDrops.lifetime,
+      mapKey: CONFIG.worldMap.key.replace('Key', ''),
+      sneakPct: percent(CONFIG.damage.sneakMultiplier - 1),
       characterKey: CONFIG.characterScreen.key.replace('Key', ''),
       casualMaterials: TutorialText.materialValues(1),
       challengerMaterials: TutorialText.materialValues(2),

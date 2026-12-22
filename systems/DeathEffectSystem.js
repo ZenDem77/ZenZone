@@ -1,18 +1,22 @@
 import { CONFIG } from '../data/config.js';
 import { CombatSystem } from './CombatSystem.js';
 import { PuddleDeathEffect } from '../effects/PuddleDeathEffect.js';
+import { WispDeathEffect } from '../effects/WispDeathEffect.js';
+import { ShatterDeathEffect } from '../effects/ShatterDeathEffect.js';
 import { LegendExplosion } from '../effects/LegendExplosion.js';
 import { Crater } from '../effects/Crater.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
 
 export class DeathEffectSystem {
   constructor() {
+    this.remains = [];
     this.puddles = [];
     this.explosions = [];
     this.craters = [];
   }
 
   clear() {
+    this.remains = [];
     this.puddles = [];
     this.explosions = [];
     this.craters = [];
@@ -21,6 +25,8 @@ export class DeathEffectSystem {
   spawn(enemy) {
     const { tiers, puddle } = CONFIG.deathEffects;
     const kind = tiers[enemy.tierId];
+    if (kind === 'wisp') this.remains.push(new WispDeathEffect(enemy));
+    if (kind === 'shatter') this.remains.push(new ShatterDeathEffect(enemy));
     if (kind === 'puddle') this.addPuddle(new PuddleDeathEffect(enemy, puddle.sizes[enemy.tierId]));
     if (kind === 'explosion') this.explosions.push(new LegendExplosion(enemy));
   }
@@ -39,7 +45,8 @@ export class DeathEffectSystem {
   }
 
   update(realDt) {
-    [...this.puddles, ...this.explosions, ...this.craters].forEach((effect) => effect.update(realDt));
+    [...this.remains, ...this.puddles, ...this.explosions, ...this.craters].forEach((effect) => effect.update(realDt));
+    this.remains = this.remains.filter((effect) => effect.alive).slice(-CONFIG.deathEffects.maxRemains);
     this.puddles = this.puddles.filter((effect) => effect.alive);
     this.explosions = this.explosions.filter((effect) => effect.alive);
     this.craters = this.craters.filter((effect) => effect.alive);
@@ -51,6 +58,8 @@ export class DeathEffectSystem {
     const { clock } = world.game;
     const blast = { x: explosion.x, y: explosion.y, radius: explosion.blastRadius };
     explosion.explode();
+    world.sound('legendBlast', { at: blast });
+    world.water?.splash('blast', blast, world);
     world.onEnemyExploded?.(enemy);
     this.craters.push(new Crater(blast.x, blast.y, blast.radius));
 
@@ -85,6 +94,7 @@ export class DeathEffectSystem {
   }
 
   renderBodies(ctx) {
+    this.remains.forEach((effect) => effect.render(ctx));
     this.explosions.forEach((explosion) => explosion.render(ctx));
   }
 }

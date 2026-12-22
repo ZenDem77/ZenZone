@@ -1,52 +1,43 @@
 import { CONFIG } from '../data/config.js';
+import { WaterSurface } from './WaterSurface.js';
 
 export class WaterBody {
-  constructor(pond, random, createCanvas) {
+  constructor(pond, random, createCanvas, settings = CONFIG.water) {
+    this.settings = settings;
     this.pond = pond;
     this.createCanvas = createCanvas;
-    this.sparkles = this.createSparkles(random.fork(1));
+    this.surface = new WaterSurface(pond, random.fork(1), createCanvas);
     this.lilyPads = this.createLilyPads(random.fork(2));
     this.reeds = this.createReeds(random.fork(3));
-    this.ripplePhase = random.next();
+    this.pebbles = this.createPebbles(random.fork(4));
     this.image = null;
   }
 
-  get settings() {
-    return CONFIG.water;
-  }
-
-  innerPoint(random, area) {
-    const angle = random.next() * Math.PI * 2;
-    const distance = Math.sqrt(random.next()) * (this.pond.minRadius - this.settings.shallowWidth) * area;
-    return { x: this.pond.x + Math.cos(angle) * distance, y: this.pond.y + Math.sin(angle) * distance };
-  }
-
-  createSparkles(random) {
-    const { sparkles } = this.settings;
-    return Array.from({ length: sparkles.count }, () => ({
-      ...this.innerPoint(random, sparkles.area),
-      frequency: random.range(sparkles.minFrequency, sparkles.maxFrequency),
-      phase: random.next() * Math.PI * 2,
-    }));
+  get crowd() {
+    return Math.max(1, this.pond.maxRadius / this.settings.crowdRadius);
   }
 
   createLilyPads(random) {
-    const { lilyPads } = this.settings;
-    return Array.from({ length: lilyPads.count }, () => ({
-      ...this.innerPoint(random, lilyPads.area),
+    const { lilyPads, depth } = this.settings;
+    return Array.from({ length: Math.round(lilyPads.count * this.crowd) }, () => ({
+      ...this.pond.innerPoint(random, lilyPads.area, depth.shallow),
       rotation: random.next() * Math.PI * 2,
+      phase: random.next() * Math.PI * 2,
+      scale: random.range(lilyPads.minScale, lilyPads.maxScale),
+      flower: random.next() < lilyPads.flower.chance,
     }));
   }
 
   createReeds(random) {
     const { reeds } = this.settings;
     const start = random.next() * Math.PI * 2;
-    return Array.from({ length: reeds.count }, (_, index) => {
-      const angle = start + (index / reeds.count) * Math.PI * 2 + random.range(-0.25, 0.25);
+    return Array.from({ length: Math.round(reeds.count * this.crowd) }, (_, index) => {
+      const angle = start + (index / Math.round(reeds.count * this.crowd)) * Math.PI * 2 + random.range(-0.25, 0.25);
       const radius = this.pond.radiusAt(angle) + this.pond.shoreWidth * 0.3;
       return {
         x: this.pond.x + Math.cos(angle) * radius,
         y: this.pond.y + Math.sin(angle) * radius,
+        phase: random.next() * Math.PI * 2,
         stalks: Array.from({ length: random.int(reeds.minStalks, reeds.maxStalks) }, (_, stalk) => ({
           offset: (stalk - 1) * reeds.spread + random.range(-1, 1),
           lean: random.range(-reeds.lean, reeds.lean),
@@ -56,89 +47,99 @@ export class WaterBody {
     });
   }
 
+  createPebbles(random) {
+    const { pebbles } = this.settings;
+    return Array.from({ length: Math.round(pebbles.count * this.crowd) }, () => {
+      const angle = random.next() * Math.PI * 2;
+      const radius = this.pond.radiusAt(angle) - random.range(pebbles.minInset, pebbles.maxInset);
+      return { x: this.pond.x + Math.cos(angle) * radius, y: this.pond.y + Math.sin(angle) * radius, size: random.range(pebbles.minSize, pebbles.maxSize) };
+    });
+  }
+
   buildImage() {
     const { canvasPadding } = this.settings;
     const size = (this.pond.extent + canvasPadding) * 2;
     const canvas = this.createCanvas(size, size);
     const ctx = canvas.getContext('2d');
     ctx.translate(size / 2 - this.pond.x, size / 2 - this.pond.y);
-    this.paintStatic(ctx);
+    if (this.pond.baked) this.paintDetails(ctx);
+    else this.paintStatic(ctx);
     return { canvas, size };
   }
 
-  path(ctx, offset) {
-    ctx.beginPath();
-    this.pond.outline(offset).forEach((point, index) => {
-      if (index === 0) ctx.moveTo(point.x, point.y);
-      else ctx.lineTo(point.x, point.y);
-    });
-    ctx.closePath();
-  }
-
   paintStatic(ctx) {
-    const { colors, shallowWidth } = this.settings;
     const { pond } = this;
+    const { colors, wetSand } = this.settings;
     ctx.lineJoin = 'round';
     ctx.fillStyle = colors.sand;
-    this.path(ctx, pond.shoreWidth);
+    pond.trace(ctx, pond.shoreWidth);
     ctx.fill();
     ctx.strokeStyle = colors.sandEdge;
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    ctx.fillStyle = colors.wetSand;
+    pond.trace(ctx, wetSand);
+    ctx.fill();
+    this.paintDepth(ctx);
+    this.paintDetails(ctx);
+  }
+
+  paintDetails(ctx) {
+    this.paintPebbles(ctx);
+    this.surface.paintStillCaustics(ctx);
+    this.paintBankShade(ctx);
+  }
+
+  paintDepth(ctx) {
+    const { colors, depth } = this.settings;
+    const { pond } = this;
     ctx.fillStyle = colors.shallow;
-    this.path(ctx, 0);
+    pond.trace(ctx, 0);
     ctx.fill();
-    const gradient = ctx.createRadialGradient(pond.x, pond.y, 0, pond.x, pond.y, Math.max(1, pond.maxRadius - shallowWidth));
-    gradient.addColorStop(0, colors.deepCenter);
-    gradient.addColorStop(1, colors.deepEdge);
-    ctx.fillStyle = gradient;
-    this.path(ctx, -shallowWidth);
-    ctx.fill();
-    this.paintLilyPads(ctx);
-    this.paintReeds(ctx);
-  }
-
-  paintLilyPads(ctx) {
-    const { lilyPads } = this.settings;
-    const notch = (lilyPads.notchDegrees * Math.PI) / 360;
-    ctx.fillStyle = lilyPads.color;
-    ctx.strokeStyle = lilyPads.outline;
-    ctx.lineWidth = lilyPads.outlineWidth;
-    for (const pad of this.lilyPads) {
-      ctx.save();
-      ctx.translate(pad.x, pad.y);
-      ctx.rotate(pad.rotation);
-      ctx.scale(1, lilyPads.height / lilyPads.width);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, lilyPads.width / 2, notch, Math.PI * 2 - notch);
-      ctx.closePath();
-      ctx.restore();
+    ctx.globalAlpha = 1 / depth.softSteps;
+    ctx.fillStyle = colors.middle;
+    for (let step = 0; step < depth.softSteps; step++) {
+      pond.trace(ctx, -depth.shallow - step * depth.softness);
       ctx.fill();
-      ctx.stroke();
+      ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    const reach = Math.max(1, pond.maxRadius - depth.shallow);
+    const gradient = ctx.createRadialGradient(pond.x, pond.y, 0, pond.x, pond.y, reach);
+    gradient.addColorStop(0, colors.deep);
+    gradient.addColorStop(depth.deepShare, `${colors.deep}aa`);
+    gradient.addColorStop(1, `${colors.deep}00`);
+    ctx.fillStyle = gradient;
+    pond.trace(ctx, -depth.shallow);
+    ctx.fill();
   }
 
-  paintReeds(ctx) {
-    const { reeds } = this.settings;
-    ctx.lineCap = 'round';
-    for (const reed of this.reeds) {
-      for (const stalk of reed.stalks) {
-        const baseX = reed.x + stalk.offset;
-        const tipX = baseX + Math.sin(stalk.lean) * stalk.height;
-        const tipY = reed.y - Math.cos(stalk.lean) * stalk.height;
-        ctx.strokeStyle = reeds.color;
-        ctx.lineWidth = reeds.lineWidth;
-        ctx.beginPath();
-        ctx.moveTo(baseX, reed.y);
-        ctx.lineTo(tipX, tipY);
-        ctx.stroke();
-        ctx.fillStyle = reeds.tipColor;
-        ctx.beginPath();
-        ctx.ellipse(tipX, tipY + reeds.tipLength * 0.3, reeds.tipWidth / 2, reeds.tipLength / 2, stalk.lean, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  paintPebbles(ctx) {
+    const { pebbles } = this.settings;
+    ctx.save();
+    ctx.globalAlpha = pebbles.opacity;
+    ctx.fillStyle = pebbles.color;
+    for (const pebble of this.pebbles) {
+      ctx.beginPath();
+      ctx.ellipse(pebble.x, pebble.y, pebble.size, pebble.size * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
+  }
+
+  paintBankShade(ctx) {
+    const { bankShade } = this.settings;
+    const { pond } = this;
+    ctx.save();
+    pond.trace(ctx, 0);
+    ctx.clip();
+    ctx.translate(bankShade.offset, bankShade.offset);
+    ctx.globalAlpha = bankShade.opacity;
+    ctx.strokeStyle = bankShade.color;
+    ctx.lineWidth = bankShade.width;
+    pond.trace(ctx, bankShade.width / 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   visible(view) {
@@ -147,53 +148,100 @@ export class WaterBody {
       && this.pond.y + reach > view.top && this.pond.y - reach < view.bottom;
   }
 
-  render(ctx, view, time) {
+  render(ctx, view, time, actors = []) {
     if (!this.visible(view)) return;
     this.image ??= this.buildImage();
     const { canvas, size } = this.image;
+    const near = actors.filter((actor) => Math.hypot(actor.x - this.pond.x, actor.y - this.pond.y) < size);
     ctx.drawImage(canvas, this.pond.x - size / 2, this.pond.y - size / 2);
-    this.renderRipples(ctx, time);
-    this.renderSparkles(ctx, time);
+    this.surface.render(ctx, time);
+    this.renderLilyPads(ctx, time, near);
+    this.renderReeds(ctx, time, near);
   }
 
-  renderRipples(ctx, time) {
-    const { ripples, shallowWidth } = this.settings;
-    const limit = this.pond.minRadius - shallowWidth;
-    ctx.save();
-    ctx.strokeStyle = ripples.color;
-    ctx.lineWidth = ripples.lineWidth;
-    for (let index = 0; index < ripples.count; index++) {
-      const progress = (time / ripples.period + this.ripplePhase + index / ripples.count) % 1;
-      const radius = limit * (ripples.startRadius + (ripples.endRadius - ripples.startRadius) * progress);
-      ctx.globalAlpha = ripples.opacity * Math.sin(Math.PI * progress);
-      ctx.beginPath();
-      ctx.arc(this.pond.x, this.pond.y, radius, 0, Math.PI * 2);
-      ctx.stroke();
+  static push(point, actors, { reach, distance }) {
+    const push = { x: 0, y: 0 };
+    for (const actor of actors) {
+      const dx = point.x - actor.x;
+      const dy = point.y - actor.y;
+      const away = Math.hypot(dx, dy);
+      const strength = 1 - away / (reach + actor.radius);
+      if (strength <= 0 || away === 0) continue;
+      push.x += (dx / away) * distance * strength;
+      push.y += (dy / away) * distance * strength;
     }
-    ctx.restore();
+    return push;
   }
 
-  renderSparkles(ctx, time) {
-    const { sparkles } = this.settings;
-    ctx.save();
-    ctx.fillStyle = sparkles.color;
-    for (const sparkle of this.sparkles) {
-      const glow = Math.sin(Math.PI * 2 * sparkle.frequency * time + sparkle.phase);
-      if (glow <= 0) continue;
-      const size = sparkles.size * glow;
-      const waist = size * 0.25;
-      ctx.globalAlpha = glow;
+  renderLilyPads(ctx, time, actors) {
+    const { lilyPads } = this.settings;
+    const { bob, shadow, flower } = lilyPads;
+    const notch = (lilyPads.notchDegrees * Math.PI) / 360;
+    const width = lilyPads.width / 2;
+    for (const pad of this.lilyPads) {
+      const wave = time * bob.rate * Math.PI * 2 + pad.phase;
+      const push = WaterBody.push(pad, actors, lilyPads.push);
+      ctx.save();
+      ctx.translate(pad.x + push.x + Math.sin(wave * 0.6) * bob.distance, pad.y + push.y + Math.cos(wave) * bob.distance);
+      ctx.scale(pad.scale, pad.scale * (lilyPads.height / lilyPads.width));
+      ctx.fillStyle = shadow.color;
+      ctx.globalAlpha = shadow.opacity;
       ctx.beginPath();
-      ctx.moveTo(sparkle.x, sparkle.y - size);
-      ctx.lineTo(sparkle.x + waist, sparkle.y - waist);
-      ctx.lineTo(sparkle.x + size, sparkle.y);
-      ctx.lineTo(sparkle.x + waist, sparkle.y + waist);
-      ctx.lineTo(sparkle.x, sparkle.y + size);
-      ctx.lineTo(sparkle.x - waist, sparkle.y + waist);
-      ctx.lineTo(sparkle.x - size, sparkle.y);
-      ctx.lineTo(sparkle.x - waist, sparkle.y - waist);
+      ctx.arc(shadow.offset, shadow.offset, width, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.rotate(pad.rotation + Math.sin(wave) * bob.turn);
+      ctx.fillStyle = lilyPads.color;
+      ctx.strokeStyle = lilyPads.outline;
+      ctx.lineWidth = lilyPads.outlineWidth;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, width, notch, Math.PI * 2 - notch);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      if (pad.flower) this.renderFlower(ctx, flower);
+      ctx.restore();
+    }
+  }
+
+  renderFlower(ctx, { petals, radius, color, center }) {
+    ctx.fillStyle = color;
+    for (let petal = 0; petal < petals; petal++) {
+      const angle = (petal / petals) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(angle) * radius - radius, Math.sin(angle) * radius, radius * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = center;
+    ctx.beginPath();
+    ctx.arc(-radius, 0, radius * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  renderReeds(ctx, time, actors) {
+    const { reeds } = this.settings;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const reed of this.reeds) {
+      const push = WaterBody.push(reed, actors, reeds.push);
+      const sway = Math.sin(time * reeds.sway.rate * Math.PI * 2 + reed.phase) * reeds.sway.angle;
+      for (const stalk of reed.stalks) {
+        const lean = stalk.lean + sway;
+        const baseX = reed.x + stalk.offset;
+        const tipX = baseX + Math.sin(lean) * stalk.height + push.x;
+        const tipY = reed.y - Math.cos(lean) * stalk.height + push.y * 0.5;
+        ctx.strokeStyle = reeds.color;
+        ctx.lineWidth = reeds.lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(baseX, reed.y);
+        ctx.quadraticCurveTo(baseX, reed.y - stalk.height * 0.6, tipX, tipY);
+        ctx.stroke();
+        ctx.fillStyle = reeds.tipColor;
+        ctx.beginPath();
+        ctx.ellipse(tipX, tipY + reeds.tipLength * 0.3, reeds.tipWidth / 2, reeds.tipLength / 2, lean, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }

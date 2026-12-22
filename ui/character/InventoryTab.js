@@ -123,7 +123,7 @@ export class InventoryTab extends CharacterTab {
     const hovered = entry && entry.item.id === this.hoveredId;
     if (entry) {
       ctx.save();
-      ctx.globalAlpha = washOpacity;
+      ctx.globalAlpha *= washOpacity;
       ctx.fillStyle = RARITIES[entry.item.rarity].ink;
       ctx.beginPath();
       ctx.ellipse(slot.x + slot.size / 2 + random.range(-4, 4), slot.y + slot.size / 2 + random.range(-4, 4), slot.size * random.range(0.36, 0.44), slot.size * random.range(0.32, 0.42), random.range(0, Math.PI), 0, Math.PI * 2);
@@ -132,7 +132,7 @@ export class InventoryTab extends CharacterTab {
     }
     ctx.save();
     ctx.strokeStyle = text.color;
-    ctx.globalAlpha = entry ? (hovered ? 1 : sketch.opacity) : sketch.emptyOpacity;
+    ctx.globalAlpha *= entry ? (hovered ? 1 : sketch.opacity) : sketch.emptyOpacity;
     ctx.lineWidth = hovered ? sketch.hoverWidth : sketch.width;
     ctx.lineJoin = 'round';
     for (let pass = 0; pass < sketch.passes; pass++) this.sketchSquare(ctx, slot, random);
@@ -140,7 +140,7 @@ export class InventoryTab extends CharacterTab {
     if (!entry) return;
     ItemIcon.draw(ctx, entry.item, slot.x + slot.size / 2, slot.y + slot.size / 2 - 2, CONFIG.itemDrops.size[entry.item.kind] * iconScale);
     this.text(ctx, `${entry.count}`, slot.x + slot.size - 6, slot.y + slot.size - 6, { size: countSize, bold: true, align: 'right' });
-    this.text(ctx, `D${entry.item.difficulty}`, slot.x + 6, slot.y + 15, { size: countSize - 2, color: text.muted });
+    if (entry.item.type === 'material') this.text(ctx, `D${entry.item.difficulty}`, slot.x + 6, slot.y + 15, { size: countSize - 2, color: text.muted });
   }
 
   sketchSquare(ctx, slot, random) {
@@ -159,15 +159,22 @@ export class InventoryTab extends CharacterTab {
 
   renderTooltip(ctx, { item, count }, mouse, rect) {
     const { text } = this.settings;
-    const { tooltipWidth, tooltipPadding, tooltipHint } = this.layout;
+    const { tooltipWidth, tooltipPadding, tooltipOffset, tooltipFirstLine, tooltipLineHeight, tooltipHint } = this.layout;
     const ink = RARITIES[item.rarity].ink;
-    const height = tooltipPadding * 2 + 82;
-    const x = Math.min(mouse.x + 16, rect.x + rect.width - tooltipWidth);
-    const y = Math.min(mouse.y + 16, rect.y + rect.height - height);
+    const height = tooltipPadding * 2 + tooltipLineHeight * (item.type === 'material' ? 4 : 5) + 2;
+    const x = Math.min(mouse.x + tooltipOffset, rect.x + rect.width - tooltipWidth);
+    const y = Math.min(mouse.y + tooltipOffset, rect.y + rect.height - height);
     this.tooltipBox(ctx, x, y, tooltipWidth, height, ink);
-    this.text(ctx, item.name, x + tooltipPadding, y + tooltipPadding + 14, { bold: true, color: ink });
-    this.text(ctx, `${RARITIES[item.rarity].name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + 34, { size: text.small, color: text.muted });
-    this.text(ctx, `${item.exp} exp each · ${count} held · ${item.exp * count} total`, x + tooltipPadding, y + tooltipPadding + 54, { size: text.small });
-    this.text(ctx, tooltipHint, x + tooltipPadding, y + tooltipPadding + 74, { size: text.small, color: text.accent });
+    this.text(ctx, item.name, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine, { bold: true, color: ink });
+    if (item.type !== 'material') {
+      [RARITIES[item.rarity].name, ...item.lines, item.hint].forEach((line, index, lines) => {
+        const color = index === 0 ? text.muted : index === lines.length - 1 ? text.accent : text.color;
+        this.text(ctx, line, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * (index + 1), { size: text.small, color });
+      });
+      return;
+    }
+    this.text(ctx, `${RARITIES[item.rarity].name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight, { size: text.small, color: text.muted });
+    this.text(ctx, `${item.exp} exp each · ${count} held · ${item.exp * count} total`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small });
+    this.text(ctx, tooltipHint, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 3, { size: text.small, color: text.accent });
   }
 }

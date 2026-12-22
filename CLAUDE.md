@@ -1,10 +1,16 @@
 # ZenZone: Only One Walks Out
 
-Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES modules). The full design is in `docs/GDD.md`. Read it before making changes and follow it.
+Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES modules). The full design is in `docs/GDD.md`. Read it before making changes and follow it. `docs/HANDOVER.md` has the current state and open questions.
+
+## Run and check
+- Play: open `index.html` through a local server (VS Code Live Server); it doesn't work from `file://`
+- Check: `node tools/check.mjs` checks the rules below and runs the tests in `tests/`; run it after every change and before every commit
+- See: `node tools/shot.mjs tools/scenes/tour.mjs [output folder]` takes screenshots of the main screens in a real browser; look at them after visual changes
+- When fixing a bug in game logic, add a test that fails without the fix
 
 ## Workflow
 - Work comes as specs, often split into parts: do one part, explain it briefly, tell me how to test it, then wait for my approval before the next
-- After a step works, update the `docs/GDD.md` sections named in the request
+- After a step works, update the `docs/GDD.md` sections named in the request: edit the Markdown in place so its rules and numbers match the game, and list new files in §13
 - Keep explanations short
 
 ## Code
@@ -25,6 +31,7 @@ Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES module
 - Game logic runs on a fixed 60 updates per second; gameplay timers use the game clock, while visual effects and animations run on real time
 
 ## Git
+- `main` is the offline game; the online version stays on `Online-v1.0.0` and is never merged unless asked
 - Commit messages: a short title, then a numbered list of features only, each written as "Name: short description"; no implementation details and no Co-Authored-By line
 - When asked to commit to a new branch, name it with the next version number (`v0.0.N`; check `git branch -a` for the latest)
 - Ask before pushing unless told to push

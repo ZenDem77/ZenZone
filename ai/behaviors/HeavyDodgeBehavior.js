@@ -22,7 +22,8 @@ export class HeavyDodgeBehavior {
 
   eligible() {
     const { enemy, mode, profile } = this.brain;
-    const { eligibleStates, eligibleModes } = this.settings;
+    const { eligibleStates, eligibleModes, unawareStates } = this.settings;
+    if (unawareStates.includes(enemy.state)) return false;
     if (enemy.state === 'staggered') return false;
     if (enemy.state === 'windup') return (profile.dodgesMidAttack ?? []).includes(enemy.attackType);
     if (profile.dodgesInAnyMode) return true;
@@ -93,6 +94,7 @@ export class HeavyDodgeBehavior {
     this.textAt = enemy.time;
     this.brain.mode = this.name;
     this.dropImage(world);
+    enemy.voice('enemyDash', world);
     return true;
   }
 

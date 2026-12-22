@@ -1,0 +1,140 @@
+import { CONFIG } from './config.js';
+
+const entranceAt = (x) => ({ ...CONFIG.map.bossEntrance, x });
+
+export const AREAS = [
+  { ...CONFIG.map, id: 'meadow', name: 'Whispering Meadow', population: 1, roamingLegends: 1, grade: 'meadow' },
+  {
+    id: 'amberfall',
+    name: 'Amberfall Valley',
+    grade: 'valley',
+    width: 5660,
+    height: 4240,
+    population: 2,
+    roamingLegends: 4,
+    terrain: { seed: 501, count: 13 },
+    bossEntrance: entranceAt(2830),
+    hasPonds: true,
+    pondCount: 5,
+    landscape: {
+      seed: 611,
+      trees: { count: 120, groves: 16, kinds: ['maple', 'maple', 'birch'] },
+      falls: [
+        { x: 880, y: 330, width: 500, height: 270, depth: 120, stream: 150 },
+        { x: 4480, y: 900, width: 380, height: 230, depth: 96, stream: 100 },
+      ],
+      lakes: [{ x: 1520, y: 2430, radius: 340, seed: 21 }, { x: 4670, y: 1270, radius: 150, seed: 22 }],
+      rivers: [
+        { width: 130, points: [[1130, 590], [1240, 900], [1640, 1220], [1700, 1650], [1500, 2060], [1520, 2400]] },
+        { width: 120, points: [[1560, 2480], [1900, 2920], [2620, 3230], [3400, 3180], [4120, 3440], [4500, 3900], [4560, 4320]] },
+      ],
+      crossings: [
+        { type: 'bridge', x: 1700, y: 1520 },
+        { type: 'stones', x: 1320, y: 980 },
+        { type: 'bridge', x: 2720, y: 3240 },
+        { type: 'stones', x: 4100, y: 3430 },
+      ],
+      paths: [
+        [[2830, 2120], [2790, 1500], [2850, 900], [2830, 420]],
+        [[2830, 2120], [2300, 1700], [1700, 1520], [900, 1560]],
+        [[2830, 2120], [3300, 1750], [3920, 1500]],
+        [[2830, 2120], [3300, 2450], [4000, 2560], [4900, 2380]],
+        [[2830, 2120], [2760, 2750], [2720, 3240], [2500, 3620], [1100, 3380]],
+      ],
+      ruins: [{ x: 4960, y: 2380, radius: 210, seed: 31 }, { x: 640, y: 1560, radius: 180, seed: 32 }],
+      camps: [
+        { id: 'maple-nap', type: 'sleepy', x: 3980, y: 1480 },
+        { id: 'ember-feast', type: 'feast', x: 3640, y: 2720 },
+        { id: 'river-drill', type: 'training', x: 960, y: 3340 },
+        { id: 'north-watch', type: 'lookout', x: 2180, y: 860 },
+      ],
+      waypoints: [
+        { id: 'heart', name: 'Valley Heart', x: 2990, y: 1960 },
+        { id: 'west', name: 'Old Shrine', x: 900, y: 1700 },
+        { id: 'east', name: 'Fallen Court', x: 4700, y: 2540 },
+        { id: 'south', name: 'Riverbend', x: 2320, y: 3700 },
+      ],
+      regions: [
+        { name: 'Amber Falls', x: 1130, y: 260 }, { name: 'Mirror Lake', x: 1520, y: 2430 }, { name: 'Fallen Court', x: 4960, y: 2200 },
+        { name: 'Maple Rest', x: 3980, y: 1230 }, { name: 'Riverbend', x: 2620, y: 3480 }, { name: 'Zen’s Threshold', x: 2830, y: 480 },
+      ],
+      wildlife: { flocks: 7, birds: [3, 6], fish: 9, critters: 'butterfly' },
+    },
+  },
+  {
+    id: 'moonreach',
+    name: 'Moonreach Highlands',
+    grade: 'highland',
+    width: 9000,
+    height: 6750,
+    population: 5,
+    roamingLegends: 5,
+    terrain: { seed: 502, count: 30 },
+    bossEntrance: entranceAt(4500),
+    hasPonds: true,
+    pondCount: 10,
+    landscape: {
+      seed: 612,
+      trees: { count: 260, groves: 32, kinds: ['pine', 'pine', 'moonwood', 'crystal'] },
+      falls: [
+        { x: 1890, y: 500, width: 560, height: 300, depth: 140, stream: 170 },
+        { x: 6700, y: 620, width: 480, height: 280, depth: 120, stream: 140 },
+        { x: 640, y: 4260, width: 400, height: 240, depth: 100, stream: 110 },
+      ],
+      lakes: [{ x: 2600, y: 3080, radius: 430, seed: 41 }, { x: 6840, y: 3180, radius: 370, seed: 42 }, { x: 840, y: 4660, radius: 170, seed: 43 }],
+      rivers: [
+        { width: 150, points: [[2170, 790], [2480, 1250], [2300, 1820], [2680, 2400], [2600, 3000]] },
+        { width: 140, points: [[2680, 3200], [2900, 3820], [3680, 4320], [4700, 4540], [5600, 4300], [6480, 4680], [6900, 5480], [6720, 6880]] },
+        { width: 130, points: [[6940, 890], [6700, 1480], [7080, 2060], [6860, 2660], [6840, 3120]] },
+      ],
+      crossings: [
+        { type: 'stones', x: 2440, y: 1160 },
+        { type: 'bridge', x: 2420, y: 2020 },
+        { type: 'bridge', x: 3680, y: 4320 },
+        { type: 'bridge', x: 5400, y: 4330 },
+        { type: 'stones', x: 6860, y: 5300 },
+        { type: 'bridge', x: 6900, y: 1780 },
+      ],
+      paths: [
+        [[4500, 3375], [4560, 2500], [4440, 1500], [4500, 420]],
+        [[4500, 3375], [3500, 2700], [2420, 2020], [1300, 2300], [1240, 2800]],
+        [[4500, 3375], [5500, 2700], [6200, 2100], [6900, 1780], [7900, 2100]],
+        [[4500, 3375], [5200, 3800], [5400, 4330], [5350, 5300], [4400, 5700]],
+        [[4500, 3375], [4000, 3900], [3680, 4320], [3200, 5300], [2000, 5700]],
+        [[5400, 4330], [6400, 4000], [7700, 4300]],
+      ],
+      ruins: [{ x: 5700, y: 2380, radius: 230, seed: 51 }, { x: 1900, y: 5560, radius: 230, seed: 52 }, { x: 8000, y: 5500, radius: 240, seed: 53 }],
+      camps: [
+        { id: 'moon-nap', type: 'sleepy', x: 3440, y: 1560 },
+        { id: 'violet-feast', type: 'feast', x: 5560, y: 1500 },
+        { id: 'west-drill', type: 'training', x: 1240, y: 2860 },
+        { id: 'south-watch', type: 'lookout', x: 4400, y: 5640 },
+        { id: 'east-nap', type: 'sleepy', x: 7980, y: 2300 },
+        { id: 'deep-feast', type: 'feast', x: 3060, y: 5480 },
+        { id: 'east-drill', type: 'training', x: 7860, y: 4260 },
+        { id: 'high-watch', type: 'lookout', x: 5500, y: 5340 },
+      ],
+      waypoints: [
+        { id: 'heart', name: 'Moonlit Crossing', x: 4680, y: 3180 },
+        { id: 'north', name: 'Silent Steps', x: 4280, y: 1180 },
+        { id: 'west', name: 'Lakeside Stone', x: 1880, y: 3420 },
+        { id: 'east', name: 'Eastern Rise', x: 7480, y: 3560 },
+        { id: 'south', name: 'Southern Ruins', x: 2260, y: 6060 },
+        { id: 'far', name: 'Last Lantern', x: 7560, y: 5960 },
+      ],
+      regions: [
+        { name: 'Moonveil Falls', x: 2170, y: 420 }, { name: 'Lake Stillwater', x: 2600, y: 3080 }, { name: 'Lake Hollow', x: 6840, y: 3180 },
+        { name: 'Violet Terrace', x: 5560, y: 1240 }, { name: 'Sunken Court', x: 8000, y: 5230 }, { name: 'Ashen Steps', x: 1900, y: 5290 },
+        { name: 'Starfall Basin', x: 840, y: 4180 }, { name: 'Frostveil Reach', x: 1000, y: 1560 }, { name: 'Sunscar Dunes', x: 7560, y: 4860 }, { name: 'Zen’s Threshold', x: 4500, y: 500 },
+      ],
+      weather: 'rain',
+      biomes: [
+        { id: 'snow', name: 'Frostveil Reach', x: 0, y: 0, radiusX: 3900, radiusY: 3300, seed: 3 },
+        { id: 'desert', name: 'Sunscar Dunes', x: 9000, y: 6750, radiusX: 3000, radiusY: 3000, seed: 8 },
+      ],
+      wildlife: { flocks: 10, birds: [3, 6], fish: 14, critters: 'firefly' },
+    },
+  },
+];
+
+export const areaFor = (difficulty) => AREAS[difficulty - 1] ?? AREAS[0];

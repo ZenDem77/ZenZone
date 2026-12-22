@@ -54,7 +54,7 @@ export const GUIDE_MOMENTS = [
     id: 'heavy',
     pages: [
       {
-        target: 'heavyIcon',
+        target: 'attackIcon',
         title: { standard: 'Heavy attack', simple: 'Big hit' },
         text: {
           standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to x{maxMultiplier} damage. Let go to fire. Then it needs {heavyCooldown}s before you can use it again.',

@@ -3,17 +3,16 @@ import { CONFIG } from '../data/config.js';
 import { Button } from '../ui/Button.js';
 import { SaveSlotCard } from '../ui/SaveSlotCard.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { UiSounds } from '../ui/UiSounds.js';
 
 export class SlotSelectState extends State {
   constructor(game) {
     super(game);
-    const cardWidth = 340;
-    const cardHeight = 340;
-    const gap = 30;
+    const { width, height, gap, y } = CONFIG.menus.slotSelect.card;
     const slots = SaveSystem.slots;
-    const startX = (CONFIG.canvas.width - (slots.length * cardWidth + (slots.length - 1) * gap)) / 2;
-    this.cards = slots.map((slot, index) => new SaveSlotCard(slot, startX + index * (cardWidth + gap), 170, cardWidth, cardHeight));
-    this.backButton = new Button({ x: 40, y: 40, width: 140, height: 50, label: 'Back' });
+    const startX = (CONFIG.canvas.width - (slots.length * width + (slots.length - 1) * gap)) / 2;
+    this.cards = slots.map((slot, index) => new SaveSlotCard(slot, startX + index * (width + gap), y, width, height));
+    this.backButton = new Button({ ...CONFIG.menus.backButton, label: 'Back', quiet: true, sound: null });
     this.mode = 'load';
     this.classId = null;
     this.pending = null;
@@ -41,6 +40,7 @@ export class SlotSelectState extends State {
   update() {
     const { input } = this.game;
     if (this.backButton.isClicked(input) || input.wasPressed('Escape')) {
+      UiSounds.emit('uiBack');
       this.game.changeState(this.mode === 'new' ? 'ClassSelect' : 'Menu');
       return;
     }
@@ -54,19 +54,20 @@ export class SlotSelectState extends State {
     const deleteCard = this.mode === 'load' ? this.cards.find((card) => card.deleteButton.isClicked(input)) : null;
     if (deleteCard) {
       this.confirmThen(deleteCard, 'delete', () => {
-        SaveSystem.deleteSlot(deleteCard.slot);
+        UiSounds.result(SaveSystem.deleteSlot(deleteCard.slot), 'uiDelete');
         if (!SaveSystem.hasAnySave()) this.game.changeState('Menu');
       });
       return;
     }
     const card = this.cards.find((entry) => this.isSelectable(entry) && entry.isClicked(input));
     if (!card) {
+      if (this.cards.some((entry) => entry.isClicked(input))) UiSounds.emit('uiFail');
       this.pending = null;
       this.refresh();
       return;
     }
     if (this.mode === 'load') {
-      this.game.continueRun(card.slot);
+      UiSounds.result(this.game.continueRun(card.slot), 'runStart');
       return;
     }
     if (!card.data) {
@@ -87,12 +88,14 @@ export class SlotSelectState extends State {
       return;
     }
     this.pending = { card, action };
+    UiSounds.emit('uiWarn');
     this.refresh();
   }
 
   render(ctx) {
     const { mouse } = this.game.input;
-    this.drawCenteredText(ctx, this.mode === 'new' ? 'Choose a save slot' : 'Load save', 90, 44);
+    const { title } = CONFIG.menus.slotSelect;
+    this.drawCenteredText(ctx, this.mode === 'new' ? 'Choose a save slot' : 'Load save', title.y, title.size);
     this.cards.forEach((card) => card.render(ctx, mouse, { selectable: this.isSelectable(card), showDelete: this.mode === 'load' }));
     this.backButton.render(ctx, mouse);
   }

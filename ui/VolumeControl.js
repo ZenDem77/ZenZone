@@ -1,12 +1,15 @@
 import { CONFIG } from '../data/config.js';
+import { UiSounds } from './UiSounds.js';
 
 export class VolumeControl {
   constructor(rightX, y) {
     this.barCount = Math.round(1 / CONFIG.audio.volumeStep);
-    this.barWidth = 8;
-    this.barGap = 4;
-    this.iconSize = 24;
-    this.width = this.iconSize + 10 + this.barCount * (this.barWidth + this.barGap);
+    const { barWidth, barGap, iconSize, iconGap } = CONFIG.menus.volume;
+    this.barWidth = barWidth;
+    this.barGap = barGap;
+    this.iconSize = iconSize;
+    this.iconGap = iconGap;
+    this.width = this.iconSize + this.iconGap + this.barCount * (this.barWidth + this.barGap);
     this.height = this.iconSize;
     this.x = rightX - this.width;
     this.y = y;
@@ -17,7 +20,7 @@ export class VolumeControl {
   }
 
   barX(index) {
-    return this.x + this.iconSize + 10 + index * (this.barWidth + this.barGap);
+    return this.x + this.iconSize + this.iconGap + index * (this.barWidth + this.barGap);
   }
 
   handleInput(input, audio) {
@@ -35,12 +38,14 @@ export class VolumeControl {
       audio.setVolume(audio.effectiveVolume + volumeStep);
       changed = true;
     }
-    return this.handleClick(input, audio) || changed;
+    changed = this.handleClick(input, audio) || changed;
+    if (changed) UiSounds.emit('uiTick');
+    return changed;
   }
 
   handleClick(input, audio) {
     if (!input.wasPressed('Mouse0') || !this.contains(input.mouse)) return false;
-    if (input.mouse.x < this.x + this.iconSize + 5) {
+    if (input.mouse.x < this.x + this.iconSize + this.iconGap / 2) {
       audio.toggleMute();
     } else {
       const index = Math.floor((input.mouse.x - this.barX(0)) / (this.barWidth + this.barGap));

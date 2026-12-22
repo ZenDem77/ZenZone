@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node tools/check.mjs)",
+      "Bash(node tools/shot.mjs tools/scenes/tour.mjs)",
+      "PowerShell(node tools/check.mjs)",
+      "PowerShell(node tools/shot.mjs tools/scenes/tour.mjs)"
+    ]
+  }
+}

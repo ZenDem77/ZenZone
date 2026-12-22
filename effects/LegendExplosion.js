@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Comfort } from '../systems/Comfort.js';
 import { CueRing } from '../ui/CueRing.js';
 
 export class LegendExplosion {
@@ -103,7 +104,7 @@ export class LegendExplosion {
     const wave = this.elapsed * shakeFrequency * Math.PI * 2;
     const offsetX = Math.sin(wave) * amplitude;
     const offsetY = Math.cos(wave * 1.3) * amplitude;
-    const flashOn = Math.floor(this.elapsed * settings.flashHz * 2) % 2 === 1;
+    const flashOn = !Comfort.reduceFlashes && Math.floor(this.elapsed * settings.flashHz * 2) % 2 === 1;
     const pulse = 0.5 - 0.5 * Math.cos(this.elapsed * settings.flashHz * Math.PI * 2);
     const startPeak = late ? early.scalePeak : 1;
     const scale = 1 + (startPeak - 1 + (settings.scalePeak - startPeak) * progress) * pulse;

@@ -248,7 +248,7 @@ export class EnemyBrain {
   }
 
   moveSpeed(world, factor) {
-    return this.enemy.tier.moveSpeed * factor * world.water.speedMultiplier(this.enemy);
+    return this.enemy.tier.moveSpeed * factor * this.enemy.terrainSpeed(world);
   }
 
   chaseSpeed(world) {
@@ -309,7 +309,7 @@ export class EnemyBrain {
   }
 
   nearPond(point, world) {
-    return world.water.ponds.some((pond) => pond.contains(point, this.enemy.radius));
+    return world.water.ponds.some((pond) => !pond.flows && pond.contains(point, this.enemy.radius));
   }
 
   keepSpacing(world) {

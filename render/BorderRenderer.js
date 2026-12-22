@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
 
 export class BorderRenderer {
-  constructor(map, random) {
+  constructor(map, random, look) {
+    this.look = look;
     this.map = map;
     const { border, cliffs } = this.settings;
     this.depth = cliffs.frontDepth;
@@ -20,7 +21,11 @@ export class BorderRenderer {
   }
 
   get settings() {
-    return CONFIG.mapVisuals;
+    return this.look;
+  }
+
+  scaled(count) {
+    return Math.round((count * (this.map.width + this.map.height) * 2) / this.settings.referencePerimeter);
   }
 
   buildEdge(random) {
@@ -43,22 +48,22 @@ export class BorderRenderer {
     const { border } = this.settings;
     const cracks = [];
     for (let x = border.crackSpacing / 2; x < this.map.width; x += border.crackSpacing) {
-      cracks.push({ x: x + random.range(-30, 30), lean: random.range(-4, 4), length: random.range(0.5, 0.85) * this.depth });
+      cracks.push({ x: x + random.range(-border.crackJitter, border.crackJitter), lean: random.range(-border.crackLean, border.crackLean), length: random.range(border.crackLength.min, border.crackLength.max) * this.depth });
     }
     return cracks;
   }
 
   createMoss(random) {
     const { border } = this.settings;
-    return Array.from({ length: border.mossCount }, () => {
-      const point = this.bandPoint(random, 20, border.thickness - 20);
-      return { ...point, radius: random.range(border.mossRadius.min, border.mossRadius.max), squash: random.range(0.45, 0.75), rotation: random.range(0, Math.PI) };
+    return Array.from({ length: this.scaled(border.mossCount) }, () => {
+      const point = this.bandPoint(random, border.mossMargin, border.thickness - border.mossMargin);
+      return { ...point, radius: random.range(border.mossRadius.min, border.mossRadius.max), squash: random.range(border.mossSquash.min, border.mossSquash.max), rotation: random.range(0, Math.PI) };
     });
   }
 
   createBoulders(random) {
     const { boulders, thickness } = this.settings.border;
-    return Array.from({ length: boulders.count }, () => {
+    return Array.from({ length: this.scaled(boulders.count) }, () => {
       const center = this.bandPoint(random, boulders.maxRadius, thickness - boulders.maxRadius);
       const radius = random.range(boulders.minRadius, boulders.maxRadius);
       const count = random.int(boulders.minVertices, boulders.maxVertices);
@@ -75,7 +80,7 @@ export class BorderRenderer {
   createTrees(random) {
     const { border } = this.settings;
     const { tree } = border;
-    const trees = Array.from({ length: border.treeCount }, () => ({
+    const trees = Array.from({ length: this.scaled(border.treeCount) }, () => ({
       ...this.bandPoint(random, tree.minDistance, tree.maxDistance),
       radius: random.range(tree.minRadius, tree.maxRadius),
     }));
@@ -118,12 +123,12 @@ export class BorderRenderer {
     const peaks = [];
     let u = -extent;
     while (u < side.length + extent) {
-      const width = layer.peakWidth * random.range(0.7, 1.3);
+      const width = layer.peakWidth * random.range(border.peakWidthVariation.min, border.peakWidthVariation.max);
       const height = layer.reach * random.range(layer.minHeight, layer.maxHeight);
       peaks.push({
-        valley: side.place(u, border.thickness + layer.reach * random.range(0.05, 0.2)),
+        valley: side.place(u, border.thickness + layer.reach * random.range(border.valleyReach.min, border.valleyReach.max)),
         peak: side.place(u + width / 2, border.thickness + height),
-        snowNotch: random.range(0.35, 0.65),
+        snowNotch: random.range(border.snowNotch.min, border.snowNotch.max),
       });
       u += width;
     }
