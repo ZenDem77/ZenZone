@@ -39,6 +39,10 @@ export class MeleePlayer extends Player {
     this.updateWeapon(clock, world);
   }
 
+  swat(clock, angle) {
+    this.slam(clock, angle, this.skillConfig.swat);
+  }
+
   slam(clock, angle, { swingArc, recovery }) {
     const half = (swingArc * Math.PI) / 360;
     this.swing = null;
@@ -117,6 +121,11 @@ export class MeleePlayer extends Player {
 
   resetMotion() {
     super.resetMotion();
+    this.cancelHeavyAttack();
+  }
+
+  dropAttack() {
+    super.dropAttack();
     this.cancelHeavyAttack();
   }
 
@@ -226,7 +235,7 @@ export class MeleePlayer extends Player {
     this.showFeedback('Parry!', CONFIG.theme.telegraph.gold, clock);
     world.sound('parry');
     if (attacker.alive) {
-      CombatSystem.resolveHit(this, attacker, { attackType: 'parry', clock, world });
+      CombatSystem.resolveHit(this, attacker.caller ?? attacker, { attackType: 'parry', clock, world });
       attacker.applyParryStagger?.();
     }
     const { push } = this.skillConfig;

@@ -43,11 +43,17 @@ export class EnemyExpression {
     this.settledAt = this.stateAt;
   }
 
+  snap(player) {
+    this.update(player);
+    this.changedAt = -Infinity;
+  }
+
   choose(player) {
     const { enemy, reaction, settings } = this;
     if (enemy.state === 'staggered') return COMBAT_FACES.staggered;
     if (enemy.state === 'windup') return COMBAT_FACES.windup[enemy.attackType];
     if (reaction) return reaction.id;
+    if (enemy.state === 'busy' && enemy.move?.face) return enemy.move.face;
     if (enemy.brain?.heavyDodge.active) return COMBAT_FACES.dodge;
     if (enemy.state === 'alerted') return COMBAT_FACES.alerted;
     if (enemy.state === 'recovery') return enemy.time - this.stateAt < settings.strikeTime ? COMBAT_FACES.strike : COMBAT_FACES.recovery;

@@ -73,9 +73,14 @@ export class RangedPlayer extends Player {
 
   resetMotion() {
     super.resetMotion();
+    this.dropAttack();
+    this.bow.heavyRelease = null;
+  }
+
+  dropAttack() {
+    super.dropAttack();
     this.bow.cancel();
     this.bow.setCharge(null);
-    this.bow.heavyRelease = null;
   }
 
   onDefendSuccess(attacker, clock, world) {

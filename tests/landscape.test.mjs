@@ -4,7 +4,9 @@ import { newRun, press, run, storage } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { CAMP_RULES, CAMP_TYPES } from '../data/camps.js';
 import { getItem } from '../data/items.js';
+import { LOADING_TIPS } from '../data/loading.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
+import { LoadingScreen } from '../ui/LoadingScreen.js';
 
 const onMap = (difficulty) => {
   const game = newRun();
@@ -267,6 +269,20 @@ test('the loading screen builds the whole map, holds the game, then lets go', ()
   assert.equal(game.clock, clock);
   run(game, 0.1);
   assert.ok(game.clock > clock);
+});
+
+test('tips about Zen show only on the way into his room, and all of them get a turn', () => {
+  const screen = new LoadingScreen();
+  const shown = (place, difficulty) => new Set(Array.from({ length: LOADING_TIPS.length }, () => screen.nextTip(place, difficulty)));
+  const { game } = onMap(3);
+  game.changeState('BossRoom', { player: game.run.player });
+  assert.equal(game.currentState.loadInfo().place, 'boss');
+  for (const difficulty of [2, 3]) {
+    const known = LOADING_TIPS.filter(({ from }) => from <= difficulty);
+    assert.deepEqual(shown('boss', difficulty), new Set(known.filter(({ at }) => at === 'boss')));
+    assert.deepEqual(shown('map', difficulty), new Set(known.filter(({ at }) => !at)));
+  }
+  assert.ok([...shown('boss', 1)].every(({ at }) => !at));
 });
 
 test('birds take off when you come close and come back later', () => {

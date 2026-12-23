@@ -1,16 +1,41 @@
 const store = new Map();
 
 const anything = () => new Proxy(function stub() {}, {
-  get: (target, key) => (key === Symbol.toPrimitive ? () => 0 : key === 'width' ? 10 : anything()),
+  get: (target, key) => (key === Symbol.toPrimitive ? () => 0 : ['width', 'height'].includes(key) ? 10 : anything()),
   set: () => true,
   apply: () => anything(),
 });
 
+const COLOR = /^(#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(rgb|hsl)a?\([^)]*\)|[a-z]+)$/i;
+const finite = (values) => values.every(Number.isFinite);
+const gradient = () => ({
+  addColorStop(offset, color) {
+    if (!(offset >= 0 && offset <= 1) || !COLOR.test(color)) throw new RangeError(`addColorStop(${offset}, ${color})`);
+  },
+});
+const ALLOWED = {
+  arc: (x, y, radius) => !(radius < 0),
+  arcTo: (x1, y1, x2, y2, radius) => !(radius < 0),
+  ellipse: (x, y, radiusX, radiusY) => !(radiusX < 0 || radiusY < 0),
+  roundRect: (x, y, width, height, radii = 0) => ![radii].flat().some((radius) => radius < 0),
+  drawImage: (image) => image.width > 0 && image.height > 0,
+  createLinearGradient: (...values) => finite(values),
+  createRadialGradient: (...values) => finite(values) && values[2] >= 0 && values[5] >= 0,
+};
+const strictContext = () => {
+  const context = anything();
+  const checked = Object.fromEntries(Object.entries(ALLOWED).map(([name, allows]) => [name, (...values) => {
+    if (!allows(...values)) throw new RangeError(`${name}(${values.join(', ')})`);
+    return name.startsWith('create') ? gradient() : undefined;
+  }]));
+  return new Proxy(context, { get: (target, key) => checked[key] ?? target[key], set: () => true });
+};
+
 const createCanvas = () => ({
-  width: 0,
-  height: 0,
+  width: 300,
+  height: 150,
   style: {},
-  getContext: () => anything(),
+  getContext: strictContext,
   addEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
 });
@@ -23,6 +48,7 @@ globalThis.localStorage = {
 globalThis.window = { addEventListener() {}, innerWidth: 1280, innerHeight: 720 };
 globalThis.document = { addEventListener() {}, createElement: createCanvas, hidden: false };
 globalThis.requestAnimationFrame = () => {};
+globalThis.Path2D = class { constructor() { return anything(); } };
 
 const { Game } = await import('../../Game.js');
 

@@ -46,6 +46,7 @@ export class Enemy {
     this.feintCancelAt = null;
     this.surge = null;
     this.surgesBroken = 0;
+    this.hitsLanded = 0;
     this.brain = this.createBrain();
     this.planAttack();
     this.hitAt = 0;
@@ -87,7 +88,15 @@ export class Enemy {
   }
 
   get fearless() {
-    return this.tierId === 'boss';
+    return false;
+  }
+
+  get hitShare() {
+    return 1;
+  }
+
+  get surgeSettings() {
+    return CONFIG.combat.blue;
   }
 
   applySlow(amount, duration) {
@@ -164,6 +173,11 @@ export class Enemy {
 
   lungeVoice(world) {
     this.voice('enemyLunge', world);
+  }
+
+  landHit(world) {
+    this.hitsLanded++;
+    this.impactVoice(world);
   }
 
   impactVoice() {}
@@ -334,8 +348,8 @@ export class Enemy {
   beginWindup({ feint = false } = {}) {
     const variation = this.attackType === 'normal' ? 0 : this.brain?.profile.neutralVariation ?? 0;
     const surging = this.attackType === 'blue';
-    const windup = surging ? CONFIG.combat.blue.windup : this.windupTime() + (Math.random() * 2 - 1) * variation;
-    this.surge = surging ? new Surge(this) : null;
+    const windup = surging ? this.surgeSettings.windup + this.surgeSettings.still : this.windupTime() + (Math.random() * 2 - 1) * variation;
+    this.surge = surging ? new Surge(this, this.surgeSettings) : null;
     this.state = 'windup';
     this.windupStartedAt = this.time;
     this.aimLocked = false;
@@ -431,7 +445,7 @@ export class Enemy {
 
   strikeSurge(attackType, clock, world) {
     if (!this.surge.strike(attackType)) return;
-    const { stun, shatter, ring } = CONFIG.combat.blue;
+    const { stun, shatter, ring } = this.surge.settings;
     const color = CONFIG.theme.telegraph.blue;
     this.surge = null;
     this.surgesBroken++;
@@ -446,16 +460,23 @@ export class Enemy {
 
   onSurgeBroken() {}
 
+  onSurgeHit() {}
+
+  surgeVoice(world) {
+    world.sound('blueBlast', { at: this });
+  }
+
   releaseSurge(clock, world) {
     const { blast } = CONFIG.combat.blue;
     const { player } = world;
     this.surge = null;
-    world.sound('blueBlast', { at: this });
+    this.surgeVoice(world);
     world.effects.ring(this.x, this.y, CONFIG.theme.telegraph.blue, blast.ring);
     world.camera.shake(blast.shake);
     if (!player.alive) return;
-    CombatSystem.resolveHit(this, player, { attackType: 'blue', clock, world });
+    const { outcome } = CombatSystem.resolveHit(this, player, { attackType: 'blue', clock, world, multiplier: this.hitShare });
     player.drainDashes(clock);
+    if (outcome === 'hit' && player.alive) this.onSurgeHit(clock, world);
   }
 
   strike(clock, world) {
@@ -544,7 +565,7 @@ export class Enemy {
     this.slashShownUntil = this.time + visualDuration;
     this.attackVoice('enemySlash', world);
     if (player.alive && CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, player)) {
-      CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world });
+      CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, multiplier: this.hitShare });
       return;
     }
     CombatSystem.resolveMiss(this.attackType, player, { clock, world });
@@ -598,7 +619,7 @@ export class Enemy {
 
   startRecovery() {
     this.state = 'recovery';
-    this.recoveryEndsAt = this.time + this.tier.recovery;
+    this.recoveryEndsAt = this.time + (this.brain?.advance() ?? this.tier.recovery);
     this.planAttack();
     this.brain?.afterAttack();
   }
@@ -615,7 +636,7 @@ export class Enemy {
     this.state = 'recovery';
     this.feintCancelAt = null;
     this.recoveryEndsAt = this.time + this.brain.feint.recovery();
-    this.brain.feint.onCancelled();
+    this.brain.afterFeint();
     this.expression.react(COMBAT_FACES.feint, CONFIG.enemyView.face.smugTime);
   }
 
@@ -704,12 +725,19 @@ export class Enemy {
     if (CONFIG.aiDebug && this.brain) AiDebugView.render(ctx, this);
   }
 
+  renderOver() {}
+
+  labelSpot() {
+    return { x: this.x, y: this.y - this.radius - CONFIG.enemyView.label.offset };
+  }
+
   renderStatus(ctx) {
     const { theme } = CONFIG;
     const { label, hpBar } = CONFIG.enemyView;
+    const spot = this.labelSpot();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    OutlinedText.render(ctx, `Lv ${this.level}`, this.x, this.y - this.radius - label.offset, label.size);
+    OutlinedText.render(ctx, `Lv ${this.level}`, spot.x, spot.y, label.size);
 
     if (this.showsHpBar && this.hp < this.maxHp) {
       const barWidth = this.radius * 2;

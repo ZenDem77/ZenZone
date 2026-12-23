@@ -4,23 +4,32 @@ import { CONFIG } from '../../data/config.js';
 import { BOSS_BREAK, BOSS_PHASE, BOSS_RANKS, DUNGEON_BOSSES } from '../../data/dungeonBosses.js';
 import { DUNGEON_TEXT } from '../../data/dungeonText.js';
 import { BossBody } from '../../render/bosses/BossBody.js';
+import { FriendArt } from '../../render/zen/FriendArt.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { OutlinedText } from '../../ui/OutlinedText.js';
-import { Enemy } from '../Enemy.js';
-import { Projectile } from '../Projectile.js';
+import { BossBase } from '../BossBase.js';
 import { BreakGauge } from './BreakGauge.js';
 
-export class DungeonBoss extends Enemy {
+export class DungeonBoss extends BossBase {
   constructor(...parameters) {
     super(...parameters);
     this.rules = BOSS_RANKS.B;
     this.phase = 1;
     this.gauge = new BreakGauge();
-    this.hazards = [];
-    this.script = null;
-    this.hold = 0;
     this.collapseEndsAt = -Infinity;
-    this.showsHpBar = false;
+    this.caller = null;
+    this.presence = 1;
+  }
+
+  answerTo(caller) {
+    this.caller = caller;
+    this.damageValue = caller.damageValue;
+    this.weakestHit = caller.weakestHit;
+  }
+
+  landHit(world) {
+    super.landHit(world);
+    if (this.caller) this.caller.hitsLanded++;
   }
 
   get kit() {
@@ -61,12 +70,8 @@ export class DungeonBoss extends Enemy {
     world.sound(this.voices.impact, { at: world.player });
   }
 
-  get fearless() {
-    return true;
-  }
-
-  get controlShare() {
-    return CONFIG.boss.controlShare;
+  get shotColor() {
+    return this.kit.colors.shot;
   }
 
   get combined() {
@@ -89,36 +94,8 @@ export class DungeonBoss extends Enemy {
     this.rules = BOSS_RANKS[rank];
   }
 
-  planAttack() {
-    this.attackStyle = null;
-    this.attackType = 'normal';
-    this.brain?.resetPlan();
-  }
-
   attackSettings() {
     return this.move;
-  }
-
-  projectileSpeed() {
-    return this.move.speed;
-  }
-
-  tooCloseForColoredProjectile() {
-    return false;
-  }
-
-  isQuiet(world) {
-    return this.hazards.every((hazard) => hazard.landed !== false) && !world.projectiles.some((projectile) => projectile.owner === this);
-  }
-
-  perform(id, hold, world) {
-    this.moveId = id;
-    this.move = this.moves[id];
-    this.hold = hold;
-    this.attackType = this.move.type;
-    this.attackStyle = this.move.style;
-    if (this.move.script) this.startScript(this.move.script, world);
-    else this.beginWindup();
   }
 
   windupTime() {
@@ -126,33 +103,14 @@ export class DungeonBoss extends Enemy {
     return windup * (type === 'normal' ? this.rules.tempo : 1) + this.hold;
   }
 
-  startScript(name, world) {
-    this.state = 'busy';
-    this.script = { name, at: this.time };
-    this.onScriptStart(name, world);
-  }
-
-  onScriptStart() {}
-
-  get scriptTime() {
-    return this.time - this.script.at;
-  }
-
   updateAction(dt, world) {
     if (this.script.name === 'roar') this.updateRoar();
-    else this.runScript(dt, world.game.clock, world);
-  }
-
-  runScript() {}
-
-  finishScript() {
-    this.script = null;
-    this.startRecovery();
+    else super.updateAction(dt, world);
   }
 
   startRoar(world) {
     this.phase = 2;
-    this.hazards = this.hazards.filter((hazard) => hazard.landed !== false);
+    this.clearHazards();
     this.brain.combo = null;
     this.startScript('roar', world);
     this.voice(this.voices.roar, world);
@@ -176,11 +134,7 @@ export class DungeonBoss extends Enemy {
   update(dt, clock, world) {
     const before = this.time;
     super.update(dt, clock, world);
-    const step = this.time - before;
-    if (!this.alive || step <= 0) return;
-    this.brain.observe(world.player, step);
-    this.hazards.forEach((hazard) => hazard.update(step, clock, world));
-    this.hazards = this.hazards.filter((hazard) => hazard.alive);
+    if (!this.alive || this.time <= before) return;
     if (this.collapsed) {
       this.gauge.seen = null;
       return;
@@ -193,7 +147,7 @@ export class DungeonBoss extends Enemy {
     const { collapse, vulnerable, color, burst } = BOSS_BREAK;
     this.gauge.reset();
     this.script = null;
-    this.hazards = this.hazards.filter((hazard) => hazard.landed !== false);
+    this.clearHazards();
     this.collapseEndsAt = this.time + collapse;
     this.startStun(collapse);
     this.planAttack();
@@ -218,19 +172,11 @@ export class DungeonBoss extends Enemy {
   applyStagger(clock, duration, options) {
     if (this.state === 'staggered' || this.state === 'busy' || this.intangible) return;
     super.applyStagger(clock, duration, options);
-    this.brain.interrupted();
   }
 
   applyParryStagger() {
     if (this.state === 'staggered' || this.state === 'busy' || this.brain.midCombo) return;
     super.applyParryStagger();
-    this.brain.interrupted();
-  }
-
-  startRecovery() {
-    this.state = 'recovery';
-    this.recoveryEndsAt = this.time + this.brain.advance();
-    this.planAttack();
   }
 
   strike(clock, world) {
@@ -243,31 +189,6 @@ export class DungeonBoss extends Enemy {
     this[this.move.cast](world);
   }
 
-  fireProjectile(world) {
-    const { count = 1, spreadDegrees = 0, speed, radius, range } = this.move;
-    for (let index = 0; index < count; index++) {
-      const angle = this.angle + ((index - (count - 1) / 2) * spreadDegrees * Math.PI) / 180;
-      world.projectiles.push(new Projectile({
-        x: this.x + Math.cos(angle) * this.radius,
-        y: this.y + Math.sin(angle) * this.radius,
-        angle,
-        speed,
-        radius,
-        lifetime: range / speed,
-        owner: this,
-        hits: 'player',
-        color: this.kit.colors.shot,
-        attackType: this.attackType,
-      }));
-    }
-  }
-
-  glideTo(point, dt, duration) {
-    const share = Math.min(1, dt / Math.max(dt, duration - this.scriptTime));
-    this.x += (point.x - this.x) * share;
-    this.y += (point.y - this.y) * share;
-  }
-
   slowFor(entity) {
     return Math.max(0, ...this.hazards.map((hazard) => hazard.slowFor?.(entity) ?? 0));
   }
@@ -277,18 +198,20 @@ export class DungeonBoss extends Enemy {
     return this.phase > 1 ? this.kit.colors.rage : this.tier.color;
   }
 
-  render(ctx, clock) {
-    this.hazards.forEach((hazard) => hazard.render(ctx));
-    this.renderScript(ctx, clock);
-    super.render(ctx, clock);
+  paintBody(ctx, pose, body, clock) {
+    if (this.caller) FriendArt.echo(ctx, body, this.presence, (layer) => this.paintWhole(layer, pose, body, clock));
+    else this.paintWhole(ctx, pose, body, clock);
   }
 
-  renderScript() {}
-
-  paintBody(ctx, pose, body, clock) {
+  paintWhole(ctx, pose, body, clock) {
     BossBody.under(ctx, this, body, clock);
     super.paintBody(ctx, pose, body, clock);
     BossBody.over(ctx, this, body, clock);
+    if (this.caller) super.renderFace(ctx, clock, body);
+  }
+
+  renderFace(ctx, clock, body) {
+    if (!this.caller) super.renderFace(ctx, clock, body);
   }
 
   renderStatus() {}

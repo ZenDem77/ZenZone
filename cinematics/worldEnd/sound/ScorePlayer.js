@@ -1,0 +1,52 @@
+import { SCORE } from '../../../data/worldEnd/score.js';
+
+export class ScorePlayer {
+  constructor(parts, audio) {
+    this.parts = parts;
+    this.audio = audio;
+    this.playing = null;
+  }
+
+  play(part, time) {
+    this.stop();
+    const { audio } = this;
+    const buffer = this.parts[part];
+    if (!buffer || !audio.canPlay || time < 0 || time >= buffer.duration) return;
+    audio.duck(0, SCORE.duck.down);
+    const { context, master } = audio;
+    const source = context.createBufferSource();
+    const fader = context.createGain();
+    source.buffer = buffer;
+    fader.gain.setValueAtTime(0, context.currentTime);
+    fader.gain.linearRampToValueAtTime(SCORE.output, context.currentTime + (time > 0.05 ? SCORE.fade : 0.002));
+    source.connect(fader).connect(master);
+    source.start(0, time);
+    this.playing = { source, fader, part, startedAt: context.currentTime - time };
+  }
+
+  position(part) {
+    if (!this.playing || this.playing.part !== part || !this.audio.canPlay) return null;
+    const time = this.audio.context.currentTime - this.playing.startedAt;
+    return time < this.parts[part].duration ? time : null;
+  }
+
+  stop() {
+    if (!this.playing) return;
+    const { source, fader } = this.playing;
+    const now = this.audio.context.currentTime;
+    fader.gain.cancelScheduledValues(now);
+    fader.gain.setValueAtTime(fader.gain.value, now);
+    fader.gain.linearRampToValueAtTime(0, now + SCORE.fade);
+    source.stop(now + SCORE.fade + 0.01);
+    this.playing = null;
+  }
+
+  release() {
+    this.audio.duck(1, SCORE.duck.up);
+  }
+
+  halt() {
+    this.stop();
+    this.release();
+  }
+}

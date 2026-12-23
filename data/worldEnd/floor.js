@@ -1,0 +1,15 @@
+export const FLOOR = {
+  seed: 733,
+  depth: 5,
+  cool: 3.4,
+  settle: 1.6,
+  rocks: 34,
+  edge: '#130a24',
+  crack: '#1a0b33',
+  shade: '#1a0b33',
+  glow: '#8a5cff',
+  core: '#f1e6ff',
+  rockColors: ['#6d7f6a', '#a58a4e', '#5a5077', '#84788f'],
+  flat: { count: 78, reach: 250, swapped: 0.2 },
+  solid: { count: 110, reach: 430, swapped: 0.62 },
+};

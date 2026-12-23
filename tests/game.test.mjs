@@ -359,3 +359,20 @@ for (const classId of ['melee', 'ranged']) {
     assert.equal(game.run.player.path.length, 0);
   });
 }
+
+test('a drawing error costs one frame instead of stopping the game', () => {
+  const game = newRun();
+  const original = globalThis.requestAnimationFrame;
+  let asked = 0;
+  globalThis.requestAnimationFrame = () => { asked++; };
+  try {
+    game.render = () => { throw new Error('broken drawing'); };
+    assert.throws(() => game.frame(1000), /broken drawing/);
+    assert.equal(asked, 1);
+    delete game.render;
+    game.frame(1016);
+    assert.equal(asked, 2);
+  } finally {
+    globalThis.requestAnimationFrame = original;
+  }
+});

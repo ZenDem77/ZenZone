@@ -109,13 +109,17 @@ export class CombatState extends State {
     this.sound('skillCast');
   }
 
-  startUltimate(ultimate) {
+  holdFight() {
     this.skillCast = null;
     this.clearTimeEffects();
     this.stopSound('charge');
     this.player.heavy.cancel();
-    this.player.guard(this.game.clock, CONFIG.ultimate.guardAfter);
     this.game.setPointer(false);
+  }
+
+  startUltimate(ultimate) {
+    this.holdFight();
+    this.player.guard(this.game.clock, CONFIG.ultimate.guardAfter);
     this.ultimateScene = new UltimateCinematic(this, ultimate);
   }
 
@@ -707,7 +711,7 @@ export class CombatState extends State {
 
   separatePlayer(clock) {
     const { player } = this;
-    if (!player.alive || player.isDashing(clock) || player.isHeavyDashing()) return;
+    if (!player.alive || player.captor || player.isDashing(clock) || player.isHeavyDashing()) return;
     for (const enemy of this.enemies) {
       if (enemy.intangible) continue;
       const dx = player.x - enemy.x;
@@ -778,6 +782,7 @@ export class CombatState extends State {
     this.skillCast?.renderInk(ctx, this.camera.visibleBounds());
     if (this.dying) this.dying.effect.render(ctx);
     else this.renderPlayer(ctx, clock);
+    enemies.forEach((enemy) => enemy.renderOver(ctx, clock));
     scene?.renderOver(ctx);
     this.skillCast?.renderOver(ctx);
     this.water.renderSpray(ctx);
@@ -788,7 +793,7 @@ export class CombatState extends State {
     this.effects.renderOver(ctx);
     if (!this.dying && !scene && !this.skillCast?.inking) {
       this.renderLabels(ctx);
-      enemies.filter(({ surge }) => surge).forEach((enemy) => SurgeRing.renderMarks(ctx, enemy));
+      enemies.filter(({ surge }) => surge).forEach((enemy) => SurgeRing.renderMarks(ctx, enemy, this.camera));
     }
     this.damageNumbers.render(ctx);
     if (this.showsGuide) this.renderFreeze(ctx, clock);

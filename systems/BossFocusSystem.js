@@ -41,7 +41,7 @@ export class BossFocusSystem {
   }
 
   checkStart(world, boss, player, clock) {
-    const startsGold = boss.alive && boss.state === 'windup' && boss.attackType === 'gold';
+    const startsGold = boss.alive && boss.state === 'windup' && boss.attackType === 'gold' && boss.attackStyle !== 'skill';
     if (!startsGold || boss.hitAt === this.windupHitAt || clock < boss.dormantUntil - CONFIG.loop.timeEpsilon) return;
     this.windupHitAt = boss.hitAt;
     if (this.inDanger(boss, player)) this.start(world, boss);

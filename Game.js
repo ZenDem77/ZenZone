@@ -198,6 +198,7 @@ export class Game {
 
   frame(timeMs) {
     if (!this.running) return;
+    requestAnimationFrame((time) => this.frame(time));
     const now = timeMs / 1000;
     const frameTime = Math.min(now - this.lastFrameTime, CONFIG.loop.maxFrameTime);
     this.lastFrameTime = now;
@@ -211,7 +212,6 @@ export class Game {
     this.trackUps(now);
     if (this.loading.covers) this.loading.work();
     this.render();
-    requestAnimationFrame((time) => this.frame(time));
   }
 
   update() {

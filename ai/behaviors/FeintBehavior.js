@@ -12,7 +12,7 @@ export class FeintBehavior {
   }
 
   roll(force) {
-    const chance = this.brain.profile.feintChance ?? 0;
+    const chance = this.brain.feintChance;
     const feint = !force && !this.lastWasFeint && chance > 0 && Math.random() < chance;
     this.lastWasFeint = feint;
     return feint;
@@ -25,17 +25,5 @@ export class FeintBehavior {
 
   recovery() {
     return this.settings.recovery;
-  }
-
-  onCancelled() {
-    const { brain } = this;
-    const { enemy } = brain;
-    if (Math.random() >= this.settings.followChance) {
-      enemy.planAttack();
-      return;
-    }
-    const { attackStyle: style, attackType: type } = enemy;
-    brain.resetPlan();
-    brain.queued = { style, type, at: enemy.time + this.settings.followDelay, force: true };
   }
 }

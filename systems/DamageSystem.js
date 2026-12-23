@@ -1,14 +1,15 @@
 import { CONFIG } from '../data/config.js';
 
 export class DamageSystem {
-  static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1 }) {
+  static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1, leaves = 0 }) {
     const sneaks = flat === null && target.isAsleep === true && attacker !== null && attacker === world?.player;
     const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier * (attacker.title?.sneakScale() ?? 1) : multiplier;
     const bonus = (attacker?.passive?.damageDealt() ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1) * (attacker?.title?.damageDealt(target) ?? 1);
     const full = flat ?? DamageSystem.calculate(attacker, target, attackType, boost * bonus);
     const unshielded = target.pathSkill?.absorb(full, clock, world) ?? full;
     const taken = target.ultimate?.absorb(unshielded, clock, world) ?? unshielded;
-    const spared = target.blessings?.survive(taken, clock, world) ?? taken;
+    const softened = leaves > 0 ? Math.min(taken, Math.max(0, target.hp - leaves)) : taken;
+    const spared = target.blessings?.survive(softened, clock, world) ?? softened;
     const amount = target.title?.survive(spared, clock, world) ?? spared;
     if (flat === null && attackType !== 'ultimate') attacker?.ultimate?.gain(full / DamageSystem.calculate(attacker, target, 'normal'), target, clock);
     target.takeDamage(amount, clock, attacker);
@@ -32,7 +33,7 @@ export class DamageSystem {
   static calculate(attacker, target, attackType, multiplier = 1) {
     const rules = CONFIG.damage;
     const levelFactor = Math.min(
-      Math.max(1 + rules.levelFactorPerLevel * (attacker.level - target.level), rules.levelFactorMin),
+      Math.max(1 + rules.levelFactorPerLevel * (attacker.level - target.level), target.weakestHit ?? rules.levelFactorMin),
       rules.levelFactorMax,
     );
     const mitigation = DamageSystem.mitigation(target.stat('defense'), attacker.stat('penetration'), target.level);

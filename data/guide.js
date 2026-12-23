@@ -240,8 +240,8 @@ export const GUIDE_MOMENTS = [
         target: 'entrance',
         title: { standard: 'The boss entrance', simple: 'The boss door' },
         text: {
-          standard: 'This is the way to {bossName}. Once inside, the door locks until {bossName} falls, and you cannot level up in the boss room. {bossName} is level {bossLevel} here, so reaching at least that level first is recommended.',
-          simple: 'This door leads to {bossName}. You cannot level up inside. Try to reach level {bossLevel} first.',
+          standard: 'This is the way to {bossName}. Once inside, the door locks until {bossName} falls, and you cannot level up in the boss room. {bossName} is level {bossLevel} here, and reaching at least level {bossGoal} first is recommended.',
+          simple: 'This door leads to {bossName}. You cannot level up inside. Try to reach level {bossGoal} first.',
         },
       },
     ],

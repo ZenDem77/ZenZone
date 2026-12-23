@@ -3,7 +3,7 @@ import { DamageSystem } from './DamageSystem.js';
 import { TIER_PITCH } from '../data/sounds.js';
 
 export class CombatSystem {
-  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1 }) {
+  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, effects = CONFIG.combat.hitEffects[attackType] }) {
     if (!target.alive || target.sheltered) return { outcome: 'ignored', amount: 0 };
     if (attackType !== 'blue' && target.isInvincible?.(clock)) {
       target.onDashAvoid?.(attackType, clock, world);
@@ -12,11 +12,10 @@ export class CombatSystem {
     if (target.blocksHit?.(attacker, attackType, world)) return { outcome: 'blocked', amount: 0 };
     if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
     const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
-    const effects = CONFIG.combat.hitEffects[attackType];
     const targetIsPlayer = target === world?.player;
     if (targetIsPlayer) {
-      world.sound(attackType === 'red' || attackType === 'gold' ? `${attackType}Stun` : 'hurt');
-      attacker.impactVoice?.(world);
+      world.sound(effects.stagger > 0 ? `${attackType}Stun` : 'hurt');
+      attacker.landHit?.(world);
     }
     else world?.sound(CombatSystem.hitSound(attacker, attackType), { at: target, pitch: TIER_PITCH[target.tierId] });
     if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
@@ -55,6 +54,14 @@ export class CombatSystem {
 
   static circlesOverlap(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius;
+  }
+
+  static circleInLane(origin, facing, { length, width }, target) {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const along = dx * Math.cos(facing) + dy * Math.sin(facing);
+    const across = Math.abs(dy * Math.cos(facing) - dx * Math.sin(facing));
+    return along > -target.radius && along < length + target.radius && across < width / 2 + target.radius;
   }
 
   static circleInArc(origin, facing, reach, arcDegrees, target) {

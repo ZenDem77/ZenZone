@@ -1,0 +1,81 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0b0913;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #e9e2ff;
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+canvas {
+  display: block;
+  background: #000;
+}
+#panel {
+  padding: 10px 18px 12px;
+  background: #15111f;
+  border-top: 1px solid #3a2f5c;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.split {
+  width: 10px;
+}
+button {
+  padding: 8px 14px;
+  border: 1px solid #54458a;
+  border-radius: 8px;
+  background: #231b38;
+  color: inherit;
+  font: 600 14px "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: #32274f;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.play {
+  background: #5b3fc4;
+  border-color: #9b7bff;
+}
+button.play:hover:not(:disabled) {
+  background: #6d4ee0;
+}
+button.choice[aria-pressed="true"] {
+  background: #d9ccff;
+  border-color: #d9ccff;
+  color: #1a1330;
+}
+#seek {
+  flex: 1;
+  min-width: 160px;
+  accent-color: #9b7bff;
+}
+#time {
+  min-width: 92px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#message {
+  margin: 8px 0 0;
+  min-height: 20px;
+  font-size: 14px;
+  color: #b9abdf;
+}

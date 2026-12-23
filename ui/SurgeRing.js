@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { GlowDisc } from '../effects/GlowDisc.js';
+import { ClearSpot } from './ClearSpot.js';
 
 const TAU = Math.PI * 2;
 const SIDES = 6;
@@ -12,7 +13,7 @@ export class SurgeRing {
     const { progress } = surge;
     const flash = Math.max(0, 1 - (time - surge.struckAt) / ring.flash);
     const reach = radius + ring.near + ring.far * (1 - progress);
-    const pulse = 0.5 + 0.5 * Math.sin(time * (ring.pulse + progress * ring.pulse));
+    const pulse = 0.5 + 0.5 * Math.sin(surge.age * ring.pulse * (1 + progress / 2));
     ctx.save();
     GlowDisc.render(ctx, x, y, radius * ring.glow, color, 0.3 + progress * 0.35 + pulse * 0.1);
     SurgeRing.renderSparks(ctx, enemy, ring, progress);
@@ -57,12 +58,26 @@ export class SurgeRing {
     ctx.globalAlpha = 1;
   }
 
-  static renderMarks(ctx, { surge, x, y, radius }) {
-    const { marks, ring: { near, mark } } = CONFIG.combat.blue;
+  static markArea({ marks }) {
+    const { gap, size } = CONFIG.combat.blue.ring.mark;
+    return { width: (marks - 1) * gap + size * 2, height: size * 2 };
+  }
+
+  static markSpot({ surge, x, y, radius }, view) {
+    const { near, mark } = CONFIG.combat.blue.ring;
+    const reach = radius + near + mark.lift;
+    const spots = [reach, -reach, -reach - mark.higher].map((lift) => ({ x, y: y + lift }));
+    return ClearSpot.pick(spots, SurgeRing.markArea(surge.settings), view);
+  }
+
+  static renderMarks(ctx, enemy, view) {
+    const { surge } = enemy;
+    const { mark } = CONFIG.combat.blue.ring;
+    const { marks } = surge.settings;
     const color = CONFIG.theme.telegraph.blue;
+    const { x, y: centerY } = SurgeRing.markSpot(enemy, view);
     for (let index = 0; index < marks; index++) {
       const centerX = x + (index - (marks - 1) / 2) * mark.gap;
-      const centerY = y + radius + near + mark.lift;
       const standing = index < surge.left;
       ctx.beginPath();
       [[0, -1], [0.72, 0], [0, 1], [-0.72, 0]].forEach(([dx, dy]) => ctx.lineTo(centerX + dx * mark.size, centerY + dy * mark.size));

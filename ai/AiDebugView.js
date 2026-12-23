@@ -21,7 +21,7 @@ export class AiDebugView {
   }
 
   static renderRanges(ctx, enemy, view) {
-    const range = enemy.attackStyle ? enemy.brain.profile.ranges[enemy.attackStyle] : null;
+    const range = enemy.attackStyle ? enemy.brain.profile.ranges?.[enemy.attackStyle] : null;
     if (range === undefined || range === null) return;
     const radii = (Array.isArray(range) ? range : [range]).filter((radius) => Number.isFinite(radius) && radius > 0);
     ctx.globalAlpha = view.rangeOpacity;

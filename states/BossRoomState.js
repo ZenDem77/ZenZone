@@ -5,9 +5,13 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 import { Boss } from '../entities/Boss.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
+import { WorldMeter } from '../ui/WorldMeter.js';
+import { ZenNote } from '../ui/ZenNote.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { BossIntro } from '../cinematics/BossIntro.js';
 import { BossOutro } from '../cinematics/BossOutro.js';
+import { Backstage } from '../cinematics/worldEnd/Backstage.js';
+import { WorldEnd } from '../cinematics/worldEnd/WorldEnd.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
@@ -22,6 +26,9 @@ export class BossRoomState extends CombatState {
     this.intro = new BossIntro(this);
     this.outro = new BossOutro(this);
     this.focus = new BossFocusSystem();
+    this.backstage = new Backstage();
+    this.meter = new WorldMeter();
+    this.floor = null;
     this.barFillStart = Infinity;
     this.boss = null;
     this.crystalGained = false;
@@ -37,9 +44,11 @@ export class BossRoomState extends CombatState {
     this.player.x = this.room.playerSpawn.x;
     this.player.y = this.room.playerSpawn.y;
     if (snapshot) SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
-    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.settings.enemyScale, this.game.run.difficulty);
+    this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.difficulty);
     if (snapshot) SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
     this.enemies = [this.boss];
+    this.floor = null;
+    this.meter.reset();
     this.locked = true;
     this.outro.reset();
     this.barFillStart = Infinity;
@@ -51,13 +60,34 @@ export class BossRoomState extends CombatState {
   }
 
   loadSteps() {
-    return this.buildSteps();
+    const { ultimate } = this.boss;
+    if (!ultimate) return this.buildSteps();
+    const repair = ultimate.used ? [() => { this.floor = this.backstage.floor(this); }] : [];
+    return [...this.buildSteps(), ...this.backstage.steps(this), ...repair];
+  }
+
+  get worldEndReady() {
+    return this.backstage.ready;
+  }
+
+  get worldEnd() {
+    return this.ultimateScene instanceof WorldEnd ? this.ultimateScene : null;
+  }
+
+  startWorldEnd(ultimate) {
+    this.holdFight();
+    this.ultimateScene = this.backstage.open(this, ultimate);
+  }
+
+  pause() {
+    this.worldEnd?.halt();
+    super.pause();
   }
 
   loadInfo() {
     const { run, tutorialProgress } = this.game;
     const { simpleMode } = tutorialProgress;
-    return { title: CONFIG.bossRoom.title, subtitle: TutorialText.pick(LOADING_TEXT.boss, simpleMode), theme: 'arena', difficulty: run.difficulty, simple: simpleMode, minTime: CONFIG.loading.shortTime };
+    return { title: CONFIG.bossRoom.title, subtitle: TutorialText.pick(LOADING_TEXT.boss, simpleMode), theme: 'arena', place: 'boss', difficulty: run.difficulty, simple: simpleMode, minTime: CONFIG.loading.shortTime };
   }
 
   snapshot() {
@@ -94,7 +124,8 @@ export class BossRoomState extends CombatState {
 
   updateCinematic(realDt) {
     if (!this.staged) {
-      super.updateCinematic(realDt);
+      if (this.worldEnd && this.game.input.wasPressed('Escape')) this.pause();
+      else super.updateCinematic(realDt);
       return;
     }
     if (this.outro.playing) {
@@ -109,6 +140,8 @@ export class BossRoomState extends CombatState {
     this.intro.update(realDt);
     this.focus.updateRealtime(realDt, this.game.time, this.camera, this.room);
     super.updateRealtime(realDt);
+    this.floor?.update(realDt);
+    this.meter.update(realDt, this.boss.ultimate);
     this.outro.update(realDt);
   }
 
@@ -216,12 +249,18 @@ export class BossRoomState extends CombatState {
     const { lockLabel } = CONFIG.bossRoom;
     const spot = WorldPortal.spot(room);
     const time = this.staged ? gateScene.time : this.game.clock;
+    this.floor?.render(ctx);
     WorldPortal.render(ctx, spot, gateScene.gateOpening(), time, gateScene.gateTheme);
     if (this.locked) WorldPortal.renderSeal(ctx, spot, time, gateScene.sealOpacity());
     if (!this.locked || this.staged) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     OutlinedText.render(ctx, 'LOCKED', spot.x, room.height - lockLabel.bottom, lockLabel.size);
+  }
+
+  renderLabels(ctx) {
+    this.boss.renderLabels(ctx, this);
+    ZenNote.render(ctx, this.boss, this.game.tutorialProgress.simpleMode);
   }
 
   renderTraveler(ctx, clock) {
@@ -239,5 +278,6 @@ export class BossRoomState extends CombatState {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     OutlinedText.render(ctx, bar.label, CONFIG.canvas.width / 2, bar.y - bar.labelGap, bar.labelSize);
+    this.meter.render(ctx);
   }
 }
