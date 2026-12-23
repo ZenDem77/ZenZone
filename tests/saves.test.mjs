@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, storage } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
-import { UPGRADE_CRYSTAL } from '../data/items.js';
+import { TOTEM, UPGRADE_CRYSTAL } from '../data/items.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 
@@ -82,4 +82,26 @@ test('a save whose stored checkpoint is older than its level is repaired on load
   storage.set(SaveSystem.checkpointKey(1, 3), JSON.stringify({ level: 50, levelProgress: 0, inventory: {} }));
   assert.equal(game.continueRun(1), true);
   assert.deepEqual(CheckpointSystem.atRisk(game.run.player), { levels: 0, toLevel: 95, floor: 95 });
+});
+
+test('a Totem breaks instead of a level, one per fall, and never at a checkpoint or on Casual', () => {
+  for (const [difficulty, level, held, kept, left] of [[3, 88, 2, 88, 1], [3, 88, 0, 87, 0], [3, 85, 2, 85, 2], [2, 37, 1, 37, 0], [1, 7, 1, 7, 1]]) {
+    const game = newRun('melee');
+    const { run } = game;
+    enter(game, difficulty);
+    while (run.player.level < level) levelUp(run.player);
+    run.player.levelProgress = 5;
+    run.player.inventory.add(TOTEM.id, held);
+    const breaks = held > left;
+    assert.equal(CheckpointSystem.totemHolds(run.player), breaks);
+    game.recordDeath();
+    assert.equal(run.totemLevel, breaks ? level : null);
+    game.changeState('End', { result: 'loss' });
+    assert.equal(game.currentState.totemLevel, breaks ? level : null);
+    game.reviveRun();
+    const { player } = game.run;
+    assert.deepEqual([player.level, player.inventory.count(TOTEM.id)], [kept, left], `difficulty ${difficulty} level ${level}`);
+    if (kept === level) assert.equal(player.levelProgress, 5);
+    assert.equal(game.run.totemLevel, null);
+  }
 });

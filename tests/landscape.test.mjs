@@ -37,7 +37,7 @@ test('every camp, waypoint and the entrance can be reached from the start', () =
     const goals = [...landscape.camps.map(({ x, y }) => ({ x, y: y + 60 })), ...landscape.waypoints.map(({ x, y }) => ({ x, y: y + CONFIG.landscape.waypoint.arrive })), state.entrance.exitPoint];
     for (const goal of goals) {
       assert.equal(state.map.blocksCircle({ ...goal, radius: 26 }), false, JSON.stringify(goal));
-      assert.ok(state.pathfinding.findPath(center, goal, 26), JSON.stringify(goal));
+      assert.ok(state.footpaths.findPath(center, goal, 26), JSON.stringify(goal));
     }
     for (const camp of landscape.camps) {
       for (const post of CAMP_TYPES[camp.type].posts) assert.equal(state.map.blocksCircle({ x: camp.x + post.x, y: camp.y + post.y, radius: 26 }), false, camp.id);

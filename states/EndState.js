@@ -1,7 +1,8 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
-import { CLASS_CRYSTAL } from '../data/items.js';
+import { CLASS_CRYSTAL, TOTEM } from '../data/items.js';
 import { ItemIcon } from '../ui/ItemIcon.js';
+import { UiSounds } from '../ui/UiSounds.js';
 import { Button } from '../ui/Button.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
@@ -16,6 +17,7 @@ export class EndState extends State {
     this.player = null;
     this.fadesIn = false;
     this.crystalGained = false;
+    this.totemLevel = null;
     this.buttons = [];
     this.confirming = false;
     this.age = 0;
@@ -30,6 +32,8 @@ export class EndState extends State {
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
     this.age = 0;
     this.game.guide.dismissTryIt();
+    this.totemLevel = this.result === 'loss' ? this.game.run.totemLevel : null;
+    if (this.totemLevel) UiSounds.emit('totemBreak');
     if (this.result === 'loss') this.game.guide.request('death');
   }
 
@@ -154,16 +158,15 @@ export class EndState extends State {
     this.drawCenteredText(ctx, won ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`, message.y, message.size, theme.textMuted);
     this.drawCenteredText(ctx, `Playtime ${run.formattedPlaytime}`, details.rows[0], details.size);
     this.drawCenteredText(ctx, `Difficulty: ${run.difficultyName}`, details.rows[1], details.size);
-    if (won && this.crystalGained) this.renderCrystal(ctx);
+    if (won && this.crystalGained) this.renderGain(ctx, CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, CONFIG.endScreen.crystal);
+    if (this.totemLevel) this.renderGain(ctx, TOTEM, `Your ${TOTEM.name} broke in your place. You stay at level ${this.totemLevel}.`, CONFIG.endScreen.totem);
     this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
   }
 
-  renderCrystal(ctx) {
-    const { y, size, color, iconGap, iconSize } = CONFIG.endScreen.crystal;
-    const text = `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`;
+  renderGain(ctx, item, text, { y, size, color, iconGap, iconSize }) {
     this.drawCenteredText(ctx, text, y, size, color);
     const half = ctx.measureText(text).width / 2;
-    [-1, 1].forEach((side) => ItemIcon.draw(ctx, CLASS_CRYSTAL, CONFIG.canvas.width / 2 + side * (half + iconGap), y, iconSize));
+    [-1, 1].forEach((side) => ItemIcon.draw(ctx, item, CONFIG.canvas.width / 2 + side * (half + iconGap), y, iconSize));
   }
 
   renderWarning(ctx) {

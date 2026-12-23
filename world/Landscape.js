@@ -3,6 +3,8 @@ import { CAMP_TYPES } from '../data/camps.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { Biome } from './Biome.js';
 import { River } from './River.js';
+import { Settlement } from './Settlement.js';
+import { SETTLEMENT_RULES } from '../data/settlements.js';
 
 export class Landscape {
   constructor(area) {
@@ -13,6 +15,7 @@ export class Landscape {
     this.lakes = spec.lakes;
     this.camps = spec.camps;
     this.waypoints = spec.waypoints;
+    this.settlements = (spec.settlements ?? []).map((settlement) => new Settlement(settlement));
     this.regions = spec.regions;
     this.wildlife = spec.wildlife;
     this.weather = spec.weather ?? null;
@@ -21,7 +24,7 @@ export class Landscape {
     this.falls = spec.falls.map((fall) => ({ ...fall, kind: 'falls', baseX: fall.x + fall.width / 2, baseY: fall.y + fall.height }));
     this.placeCrossings(spec.crossings);
     this.ruins = spec.ruins.map((ruin) => this.createRuin(ruin));
-    this.props = [...this.campProps(), ...this.ruins.flatMap((ruin) => ruin.pillars), ...this.waypointProps()];
+    this.props = [...this.campProps(), ...this.ruins.flatMap((ruin) => ruin.pillars), ...this.waypointProps(), ...this.settlementProps()];
     this.trees = this.createTrees(spec.trees);
     this.props.push(...this.trees);
   }
@@ -55,6 +58,10 @@ export class Landscape {
 
   waypointProps() {
     return this.waypoints.map((waypoint) => this.prop('waypoint', waypoint.x, waypoint.y, { id: waypoint.id }));
+  }
+
+  settlementProps() {
+    return this.settlements.flatMap((settlement) => settlement.propSpecs().map(({ kind, x, y, ...extra }) => this.prop(kind, x, y, extra)));
   }
 
   createRuin({ x, y, radius, seed }) {
@@ -107,6 +114,7 @@ export class Landscape {
     const { area } = this;
     const near = (target, reach) => Math.hypot(target.x - point.x, target.y - point.y) < reach + margin;
     if (near({ x: area.width / 2, y: area.height / 2 }, clear.start) || near(area.bossEntrance, clear.entrance)) return false;
+    if (this.settlements.some((settlement) => settlement.contains(point, margin + SETTLEMENT_RULES.treeMargin))) return false;
     if (this.camps.some((camp) => near(camp, clear.camp)) || this.waypoints.some((waypoint) => near(waypoint, clear.waypoint))) return false;
     if (this.ruins?.some((ruin) => near(ruin, ruin.radius)) || this.lakes.some((lake) => near(lake, lake.radius * clear.lakeScale))) return false;
     if (this.rivers.some((river) => river.bankDistance(point) < Math.min(margin + clear.river, this.settings.river.indexPad))) return false;
@@ -124,6 +132,7 @@ export class Landscape {
   growsAt(point) {
     const { earth, path } = this.settings;
     if (this.camps.some((camp) => Math.hypot(camp.x - point.x, camp.y - point.y) < earth.radius * earth.bare)) return false;
+    if (this.settlements.some((settlement) => settlement.contains(point))) return false;
     return this.pathDistance(point) > path.width / 2 + path.edge;
   }
 

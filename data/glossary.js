@@ -336,6 +336,30 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
+    id: 'settlement',
+    term: { standard: 'Kingdom and villages', simple: 'Towns' },
+    definition: {
+      standard: 'Safe places on {apexName}. Enemies can’t enter or hurt you there, and you can’t attack. Press {talkKey} near a resident to talk.',
+      simple: 'Safe places on {apexName}. No enemies can come in. Press {talkKey} to talk to people.',
+    },
+  },
+  {
+    id: 'title',
+    term: { standard: 'Titles', simple: 'Titles' },
+    definition: {
+      standard: 'Rewards for special deeds. Wear up to 3 at once on the Titles page for their effects. You keep titles when you die. Some are hidden and give only a hint.',
+      simple: 'You get titles for special things. Wear up to 3 to use their powers. You never lose them.',
+    },
+  },
+  {
+    id: 'quest',
+    term: { standard: 'Quests and trust', simple: 'Quests' },
+    definition: {
+      standard: 'People in the kingdom and villages ask for help. A gold ! offers a quest and a green ? pays you. Carry up to {maxQuests}, and see them on the Quests page. Every quest earns trust, which opens better quests and bigger rewards.',
+      simple: 'A gold ! means someone needs help. Do it, then go back to the green ? for a reward. You can have {maxQuests} quests.',
+    },
+  },
+  {
     id: 'hexa crystal',
     term: { standard: 'Hexa Crystal', simple: 'Hexa Crystal' },
     definition: {
@@ -357,6 +381,14 @@ export const GLOSSARY_TERMS = [
     definition: {
       standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
       simple: 'Legends drop it sometimes. Use it for small class upgrades, or save {switchCost} to switch your path.',
+    },
+  },
+  {
+    id: 'totem',
+    term: { standard: 'Totem', simple: 'Totem' },
+    definition: {
+      standard: 'A reward from some [[quest]] givers in {apexName}. If you fall and would lose a [[level]], one Totem breaks instead and you keep your level and progress. It does not break at a [[checkpoint]], where you lose nothing anyway. You can carry {totemLimit}.',
+      simple: 'If you fall, it breaks and you keep your level. You can carry {totemLimit}.',
     },
   },
   {

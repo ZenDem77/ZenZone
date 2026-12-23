@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { CAMP_TYPES } from '../data/camps.js';
+import { SETTLEMENT_STYLES } from '../data/settlements.js';
 import { DecorPainter } from './DecorPainter.js';
 
 export class TerrainPainter {
@@ -24,6 +25,7 @@ export class TerrainPainter {
     this.paintPaths(ctx, landscape.paths);
     landscape.camps.forEach((camp) => this.paintEarth(ctx, camp));
     landscape.ruins.forEach((ruin) => this.paintTiles(ctx, ruin));
+    landscape.settlements.forEach((settlement) => this.paintPavement(ctx, settlement));
     this.paintWater(ctx);
     this.paintShadows(ctx, landscape.props);
     ctx.restore();
@@ -89,6 +91,32 @@ export class TerrainPainter {
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
+
+  paintPavement(ctx, { x, y, halfWidth, halfHeight, style, tiles }) {
+    const { floor, floorEdge, tile, tileEdge, floorOpacity } = SETTLEMENT_STYLES[style];
+    const { radius, edge } = this.settings.pavement;
+    ctx.save();
+    ctx.globalAlpha = floorOpacity;
+    ctx.beginPath();
+    ctx.roundRect(x - halfWidth, y - halfHeight, halfWidth * 2, halfHeight * 2, radius);
+    ctx.fillStyle = floor;
+    ctx.fill();
+    ctx.strokeStyle = floorEdge;
+    ctx.lineWidth = edge;
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = tile;
+    ctx.strokeStyle = tileEdge;
+    ctx.lineWidth = 1.5;
+    for (const slab of tiles) {
+      ctx.globalAlpha = floorOpacity * slab.alpha;
+      ctx.beginPath();
+      ctx.roundRect(slab.x, slab.y, slab.width, slab.height, 5);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   paintWater(ctx, bodies = this.bodies) {

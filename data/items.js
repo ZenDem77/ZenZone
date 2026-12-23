@@ -69,6 +69,23 @@ export const FINAL_CRYSTAL = {
   hint: 'Spend it on the Class page',
 };
 
+export const TOTEM = {
+  id: 'totem',
+  type: 'totem',
+  kind: 'totem',
+  name: 'Totem',
+  rarity: 'epic',
+  color: '#8fe0b4',
+  shape: 'totem',
+  sound: 'totemGain',
+  difficulty: 0,
+  exp: 0,
+  stackLimit: 3,
+  permanent: true,
+  lines: ['If you fall, one breaks and', 'you lose no level. Carry up to 3.'],
+  hint: 'Works by itself',
+};
+
 const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([difficulty, values]) => (
   Object.entries(values).map(([kind, exp]) => {
     const id = `${kind}${difficulty}`;
@@ -84,7 +101,7 @@ const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([diff
   })
 )));
 
-export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL };
+export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL, [TOTEM.id]: TOTEM };
 
 export function getItem(id) {
   return ITEMS[id] ?? null;

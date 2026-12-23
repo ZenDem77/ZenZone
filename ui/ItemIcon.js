@@ -19,7 +19,20 @@ export class ItemIcon {
     }
     const facets = CONFIG.itemDrops.facets[item.shape];
     if (facets) ItemIcon.drawFacets(ctx, x, y, radius, facets);
+    if (item.shape === 'totem') ItemIcon.drawFace(ctx, x, y, radius);
     ctx.restore();
+  }
+
+  static drawFace(ctx, x, y, r) {
+    ctx.fillStyle = CONFIG.itemDrops.outline;
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      ctx.moveTo(x + side * r * 0.28 + r * 0.14, y - r * 0.45);
+      ctx.arc(x + side * r * 0.28, y - r * 0.45, r * 0.14, 0, Math.PI * 2);
+    }
+    ctx.rect(x - r * 0.3, y - r * 0.08, r * 0.6, r * 0.16);
+    ctx.rect(x - r * 0.55, y + r * 0.42, r * 1.1, r * 0.14);
+    ctx.fill();
   }
 
   static corner(x, y, r, { sides, stretch }, index, scale = 1) {
@@ -65,6 +78,11 @@ export class ItemIcon {
     const facets = CONFIG.itemDrops.facets[item.shape];
     if (facets) {
       for (let index = 0; index < facets.sides; index++) ctx.lineTo(...ItemIcon.corner(x, y, r, facets, index));
+      ctx.closePath();
+      return;
+    }
+    if (item.shape === 'totem') {
+      [[-0.55, -1.2], [0.55, -1.2], [0.6, -0.6], [1.15, -0.85], [1.05, -0.1], [0.6, 0.1], [0.65, 1.25], [-0.65, 1.25], [-0.6, 0.1], [-1.05, -0.1], [-1.15, -0.85], [-0.6, -0.6]].forEach(([dx, dy]) => ctx.lineTo(x + dx * r, y + dy * r));
       ctx.closePath();
       return;
     }

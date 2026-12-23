@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { Discoveries } from './Discoveries.js';
 import { GateBoard } from './GateBoard.js';
+import { QuestLog } from './QuestLog.js';
+import { TitleBook } from './TitleBook.js';
 import { GuideRecord } from '../guide/GuideRecord.js';
 
 export class Run {
@@ -16,6 +18,9 @@ export class Run {
     this.guide = GuideRecord.completed();
     this.discoveries = new Discoveries();
     this.gates = new GateBoard();
+    this.quests = new QuestLog();
+    this.titles = new TitleBook();
+    this.totemLevel = null;
   }
 
   get bossDefeated() {

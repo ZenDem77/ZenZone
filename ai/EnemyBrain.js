@@ -61,7 +61,7 @@ export class EnemyBrain {
 
   sense(player) {
     const now = this.enemy.time;
-    this.history.push({ t: now, x: player.x, y: player.y, alive: player.alive });
+    this.history.push({ t: now, x: player.x, y: player.y, alive: player.alive && !player.sheltered });
     const keepFrom = now - Math.max(this.profile.reactionDelay, this.settings.velocityWindow) - this.settings.historyPadding;
     while (this.history.length > 2 && this.history[1].t <= keepFrom) this.history.shift();
   }

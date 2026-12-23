@@ -10,6 +10,7 @@ export class StatusSystem {
       passive?.status(clock),
       StatusSystem.withGlyph(pathSkill?.status(clock), player.pathGlyph),
       StatusSystem.withGlyph(ultimate?.status(clock), player.ultimateGlyph),
+      ...(player.title?.statuses(clock) ?? []),
       StatusSystem.stun(player, clock),
       StatusSystem.wading(player, world),
       StatusSystem.chilled(player, world),

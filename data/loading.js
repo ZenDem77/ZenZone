@@ -11,6 +11,7 @@ export const LOADING_TIPS = [
   { standard: 'Press {mapKey} for the whole map. Waypoints you have woken let you travel.', simple: 'Press {mapKey} to see the map.', from: 2 },
   { standard: 'Bridges and stepping stones keep your feet dry and your speed up.', simple: 'Use bridges to stay fast.', from: 2 },
   { standard: 'The highlands hold more than one land: snow lies in the northwest, dunes in the southeast.', simple: 'Find the snow and the sand.', from: 3 },
+  { standard: 'Enemies can’t follow you into a kingdom or village.', simple: 'Run to a town to be safe.', from: 3 },
   { standard: 'Birds take off when something moves nearby.', simple: 'Birds fly away when you come close.', from: 2 },
   { standard: 'Enemies can’t dodge a heavy attack they don’t see coming. Strike before they notice you.', simple: 'Use a heavy attack before they see you. They can’t dodge it.', from: 1 },
   { standard: 'Dungeon enemies give {dungeonExpPct}% more exp. Look for a gate on the map.', simple: 'Find a dungeon gate on the map.', from: 2 },

@@ -14,7 +14,10 @@ import { TutorialHubState } from './states/TutorialHubState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Discoveries } from './world/Discoveries.js';
 import { GateBoard } from './world/GateBoard.js';
+import { TitleBook } from './world/TitleBook.js';
+import { QuestLog } from './world/QuestLog.js';
 import { Run } from './world/Run.js';
+import { CheckpointSystem } from './systems/CheckpointSystem.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
@@ -157,6 +160,8 @@ export class Game {
     this.run.guide = new GuideRecord(data.guide);
     this.run.discoveries = new Discoveries(data.discoveries);
     this.run.gates = new GateBoard(data.gates);
+    this.run.quests = new QuestLog(data.quests);
+    this.run.titles = new TitleBook(data.titles);
     this.guide.reset();
     const snapshot = revive ? null : data.snapshot ?? null;
     this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });
@@ -175,6 +180,7 @@ export class Game {
   recordDeath() {
     if (!this.run?.player) return;
     this.currentState.drops?.collectPermanent(this.run.player);
+    this.run.totemLevel = CheckpointSystem.totemHolds(this.run.player) ? this.run.player.level : null;
     SaveSystem.saveRevive(this.run);
     this.run.player = null;
   }

@@ -3,12 +3,13 @@ import { CONFIG } from '../data/config.js';
 export class DamageSystem {
   static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1 }) {
     const sneaks = flat === null && target.isAsleep === true && attacker !== null && attacker === world?.player;
-    const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier : multiplier;
-    const bonus = (attacker?.passive?.damageDealt() ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1);
+    const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier * (attacker.title?.sneakScale() ?? 1) : multiplier;
+    const bonus = (attacker?.passive?.damageDealt() ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1) * (attacker?.title?.damageDealt(target) ?? 1);
     const full = flat ?? DamageSystem.calculate(attacker, target, attackType, boost * bonus);
     const unshielded = target.pathSkill?.absorb(full, clock, world) ?? full;
     const taken = target.ultimate?.absorb(unshielded, clock, world) ?? unshielded;
-    const amount = target.blessings?.survive(taken, clock, world) ?? taken;
+    const spared = target.blessings?.survive(taken, clock, world) ?? taken;
+    const amount = target.title?.survive(spared, clock, world) ?? spared;
     if (flat === null && attackType !== 'ultimate') attacker?.ultimate?.gain(full / DamageSystem.calculate(attacker, target, 'normal'), target, clock);
     target.takeDamage(amount, clock, attacker);
     attacker?.noteCombat?.(clock);

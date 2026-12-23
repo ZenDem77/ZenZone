@@ -437,7 +437,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'What you can lose', simple: 'Falling' },
         text: {
           standard: 'If you fall in {challengerName} you lose {challengerLoss} level, and in {apexName} {apexLoss} level, but never below your last [[checkpoint]]. You keep your materials, and lost levels are not refunded. The Level page shows what is at risk.',
-          simple: 'Falling costs a level or two. You keep your materials.',
+          simple: 'Falling costs a level. You keep your materials.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },

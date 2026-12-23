@@ -1,6 +1,8 @@
 export const DUNGEON_TEXT = {
   gate: {
     name: { standard: '{rank}-rank gate', simple: '{rank} gate' },
+    story: { standard: 'The Gate Without a Number', simple: 'The Story Gate' },
+    storyMap: { standard: 'Four echoes wait inside, one after another. If you fall, you start again from the room you reached.', simple: 'Four bosses wait here. If you fall, you keep your room.' },
     label: { standard: 'Level {level} · {rooms} rooms and a boss', simple: 'Level {level}' },
     enter: { standard: 'Stand inside to enter', simple: 'Stand here to go in' },
     map: {
@@ -8,7 +10,7 @@ export const DUNGEON_TEXT = {
       simple: 'A dungeon. Beat its boss for a big chest.',
     },
     legend: { standard: 'Dungeon gate', simple: 'Dungeon' },
-    opened: { standard: 'A {rank}-rank gate has opened. Press {mapKey} to find it.', simple: 'A dungeon opened! Press {mapKey}.' },
+    opened: { standard: 'A dungeon gate has opened, rank {rank}. Press {mapKey} to find it.', simple: 'A dungeon opened! Press {mapKey}.' },
     closed: { standard: 'The gate is closed. Another opens in about {gateMinutes} minutes.', simple: 'Dungeon done! A new one comes later.' },
     left: { standard: 'You left the dungeon. Cleared rooms stay cleared, but your blessings are gone.', simple: 'You left. You can come back.' },
   },
@@ -18,6 +20,7 @@ export const DUNGEON_TEXT = {
   bossRoom: { standard: 'Boss room', simple: 'Boss room' },
   enemies: { standard: '{count} left', simple: '{count} left' },
   clear: { standard: 'clear', simple: 'clear' },
+  echo: { standard: 'The echo of {bossTitle} fades. The way on is open.', simple: 'You won! Go on.' },
   leave: { standard: 'Stand here to leave', simple: 'Way out' },
   open: { standard: 'Open', simple: 'Open' },
   drink: { standard: 'Drink to restore {restHealPct}% HP', simple: 'Drink to heal' },

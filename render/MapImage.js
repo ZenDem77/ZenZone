@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { SETTLEMENT_STYLES } from '../data/settlements.js';
 import { SeededRandom } from './SeededRandom.js';
 import { TerrainPainter } from './TerrainPainter.js';
 
@@ -45,6 +46,7 @@ export class MapImage {
       terrain.paintPaths(ctx, map.landscape.paths);
       map.landscape.camps.forEach((camp) => terrain.paintEarth(ctx, camp));
       map.landscape.ruins.forEach((ruin) => terrain.paintTiles(ctx, ruin));
+      map.landscape.settlements.forEach((settlement) => terrain.paintPavement(ctx, settlement));
     }
     terrain.paintWater(ctx, map.ponds);
     map.ponds.forEach((pond) => pond.crossings?.forEach((crossing) => this.paintCrossing(ctx, crossing)));
@@ -135,10 +137,30 @@ export class MapImage {
     ctx.globalAlpha = 1;
   }
 
-  paintProp(ctx, { kind, x, y, species }) {
+  paintBuilding(ctx, { base, style, variant }) {
+    const { roofs, wallSide, outline } = SETTLEMENT_STYLES[style];
+    const { rise, border } = this.settings.building;
+    const height = base.height + rise;
+    ctx.fillStyle = wallSide;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = border;
+    ctx.beginPath();
+    ctx.rect(base.x, base.y - rise, base.width, height);
+    ctx.fill();
+    ctx.stroke();
+    if (base.width < rise * 2) return;
+    ctx.fillStyle = roofs[variant % roofs.length];
+    ctx.fillRect(base.x, base.y - rise, base.width, height * 0.6);
+  }
+
+  paintProp(ctx, { kind, x, y, species, style, variant, base }) {
     const { trees, palette } = this.map.lookAt({ x, y });
     const { tree, post } = this.settings;
     if (kind === 'waypoint') return;
+    if (style) {
+      this.paintBuilding(ctx, { base, style, variant });
+      return;
+    }
     if (kind !== 'tree') {
       ctx.fillStyle = kind === 'pillar' ? palette.stoneShadow : post.color;
       ctx.beginPath();
