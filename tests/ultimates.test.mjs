@@ -22,6 +22,7 @@ const arena = (id) => {
   const state = game.currentState;
   Object.assign(state, { enemies: [], camps: null });
   state.spawner.update = () => {};
+  state.grantTitles = () => {};
   const { player } = state;
   player.levelCap = 100;
   player.level = 80;

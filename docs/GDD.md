@@ -134,6 +134,7 @@ Each class has two paths. A path has three major upgrades and four minor ones (d
 | Q | Ultimate, as a final class with a full charge (§4.1) |
 | Esc | Pause menu |
 | Z · C | Heal (both classes) · open the character book |
+| F (in a kingdom or village) | Talk to the nearest resident; clicking them also works. On a quest offer, F accepts and Esc declines |
 | M (on the map) | Open or close the world map; clicking the minimap also opens it |
 | M, −, = (while paused) | Mute, volume down, volume up |
 
@@ -287,6 +288,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - Hexa Crystals are kept in the same inventory (up to 3), are never used for leveling, and are spent on class upgrades (§4.1).
 - Penta Crystals (up to 99) drop from Legends and rank S dungeon bosses, are never used for leveling, and are spent on minor upgrades (§4.1).
 - Octa Crystals come from rank A dungeon bosses, are never used for leveling, and are spent on the final class (§4.1).
+- Totems (up to 3) come from some quests (§10.3) and are never used for leveling. When a fall would cost a level, one breaks instead: the player keeps the level and its progress. At a checkpoint, or on Casual, nothing would be lost, so none breaks. The end screen and the Level page say so.
 - **Dungeon exp:** enemies in a dungeon give 1.2× the exp of the same enemy at the same level outside (DUNGEON_RULES.expBonus). Chests are worth a set number of dungeon Legends and add roughly half as much again, like camp chests.
 
 ## 9. Enemies
@@ -398,7 +400,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
 - **Camps (Challenger 4, Apex 8):** groups of 5 or 6 commons and elites around a campfire, with huts and props, in four types (data/camps.js): sleepy, feast, training and lookout. Camp members count toward the map's enemy total. When one member notices the player, the alarm spreads outward at 420 px/s and sleepers take 0.75s longer to react; a lookout blows a horn. Killing a member unseen wakes nobody. Defeating every member opens the chest: walk up to it for level-up materials worth half the exp of the camp's members, in at most 14 pieces. The camp refills 240s after the chest is opened, once the player is more than 1300 px away. Members do not respawn one by one.
 - **Activities:** on Challenger and Apex, camp members and wandering commons and elites sleep, doze, chat, laugh, dance, spar or stand guard, shown by faces, movement, small picture bubbles and sounds, never text. An activity changes how far the enemy notices the player: 0.4× asleep, 0.6× dozing, 0.7–0.8× when busy, 1.4× on guard.
 - **Sneak attack:** the player's first hit on a sleeping or dozing enemy deals 10% more damage (damage.sneakMultiplier) and shows SNEAK ATTACK.
-- **Waypoints (Challenger 4, Apex 6):** walking within 120 px of a waypoint stone wakes it for the rest of the run. From the world map the player can travel to any awake waypoint, unless enemies are fighting them. Emptying a waypoints list in data/areas.js removes them.
+- **Waypoints (Challenger 4, Apex 9, one in each settlement):** walking within 120 px of a waypoint stone wakes it for the rest of the run. From the world map the player can travel to any awake waypoint, unless enemies are fighting them. Emptying a waypoints list in data/areas.js removes them.
 - **Wildlife (Challenger and Apex):** flocks of birds peck at the ground, take off when the player or a moving enemy comes close, and return about 26s later when the player is away. Birds also fly over, fish leap from the water, and butterflies (Challenger) or fireflies (Apex) drift about. None of it affects gameplay.
 - **Ponds:** five ponds on Casual (the pondCount setting), five on Challenger and ten on Apex are generated from the map seed, so they are the same every run. Each is a smooth, irregular rounded shape (10–12 points, up to 12% jitter) with a radius of 90–160 px. Their shores stay at least 40 px from obstacles, 400 px from the spawn at the map center, 300 px from the boss entrance, 500 px from each other, and outside the four 800 × 800 px legend corner zones. Enemies never spawn in or touching a pond. An entity is in water when its center is inside the water (the sand shore does not count). In water, every entity moves at 0.7× speed (waterSpeedMultiplier), easing between 1.0 and 0.7 over 0.1s at the edge. A dash that starts in water covers 0.7× the distance (waterDashMultiplier), and an enemy lunge that starts in water covers 0.7× its distance; each keeps that distance for the whole move. Water does not affect knockback, the evade slide, the parry pushback, attack speed or projectiles. The boss room and tutorial arena have no ponds.
 - **Boss room:** entering it switches to a 1280 × 720 px room with a fixed camera. The portal the player came through seals on entry, leaving a rune circle marked LOCKED, and a new one opens only when Zen is defeated, during the 7.4s defeat cinematic (see §12) that leads to the end screen. The boss detects the player across the whole room and respawns fresh on every entry, except when a save made mid-fight is loaded: then Zen keeps his HP, position and attack guarantees.
@@ -435,11 +437,106 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
 - **Look:** four themes by where the gate stands: Hollow of Falling Leaves (Challenger), Vault of the Quiet Moon (highland), Frozen Reliquary (snow) and Sunken Sun Temple (desert). Terence's room has ice pillars instead of stone ones.
 - **Boss entrance:** a 2.3s scene slams in the boss's name in jagged letters with its title below; Enter skips it. During the fight the camera leans toward the boss so its warnings stay on screen.
 
+### 10.2 Kingdom, villages and residents (Apex)
+
+| Place | Where | Size | Residents |
+|---|---|---|---|
+| Evermoor, a walled kingdom with a castle | Highland, east of the start | 1000 × 800 px | 7 |
+| Frosthollow, a village around a fire | Frostveil Reach | 700 × 600 px | 4 |
+| Sandrest, a village around a well | Sunscar Dunes | 700 × 600 px | 4 |
+
+- **Safe:** enemies can't enter, forget the player once inside, and walk home. Nothing can hurt the player there, and enemy shots vanish at the border.
+- **Peaceful:** attacks, the class skill and the ultimate don't work inside; the player sees "No fighting here". Moving, dashing and healing do.
+- **Kept clear:** trees, rocks, ponds, enemy spawns (260 px) and gates (420 px) stay away. In an older save, a gate or enemy in the way is moved, and the player is pushed out of walls.
+- **Residents** are circles with hats, tools, skin and clothing colors, and faces. They walk set routes, chat, laugh, doze, work or stand guard, turn to the player within 100 px and step aside when walked into.
+- **Talking (F or a click)** pauses the game and opens a parchment card with their portrait, name and role. The first talk has two pages, later ones a short line. Esc closes it. Who the player has met and which places they have visited is saved with the run.
+- **On the map:** settlements always show on the minimap and world map, gray until visited. A banner names the place on entry.
+- **Files:** layouts, styles and rules in data/settlements.js, residents and their lines in data/residents.js, positions in data/areas.js; world/Settlement.js, systems/SettlementSystem.js, entities/Resident.js, render/TownPainter.js, render/ResidentRenderer.js, ui/TalkCard.js.
+
+### 10.3 Quests and trust (Apex)
+
+Every resident has one quest (data/quests.js, stories in data/questText.js). A gold **!** above someone offers it, a gray **…** means it is under way, and a green **?** means the reward is waiting. Offers are accepted or declined on the talk card, which shows the reward.
+
+| Type | Goal | Twist |
+|---|---|---|
+| Hunt | Defeat a named Legend; it flees at 50% HP and waits elsewhere with 60% | It returns with two Elites |
+| Gather | Collect parts from one enemy type, one per kill | A Legend comes for them just before the last part |
+| Rescue | Defeat four guards, then walk up to the cage | The cage is bait: four more enemies surround the player first |
+| Dungeon | Beat the boss of a gate of the asked rank or higher, then leave it | A Legend and two Elites wait outside the gate |
+| Defend | Stand at the war banner outside a town, then hold it through two waves | A third wave with a Legend comes from the side |
+
+- **Limits:** 3 at once. One is tracked: a panel under the minimap shows its goal and distance, and its mark stays on the minimap's edge. All active quests show on the world map.
+- **Twists:** 34% of quests, never announced in advance; they pay 40% more and 1 extra trust.
+- **Rewards:** exp materials worth 0.8–1.8 Legends at the player's level, dropped at the resident's feet, plus 1 Penta Crystal on the trust 2 quests that say so.
+- **Totems:** four quests give 1 Totem each time: Wick’s and Sunniva’s rescues, Zahra’s rank A dungeon (all three need Friend), and once in the story, step 3. With 3 already held, it waits on the ground.
+- **Trust** grows per place by 1–3 per quest: Stranger 0, Friend 2, Trusted 7, Family 15. It opens better quests and raises that place's rewards by 0 / 10 / 20 / 30%.
+- **Repeats:** a finished quest returns after 4 minutes, a given-up one after 45s.
+- **Defend:** raiders drain the banner by 3.5% per second each while they stand at it without fighting. If it falls, or the player goes more than 1500 px away, the raid resets and can be tried again.
+- **Quest enemies** match the player's level, appear when the player comes near, never respawn, and are not stored in the saved moment. The quest remembers which ones fell, so they come back without them.
+- **Dying** keeps quests and trust; a raid under way starts over. Quests, trust, waiting times and counts are saved with the run (world/QuestLog.js); older saves start with an empty log.
+- **Quests page** in the character book: goal, reward, Track, Give up (second click confirms) and trust in each place.
+- **Files:** one class per type in quests/, run by systems/QuestSystem.js; render/QuestRenderer.js, ui/QuestPanel.js, ui/character/QuestsTab.js.
+
+**The story, "Five Walked In":** four one-time quests in order, marked with a violet **!** and offered before the resident's usual quest. They have no twists. After each one, the Quests page says who to speak to next.
+
+| Step | Giver | Quest |
+|---|---|---|
+| 1. Torn Pages | Ysolde (Evermoor, from Friend) | Collect 4 torn pages from Elites |
+| 2. The Last Witness | Hroald (Frosthollow) | Rescue Grandmother Ebba |
+| 3. The Walking Key | Zahra (Sandrest) | Hunt the Keybearer |
+| 4. Only One Walked Out | Ysolde | Enter the Gate Without a Number; pays 2 Penta Crystals and the title The One Who Remembers |
+
+- **The Gate Without a Number** (STORY_GATE in data/dungeons.js) opens 800–1700 px from Ysolde for step 4. It is rank S, does not take a gate slot, and disappears when cleared or when the quest is given up.
+- **Rooms:** Elites, echo of Matt, echo of Qyrie, spring, echo of Terence, spring, then Frank as the final boss. Each room has its boss's theme.
+- **Echoes** have 60% of the boss's HP, fight by the rank B rules and give 2 blessings each.
+- **Falling** inside loses the blessings, but the player starts again from the room they reached.
+
+**Hidden quest, "What Noor Dreams":** after 5 talks, Noor in Sandrest offers a hunt that has no mark above them, always returns with two Elites, happens once and gives the title Dreamwalker.
+
+### 10.4 Titles
+
+Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_LIMIT) and only worn titles work; effects of the same kind add up. They are never lost. New titles go on by themselves while a slot is free. A gold card announces each new one.
+
+**Everyday titles** are easy to get on any difficulty and weak; the last three need gates or towns:
+
+| Title | How | Effect while worn |
+|---|---|---|
+| Monster Hunter | Defeat 100 enemies | +2% damage |
+| Seasoned Fighter | Reach level 30 | +3% damage against Elites |
+| Giant Killer | Defeat 5 Legends | +3% damage against Legends |
+| Camp Raider | Clear 4 camps | +2% max HP |
+| Quick on Your Feet | Dash through or parry 25 attacks | +2% defense |
+| Soft Steps | Land 10 sneak attacks | Sneak attacks deal 10% more |
+| Wanderer | Find 4 waypoints | +2% movement speed |
+| First Through the Gate | Clear a dungeon | +2% damage inside dungeons |
+| Familiar Face | Meet 8 residents | Heal restores 10% more |
+| Helping Hand | Finish 3 quests | Quests pay 4% more exp |
+
+**Renowned titles:**
+
+| Title | How | Effect while worn |
+|---|---|---|
+| Gate Breaker | Clear 10 dungeons | +5% damage inside dungeons |
+| Kingdom’s Shield | Win 3 raids on a town | +5% defense |
+| Friend of All | Family trust in all 3 places | Quests pay 10% more exp; residents near the player greet with a heart |
+| Untouchable | Beat a dungeon boss without losing HP in that room (hits a shield absorbs are fine) | The first hit of a fight deals no damage; ready again after 5s without fighting |
+| Last One Standing | Beat a dungeon boss with less than 10% HP left | Once per dungeon, a deadly hit leaves the player at 15% HP with 1.2s of safety |
+| The One Who Remembers | Finish the story quest | +8% damage against dungeon bosses and Zen |
+| Night Thief (hidden) | Clear a sleepy camp before anyone in it starts an attack | Sneak attacks deal 30% more |
+| Fastest in Evermoor (hidden) | 12 laps around Evermoor’s fountain without stopping for 2.5s | +5% movement speed |
+| Still Water (hidden) | Stand still beside Eskil for 24s | Heal restores 40% more |
+| Dreamwalker (hidden) | Finish “What Noor Dreams” | Enemies notice the player from 25% closer |
+
+- **Titles page** in the character book: two tabs, Everyday and Renowned, with every title's emblem, effect, and how to earn it or the progress. Hidden ones show ??? and a hint. A click wears or takes off a title. With 3 worn, one has to come off first. The three Title slots under the portrait show the worn ones and open this page.
+- **Echoes** count as dungeon bosses for Untouchable and Last One Standing.
+- **Status icons** above the HP bar show when Untouchable or Last One Standing is ready.
+- **Files:** world/TitleBook.js (saved with the run; older saves start empty), systems/TitleEffect.js, ui/character/TitlesTab.js, ui/TitleCard.js, quests/FountainRace.js, quests/StillWater.js, quests/TrialQuest.js.
+
 ## 11. Difficulty and End Screen
 
 - Difficulty starts at 1 and increases by 1 when the player defeats the boss and chooses to continue, up to difficulty 3 for now.
 - Higher difficulty raises enemy levels and stats (on Apex, enemy levels also follow the player's level; see §9.1), switches drops to that difficulty's more valuable materials, and raises the level cap (20, 50, 100).
-- The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger and Apex a fall costs 1 level (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 48, then 47, and never below 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
+- The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger and Apex a fall costs 1 level (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 48, then 47, and never below 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. A Totem prevents the level loss (§8). Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
 - **Hexa Crystal:** the first victory on each difficulty adds a line to the Victory screen saying a Hexa Crystal was gained (§4.1).
 - **Defeat timing:** the death is recorded when HP reaches 0, so closing the game during the animation still counts it. The End Screen opens 1s (deathEffects.player.endDelay) after the soul has risen, with the defeat sound.
 
@@ -467,7 +564,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
   - Sound: water sounds are built from bubbles, short tones that rise in pitch, over a soft wash of noise. Bigger bodies sound deeper. Walking in, dashing in, rushing through, wading, leaving, small plops and explosions each have their own sound, and ponds near the player drip at random.
   - Settings: CONFIG.water, with sounds in data/sounds.js.
 - **HUD: a diep.io-like flat theme. HP bar (360 × 22 px) at the bottom center, whose text rounds both current and max HP up so a full bar reads N / N, with a level badge (Lv N) to its left and the character button (a small closed book glyph, with a pulsing blue dot when a level is affordable) beside it, the skill display at the bottom right, difficulty and playtime at the top right, and Zen's HP bar at the top of the boss room. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
-- **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty, an HP bar, and two empty equipment slots (Weapon, Title; data/characterSlots.js) with a "Coming later" tooltip. Right page: one of five pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
+- **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty, an HP bar, and three Title slots, which show the worn titles and open the Titles page (§10.4). Right page: one of seven pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
 - **Tutorial hub: Tutorial in the menu opens a hub of 13 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
@@ -631,8 +728,11 @@ data/
   dungeonText.js
   loading.js
   looks.js
+  quests.js
+  questText.js
+  residents.js
+  settlements.js
   worldmap.js
-  characterSlots.js
   characterTabs.js
   areas.js
   biomes.js
@@ -652,6 +752,7 @@ data/
   skillCards.js
   statusEffects.js
   ultimateText.js
+  titles.js
   tutorial.js
 effects/
   CalloutText.js
@@ -722,6 +823,7 @@ entities/
   Player.js
   Projectile.js
   RangedPlayer.js
+  Resident.js
   Surge.js
   Sword.js
   passives/
@@ -752,6 +854,18 @@ guide/
   GuideTriggers.js
   ParchmentRenderer.js
   Spotlight.js
+quests/
+  DefendQuest.js
+  DungeonQuest.js
+  GatherQuest.js
+  HuntQuest.js
+  QuestKind.js
+  QuestSites.js
+  QuestText.js
+  RescueQuest.js
+  FountainRace.js
+  StillWater.js
+  TrialQuest.js
 render/
   bosses/
     BossBody.js
@@ -765,6 +879,8 @@ render/
   GateRenderer.js
   ClassLook.js
   InkContext.js
+  QuestRenderer.js
+  ResidentRenderer.js
   ShapePainter.js
   DecorPainter.js
   FaceRenderer.js
@@ -775,6 +891,7 @@ render/
   PropRenderer.js
   RiverRenderer.js
   TerrainPainter.js
+  TownPainter.js
   WaterfallRenderer.js
   WaypointRenderer.js
   AmbientParticles.js
@@ -811,6 +928,9 @@ systems/
   BlessingSystem.js
   DungeonSpawner.js
   GateSystem.js
+  QuestSystem.js
+  TitleEffect.js
+  SettlementSystem.js
   WandererSystem.js
   WildlifeSystem.js
   WeatherSystem.js
@@ -872,8 +992,11 @@ tutorial/
 ui/
   BossPanel.js
   LoadingScreen.js
+  QuestPanel.js
+  TitleCard.js
   MapIcons.js
   SurgeRing.js
+  TalkCard.js
   WorldMap.js
   BlessingPicker.js
   DungeonPanel.js
@@ -914,6 +1037,8 @@ ui/
     LevelTab.js
     LevelUpAnimation.js
     PathText.js
+    QuestsTab.js
+    TitlesTab.js
     SkillsTab.js
     StatsTab.js
 world/
@@ -923,12 +1048,15 @@ world/
   DungeonMap.js
   DungeonPlan.js
   GateBoard.js
+  QuestLog.js
+  TitleBook.js
   RectIndex.js
   River.js
   BossEntrance.js
   Camera.js
   GameMap.js
   Pond.js
+  Settlement.js
   TerrainLayout.js
   Run.js
 ```
@@ -955,7 +1083,8 @@ The original order the game was built in. All of it is done; later work is liste
 - The third Hexa Crystal has no use
 - After the quest patch: decide whether Zen gets the boss brain and blue attacks
 - Dungeon bosses in real play: difficulty, fight length, motion and sounds
-- Next patch: a kingdom and two villages, residents, Apex quests, titles
+- Titles and the story gate in real play: title strength, echo difficulty, and whether the hidden hints are clear enough
+- Quests in real play: rewards, raid difficulty, how often twists come, and the new sounds
 - Dungeon balance, enemy mix and blessings in real play
 - Balance of the class upgrades, minor upgrades and ultimates in real play; Zephyr Draw is the strongest first upgrade against a single target
 - Tuning pass on every value: stat gains, caps, exp curve, enemy and boss stats, windups, and the gold projectile size and slash range

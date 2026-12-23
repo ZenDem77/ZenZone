@@ -7,6 +7,16 @@ import { TerrainLayout } from '../world/TerrainLayout.js';
 import { CAMP_RULES } from '../data/camps.js';
 import { CampRenderer } from '../render/CampRenderer.js';
 import { CampSystem } from '../systems/CampSystem.js';
+import { RESIDENT_RULES, RESIDENT_VIEW, SETTLEMENT_TEXT } from '../data/settlements.js';
+import { ResidentRenderer } from '../render/ResidentRenderer.js';
+import { SettlementSystem } from '../systems/SettlementSystem.js';
+import { TalkCard } from '../ui/TalkCard.js';
+import { OutlinedText } from '../ui/OutlinedText.js';
+import { QUEST_VIEW } from '../data/quests.js';
+import { QuestRenderer } from '../render/QuestRenderer.js';
+import { TitleEffect } from '../systems/TitleEffect.js';
+import { QuestSystem } from '../systems/QuestSystem.js';
+import { QuestPanel } from '../ui/QuestPanel.js';
 import { WildlifeSystem } from '../systems/WildlifeSystem.js';
 import { WeatherRenderer } from '../render/WeatherRenderer.js';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
@@ -37,6 +47,9 @@ export class MapState extends CombatState {
     this.gates = new GateSystem();
     this.minimap = new Minimap(CONFIG.canvas.width);
     this.worldMap = new WorldMap();
+    this.talk = new TalkCard();
+    this.quests = null;
+    this.errand = null;
     this.areaNotice = new NoticeBanner(CONFIG.worldMap.notice);
     this.worldReady = false;
     this.autosaves = true;
@@ -52,6 +65,7 @@ export class MapState extends CombatState {
     this.entrance = new BossEntrance(area.bossEntrance);
     this.spawner = new SpawnSystem(this.map, this.entrance, area.population, area.roamingLegends);
     this.camps = landscape ? new CampSystem(landscape.camps) : null;
+    this.settlements = landscape?.settlements.length ? new SettlementSystem(landscape.settlements) : null;
     this.wildlife = landscape ? new WildlifeSystem(this.map, this.water) : null;
     this.weather = landscape ? new WeatherSystem(this.map, landscape.weather) : null;
     this.weatherView = landscape ? new WeatherRenderer(this.weather) : null;
@@ -80,8 +94,14 @@ export class MapState extends CombatState {
     const camps = (this.camps?.camps ?? [])
       .filter((camp) => discoveries.has('camps', this.area.id, camp.id))
       .map(({ id, x, y, status, settings }) => ({ type: 'camp', id, x, y, status, name: settings.name }));
-    const gates = this.game.run.gates.open.map(({ id, x, y, rank, level, theme }) => ({ type: 'gate', id, x, y, rank, level, name: DUNGEON_THEMES[theme].name }));
-    return [...camps, ...waypoints, ...gates, { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+    const gates = this.game.run.gates.open.map(({ id, x, y, rank, level, theme, story }) => ({ type: 'gate', id, x, y, rank, level, story, name: story ? TutorialText.pick(DUNGEON_TEXT.gate.story, this.game.tutorialProgress.simpleMode) : DUNGEON_THEMES[theme].name }));
+    const settlements = (this.settlements?.settlements ?? []).map(({ id, mark, name, kind }) => ({ type: 'settlement', id, ...mark, name, kind, known: discoveries.has('settlements', this.area.id, id), ...this.townNews(id) }));
+    return [...settlements, ...camps, ...waypoints, ...gates, ...(this.quests?.markers(this) ?? []), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+  }
+
+  townNews(place) {
+    const { quests } = this.game.run;
+    return { asking: quests.asking(place), trust: quests.rank(place) };
   }
 
   get pin() {
@@ -104,7 +124,77 @@ export class MapState extends CombatState {
       this.openMap();
       return;
     }
+    if (this.wantsToTalk(input)) {
+      this.openTalk(this.hovered ?? this.settlements.listener);
+      return;
+    }
     super.update(dt);
+  }
+
+  get hovered() {
+    if (!this.settlements?.current) return null;
+    return this.settlements.residentAt(this.camera.screenToWorld(this.game.input.mouse), this.player);
+  }
+
+  wantsToTalk(input) {
+    if (this.dying || !this.settlements?.current) return false;
+    if (input.wasPressed(RESIDENT_RULES.key)) return this.settlements.listener !== null;
+    return Boolean(input.wasPressed('Mouse0') && !this.isOverHud(input.mouse) && this.hovered);
+  }
+
+  isOverHud(mouse) {
+    return this.helpButton.contains(mouse) || this.characterButton.contains(mouse);
+  }
+
+  handleHudInput(input) {
+    super.handleHudInput(input);
+    if (this.pointerOverUi || !this.hovered) return;
+    this.pointerOverUi = true;
+    this.game.setPointer(true);
+  }
+
+  openTalk(resident) {
+    const { run, input, tutorialProgress } = this.game;
+    const { lines, again } = resident.spec;
+    const first = run.discoveries.add('residents', this.area.id, resident.id);
+    this.paused = true;
+    this.stopStunLoop();
+    input.suppressHeld();
+    run.quests.countTalk(resident.id);
+    const errand = this.quests.conversation(resident, this);
+    const pages = errand ? [...(first ? lines : []), ...errand.pages] : first ? lines : [again];
+    this.errand = errand;
+    this.talk.open(resident, pages, tutorialProgress.simpleMode, { values: errand?.values, note: errand?.offer ? this.quests.offerNote(errand.offer, tutorialProgress.simpleMode) : null });
+    this.sound('mumble', { at: resident });
+    this.game.setPointer(false);
+  }
+
+  updateTalk() {
+    const { input, step } = this.game;
+    this.talk.update(step, input);
+    this.game.setPointer(this.talk.active && this.talk.isHovering(input.mouse));
+    if (this.talk.active) return;
+    this.paused = false;
+    input.suppressHeld();
+    this.settleErrand();
+  }
+
+  settleErrand() {
+    const { errand } = this;
+    const { resident, accepted } = this.talk.last;
+    this.errand = null;
+    if (errand?.finish) this.quests.finish(errand.finish, resident, this);
+    if (errand?.offer && accepted) this.quests.accept(errand.offer, resident, this);
+  }
+
+  hudAlpha() {
+    return this.talk.active ? 0 : super.hudAlpha();
+  }
+
+  onSettlementEntered({ id, name }) {
+    this.announce(SETTLEMENT_TEXT.enter, name);
+    this.sound('townEnter');
+    if (this.game.run.discoveries.add('settlements', this.area.id, id)) this.game.saveRun();
   }
 
   openMap() {
@@ -127,6 +217,10 @@ export class MapState extends CombatState {
   }
 
   updatePaused() {
+    if (this.talk.active) {
+      this.updateTalk();
+      return;
+    }
     if (!this.worldMap.active || this.game.guide.showingCard) {
       super.updatePaused();
       return;
@@ -141,7 +235,8 @@ export class MapState extends CombatState {
   }
 
   renderPaused(ctx) {
-    if (this.worldMap.active) this.worldMap.render(ctx, this.game.input.mouse);
+    if (this.talk.active) this.talk.render(ctx, this.game.input.mouse);
+    else if (this.worldMap.active) this.worldMap.render(ctx, this.game.input.mouse);
     else super.renderPaused(ctx);
   }
 
@@ -168,6 +263,8 @@ export class MapState extends CombatState {
     const { ring } = CONFIG.landscape.camp.chest;
     this.sound('campCleared');
     this.announce(WORLD_MAP_TEXT.camp.done, camp.settings.name);
+    this.player.title.count('camps');
+    if (camp.type === 'sleepy' && !camp.noticed) this.awardTitle('nightThief');
     this.effects.ring(chest.x, chest.y, ring.color, ring);
   }
 
@@ -202,7 +299,7 @@ export class MapState extends CombatState {
     return {
       rivers: landscape.rivers.map((river) => river.nearest(player)),
       falls: landscape.falls.map(({ baseX, baseY }) => ({ x: baseX, y: baseY })),
-      fires: this.camps.camps.filter(({ status }) => status === 'held'),
+      fires: [...this.camps.camps.filter(({ status }) => status === 'held'), ...landscape.settlements.flatMap(({ fires }) => fires)],
     };
   }
 
@@ -252,11 +349,16 @@ export class MapState extends CombatState {
 
   enter(params) {
     this.worldMap.active = false;
+    this.talk.close();
     const { settings } = this.game.run;
     this.loadArea(areaFor(this.game.run.difficulty));
     this.spawner.setDifficulty(settings, this.game.run.difficulty);
     this.game.run.gates.enterArea(this.area.id, this.game.run.difficulty);
     this.gates.reset();
+    this.quests = this.settlements ? new QuestSystem(this.game.run) : null;
+    this.quests?.reset();
+    this.errand = null;
+    this.settlements?.reset();
     if (params.resume) {
       this.player = params.player;
       const start = params.at ?? (params.rescale ? this.map.center : this.entrance.exitPoint);
@@ -279,18 +381,36 @@ export class MapState extends CombatState {
       }
     }
     this.game.run.player = this.player;
+    this.titleCard.clear();
+    this.player.title ??= new TitleEffect(this.player, this.game.run.titles);
+    this.player.title.refresh();
     this.player.levelCap = settings.levelCap;
     this.player.difficulty = this.game.run.difficulty;
     const { snapshot } = params;
     if (snapshot) this.restoreWorld(this.fitWorld(snapshot));
     else if (!params.resume || params.rescale || !this.worldReady) this.spawnWorld();
     if (snapshot?.area === 'map') SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
+    this.clearSettledGround();
     this.resetCombat();
     this.autosaveTimer = 0;
     if (params.message) this.announce(params.message);
     const gate = snapshot?.area === 'dungeon' ? this.game.run.gates.find(snapshot.dungeon.gateId) : null;
     if (gate) this.game.changeState('Dungeon', { player: this.player, gate, snapshot });
     if (snapshot?.area === 'bossRoom') this.game.changeState('BossRoom', { player: this.player, snapshot });
+  }
+
+  clearSettledGround() {
+    this.player.sheltered = Boolean(this.settlements?.at(this.player));
+    if (!this.settlements) return;
+    this.map.resolveCircle(this.player);
+    for (const enemy of this.enemies) {
+      this.map.resolveCircle(enemy);
+      if (!this.settlements.at(enemy.home)) continue;
+      const home = { ...enemy.home, radius: enemy.radius, outsider: true };
+      this.map.resolveCircle(home);
+      enemy.home = { x: home.x, y: home.y };
+    }
+    GateSystem.freeBlocked(this);
   }
 
   fitWorld(snapshot) {
@@ -323,7 +443,7 @@ export class MapState extends CombatState {
   snapshotWorld() {
     return {
       area: this.area.id,
-      enemies: this.enemies.filter((enemy) => enemy.alive).map(SnapshotSystem.captureEnemy),
+      enemies: this.enemies.filter((enemy) => enemy.alive && !enemy.quest).map(SnapshotSystem.captureEnemy),
       pending: this.spawner.snapshotPending(),
       ...(this.camps ? { camps: this.camps.snapshot() } : {}),
       drops: this.drops.drops.filter((drop) => drop.alive).map(SnapshotSystem.captureDrop),
@@ -336,9 +456,15 @@ export class MapState extends CombatState {
   }
 
   onEnemyDefeated(enemy) {
-    if (enemy.camp) this.camps.onDefeated(enemy);
+    if (enemy.quest) this.quests?.onFallen(enemy);
+    else if (enemy.camp) this.camps.onDefeated(enemy);
     else this.spawner.queueRespawn(enemy);
     super.onEnemyDefeated(enemy);
+  }
+
+  rewardKill(enemy) {
+    super.rewardKill(enemy);
+    this.quests?.onKill(enemy, this);
   }
 
   updateArea(dt) {
@@ -346,6 +472,9 @@ export class MapState extends CombatState {
     this.updateBiome();
     this.updateWaypoints();
     this.camps?.update(dt, this);
+    this.settlements?.update(dt, this);
+    this.quests?.update(dt, this);
+    this.grantTitles();
     const gate = this.gates.update(dt, this);
     if (gate) {
       this.enterGate(gate);
@@ -390,6 +519,16 @@ export class MapState extends CombatState {
       pin: this.pin,
       mouse: this.game.input.mouse,
     });
+    this.renderQuestPanel(ctx);
+  }
+
+  renderQuestPanel(ctx) {
+    const { quests } = this.game.run;
+    const quest = quests.find(quests.tracked);
+    if (!this.quests || !quest) return;
+    const target = this.quests.target(quest, this);
+    const distance = target ? Math.hypot(target.x - this.player.x, target.y - this.player.y) : null;
+    QuestPanel.render(ctx, quest, distance, this.game.tutorialProgress.simpleMode);
   }
 
   guideTarget(name, context) {
@@ -414,12 +553,37 @@ export class MapState extends CombatState {
     const { run, tutorialProgress } = this.game;
     const near = GateSystem.nearest(run.gates, this.player);
     this.entrance.renderLabel(ctx);
+    if (this.quests) QuestRenderer.renderLabels(ctx, this, tutorialProgress.simpleMode);
+    if (!this.talk.active) this.renderTalkLabel(ctx, tutorialProgress.simpleMode);
     this.visibleGates().forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
+  }
+
+  renderTalkLabel(ctx, simple) {
+    const resident = this.hovered ?? this.settlements?.listener;
+    if (!resident) return;
+    const { lift, drop, name, hint, gap } = RESIDENT_VIEW.label;
+    const y = this.player.y < resident.y ? resident.y + drop + gap : resident.y - lift;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    OutlinedText.render(ctx, resident.name, resident.x, y - gap, name);
+    OutlinedText.render(ctx, TutorialText.pick(SETTLEMENT_TEXT.talk, simple, TutorialText.values()), resident.x, y, hint);
+    ctx.restore();
   }
 
   keptInView() {
     const { radius } = GATE_RULES;
-    return [...super.keptInView(), this.entrance, ...this.visibleGates().map(({ x, y }) => ({ x, y, radius }))];
+    const residents = this.settlements?.nearby(this.player) ?? [];
+    const sites = this.game.run.quests.active.filter(({ site }) => site).map(({ site }) => ({ ...site, radius: QUEST_VIEW.keep }));
+    return [...super.keptInView(), ...residents, ...sites, this.entrance, ...this.visibleGates().map(({ x, y }) => ({ x, y, radius }))];
+  }
+
+  renderSettlements(ctx, view, time) {
+    if (!this.settlements) return;
+    const { margin } = CONFIG.landscape.camp;
+    const seen = ({ x, y }) => x > view.left - margin && x < view.right + margin && y > view.top - margin && y < view.bottom + margin;
+    this.settlements.settlements.flatMap(({ fires }) => fires).filter(seen).forEach((fire) => CampRenderer.fire(ctx, fire, time, true));
+    this.settlements.residents.filter(seen).sort((a, b) => a.y - b.y).forEach((resident) => ResidentRenderer.render(ctx, resident));
   }
 
   renderArea(ctx, clock) {
@@ -429,7 +593,9 @@ export class MapState extends CombatState {
       const { margin } = CONFIG.landscape.camp;
       CampRenderer.render(ctx, this.camps.camps.filter(({ x, y }) => x > view.left - margin && x < view.right + margin && y > view.top - margin && y < view.bottom + margin), visuals.time);
       this.wildlife.renderGround(ctx, view);
+      this.renderSettlements(ctx, view, visuals.time);
     }
+    if (this.quests) QuestRenderer.render(ctx, this, this.map.visuals.time);
     this.entrance.render(ctx, clock);
     this.renderGates(ctx);
   }

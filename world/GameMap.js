@@ -8,6 +8,7 @@ export class GameMap {
     this.look = MapLook.create(grade);
     this.grade = grade;
     this.biomes = landscape?.biomes ?? [];
+    this.sanctuaries = (landscape?.settlements ?? []).map(({ zone }) => zone);
     this.width = width;
     this.height = height;
     this.obstacles = obstacles;
@@ -30,8 +31,13 @@ export class GameMap {
 
   resolveCircle(entity) {
     for (const obstacle of this.obstacles) this.pushOutOfRect(entity, obstacle);
+    if (entity.outsider) this.sanctuaries.forEach((zone) => this.pushOutOfRect(entity, zone));
     entity.x = Math.min(Math.max(entity.x, entity.radius), this.width - entity.radius);
     entity.y = Math.min(Math.max(entity.y, entity.radius), this.height - entity.radius);
+  }
+
+  get forOutsiders() {
+    return Object.create(this, { obstacles: { value: [...this.obstacles, ...this.sanctuaries] } });
   }
 
   blocksCircle(circle) {

@@ -1,3 +1,6 @@
+import { SETTLEMENT_STYLES } from '../data/settlements.js';
+import { TownPainter } from './TownPainter.js';
+
 const TAU = Math.PI * 2;
 
 export class PropPainter {
@@ -5,12 +8,16 @@ export class PropPainter {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.lineWidth = 2.5;
-    if (prop.kind === 'tree') PropPainter[prop.species](ctx, look.trees[prop.species], look, prop.variant);
+    if (prop.style) {
+      const style = SETTLEMENT_STYLES[prop.style];
+      ctx.strokeStyle = style.outline;
+      TownPainter[prop.kind](ctx, style, prop.variant);
+    } else if (prop.kind === 'tree') PropPainter[prop.species](ctx, look.trees[prop.species], look, prop.variant);
     else PropPainter[prop.kind](ctx, look.palette, prop.variant ?? 0);
   }
 
-  static key({ kind, species = '', variant = 0 }) {
-    return `${kind}${species}${variant}`;
+  static key({ kind, species = '', style = '', variant = 0 }) {
+    return `${kind}${species}${style}${variant}`;
   }
 
   static polygon(ctx, color, points) {

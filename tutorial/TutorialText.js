@@ -1,9 +1,11 @@
 import { CONFIG } from '../data/config.js';
+import { RESIDENT_RULES } from '../data/settlements.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { TUTORIAL_DEFEND } from '../data/tutorial.js';
 import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
-import { UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
+import { TOTEM, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
+import { QUEST_RULES } from '../data/quests.js';
 import { RichText } from './RichText.js';
 
 export class TutorialText {
@@ -14,6 +16,7 @@ export class TutorialText {
       weapon: (classDef?.weapon ?? 'Sword').toLowerCase(),
       dashCharges: CONFIG.dash.charges,
       dashCooldown: CONFIG.dash.cooldown,
+      talkKey: RESIDENT_RULES.key.replace('Key', ''),
       healKey: CONFIG.heal.key.replace('Key', ''),
       healCooldown: CONFIG.heal.cooldown,
       healDuration: CONFIG.heal.duration,
@@ -111,6 +114,8 @@ export class TutorialText {
       breakBonusPct: percent(BOSS_BREAK.vulnerable),
       restHealPct: percent(DUNGEON_RULES.restHeal),
       gateMinutes: Math.round(GATE_RULES.respawn / 60),
+      totemLimit: TOTEM.stackLimit,
+      maxQuests: QUEST_RULES.maxActive,
       gateDwell: GATE_RULES.dwell.time,
       rankList: Object.keys(DUNGEON_RANKS).join(', '),
       apexGates: GATE_RULES.difficulties[3].slots,

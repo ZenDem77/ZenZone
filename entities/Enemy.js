@@ -183,6 +183,10 @@ export class Enemy {
     return this.alive ? this.tier.light : null;
   }
 
+  get outsider() {
+    return true;
+  }
+
   get outlineColor() {
     return this.tier.outline ?? CONFIG.enemyView.outlineColor;
   }
@@ -224,7 +228,7 @@ export class Enemy {
     this.brain?.sense(player);
     const seen = this.brain ? this.brain.perceived() : player;
     const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
-    const detects = seen.alive && distance <= this.tier.detectionRange * (this.state === 'idle' ? this.activity?.awareness ?? 1 : 1);
+    const detects = seen.alive && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
     if (!this.brain?.heavyDodge.update(dt, clock, world)) {
       switch (this.state) {

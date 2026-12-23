@@ -68,6 +68,34 @@ export class MapIcons {
     if (status === 'cleared') MapIcons.fillShape(ctx, MapIcons.colors.chest, [[0.45, -1.1], [1.35, -1.1], [1.35, -0.35], [0.45, -0.35]]);
   }
 
+  static settlement(ctx, { kind = 'village', known = true, asking = 0 }) {
+    MapIcons.town(ctx, kind, known);
+    if (known && asking > 0) MapIcons.fillShape(ctx, MapIcons.colors.quest, [[1.2, -1.75], [1.75, -1.1], [1.2, -0.45], [0.65, -1.1]]);
+  }
+
+  static town(ctx, kind, known) {
+    const { town, townRoof, locked, lockedCore } = MapIcons.colors;
+    const wall = known ? town : lockedCore;
+    const roof = known ? townRoof : locked;
+    if (kind === 'kingdom') {
+      MapIcons.fillShape(ctx, wall, [[-1.2, 1], [-1.2, -0.9], [-0.7, -0.9], [-0.7, -0.4], [-0.3, -0.4], [-0.3, -0.9], [0.3, -0.9], [0.3, -0.4], [0.7, -0.4], [0.7, -0.9], [1.2, -0.9], [1.2, 1]]);
+      MapIcons.fillShape(ctx, roof, [[-0.35, 1], [-0.35, 0.25], [0.35, 0.25], [0.35, 1]]);
+      return;
+    }
+    MapIcons.fillShape(ctx, wall, [[-0.8, 1], [-0.8, -0.1], [0.8, -0.1], [0.8, 1]]);
+    MapIcons.fillShape(ctx, roof, [[-1.2, 0], [0, -1.15], [1.2, 0]]);
+  }
+
+  static quest(ctx, { ready = false, tracked = true }) {
+    const { quest, questReady, questIdle, gateInk } = MapIcons.colors;
+    MapIcons.fillShape(ctx, ready ? questReady : tracked ? quest : questIdle, [[0, -1.35], [1.05, -0.2], [0, 1.35], [-1.05, -0.2]]);
+    ctx.fillStyle = gateInk;
+    ctx.font = `bold 1.4px ${CONFIG.theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ready ? '?' : '!', 0, -0.1);
+  }
+
   static gate(ctx, { rank = 'A' }) {
     const { name, color } = DUNGEON_RANKS[rank];
     MapIcons.fillShape(ctx, color, Array.from({ length: 8 }, (_, index) => {

@@ -1,5 +1,6 @@
 import { ENEMY_TIERS, ENEMY_SPAWNS } from '../data/enemies.js';
 import { CAMP_RULES } from '../data/camps.js';
+import { SETTLEMENT_RULES } from '../data/settlements.js';
 import { WandererSystem } from './WandererSystem.js';
 import { Enemy } from '../entities/Enemy.js';
 import { StatSystem } from './StatSystem.js';
@@ -148,9 +149,10 @@ export class SpawnSystem {
     return tier.exp * this.settings.expMultiplier * (1 + tier.expPerLevel * (level - 1));
   }
 
-  isReserved(point) {
+  isReserved(point, settlementMargin = SETTLEMENT_RULES.spawnMargin) {
     const { landscape } = this.map;
     if (!landscape) return false;
+    if (landscape.settlements.some((settlement) => settlement.contains(point, settlementMargin))) return true;
     const near = (radius) => (spot) => Math.hypot(spot.x - point.x, spot.y - point.y) < radius;
     return landscape.camps.some(near(CAMP_RULES.spawnClearRadius)) || landscape.waypoints.some(near(ENEMY_SPAWNS.waypointExclusion));
   }
@@ -166,7 +168,7 @@ export class SpawnSystem {
       const nearEntrance = this.entrance !== null
         && Math.hypot(this.entrance.x - x, this.entrance.y - y) < ENEMY_SPAWNS.bossEntranceExclusion;
       const nearAvoided = avoid !== null && avoid.points.some((point) => Math.hypot(point.x - x, point.y - y) < avoid.distance);
-      const inPlace = this.isReserved({ x, y });
+      const inPlace = this.isReserved({ x, y }, avoid?.settlementMargin);
       const inPond = this.map.ponds.some((pond) => pond.contains({ x, y }, pond.shoreWidth + radius));
       if (!nearPlayer && !nearCorner && !nearEntrance && !nearAvoided && !inPlace && !inPond && !this.map.blocksCircle({ x, y, radius }) && !avoid?.hidden?.({ x, y })) return { x, y };
     }

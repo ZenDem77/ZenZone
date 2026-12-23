@@ -35,6 +35,7 @@ import { CharacterButton } from '../ui/CharacterButton.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { ShieldOutline } from '../ui/ShieldOutline.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
+import { TitleCard } from '../ui/TitleCard.js';
 import { StatusBar } from '../ui/StatusBar.js';
 import { UltimateHint } from '../ui/UltimateHint.js';
 import { StatusSystem } from '../systems/StatusSystem.js';
@@ -58,6 +59,7 @@ export class CombatState extends State {
     this.notice = new NoticeBanner(CONFIG.save.updateNotice);
     this.skillCluster = new SkillCluster(width, height);
     this.shieldOutline = new ShieldOutline(this.healthBar);
+    this.titleCard = new TitleCard();
     this.statusBar = new StatusBar(this.healthBar.centerX - bar.width / 2, this.healthBar.y);
     this.ultimateHint = new UltimateHint(width, height);
     this.pointerOverUi = false;
@@ -138,7 +140,8 @@ export class CombatState extends State {
     this.map = this.createMap(areaConfig);
     this.water = new WaterSystem(this.map, areaConfig);
     this.map.ponds = this.water.ponds;
-    this.pathfinding = new PathfindingSystem(this.map);
+    this.footpaths = new PathfindingSystem(this.map);
+    this.pathfinding = this.map.sanctuaries.length ? new PathfindingSystem(this.map.forOutsiders) : this.footpaths;
   }
 
   buildSteps() {
@@ -394,6 +397,8 @@ export class CombatState extends State {
   }
 
   onEnemyDefeated(enemy) {
+    this.player.title?.count('kills');
+    if (enemy.tierId === 'legend') this.player.title?.count('legends');
     if (this.showsGuide) this.game.guide.noteKill();
     const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
     enemy.voice(CONFIG.deathEffects.sounds[enemy.tierId], this);
@@ -405,12 +410,27 @@ export class CombatState extends State {
   }
 
   onSneakHit(target) {
+    this.player.title?.count('sneaks');
     this.effects.add(new CalloutText(target, CONFIG.sneakText.text, CONFIG.sneakText));
     this.sound('sneakHit', { at: target });
   }
 
   onEnemyExploded(enemy) {
     if (!enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp) this.rewardKill(enemy);
+  }
+
+  grantTitles() {
+    const { run } = this.game;
+    run.titles.due(run).forEach((id) => this.awardTitle(id));
+  }
+
+  awardTitle(id) {
+    const { run } = this.game;
+    if (!run.titles.earn(id)) return;
+    this.player.title?.refresh();
+    this.titleCard.show(id);
+    this.sound('titleGain');
+    this.game.saveRun();
   }
 
   sound(name, options) {
@@ -529,6 +549,7 @@ export class CombatState extends State {
     this.skillCast?.update(realDt);
     if (this.skillCast?.finished) this.skillCast = null;
     this.healthBar.update(realDt);
+    this.titleCard.update(realDt);
     this.shieldOutline.update(realDt, this.player.shieldTotal());
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
@@ -776,7 +797,7 @@ export class CombatState extends State {
     scene?.renderScreen(ctx);
     this.skillCast?.renderScreen(ctx);
     ctx.save();
-    ctx.globalAlpha = scene?.hudAlpha() ?? 1;
+    ctx.globalAlpha = this.hudAlpha();
     if (ctx.globalAlpha > 0) this.renderHudLayer(ctx, clock);
     ctx.restore();
     this.effects.renderScreen(ctx);
@@ -828,6 +849,7 @@ export class CombatState extends State {
     this.notice.render(ctx);
     this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
+    this.titleCard.render(ctx, this.game.tutorialProgress.simpleMode);
     this.statusBar.renderTooltip(ctx, statuses, this.game.input.mouse, this.game.tutorialProgress.simpleMode);
   }
 
@@ -863,6 +885,10 @@ export class CombatState extends State {
       return;
     }
     this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse);
+  }
+
+  hudAlpha() {
+    return this.ultimateScene?.hudAlpha() ?? 1;
   }
 
   renderSkyLife() {}

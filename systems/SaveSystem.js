@@ -36,6 +36,8 @@ export class SaveSystem {
       guide: run.guide.serialize(),
       discoveries: run.discoveries.serialize(),
       gates: run.gates.serialize(),
+      quests: run.quests.serialize(),
+      titles: run.titles.serialize(),
     };
   }
 

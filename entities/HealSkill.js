@@ -35,7 +35,7 @@ export class HealSkill {
   update(player, dt, clock) {
     if (!this.isActive(clock)) return;
     const { totalFraction, duration } = this.settings;
-    player.heal(player.maxHp * totalFraction * Math.min(dt, this.endsAt - clock) / duration);
+    player.heal(player.maxHp * totalFraction * (player.title?.healScale() ?? 1) * Math.min(dt, this.endsAt - clock) / duration);
   }
 
   updateGlow(realDt, clock) {

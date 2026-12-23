@@ -1,4 +1,4 @@
-import { DUNGEON_RANKS, DUNGEON_VIEW } from '../data/dungeons.js';
+import { DUNGEON_RANKS, DUNGEON_VIEW, STORY_GATE } from '../data/dungeons.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
@@ -7,7 +7,7 @@ import { OutlinedText } from '../ui/OutlinedText.js';
 export class GateRenderer {
   static render(ctx, gate, { time, progress }) {
     const { portal, color } = DUNGEON_RANKS[gate.rank];
-    WorldPortal.render(ctx, gate, 1, time + gate.id, portal);
+    WorldPortal.render(ctx, gate, 1, time + gate.id, gate.story ? STORY_GATE.portal : portal);
     GateRenderer.ring(ctx, gate, progress, color, DUNGEON_VIEW.gate.ring);
   }
 
@@ -17,7 +17,7 @@ export class GateRenderer {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const lines = [DUNGEON_TEXT.gate.name, ...(near ? [DUNGEON_TEXT.gate.label, DUNGEON_TEXT.gate.enter] : [])];
+    const lines = [gate.story ? DUNGEON_TEXT.gate.story : DUNGEON_TEXT.gate.name, ...(near ? [DUNGEON_TEXT.gate.label, DUNGEON_TEXT.gate.enter] : [])];
     const top = gate.y - labelLift - (lines.length - 1) * subGap;
     lines.forEach((line, index) => {
       OutlinedText.render(ctx, TutorialText.pick(line, simple, { rank: gate.rank, level: gate.level, rooms }), gate.x, top + index * subGap, index === 0 ? labelSize : subSize);

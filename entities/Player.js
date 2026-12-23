@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { SETTLEMENT_TEXT } from '../data/settlements.js';
 import { HeavyCharge } from './HeavyCharge.js';
 import { HeavyChargeVisual } from '../effects/HeavyChargeVisual.js';
 import { StunIndicator } from '../effects/StunIndicator.js';
@@ -31,6 +32,8 @@ export class Player {
     this.ultimateGlyph = null;
     this.look = null;
     this.blessings = null;
+    this.title = null;
+    this.sheltered = false;
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;
@@ -70,7 +73,7 @@ export class Player {
     this.staggerEndPending = false;
     this.staggerType = 'red';
     this.staggerStartedAt = -Infinity;
-    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0, skills: 0, ultimates: 0 };
+    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0, wounds: 0, skills: 0, ultimates: 0 };
     this.stunAge = 0;
     this.recoverPopAt = -Infinity;
 
@@ -135,7 +138,9 @@ export class Player {
   takeDamage(amount, clock) {
     this.hp = Math.max(0, this.hp - amount);
     this.hitFlashUntil = clock + CONFIG.combat.hitFlashDuration;
-    if (amount > 0) this.healSkill.cancel(clock);
+    if (amount <= 0) return;
+    this.counters.wounds += 1;
+    this.healSkill.cancel(clock);
   }
 
   applyStagger(clock, duration, { type = 'red', direction = null, world = null } = {}) {
@@ -204,6 +209,7 @@ export class Player {
   }
 
   noteCombat(clock) {
+    this.title?.noteCombat(clock);
     this.lastCombatAt = clock;
   }
 
@@ -275,6 +281,7 @@ export class Player {
     this.defend = null;
     this.refundDash(CONFIG.combat.parryDashRefund);
     this.counters.defends++;
+    this.title?.count('evades');
     this.passive?.onDefense(clock, world);
     this.ultimate?.gainDefense();
     this.blessings?.onDefense(clock, world);
@@ -296,6 +303,7 @@ export class Player {
   onDashAvoid(attackType, clock, world) {
     if (!this.isDashInvincible(clock) && clock < this.guardUntil - CONFIG.loop.timeEpsilon) return;
     this.counters.dodges[attackType]++;
+    this.title?.count('evades');
     if (attackType !== 'normal') {
       this.passive?.onDefense(clock, world);
       this.ultimate?.gainDefense();
@@ -363,9 +371,10 @@ export class Player {
 
     const moveDirection = this.readMoveDirection(input);
     this.moveInput = moveDirection;
-    const skillPress = this.pathSkill && input.wasPressed(CONFIG.classUpgrades.key);
+    if (this.sheltered) this.keepPeace(clock, input, world);
+    const skillPress = !this.sheltered && this.pathSkill && input.wasPressed(CONFIG.classUpgrades.key);
     if (skillPress && !this.pathSkill.use(clock, world, moveDirection)) world.sound('skillDenied');
-    if (this.ultimate && input.wasPressed(CONFIG.ultimate.key)) {
+    if (!this.sheltered && this.ultimate && input.wasPressed(CONFIG.ultimate.key)) {
       if (this.ultimate.use(clock, world)) return;
       world.sound('skillDenied');
     }
@@ -390,7 +399,16 @@ export class Player {
     this.updateAttackInput(clock, input, world);
   }
 
+  keepPeace(clock, input, world) {
+    this.heavy.cancel();
+    const keys = [this.pathSkill && CONFIG.classUpgrades.key, this.ultimate && CONFIG.ultimate.key, !world.pointerOverUi && 'Mouse0'];
+    if (!keys.some((key) => key && input.wasPressed(key))) return;
+    this.showFeedback(SETTLEMENT_TEXT.peace.standard, CONFIG.theme.whiff, clock);
+    world.sound('skillDenied');
+  }
+
   updateAttackInput(clock, input, world) {
+    if (this.sheltered) return;
     const press = input.wasPressed('Mouse0');
     if (press && !world.pointerOverUi && !this.heavy.holding && this.heavy.isReady(clock)) this.heavy.press(press.time);
     else if (this.canChargeFromHold(clock, input, world)) this.heavy.beginCharge(clock);

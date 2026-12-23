@@ -10,7 +10,7 @@ export class CampSystem {
   }
 
   reset() {
-    this.camps.forEach((camp) => Object.assign(camp, { status: 'held', exp: 0, timer: 0, alarm: null, litAt: 0 }));
+    this.camps.forEach((camp) => Object.assign(camp, { status: 'held', exp: 0, timer: 0, alarm: null, litAt: 0, noticed: false }));
   }
 
   static chest(camp) {
@@ -39,7 +39,7 @@ export class CampSystem {
   }
 
   snapshot() {
-    return this.camps.map(({ id, status, exp, timer }) => ({ id, status, exp, timer }));
+    return this.camps.map(({ id, status, exp, timer, noticed }) => ({ id, status, exp, timer, noticed }));
   }
 
   restore(saved, enemies) {
@@ -51,6 +51,7 @@ export class CampSystem {
       camp.status = status === 'held' && !has ? 'opened' : status;
       camp.exp = Number.isFinite(data?.exp) ? Math.max(0, data.exp) : 0;
       camp.timer = Number.isFinite(data?.timer) ? Math.max(0, data.timer) : 0;
+      camp.noticed = data?.noticed === true;
     }
   }
 
@@ -77,6 +78,7 @@ export class CampSystem {
       world.onCampCleared(camp, CampSystem.chest(camp));
       return;
     }
+    if (members.some((enemy) => enemy.state === 'windup')) camp.noticed = true;
     const awake = members.find((enemy) => !CALM.includes(enemy.state));
     if (!awake) {
       camp.alarm = null;
@@ -116,7 +118,7 @@ export class CampSystem {
   updateEmpty(dt, camp, distance, world) {
     camp.timer += dt;
     if (camp.timer < CAMP_RULES.refillTime || distance < CAMP_RULES.refillDistance) return;
-    Object.assign(camp, { status: 'held', exp: 0, timer: 0, alarm: null });
+    Object.assign(camp, { status: 'held', exp: 0, timer: 0, alarm: null, noticed: false });
     world.enemies.push(...this.spawn(camp, world.spawner));
   }
 

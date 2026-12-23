@@ -3,10 +3,11 @@ import { MapState } from './MapState.js';
 import { BOSS_CAMERA } from '../data/dungeonBosses.js';
 import { BLESSING_VIEW } from '../data/blessings.js';
 import { CONFIG } from '../data/config.js';
-import { DUNGEON_RANKS, DUNGEON_ROOM, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
+import { DUNGEON_RANKS, DUNGEON_ROOM, DUNGEON_RULES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
+import { TITLES } from '../data/titles.js';
 import { getItem } from '../data/items.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 import { DungeonProps } from '../render/DungeonProps.js';
@@ -117,6 +118,7 @@ export class DungeonState extends CombatState {
     this.gate = gate;
     this.plan = new DungeonPlan(gate);
     this.banner.show('');
+    this.titleCard.clear();
     if (!snapshot) {
       Object.assign(this.progress, { held: {}, pending: 0 });
       player.resetMotion();
@@ -135,7 +137,7 @@ export class DungeonState extends CombatState {
 
   loadInfo() {
     return {
-      title: this.map.theme.name,
+      title: this.gate.story ? TutorialText.pick(DUNGEON_TEXT.gate.story, this.simple) : this.map.theme.name,
       subtitle: `${TutorialText.pick(DUNGEON_TEXT.rank, this.simple, { rank: this.gate.rank })} · ${TutorialText.pick(DUNGEON_TEXT.loading, this.simple)}`,
       theme: 'arena',
       difficulty: this.game.run.difficulty,
@@ -157,6 +159,7 @@ export class DungeonState extends CombatState {
       const level = Math.min(run.settings.levelCap, this.gate.level + (this.room.type === 'boss' ? DUNGEON_RULES.bossLevelBonus : 0));
       const enemy = DungeonSpawner.create(spot.kind, spot, level, run);
       enemy.setRank?.(this.gate.rank);
+      if (this.room.type === 'echo') this.soften(enemy);
       enemy.spawnIndex = index;
       enemy.dormantUntil = clock + DUNGEON_RULES.enemyDelay;
       enemy.faceToward(this.player);
@@ -170,11 +173,19 @@ export class DungeonState extends CombatState {
     this.pickWait = 0;
     this.fadeAge = 0;
     this.freedAge = this.progress.looted ? Infinity : null;
+    this.woundsBefore = this.player.counters.wounds;
     this.resetCombat();
     const { boss } = this;
     this.look = this.wantedLook();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
     this.intro = boss && !saved ? new DungeonBossIntro(this, boss) : null;
+  }
+
+  soften(enemy) {
+    const { hp, rank } = STORY_GATE.echo;
+    enemy.maxHp *= hp;
+    enemy.hp = enemy.maxHp;
+    enemy.setRank(rank);
   }
 
   restoreEnemy(enemy, data) {
@@ -232,8 +243,11 @@ export class DungeonState extends CombatState {
 
   updateArea(dt) {
     this.updateLook(dt);
+    this.grantTitles();
     const { progress } = this;
     this.game.run.gates.tick(dt);
+    this.game.run.quests.tick(dt);
+    if (this.player.counters.wounds > this.woundsBefore) progress.hurt = true;
     if (!progress.cleared && this.isEmpty()) this.clearRoom();
     if (progress.cleared) {
       this.updatePrize();
@@ -254,8 +268,19 @@ export class DungeonState extends CombatState {
     this.projectiles = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     if (type === 'fight' || type === 'elite') this.progress.pending += 1;
     if (type === 'boss') this.banner.show(TutorialText.pick(DUNGEON_TEXT.beaten, this.simple, { bossTitle: this.bossName }));
+    if (type === 'echo') {
+      this.progress.pending += STORY_GATE.echo.blessings;
+      this.banner.show(TutorialText.pick(DUNGEON_TEXT.echo, this.simple, { bossTitle: this.bossName }));
+    }
+    if (DungeonPlan.isBossRoom(type) && this.player.alive) this.honor();
     if (fought) this.sound('campCleared');
     this.game.saveRun();
+  }
+
+  honor() {
+    const { hp, maxHp } = this.player;
+    if (!this.progress.hurt) this.awardTitle('untouchable');
+    if (hp < maxHp * TITLES.lastOneStanding.below) this.awardTitle('lastOneStanding');
   }
 
   touching(point, reach = DUNGEON_RULES.touch) {
@@ -353,7 +378,7 @@ export class DungeonState extends CombatState {
     const pick = this.doors.findIndex((door) => this.touching(door));
     if (pick < 0) return false;
     this.drops.collectAll(this.player);
-    Object.assign(this.progress, { floor: this.progress.floor + 1, cleared: false, fallen: [], looted: false });
+    Object.assign(this.progress, { floor: this.progress.floor + 1, cleared: false, fallen: [], looted: false, hurt: false });
     this.progress.picks.push(pick);
     this.sound('portalEnter');
     this.loadRoom();
@@ -378,9 +403,13 @@ export class DungeonState extends CombatState {
     this.drops.collectAll(player);
     this.blessings.detach();
     Object.assign(this.progress, { held: {}, pending: 0 });
-    if (beaten) this.game.run.gates.clear(gate.id);
+    if (beaten) {
+      this.game.run.titles.count('gates');
+      this.game.run.quests.gateBeaten({ rank: gate.rank, story: gate.story, ...MapState.besideGate(gate) });
+      this.game.run.gates.clear(gate.id);
+    }
     this.sound('portalEnter');
-    this.game.changeState('Map', { resume: true, player, at: MapState.besideGate(gate), message: beaten ? DUNGEON_TEXT.gate.closed : DUNGEON_TEXT.gate.left });
+    this.game.changeState('Map', { resume: true, player, at: MapState.besideGate(gate), message: gate.story ? null : beaten ? DUNGEON_TEXT.gate.closed : DUNGEON_TEXT.gate.left });
     this.game.saveRun();
   }
 

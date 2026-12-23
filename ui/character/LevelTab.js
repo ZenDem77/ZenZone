@@ -1,5 +1,5 @@
 import { CONFIG } from '../../data/config.js';
-import { getItem, RARITIES } from '../../data/items.js';
+import { getItem, RARITIES, TOTEM } from '../../data/items.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
 import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { CheckpointSystem } from '../../systems/CheckpointSystem.js';
@@ -361,9 +361,10 @@ export class LevelTab extends CharacterTab {
 
   renderAtRisk(ctx, rect, layout, player) {
     const { text } = this.settings;
-    const risk = CheckpointSystem.atRisk(player);
+    const guarded = CheckpointSystem.totemHolds(player);
+    const risk = guarded ? null : CheckpointSystem.atRisk(player);
     this.text(ctx, 'At risk if you fall', rect.x, layout.riskY, { size: text.heading, bold: true, color: risk ? text.warning : text.good });
-    let summary = 'Nothing. On this difficulty you keep everything.';
+    let summary = guarded ? `Nothing. One ${TOTEM.name} breaks instead, and you have ${player.inventory.count(TOTEM.id)}.` : 'Nothing. On this difficulty you keep everything.';
     if (risk) {
       const levels = risk.levels > 0 ? `${risk.levels} level${risk.levels === 1 ? '' : 's'} (back to level ${risk.toLevel})` : `No levels: you are at your checkpoint, level ${risk.floor}`;
       summary = `${levels}. You keep your materials.`;

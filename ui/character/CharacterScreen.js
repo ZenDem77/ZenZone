@@ -160,6 +160,11 @@ export class CharacterScreen {
       this.startTurn(this.hoveredRibbon);
       return;
     }
+    const wanted = this.portrait.hoveredTab ? this.tabs.findIndex((tab) => tab.definition.id === this.portrait.hoveredTab) : this.activeIndex;
+    if (wanted !== this.activeIndex && input.wasPressed('Mouse0')) {
+      this.startTurn(wanted);
+      return;
+    }
     this.activeTab.update(input, this.contentRect, context, realDt);
     if (context.player.level > this.seenLevel || context.player.path !== this.seenPath) this.portrait.celebrate();
     this.seenPath = context.player.path;
@@ -206,7 +211,7 @@ export class CharacterScreen {
     if (this.turn) this.renderTurningPage(ctx, context);
     else this.activeTab.render(ctx, this.contentRect, context);
     this.closeButton.render(ctx, context.mouse);
-    this.portrait.renderOverlay(ctx, context.mouse);
+    this.portrait.renderOverlay(ctx, context.mouse, context);
     if (this.hoveredRibbon !== null) this.renderRibbonLabel(ctx, this.hoveredRibbon);
     ctx.restore();
   }

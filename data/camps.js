@@ -56,6 +56,8 @@ export const ACTIVITIES = {
   laugh: { awareness: 0.75, face: 'happy', bubble: 'laugh', sound: 'giggle', every: [3, 6.5], hop: { rate: 3.4, height: 4, share: 0.45, period: 4 } },
   dance: { awareness: 0.7, face: 'happy', bubble: 'music', sound: 'danceStep', every: [0.9, 1.8], hop: { rate: 1.8, height: 9, share: 1, period: 1 }, nod: { rate: 0.9, angle: 0.24 } },
   spar: { awareness: 0.8, face: 'focus', sound: 'sparHit', every: [1, 2.2], jab: { rate: 0.7, reach: 13 } },
+  stand: { awareness: 1, face: 'calm' },
+  work: { awareness: 1, face: 'focus', sound: 'anvil', every: [1.1, 2.4], jab: { rate: 0.7, reach: 9 } },
   guard: { awareness: 1.4, face: 'focus', bubble: null, scan: { rate: 0.12, angle: 1.1 }, turnRate: 3 },
 };
 

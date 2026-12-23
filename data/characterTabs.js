@@ -2,6 +2,8 @@ import { StatsTab } from '../ui/character/StatsTab.js';
 import { LevelTab } from '../ui/character/LevelTab.js';
 import { SkillsTab } from '../ui/character/SkillsTab.js';
 import { ClassTab } from '../ui/character/ClassTab.js';
+import { QuestsTab } from '../ui/character/QuestsTab.js';
+import { TitlesTab } from '../ui/character/TitlesTab.js';
 import { InventoryTab } from '../ui/character/InventoryTab.js';
 
 export const CHARACTER_TABS = [
@@ -44,6 +46,27 @@ export const CHARACTER_TABS = [
       { type: 'line', points: [[0, 0.15], [0.6, -0.35]] },
       { type: 'circle', cx: -0.6, cy: -0.6, r: 0.25, fill: true },
       { type: 'circle', cx: 0.6, cy: -0.6, r: 0.25, fill: true },
+    ],
+  },
+  {
+    id: 'quests',
+    label: 'Quests',
+    ribbonColor: '#2f6f6a',
+    tab: QuestsTab,
+    icon: [
+      { type: 'line', points: [[-0.6, -0.8], [0.6, -0.8], [0.6, 0.8], [-0.6, 0.8], [-0.6, -0.8]] },
+      { type: 'line', points: [[0, -0.45], [0, 0.15]] },
+      { type: 'circle', cx: 0, cy: 0.45, r: 0.12, fill: true },
+    ],
+  },
+  {
+    id: 'titles',
+    label: 'Titles',
+    ribbonColor: '#8a4a6b',
+    tab: TitlesTab,
+    icon: [
+      { type: 'circle', cx: 0, cy: -0.25, r: 0.52 },
+      { type: 'line', points: [[-0.35, 0.2], [-0.5, 0.9], [0, 0.6], [0.5, 0.9], [0.35, 0.2]] },
     ],
   },
   {

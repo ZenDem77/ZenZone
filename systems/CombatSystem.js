@@ -4,7 +4,7 @@ import { TIER_PITCH } from '../data/sounds.js';
 
 export class CombatSystem {
   static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1 }) {
-    if (!target.alive) return { outcome: 'ignored', amount: 0 };
+    if (!target.alive || target.sheltered) return { outcome: 'ignored', amount: 0 };
     if (attackType !== 'blue' && target.isInvincible?.(clock)) {
       target.onDashAvoid?.(attackType, clock, world);
       return { outcome: 'avoided', amount: 0 };

@@ -12,7 +12,7 @@ export class GateBoard {
   }
 
   static freshProgress() {
-    return { floor: 0, picks: [0], cleared: false, fallen: [], pending: 0, offers: 0, held: {}, dawnUsed: false, looted: false };
+    return { floor: 0, picks: [0], cleared: false, fallen: [], pending: 0, offers: 0, held: {}, dawnUsed: false, looted: false, hurt: false, standUsed: false };
   }
 
   static isGate(gate) {
@@ -20,8 +20,8 @@ export class GateBoard {
       && Number.isFinite(gate.x) && Number.isFinite(gate.y) && isWhole(gate.seed) && isWhole(gate.level, 1);
   }
 
-  static cleanGate({ id, rank, theme, x, y, seed, level, progress }) {
-    return { id, rank, theme, x, y, seed, level, progress: GateBoard.cleanProgress(progress, DUNGEON_RANKS[rank].rooms) };
+  static cleanGate({ id, rank, theme, x, y, seed, level, story, progress }) {
+    return { id, rank, theme, x, y, seed, level, story: story === true, progress: GateBoard.cleanProgress(progress, DUNGEON_RANKS[rank].rooms) };
   }
 
   static cleanProgress(data, rooms) {
@@ -39,6 +39,8 @@ export class GateBoard {
       held: Object.fromEntries(held),
       dawnUsed: data.dawnUsed === true,
       looted: data.looted === true,
+      hurt: data.hurt === true,
+      standUsed: data.standUsed === true,
     };
   }
 
@@ -62,9 +64,10 @@ export class GateBoard {
       this.waiting = [];
     }
     this.area = area;
-    this.open = this.open.slice(0, slots);
-    this.waiting = this.waiting.slice(0, slots - this.open.length);
-    while (this.open.length + this.waiting.length < slots) this.waiting.push(0);
+    const regular = this.open.filter((gate) => !gate.story).slice(0, slots);
+    this.open = [...regular, ...this.open.filter((gate) => gate.story)];
+    this.waiting = this.waiting.slice(0, slots - regular.length);
+    while (regular.length + this.waiting.length < slots) this.waiting.push(0);
   }
 
   tick(dt) {
@@ -82,9 +85,25 @@ export class GateBoard {
   add(gate) {
     const slot = this.waiting.findIndex((left) => left <= 0);
     if (slot >= 0) this.waiting.splice(slot, 1);
+    return this.place({ ...gate, story: false });
+  }
+
+  place(gate) {
     const added = { id: this.nextId++, progress: GateBoard.freshProgress(), ...gate };
     this.open.push(added);
     return added;
+  }
+
+  get story() {
+    return this.open.find((gate) => gate.story) ?? null;
+  }
+
+  addStory(gate) {
+    return this.place({ ...gate, story: true });
+  }
+
+  removeStory() {
+    this.open = this.open.filter((gate) => !gate.story);
   }
 
   refreshLevels(playerLevel, cap) {
@@ -96,13 +115,15 @@ export class GateBoard {
   }
 
   clear(id) {
-    if (!this.find(id)) return;
+    const cleared = this.find(id);
+    if (!cleared) return;
     this.open = this.open.filter((gate) => gate.id !== id);
-    this.waiting.push(GATE_RULES.respawn);
+    if (!cleared.story) this.waiting.push(GATE_RULES.respawn);
   }
 
   static resetProgress(gate) {
-    Object.assign(gate.progress, GateBoard.freshProgress());
+    const { floor, picks } = gate.progress;
+    Object.assign(gate.progress, GateBoard.freshProgress(), gate.story ? { floor, picks } : {});
   }
 
   serialize() {

@@ -22,6 +22,15 @@ export const GATE_RULES = {
   exitOffset: 80,
 };
 
+export const STORY_GATE = {
+  rank: 'S',
+  portal: 'story',
+  distance: [800, 1700],
+  floors: [['elite'], ['echo'], ['echo'], ['rest'], ['echo'], ['rest']],
+  themes: ['violet', 'amber', 'violet', 'violet', 'frost', 'dune', 'dune'],
+  echo: { hp: 0.6, rank: 'B', blessings: 2 },
+};
+
 export const DUNGEON_RULES = {
   expBonus: 1.2,
   bossLevelBonus: 2,
@@ -78,6 +87,7 @@ export const ROOM_TYPES = {
   rest: { glyph: DROPLET, layouts: ['corners'], name: { standard: 'Spring', simple: 'Rest' } },
   captive: { glyph: CAGE, layouts: ['corners', 'pillars'], name: { standard: 'Captive', simple: 'Save someone' } },
   boss: { glyph: CROWN, name: { standard: 'Boss', simple: 'Boss' } },
+  echo: { glyph: CROWN, name: { standard: 'Echo', simple: 'Boss' } },
 };
 
 export const ROOM_POOL = ['fight', 'elite', 'treasure', 'captive'];

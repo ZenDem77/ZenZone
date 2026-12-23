@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { AREA_THEMES, DUNGEON_RANKS, GATE_RULES } from '../data/dungeons.js';
+import { QUEST_RULES } from '../data/quests.js';
 import { GateBoard } from '../world/GateBoard.js';
+import { SETTLEMENT_RULES } from '../data/settlements.js';
 
 export class GateSystem {
   constructor() {
@@ -56,11 +58,27 @@ export class GateSystem {
     });
   }
 
+  static nearQuest(world, point) {
+    return world.game.run.quests.active.some(({ site }) => site && GateSystem.distance(site, point) < QUEST_RULES.gateSiteGap);
+  }
+
+  static findSpot(world, others) {
+    const avoid = { points: others, distance: GATE_RULES.gateDistance, settlementMargin: SETTLEMENT_RULES.gateMargin, hidden: (point) => GateSystem.nearQuest(world, point) || GateSystem.isHidden(point, world.map.landscape?.props ?? []) };
+    return world.spawner.findOpenPosition({ radius: GATE_RULES.clearance }, world.player, GATE_RULES.playerDistance, avoid);
+  }
+
+  static freeBlocked(world) {
+    const { open } = world.game.run.gates;
+    for (const gate of open) {
+      if (!world.map.blocksCircle({ x: gate.x, y: gate.y, radius: world.player.radius }) && !world.settlements?.at(gate)) continue;
+      Object.assign(gate, GateSystem.findSpot(world, open.filter((other) => other !== gate)) ?? {});
+    }
+  }
+
   openGate(world) {
     const { run } = world.game;
     const rules = GATE_RULES.difficulties[run.difficulty];
-    const avoid = { points: run.gates.open, distance: GATE_RULES.gateDistance, hidden: (point) => GateSystem.isHidden(point, world.map.landscape?.props ?? []) };
-    const spot = world.spawner.findOpenPosition({ radius: GATE_RULES.clearance }, world.player, GATE_RULES.playerDistance, avoid);
+    const spot = GateSystem.findSpot(world, run.gates.open);
     if (!spot) {
       run.gates.postpone(GATE_RULES.retry);
       return;

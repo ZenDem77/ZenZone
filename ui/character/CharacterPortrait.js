@@ -1,6 +1,10 @@
 import { CONFIG } from '../../data/config.js';
 import { StatSystem } from '../../systems/StatSystem.js';
-import { CHARACTER_SLOTS } from '../../data/characterSlots.js';
+import { TITLE_LIMIT, TITLE_PAGE, TITLE_TEXT, TITLES } from '../../data/titles.js';
+import { TitleEffect } from '../../systems/TitleEffect.js';
+import { TutorialText } from '../../tutorial/TutorialText.js';
+import { GlyphRenderer } from '../GlyphRenderer.js';
+import { TextFit } from '../TextFit.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class CharacterPortrait {
@@ -77,7 +81,7 @@ export class CharacterPortrait {
 
   slotCenter(page, index) {
     const { slots } = this.settings;
-    const span = (CHARACTER_SLOTS.length - 1) * (slots.radius * 2 + slots.gap);
+    const span = (TITLE_LIMIT - 1) * (slots.radius * 2 + slots.gap);
     return { x: page.x + page.width / 2 - span / 2 + index * (slots.radius * 2 + slots.gap), y: page.y + slots.top };
   }
 
@@ -90,7 +94,7 @@ export class CharacterPortrait {
     const inside = mouse.x >= page.x && mouse.x <= page.x + page.width && mouse.y >= page.y && mouse.y <= page.y + page.height;
     this.puppet.aimAngle = inside ? Math.atan2(mouse.y - center.y, mouse.x - center.x) : this.restAngle;
     this.hoveredCharacter = Math.hypot(mouse.x - center.x, mouse.y - center.y) <= this.bodyRadius() * this.settings.clickRadius;
-    this.hoveredSlot = CHARACTER_SLOTS.findIndex((_, index) => {
+    this.hoveredSlot = Array.from({ length: TITLE_LIMIT }).findIndex((_, index) => {
       const slot = this.slotCenter(page, index);
       return Math.hypot(mouse.x - slot.x, mouse.y - slot.y) <= this.settings.slots.radius;
     });
@@ -126,8 +130,12 @@ export class CharacterPortrait {
     ctx.restore();
   }
 
+  get hoveredTab() {
+    return this.hoveredSlot === null ? null : 'titles';
+  }
+
   isHovering() {
-    return this.hoveredCharacter;
+    return this.hoveredCharacter || this.hoveredTab !== null;
   }
 
   breath() {
@@ -135,7 +143,7 @@ export class CharacterPortrait {
     return 1 + amount * (0.5 - 0.5 * Math.cos(Math.PI * 2 * frequency * this.time));
   }
 
-  render(ctx, page, { player }) {
+  render(ctx, page, { player, state }) {
     if (this.puppet?.classDef !== player.classDef) this.reset(player);
     const center = this.center(page);
     this.renderGrass(ctx, center);
@@ -151,11 +159,18 @@ export class CharacterPortrait {
     this.puppet.render(ctx, this.time);
     ctx.restore();
     this.renderInfo(ctx, page, player);
-    this.renderSlots(ctx, page);
+    this.renderSlots(ctx, page, state);
   }
 
-  renderOverlay(ctx, mouse) {
-    if (this.hoveredSlot !== null) this.renderTooltip(ctx, CHARACTER_SLOTS[this.hoveredSlot].tooltip, mouse);
+  renderOverlay(ctx, mouse, { state }) {
+    if (this.hoveredSlot === null) return;
+    this.renderTooltip(ctx, this.titleTooltip(state), mouse);
+  }
+
+  titleTooltip({ game }) {
+    const worn = game.run.titles.worn[this.hoveredSlot];
+    const entry = worn ? TITLES[worn].effect : TITLE_TEXT.slot;
+    return TutorialText.pick(entry, game.tutorialProgress.simpleMode, { ...TutorialText.values(), ...(worn ? TitleEffect.values(worn) : {}) });
   }
 
   renderGrass(ctx, center) {
@@ -227,20 +242,33 @@ export class CharacterPortrait {
     this.label(ctx, StatSystem.hpText(player), x, y + bar.height + 18, { size: this.text.small, color: this.text.muted });
   }
 
-  renderSlots(ctx, page) {
+  renderSlots(ctx, page, { game }) {
     const { slots } = this.settings;
-    CHARACTER_SLOTS.forEach((slot, index) => {
+    const worn = game.run?.titles.worn ?? [];
+    const { simpleMode } = game.tutorialProgress;
+    Array.from({ length: TITLE_LIMIT }, (_, index) => worn[index]).forEach((title, index) => {
       const { x, y } = this.slotCenter(page, index);
       ctx.save();
       ctx.strokeStyle = this.text.color;
       ctx.lineWidth = slots.lineWidth;
-      ctx.setLineDash(slots.dash);
+      if (!title) ctx.setLineDash(slots.dash);
       ctx.globalAlpha *= this.hoveredSlot === index ? 1 : 0.7;
       ctx.beginPath();
       ctx.arc(x, y, slots.radius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      this.label(ctx, slot.label, x, y + slots.radius + slots.labelGap, { size: this.text.small, color: this.text.muted });
+      if (!title) {
+        this.label(ctx, TutorialText.pick(TITLE_TEXT.none, simpleMode), x, y + slots.radius + slots.labelGap, { size: this.text.small, color: this.text.muted });
+        return;
+      }
+      ctx.save();
+      ctx.translate(x, y);
+      GlyphRenderer.draw(ctx, TITLES[title].glyph, slots.radius * TITLE_PAGE.slotGlyph, { color: this.text.accent, lineWidth: slots.lineWidth });
+      ctx.restore();
+      ctx.fillStyle = this.text.accent;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      TextFit.fillLine(ctx, TutorialText.pick(TITLES[title].name, simpleMode), x, y + slots.radius + slots.labelGap, TITLE_PAGE.slotLabel, this.text.small, { bold: true, family: this.font });
     });
   }
 
