@@ -43,11 +43,11 @@ export class Minimap {
     const corner = this.toScreen(player, 0, 0);
     map.image.draw(ctx, corner.x, corner.y, this.scale);
     this.renderGaze(ctx, player);
-    markers.filter((marker) => marker.type !== 'entrance').forEach((marker) => this.renderMarker(ctx, player, marker, this.settings.markerSize));
+    markers.filter((marker) => !['entrance', 'gate'].includes(marker.type)).forEach((marker) => this.renderMarker(ctx, player, marker, this.settings.markerSize));
     this.renderEnemies(ctx, player, enemies);
     ctx.restore();
     this.renderFrame(ctx, mouse);
-    markers.filter((marker) => marker.type === 'entrance').forEach((marker) => this.renderEdgeMarker(ctx, player, marker, this.settings.entranceSize));
+    markers.filter((marker) => ['entrance', 'gate'].includes(marker.type)).forEach((marker) => this.renderEdgeMarker(ctx, player, marker, this.settings.entranceSize));
     if (pin) this.renderEdgeMarker(ctx, player, { ...pin, type: 'pin' }, this.settings.markerSize);
     MapIcons.draw(ctx, 'player', this.centerX, this.centerY, this.settings.playerSize, { angle: player.aimAngle });
   }

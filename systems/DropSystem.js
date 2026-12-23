@@ -48,9 +48,19 @@ export class DropSystem {
     return true;
   }
 
-  collectPermanent(player) {
+  permanentSpots() {
+    const { radius } = CONFIG.itemDrops.permanentGlow;
+    return this.drops.filter((drop) => drop.alive && drop.item.permanent).map(({ x, y }) => ({ x, y, radius }));
+  }
+
+  collectAll(player) {
+    this.collectPermanent(player, () => true);
+    this.drops = [];
+  }
+
+  collectPermanent(player, wanted = (drop) => drop.item.permanent) {
     for (const drop of this.drops) {
-      if (!drop.alive || !drop.item.permanent) continue;
+      if (!drop.alive || !wanted(drop)) continue;
       player.inventory.add(drop.item.id, drop.count);
       drop.collected = true;
     }

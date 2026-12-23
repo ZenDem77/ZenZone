@@ -54,7 +54,7 @@ export class AmbienceSystem {
   }
 
   addEmitters(wanted, state, player) {
-    const { pond, river, fall, campfire, portal, legend, boss } = this.settings;
+    const { pond, river, fall, campfire, portal, legend, boss, dungeonBoss } = this.settings;
     const tier = (id) => state.enemies.filter((enemy) => enemy.alive && enemy.tierId === id);
     state.weatherBeds(player).forEach(({ name, level }) => { wanted[name] = { level }; });
     this.addEmitter(wanted, 'pondLap', this.nearest(state.water.ponds.filter((source) => !source.flows), player, (source) => source.extent), pond.range);
@@ -64,6 +64,9 @@ export class AmbienceSystem {
     this.addEmitter(wanted, 'campfire', this.nearest(fires, player), campfire.range);
     this.addEmitter(wanted, 'portalHum', this.nearest([state.portal].filter(Boolean), player, (source) => source.radius), portal.range);
     this.addEmitter(wanted, 'legendMenace', this.nearest(tier('legend'), player, (source) => source.radius), legend.range);
+    state.enemies.filter((enemy) => enemy.alive && enemy.soundBeds).forEach((source) => {
+      source.soundBeds.forEach((name) => this.addEmitter(wanted, name, this.nearest([source], player), dungeonBoss.range, dungeonBoss.floor));
+    });
     this.addEmitter(wanted, 'zenPresence', this.nearest(tier('boss'), player), boss.range, boss.floor);
   }
 

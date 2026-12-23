@@ -1,5 +1,5 @@
 import { CONFIG } from '../../data/config.js';
-import { CLASS_CRYSTAL, UPGRADE_CRYSTAL } from '../../data/items.js';
+import { CLASS_CRYSTAL, FINAL_CRYSTAL, UPGRADE_CRYSTAL } from '../../data/items.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
 import { ClassLook } from '../../render/ClassLook.js';
 import { ItemIcon } from '../ItemIcon.js';
@@ -38,7 +38,7 @@ export class ClassTab extends CharacterTab {
 
   defaultChoice(player) {
     if (ClassSystem.nextMinor(player) && !ClassSystem.canUpgrade(player)) return MINOR;
-    return player.path.length === 1 ? player.path[0] : null;
+    return player.path.length > 0 && player.path.length < ClassSystem.finalStage ? player.path[0] : null;
   }
 
   nodes(rect, player) {
@@ -201,8 +201,8 @@ export class ClassTab extends CharacterTab {
     const { iconSize, iconGap, gap } = this.page.crystals;
     let right = rect.x + rect.width;
     const y = rect.y + text.title;
-    [[CLASS_CRYSTAL, ClassSystem.crystals(player)], [UPGRADE_CRYSTAL, ClassSystem.minorCrystals(player)]].forEach(([item, count]) => {
-      const label = `${item.name}: ${count}`;
+    [FINAL_CRYSTAL, CLASS_CRYSTAL, UPGRADE_CRYSTAL].forEach((item) => {
+      const label = `${item.name}: ${player.inventory.count(item.id)}`;
       this.text(ctx, label, right, y, { size: text.small, color: text.muted, align: 'right' });
       right -= this.measure(label, text.small, false) + iconGap;
       ItemIcon.draw(ctx, item, right, y - 5, iconSize);

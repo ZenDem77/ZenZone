@@ -1,0 +1,115 @@
+import { BLESSINGS } from '../data/blessings.js';
+import { DUNGEON_RANKS, DUNGEON_THEMES, GATE_RULES } from '../data/dungeons.js';
+
+const isWhole = (value, min = 0, max = Infinity) => Number.isInteger(value) && value >= min && value <= max;
+
+export class GateBoard {
+  constructor(data = null) {
+    this.area = typeof data?.area === 'string' ? data.area : null;
+    this.open = (Array.isArray(data?.open) ? data.open : []).filter(GateBoard.isGate).map(GateBoard.cleanGate);
+    this.waiting = (Array.isArray(data?.waiting) ? data.waiting : []).filter(Number.isFinite);
+    this.nextId = Math.max(1, ...this.open.map((gate) => gate.id + 1));
+  }
+
+  static freshProgress() {
+    return { floor: 0, picks: [0], cleared: false, fallen: [], pending: 0, offers: 0, held: {}, dawnUsed: false, looted: false };
+  }
+
+  static isGate(gate) {
+    return Boolean(gate) && isWhole(gate.id, 1) && Boolean(DUNGEON_RANKS[gate.rank]) && Boolean(DUNGEON_THEMES[gate.theme])
+      && Number.isFinite(gate.x) && Number.isFinite(gate.y) && isWhole(gate.seed) && isWhole(gate.level, 1);
+  }
+
+  static cleanGate({ id, rank, theme, x, y, seed, level, progress }) {
+    return { id, rank, theme, x, y, seed, level, progress: GateBoard.cleanProgress(progress, DUNGEON_RANKS[rank].rooms) };
+  }
+
+  static cleanProgress(data, rooms) {
+    const fresh = GateBoard.freshProgress();
+    if (!data || !isWhole(data.floor, 0, rooms)) return fresh;
+    const picks = Array.isArray(data.picks) ? data.picks : [];
+    const held = Object.entries(BLESSINGS).filter(([id, { max }]) => isWhole(data.held?.[id], 1, max)).map(([id]) => [id, data.held[id]]);
+    return {
+      floor: data.floor,
+      picks: Array.from({ length: data.floor + 1 }, (_, index) => (picks[index] === 1 ? 1 : 0)),
+      cleared: data.cleared === true,
+      fallen: (Array.isArray(data.fallen) ? data.fallen : []).filter((index) => isWhole(index)),
+      pending: isWhole(data.pending) ? data.pending : 0,
+      offers: isWhole(data.offers) ? data.offers : 0,
+      held: Object.fromEntries(held),
+      dawnUsed: data.dawnUsed === true,
+      looted: data.looted === true,
+    };
+  }
+
+  static untouched({ progress }) {
+    return progress.floor === 0 && !progress.cleared && progress.fallen.length === 0;
+  }
+
+  static levelFor(rank, playerLevel, cap) {
+    const { levelOffset, levels } = DUNGEON_RANKS[rank];
+    return Math.min(cap, levels[1], Math.max(levels[0], playerLevel + levelOffset));
+  }
+
+  static isBeaten(gate) {
+    return gate.progress.cleared && gate.progress.floor === DUNGEON_RANKS[gate.rank].rooms;
+  }
+
+  enterArea(area, difficulty) {
+    const slots = GATE_RULES.difficulties[difficulty]?.slots ?? 0;
+    if (this.area !== area) {
+      this.open = [];
+      this.waiting = [];
+    }
+    this.area = area;
+    this.open = this.open.slice(0, slots);
+    this.waiting = this.waiting.slice(0, slots - this.open.length);
+    while (this.open.length + this.waiting.length < slots) this.waiting.push(0);
+  }
+
+  tick(dt) {
+    this.waiting = this.waiting.map((left) => Math.max(0, left - dt));
+  }
+
+  get isDue() {
+    return this.waiting.some((left) => left <= 0);
+  }
+
+  postpone(time) {
+    this.waiting = this.waiting.map((left) => (left <= 0 ? time : left));
+  }
+
+  add(gate) {
+    const slot = this.waiting.findIndex((left) => left <= 0);
+    if (slot >= 0) this.waiting.splice(slot, 1);
+    const added = { id: this.nextId++, progress: GateBoard.freshProgress(), ...gate };
+    this.open.push(added);
+    return added;
+  }
+
+  refreshLevels(playerLevel, cap) {
+    this.open.filter(GateBoard.untouched).forEach((gate) => { gate.level = GateBoard.levelFor(gate.rank, playerLevel, cap); });
+  }
+
+  find(id) {
+    return this.open.find((gate) => gate.id === id) ?? null;
+  }
+
+  clear(id) {
+    if (!this.find(id)) return;
+    this.open = this.open.filter((gate) => gate.id !== id);
+    this.waiting.push(GATE_RULES.respawn);
+  }
+
+  static resetProgress(gate) {
+    Object.assign(gate.progress, GateBoard.freshProgress());
+  }
+
+  serialize() {
+    return {
+      area: this.area,
+      open: this.open.map((gate) => ({ ...gate, progress: { ...gate.progress, picks: [...gate.progress.picks], fallen: [...gate.progress.fallen], held: { ...gate.progress.held } } })),
+      waiting: [...this.waiting],
+    };
+  }
+}

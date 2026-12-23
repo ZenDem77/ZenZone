@@ -79,19 +79,25 @@ export class TutorialState extends CombatState {
     const { branch } = this;
     if (!branch) return {};
     const { name, skill } = branch.next;
+    const { final } = branch;
     return {
       skillName: skill.name,
       skillPath: name,
       skillText: PathText.describe(skill, this.classDef, this.simple),
       skillCooldown: skill.cooldown,
       practiceCooldown: CONFIG.tutorial.skillCooldown,
+      ultimateName: final.ultimate.name,
+      finalName: final.name,
+      ultimateText: PathText.describe(final.ultimate, this.classDef, this.simple),
     };
   }
 
   lendSkill() {
     const { branch, player } = this;
-    if (!branch || player.path[0] === branch.id) return;
-    player.setPath(ClassSystem.fullPath(branch, 2), 0);
+    const stage = this.step?.stage ?? CONFIG.classUpgrades.levels.length;
+    if (!branch || (player.path[0] === branch.id && player.path.length === stage)) return;
+    player.setPath(ClassSystem.fullPath(branch, stage), 0);
+    player.ultimate?.resume({ charge: 1, readyAt: -Infinity });
     player.pathSkill.settings = { ...player.pathSkill.settings, cooldown: CONFIG.tutorial.skillCooldown };
   }
 

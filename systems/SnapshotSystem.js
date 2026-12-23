@@ -142,10 +142,11 @@ export class SnapshotSystem {
   static isValid(snapshot) {
     const { isNumber } = SnapshotSystem;
     if (!snapshot || typeof snapshot !== 'object') return false;
-    if (snapshot.area !== 'map' && snapshot.area !== 'bossRoom') return false;
+    if (!['map', 'bossRoom', 'dungeon'].includes(snapshot.area)) return false;
     if (!isNumber(snapshot.player?.x) || !isNumber(snapshot.player?.y)) return false;
     const map = snapshot.map;
     if (!map || !Array.isArray(map.enemies) || !Array.isArray(map.pending) || !Array.isArray(map.drops)) return false;
+    if (snapshot.area === 'dungeon') return Number.isInteger(snapshot.dungeon?.gateId) && Array.isArray(snapshot.dungeon.enemies) && Array.isArray(snapshot.dungeon.drops);
     return snapshot.area === 'map' || Boolean(snapshot.boss && typeof snapshot.boss === 'object');
   }
 }

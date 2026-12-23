@@ -30,6 +30,7 @@ const CASES = {
   galeStep: ['stormlord', ({ state, player, clock }) => player.pathSkill.activate(clock, state, { x: 1, y: 0 })],
   eyeOfTheStorm: ['stormlord', ({ player, clock }) => player.ultimate.empower(clock)],
   stun: ['astralHunter', ({ player, clock }) => Object.assign(player, { staggeredUntil: clock + 1, staggerDuration: 1 })],
+  chilled: ['astralHunter', ({ state }) => { state.groundSpeed = () => 0.6; }],
   wading: ['astralHunter', ({ state }) => { state.water.inWater = () => true; }],
 };
 

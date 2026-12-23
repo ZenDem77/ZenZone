@@ -117,7 +117,7 @@ export class Projectile {
   }
 
   onExpire(world, blocked) {
-    if (blocked) world.sound('shotBreak', { at: this });
+    if (blocked) world.sound(this.owner?.voices?.chip ?? 'shotBreak', { at: this });
   }
 
   render(ctx) {

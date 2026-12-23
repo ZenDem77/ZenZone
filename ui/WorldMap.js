@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { DUNGEON_RANKS } from '../data/dungeons.js';
+import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { WORLD_MAP_TEXT } from '../data/worldmap.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
@@ -288,6 +290,7 @@ export class WorldMap {
       ['player', this.text(WORLD_MAP_TEXT.player), {}],
       ['entrance', this.text(WORLD_MAP_TEXT.entrance.name), {}],
       ...(this.view.map.landscape ? [['waypoint', this.text(WORLD_MAP_TEXT.waypoint.label), { unlocked: true }], ['camp', this.text(WORLD_MAP_TEXT.camp.label), {}]] : []),
+      ...(this.markers.some(({ type }) => type === 'gate') ? [['gate', this.text(DUNGEON_TEXT.gate.legend), {}]] : []),
       ['pin', this.text(WORLD_MAP_TEXT.pin.name), {}],
     ];
     const height = legend.padding * 2 + rows.length * legend.row;
@@ -317,6 +320,7 @@ export class WorldMap {
     if (selected.type === 'entrance') return { name: this.text(entrance.name), label: '', text: this.text(entrance.text) };
     if (selected.type === 'waypoint') return { name: selected.name, label: this.text(waypoint.label), text: this.text(selected.unlocked ? waypoint.unlocked : waypoint.locked) };
     if (selected.type === 'camp') return { name: selected.name, label: this.text(camp.label), text: this.text(camp[selected.status]) };
+    if (selected.type === 'gate') return { name: selected.name, label: `${this.text(DUNGEON_TEXT.gate.name, selected)} · ${this.text(DUNGEON_TEXT.gate.label, { level: selected.level, rooms: DUNGEON_RANKS[selected.rank].rooms })}`, text: this.text(DUNGEON_TEXT.gate.map) };
     return { name: this.text(pin.name), label: '', text: this.text(pin.text) };
   }
 

@@ -11,7 +11,7 @@ import { HeavyDodgeBehavior } from './behaviors/HeavyDodgeBehavior.js';
 
 const TAU = Math.PI * 2;
 const DEGREES = Math.PI / 180;
-const ATTACK_STYLES = new Set(['lunge', 'projectile', 'slash']);
+const ATTACK_STYLES = new Set(['lunge', 'projectile', 'slash', 'blast', 'burrow']);
 
 export class EnemyBrain {
   constructor(enemy, profile, settings = ENEMY_AI) {

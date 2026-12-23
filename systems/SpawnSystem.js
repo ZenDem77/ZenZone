@@ -168,7 +168,7 @@ export class SpawnSystem {
       const nearAvoided = avoid !== null && avoid.points.some((point) => Math.hypot(point.x - x, point.y - y) < avoid.distance);
       const inPlace = this.isReserved({ x, y });
       const inPond = this.map.ponds.some((pond) => pond.contains({ x, y }, pond.shoreWidth + radius));
-      if (!nearPlayer && !nearCorner && !nearEntrance && !nearAvoided && !inPlace && !inPond && !this.map.blocksCircle({ x, y, radius })) return { x, y };
+      if (!nearPlayer && !nearCorner && !nearEntrance && !nearAvoided && !inPlace && !inPond && !this.map.blocksCircle({ x, y, radius }) && !avoid?.hidden?.({ x, y })) return { x, y };
     }
     return null;
   }

@@ -7,6 +7,8 @@ import { EnemyBrain } from '../ai/EnemyBrain.js';
 import { AiDebugView } from '../ai/AiDebugView.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
+import { Surge } from './Surge.js';
+import { SurgeRing } from '../ui/SurgeRing.js';
 import { EnemyExpression } from '../ai/EnemyExpression.js';
 import { COMBAT_FACES } from '../data/expressions.js';
 import { FaceRenderer } from '../render/FaceRenderer.js';
@@ -42,7 +44,9 @@ export class Enemy {
     this.angle = Math.random() * Math.PI * 2;
     this.windupStartedAt = 0;
     this.feintCancelAt = null;
-    this.brain = ENEMY_PROFILES[tierId] ? new EnemyBrain(this, ENEMY_PROFILES[tierId]) : null;
+    this.surge = null;
+    this.surgesBroken = 0;
+    this.brain = this.createBrain();
     this.planAttack();
     this.hitAt = 0;
     this.lungeStart = null;
@@ -73,8 +77,17 @@ export class Enemy {
     this.expression = new EnemyExpression(this);
   }
 
+  createBrain() {
+    const profile = ENEMY_PROFILES[this.tierId];
+    return profile ? new EnemyBrain(this, profile) : null;
+  }
+
   get controlShare() {
     return 1;
+  }
+
+  get fearless() {
+    return this.tierId === 'boss';
   }
 
   applySlow(amount, duration) {
@@ -145,6 +158,16 @@ export class Enemy {
     this.voice(`${name}${ATTACK_SUFFIX[this.attackType]}`, world);
   }
 
+  windupVoice(world) {
+    this.voice(WINDUP_SOUNDS[this.attackStyle], world);
+  }
+
+  lungeVoice(world) {
+    this.voice('enemyLunge', world);
+  }
+
+  impactVoice() {}
+
   startAlert(target, world) {
     const duration = this.behavior.alertDuration ?? 0;
     this.state = duration > 0 ? 'alerted' : 'chasing';
@@ -167,6 +190,7 @@ export class Enemy {
   isFlashing() {
     return this.state === 'windup'
       && this.attackType !== 'normal'
+      && this.attackType !== 'blue'
       && this.attackStyle !== 'projectile'
       && this.cueRemaining() <= CONFIG.combat.flashDuration + CONFIG.loop.timeEpsilon;
   }
@@ -224,8 +248,12 @@ export class Enemy {
           if (this.time >= this.alertEndsAt - CONFIG.loop.timeEpsilon) this.state = 'chasing';
           break;
         case 'chasing':
+          if (this.startAction(world)) break;
           if (this.brain) this.brain.update(dt, world);
           else this.updateChase(dt * this.terrainSpeed(world), player, distance, world);
+          break;
+        case 'busy':
+          this.updateAction(dt, world);
           break;
         case 'windup':
           this.updateWindup(clock, world, dt);
@@ -301,7 +329,9 @@ export class Enemy {
 
   beginWindup({ feint = false } = {}) {
     const variation = this.attackType === 'normal' ? 0 : this.brain?.profile.neutralVariation ?? 0;
-    const windup = this.tier.windups[this.attackType] + (Math.random() * 2 - 1) * variation;
+    const surging = this.attackType === 'blue';
+    const windup = surging ? CONFIG.combat.blue.windup : this.windupTime() + (Math.random() * 2 - 1) * variation;
+    this.surge = surging ? new Surge(this) : null;
     this.state = 'windup';
     this.windupStartedAt = this.time;
     this.aimLocked = false;
@@ -311,6 +341,10 @@ export class Enemy {
     this.windupHeard = false;
     this.lungeStart = null;
     this.lungeEnd = null;
+  }
+
+  windupTime() {
+    return this.tier.windups[this.attackType];
   }
 
   forceAttack(player, type, style) {
@@ -363,7 +397,7 @@ export class Enemy {
   updateWindup(clock, world, dt) {
     if (!this.windupHeard) {
       this.windupHeard = true;
-      this.voice(WINDUP_SOUNDS[this.attackStyle], world);
+      this.windupVoice(world);
     }
     if (this.feintCancelAt !== null && this.time >= this.feintCancelAt - CONFIG.loop.timeEpsilon) {
       this.cancelFeint();
@@ -383,13 +417,63 @@ export class Enemy {
     if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
 
+    this.strike(clock, world);
+    if (this.state === 'windup') this.startRecovery();
+  }
+
+  struck(attackType, clock, world) {
+    if (this.state === 'windup' && this.surge) this.strikeSurge(attackType, clock, world);
+  }
+
+  strikeSurge(attackType, clock, world) {
+    if (!this.surge.strike(attackType)) return;
+    const { stun, shatter, ring } = CONFIG.combat.blue;
+    const color = CONFIG.theme.telegraph.blue;
+    this.surge = null;
+    this.surgesBroken++;
+    world.sound('blueBreak', { at: this });
+    world.effects.sparks(this.x, this.y, ring.light, shatter.sparks);
+    world.effects.ring(this.x, this.y, color, shatter.ring);
+    world.camera.shake(shatter.shake);
+    this.startStun(stun, 'blue');
+    this.planAttack();
+    this.onSurgeBroken(clock, world);
+  }
+
+  onSurgeBroken() {}
+
+  releaseSurge(clock, world) {
+    const { blast } = CONFIG.combat.blue;
+    const { player } = world;
+    this.surge = null;
+    world.sound('blueBlast', { at: this });
+    world.effects.ring(this.x, this.y, CONFIG.theme.telegraph.blue, blast.ring);
+    world.camera.shake(blast.shake);
+    if (!player.alive) return;
+    CombatSystem.resolveHit(this, player, { attackType: 'blue', clock, world });
+    player.drainDashes(clock);
+  }
+
+  strike(clock, world) {
+    if (this.attackStyle === 'surge') this.releaseSurge(clock, world);
     if (this.attackStyle === 'lunge') this.lunge(clock, world);
     if (this.attackStyle === 'projectile') {
       this.attackVoice('enemyShot', world);
       this.fireProjectile(world);
     }
     if (this.attackStyle === 'slash') this.slash(clock, world);
-    if (this.state === 'windup') this.startRecovery();
+  }
+
+  startAction() {
+    return false;
+  }
+
+  updateAction() {}
+
+  onDefeated() {}
+
+  get intangible() {
+    return false;
   }
 
   trackTarget(player, dt) {
@@ -412,7 +496,7 @@ export class Enemy {
   advanceLunge(world) {
     if (!this.lungeStart) {
       this.lungeStart = { x: this.x, y: this.y };
-      this.voice('enemyLunge', world);
+      this.lungeVoice(world);
       const scale = world.water.lungeMultiplier(this);
       this.lungeEnd = { x: this.x + (this.lungeEnd.x - this.x) * scale, y: this.y + (this.lungeEnd.y - this.y) * scale };
     }
@@ -495,6 +579,7 @@ export class Enemy {
   startStun(duration, type = null) {
     const { colors } = CONFIG.combat.stun;
     this.feintCancelAt = null;
+    this.surge = null;
     this.brain?.heavyDodge.cancel();
     this.state = 'staggered';
     this.staggerEndsAt = this.time + duration;
@@ -516,6 +601,7 @@ export class Enemy {
 
   cancelAttack() {
     this.feintCancelAt = null;
+    this.surge = null;
     this.lungeStart = null;
     this.state = 'chasing';
     this.planAttack();
@@ -571,7 +657,6 @@ export class Enemy {
   }
 
   render(ctx, clock) {
-    const { theme } = CONFIG;
     if (this.isFlashing()) this.renderTelegraphArea(ctx);
     this.renderSlashSweep(ctx);
     this.renderSlash(ctx);
@@ -597,6 +682,42 @@ export class Enemy {
       ctx.rotate(-squash.angle);
       ctx.translate(-body.x, -body.y);
     }
+    this.paintBody(ctx, pose, body, clock);
+    ctx.restore();
+
+    if (mood) MoodRenderer.render(ctx, this, mood);
+    else this.renderFace(ctx, clock, { x: body.x + (recoil?.x ?? 0), y: body.y + (recoil?.y ?? 0) });
+    this.healAura.render(ctx, this.x, this.y, this.radius, this.regenGlow);
+    if (this.state === 'staggered') this.renderStagger(ctx);
+    if (this.state === 'alerted') AlertMark.render(ctx, this.x, this.y, this.radius, this.angle, this.time - this.alertStartedAt, this.alertEndsAt - this.alertStartedAt);
+    if (this.isFlashing()) {
+      CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining());
+    }
+
+    if (this.surge && this.state === 'windup') SurgeRing.render(ctx, this);
+    this.renderStatus(ctx);
+    this.brain?.heavyDodge.renderText(ctx);
+    if (CONFIG.aiDebug && this.brain) AiDebugView.render(ctx, this);
+  }
+
+  renderStatus(ctx) {
+    const { theme } = CONFIG;
+    const { label, hpBar } = CONFIG.enemyView;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    OutlinedText.render(ctx, `Lv ${this.level}`, this.x, this.y - this.radius - label.offset, label.size);
+
+    if (this.showsHpBar && this.hp < this.maxHp) {
+      const barWidth = this.radius * 2;
+      const barY = this.y + this.radius + hpBar.offset;
+      ctx.fillStyle = theme.healthBarBack;
+      ctx.fillRect(this.x - barWidth / 2, barY, barWidth, hpBar.height);
+      ctx.fillStyle = theme.enemyHealthBar;
+      ctx.fillRect(this.x - barWidth / 2, barY, barWidth * Math.max(0, this.hp / this.maxHp), hpBar.height);
+    }
+  }
+
+  paintBody(ctx, pose, body, clock) {
     ctx.fillStyle = this.bodyColor(clock);
     ctx.strokeStyle = pose?.outline ? pose.outlineColor : this.outlineColor;
     ctx.lineWidth = pose?.outline ?? CONFIG.enemyView.outlineWidth;
@@ -617,32 +738,6 @@ export class Enemy {
     }
     if (pose?.telegraphOutline) this.strokeDarkOutline(ctx, ctx.lineWidth);
     ctx.stroke();
-    ctx.restore();
-
-    if (mood) MoodRenderer.render(ctx, this, mood);
-    else this.renderFace(ctx, clock, { x: body.x + (recoil?.x ?? 0), y: body.y + (recoil?.y ?? 0) });
-    this.healAura.render(ctx, this.x, this.y, this.radius, this.regenGlow);
-    if (this.state === 'staggered') this.renderStagger(ctx);
-    if (this.state === 'alerted') AlertMark.render(ctx, this.x, this.y, this.radius, this.angle, this.time - this.alertStartedAt, this.alertEndsAt - this.alertStartedAt);
-    if (this.isFlashing()) {
-      CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining());
-    }
-
-    const { label, hpBar } = CONFIG.enemyView;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    OutlinedText.render(ctx, `Lv ${this.level}`, this.x, this.y - this.radius - label.offset, label.size);
-
-    if (this.showsHpBar && this.hp < this.maxHp) {
-      const barWidth = this.radius * 2;
-      const barY = this.y + this.radius + hpBar.offset;
-      ctx.fillStyle = theme.healthBarBack;
-      ctx.fillRect(this.x - barWidth / 2, barY, barWidth, hpBar.height);
-      ctx.fillStyle = theme.enemyHealthBar;
-      ctx.fillRect(this.x - barWidth / 2, barY, barWidth * Math.max(0, this.hp / this.maxHp), hpBar.height);
-    }
-    this.brain?.heavyDodge.renderText(ctx);
-    if (CONFIG.aiDebug && this.brain) AiDebugView.render(ctx, this);
   }
 
   renderFace(ctx, clock, body) {

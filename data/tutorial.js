@@ -168,7 +168,7 @@ export const TUTORIAL_LESSONS = [
     number: 6,
     room: 'colors',
     title: { standard: 'Attack colors', simple: 'Attack colors' },
-    summary: { standard: 'Normal, red and gold attacks.', simple: 'Read attack colors.' },
+    summary: { standard: 'Normal, red, gold and blue attacks.', simple: 'Read attack colors.' },
     steps: [
       {
         title: { standard: 'Normal attacks', simple: 'White attacks' },
@@ -216,6 +216,17 @@ export const TUTORIAL_LESSONS = [
         dummyAttack: { type: 'red' },
         task: { type: 'dodge', attack: 'red', goal: 'redDodges' },
         hint: { standard: 'Stand close, wait until the ring is almost closed, then press right mouse.', simple: 'Walk close to the dummy first.' },
+      },
+      {
+        title: { standard: 'Strike back at blue', simple: 'Hit blue attacks' },
+        text: {
+          standard: 'Dungeon bosses use a fourth color. A [[blue attack]] gathers power for {blueWindup}s and cannot be dodged or blocked. Break it first: land {blueMarks} normal hits, or one heavy, [[class skill]] or ultimate. Break {count}.',
+          simple: 'Blue means attack! Hit it {blueMarks} times before the blue ring closes. Do not run.',
+        },
+        keys: ['LMB'],
+        dummyAttack: { type: 'blue', style: 'surge' },
+        task: { type: 'strikeBack', goal: 'blueBreaks' },
+        hint: { standard: 'Stay close and keep hitting while the blue ring is up. Each hit puts out one mark below it.', simple: 'Stand close and keep hitting.' },
       },
     ],
   },
@@ -334,6 +345,19 @@ export const TUTORIAL_LESSONS = [
         task: { type: 'skillUse' },
         hint: { standard: 'Press {skillKey} to use it.', simple: 'Press {skillKey}.' },
       },
+      {
+        title: { standard: 'Your ultimate', simple: 'The biggest skill' },
+        text: {
+          standard: 'The final class, from level {finalLevel}, gives you an [[ultimate]] on {ultimateKey}. This is {ultimateName}, from the {finalName}. Hits, parries and perfect dodges charge it in a run. It is full now, so use it on the dummy.',
+          simple: 'This is {ultimateName}. Point at the dummy and press {ultimateKey}.',
+        },
+        keys: ['Q'],
+        branch: 0,
+        stage: 3,
+        dummyAttack: false,
+        task: { type: 'ultimateUse' },
+        hint: { standard: 'Point at the dummy and press {ultimateKey}.', simple: 'Press {ultimateKey}.' },
+      },
     ],
   },
   {
@@ -412,7 +436,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'What you can lose', simple: 'Falling' },
         text: {
-          standard: 'If you fall in {challengerName} you lose {challengerLoss} level, and in {apexName} {apexLoss} levels, but never below your last [[checkpoint]]. You keep your materials, and lost levels are not refunded. The Level page shows what is at risk.',
+          standard: 'If you fall in {challengerName} you lose {challengerLoss} level, and in {apexName} {apexLoss} level, but never below your last [[checkpoint]]. You keep your materials, and lost levels are not refunded. The Level page shows what is at risk.',
           simple: 'Falling costs a level or two. You keep your materials.',
         },
         keys: [],
@@ -543,8 +567,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: '{apexName}', simple: '{apexName}' },
         text: {
-          standard: 'In {apexName}, a fall costs {apexLoss} levels, and only every {apexInterval}th level is a checkpoint, so falls can take you further back.',
-          simple: 'A fall costs {apexLoss} levels. Checkpoints are further apart.',
+          standard: 'In {apexName}, a fall costs {apexLoss} level, and only every {apexInterval}th level is a checkpoint, so falls can take you further back.',
+          simple: 'A fall costs {apexLoss} level. Checkpoints are further apart.',
         },
         keys: [],
         track: 3,
@@ -620,6 +644,7 @@ export const TUTORIAL_KEY_CODES = {
   SPACE: ['Space'],
   C: ['KeyC'],
   E: ['KeyE'],
+  Q: ['KeyQ'],
 };
 
 export const TUTORIAL_UI = {

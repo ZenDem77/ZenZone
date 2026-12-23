@@ -84,6 +84,7 @@ export class BossPreview {
 
   renderArea(ctx, clock) {
     this.entrance?.render(ctx, clock);
+    this.entrance?.renderLabel(ctx);
     if (!this.inside) return;
     this.renderGate(ctx, clock);
     if (this.boss && !this.intro.playing) this.boss.render(ctx, clock);

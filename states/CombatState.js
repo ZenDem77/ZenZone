@@ -33,6 +33,8 @@ import { PathfindingSystem } from '../systems/PathfindingSystem.js';
 import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { CharacterButton } from '../ui/CharacterButton.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
+import { ShieldOutline } from '../ui/ShieldOutline.js';
+import { SurgeRing } from '../ui/SurgeRing.js';
 import { StatusBar } from '../ui/StatusBar.js';
 import { UltimateHint } from '../ui/UltimateHint.js';
 import { StatusSystem } from '../systems/StatusSystem.js';
@@ -55,6 +57,7 @@ export class CombatState extends State {
     this.levelBadge = new LevelBadge();
     this.notice = new NoticeBanner(CONFIG.save.updateNotice);
     this.skillCluster = new SkillCluster(width, height);
+    this.shieldOutline = new ShieldOutline(this.healthBar);
     this.statusBar = new StatusBar(this.healthBar.centerX - bar.width / 2, this.healthBar.y);
     this.ultimateHint = new UltimateHint(width, height);
     this.pointerOverUi = false;
@@ -124,11 +127,15 @@ export class CombatState extends State {
   endUltimate() {
     this.ultimateScene = null;
     this.camera.baseZoom = 1;
-    this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
+    this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
+  }
+
+  createMap(areaConfig) {
+    return new GameMap(areaConfig);
   }
 
   loadArea(areaConfig) {
-    this.map = new GameMap(areaConfig);
+    this.map = this.createMap(areaConfig);
     this.water = new WaterSystem(this.map, areaConfig);
     this.map.ponds = this.water.ponds;
     this.pathfinding = new PathfindingSystem(this.map);
@@ -204,7 +211,7 @@ export class CombatState extends State {
     this.deathEffects.updateGame(dt, this);
     this.removeDeadEnemies();
     this.drops.update(dt, this.player, this);
-    this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
+    this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
 
     if (!this.player.alive) {
       this.startDying();
@@ -391,6 +398,7 @@ export class CombatState extends State {
     const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
     enemy.voice(CONFIG.deathEffects.sounds[enemy.tierId], this);
     this.deathEffects.spawn(enemy);
+    enemy.onDefeated(this);
     if (!explodes) this.water.splash('fall', enemy, this, enemy.radius);
     const rewarded = !enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp;
     if (rewarded && !explodes) this.rewardKill(enemy);
@@ -521,6 +529,7 @@ export class CombatState extends State {
     this.skillCast?.update(realDt);
     if (this.skillCast?.finished) this.skillCast = null;
     this.healthBar.update(realDt);
+    this.shieldOutline.update(realDt, this.player.shieldTotal());
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
     this.notice.update(realDt);
@@ -603,6 +612,14 @@ export class CombatState extends State {
     this.slow = { startedAt: active ? this.slow.startedAt : clock, until: clock + duration, factor, focus };
   }
 
+  cameraTarget() {
+    return this.player;
+  }
+
+  groundSpeed() {
+    return 1;
+  }
+
   goldHitIn(player) {
     const threats = [...this.enemies, ...this.projectiles].map((source) => source.goldHitIn?.(player) ?? Infinity);
     return Math.min(Infinity, ...threats);
@@ -654,7 +671,7 @@ export class CombatState extends State {
         const dy = b.y - a.y;
         const distance = Math.hypot(dx, dy);
         const overlap = a.radius + b.radius - distance;
-        if (overlap <= 0 || distance === 0) continue;
+        if (a.intangible || b.intangible || overlap <= 0 || distance === 0) continue;
         const pushX = (dx / distance) * (overlap / 2);
         const pushY = (dy / distance) * (overlap / 2);
         a.x -= pushX;
@@ -671,6 +688,7 @@ export class CombatState extends State {
     const { player } = this;
     if (!player.alive || player.isDashing(clock) || player.isHeavyDashing()) return;
     for (const enemy of this.enemies) {
+      if (enemy.intangible) continue;
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const distance = Math.hypot(dx, dy);
@@ -743,10 +761,14 @@ export class CombatState extends State {
     this.skillCast?.renderOver(ctx);
     this.water.renderSpray(ctx);
     if (!this.skillCast?.inking) {
-      this.map.renderCanopy(ctx, this.camera, this.dying ? enemies : [this.player, ...enemies]);
+      this.map.renderCanopy(ctx, this.camera, this.dying ? enemies : [this.player, ...enemies, ...this.keptInView()]);
       this.renderSkyLife(ctx);
     }
     this.effects.renderOver(ctx);
+    if (!this.dying && !scene && !this.skillCast?.inking) {
+      this.renderLabels(ctx);
+      enemies.filter(({ surge }) => surge).forEach((enemy) => SurgeRing.renderMarks(ctx, enemy));
+    }
     this.damageNumbers.render(ctx);
     if (this.showsGuide) this.renderFreeze(ctx, clock);
     ctx.restore();
@@ -791,6 +813,7 @@ export class CombatState extends State {
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
     this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player));
+    this.shieldOutline.render(ctx);
     const bar = this.healthBar;
     this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
     const statuses = StatusSystem.collect(this.player, this, clock);
@@ -843,6 +866,12 @@ export class CombatState extends State {
   }
 
   renderSkyLife() {}
+
+  renderLabels() {}
+
+  keptInView() {
+    return this.drops.permanentSpots();
+  }
 
   renderScreenTint() {}
 

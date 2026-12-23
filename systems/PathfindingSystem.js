@@ -11,6 +11,10 @@ export class PathfindingSystem {
     this.grids = new Map();
   }
 
+  refresh() {
+    this.grids.clear();
+  }
+
   clearance(radius) {
     const { padding, radiusBucket } = this.settings;
     return Math.ceil((radius + padding) / radiusBucket) * radiusBucket;

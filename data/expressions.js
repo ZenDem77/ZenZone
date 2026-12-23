@@ -24,7 +24,7 @@ export const EXPRESSIONS = {
 };
 
 export const COMBAT_FACES = {
-  windup: { normal: 'strain', red: 'furious', gold: 'menace' },
+  windup: { normal: 'strain', red: 'furious', gold: 'menace', blue: 'strain' },
   chasing: { approach: 'determined', attack: 'determined', strafe: 'sly', flank: 'sly', hold: 'strain', retreat: 'wary', reposition: 'wary', search: 'puzzled' },
   staggered: 'dizzy',
   alerted: 'surprised',

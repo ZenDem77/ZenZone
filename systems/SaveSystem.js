@@ -35,6 +35,7 @@ export class SaveSystem {
       legendsSinceCrystal: run.legendsSinceCrystal,
       guide: run.guide.serialize(),
       discoveries: run.discoveries.serialize(),
+      gates: run.gates.serialize(),
     };
   }
 

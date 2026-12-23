@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, press, run, storage } from './helpers/headless.mjs';
+import { ShieldOutline } from '../ui/ShieldOutline.js';
 import { CONFIG } from '../data/config.js';
 import { CLASSES } from '../data/classes.js';
 import { CLASS_CRYSTAL, UPGRADE_CRYSTAL } from '../data/items.js';
@@ -199,6 +200,27 @@ test('E does nothing before the second upgrade and respects its cooldown after',
   press(game, 'KeyE');
   run(game, castTime + 0.1);
   assert.equal(player.pathSkill.readyAt, readyAt);
+});
+
+test('the blue outline follows the shield, counts two together and goes away with them', () => {
+  const { player } = arena('melee', ['knight', 'paladin', 'dawnbringer'], 80);
+  const outline = new ShieldOutline({ centerX: 0, y: 0, width: 100, height: 20 });
+  const settle = () => { for (let i = 0; i < 60; i++) outline.update(1 / 60, player.shieldTotal()); };
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} is not ${b}`);
+  settle();
+  assert.equal(outline.opacity, 0);
+  Object.assign(player.pathSkill, { active: true, shield: 100, maxShield: 200 });
+  settle();
+  close(outline.shown, 0.5);
+  Object.assign(player.ultimate, { shield: 300, maxShield: 300 });
+  settle();
+  close(outline.shown, 0.8);
+  player.pathSkill.reset();
+  settle();
+  close(outline.shown, 0.6);
+  player.ultimate.reset();
+  settle();
+  assert.equal(outline.opacity, 0);
 });
 
 test('Aegis absorbs a fifth of max HP, passes the rest on, and bursts once', () => {

@@ -20,7 +20,7 @@ export class BossEntrance {
 
   render(ctx, clock) {
     const { theme } = CONFIG;
-    const { outlineWidth, outlineColor, light, spinSpeed, pulse, label } = CONFIG.bossEntranceView;
+    const { outlineWidth, outlineColor, light, spinSpeed, pulse } = CONFIG.bossEntranceView;
     const sides = CONFIG.boss.sides;
     GroundLight.render(ctx, this.x, this.y, this.radius, light);
     ctx.save();
@@ -45,8 +45,12 @@ export class BossEntrance {
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius * (pulse.size + pulse.amount * Math.sin(clock * pulse.speed)), 0, Math.PI * 2);
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
 
+  renderLabel(ctx) {
+    const { label } = CONFIG.bossEntranceView;
+    ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     OutlinedText.render(ctx, CONFIG.boss.name, this.x, this.y - this.radius - label.offset, label.size);

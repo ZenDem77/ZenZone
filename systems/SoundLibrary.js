@@ -7,6 +7,68 @@ export class SoundLibrary {
     this.context = context;
     this.noiseBuffer = this.createNoiseBuffer(2);
     this.crackleBuffer = this.createCrackleBuffer(CONFIG.audio.crackle);
+    this.flickerBuffer = this.createFlickerBuffer(CONFIG.audio.flicker);
+    this.driveCurves = new Map();
+  }
+
+  createFlickerBuffer({ seconds, perSecond }) {
+    const { sampleRate } = this.context;
+    const length = Math.floor(sampleRate * seconds);
+    const buffer = this.context.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    const count = seconds * perSecond;
+    const points = Array.from({ length: count }, () => Math.random() * 2 - 1);
+    for (let i = 0; i < length; i++) {
+      const at = (i / length) * count;
+      const index = Math.floor(at);
+      const blend = (1 - Math.cos((at - index) * Math.PI)) / 2;
+      data[i] = points[index] * (1 - blend) + points[(index + 1) % count] * blend;
+    }
+    return buffer;
+  }
+
+  driveCurve(amount) {
+    if (!this.driveCurves.has(amount)) {
+      const { points } = CONFIG.audio.limiter;
+      const curve = Float32Array.from({ length: points }, (_, i) => Math.tanh(((i / (points - 1)) * 2 - 1) * amount) / Math.tanh(amount));
+      this.driveCurves.set(amount, curve);
+    }
+    return this.driveCurves.get(amount);
+  }
+
+  drive(output, amount) {
+    const shaper = this.context.createWaveShaper();
+    shaper.curve = this.driveCurve(amount);
+    shaper.connect(output);
+    return shaper;
+  }
+
+  scatter(output, spread) {
+    const panner = this.context.createStereoPanner?.();
+    if (!panner) return output;
+    panner.pan.value = (Math.random() * 2 - 1) * Math.min(1, spread);
+    panner.connect(output);
+    return panner;
+  }
+
+  flicker(param, { rate, depth }, level, at) {
+    const source = this.context.createBufferSource();
+    const amount = this.context.createGain();
+    source.buffer = this.flickerBuffer;
+    source.loop = true;
+    source.playbackRate.value = rate / CONFIG.audio.flicker.perSecond;
+    amount.gain.value = (level * depth) / 2;
+    source.connect(amount).connect(param);
+    source.start(at, Math.random() * CONFIG.audio.flicker.seconds);
+    return source;
+  }
+
+  flickerGate(output, settings, at, end) {
+    const gate = this.context.createGain();
+    gate.gain.value = 1 - settings.depth / 2;
+    this.flicker(gate.gain, settings, 1, at).stop(end);
+    gate.connect(output);
+    return gate;
   }
 
   createCrackleBuffer({ seconds, perSecond, snap, quietest }) {
@@ -90,8 +152,9 @@ export class SoundLibrary {
     return Math.max(0, ...lengths, ...runs.map(SoundLibrary.runLength), ...variants.map(SoundLibrary.duration));
   }
 
-  envelope(gainNode, start, peak, attack, decay) {
+  envelope(gainNode, start, peak, attack, decay, swell = 0) {
     gainNode.gain.setValueAtTime(SILENCE, start);
+    if (swell) gainNode.gain.exponentialRampToValueAtTime(peak * swell, start + attack * CONFIG.audio.swellLead);
     gainNode.gain.exponentialRampToValueAtTime(peak, start + attack);
     gainNode.gain.exponentialRampToValueAtTime(SILENCE, start + attack + decay);
   }
@@ -107,8 +170,9 @@ export class SoundLibrary {
     const level = this.context.createGain();
     level.gain.value = gain * trim * SoundLibrary.spread(vary.gain);
     level.connect(output);
-    this.layers(level, recipe, tuned);
-    if (variants) this.layers(level, variants[Math.floor(Math.random() * variants.length)], tuned);
+    const target = recipe.drive ? this.drive(level, recipe.drive) : level;
+    this.layers(target, recipe, tuned);
+    if (variants) this.layers(target, variants[Math.floor(Math.random() * variants.length)], tuned);
   }
 
   layers(output, { tones = [], noises = [], bells = [], crackles = [], choirs = [], runs = [] }, pitch) {
@@ -130,7 +194,7 @@ export class SoundLibrary {
     return gate;
   }
 
-  crackle(output, { filter = 'highpass', from, to = from, q = 0.7, speed = 1, start = 0, attack = 0.002, decay, peak }, pitch = 1) {
+  crackle(output, { filter = 'highpass', from, to = from, q = 0.7, speed = 1, start = 0, attack = 0.002, decay, peak, swell = 0 }, pitch = 1) {
     const at = this.context.currentTime + start;
     const source = this.context.createBufferSource();
     const biquad = this.context.createBiquadFilter();
@@ -141,7 +205,7 @@ export class SoundLibrary {
     biquad.type = filter;
     biquad.Q.value = q;
     this.sweep(biquad.frequency, from * pitch, to * pitch, at, attack + decay);
-    this.envelope(gain, at, peak, attack, decay);
+    this.envelope(gain, at, peak, attack, decay, swell);
     source.connect(biquad).connect(gain).connect(output);
     source.start(at, Math.random());
     source.stop(at + attack + decay + 0.05);
@@ -180,7 +244,7 @@ export class SoundLibrary {
     }));
   }
 
-  tone(output, { type = 'sine', from, to = from, start = 0, attack = 0.005, decay, peak, detune = 0, wobble = null, buzz = null }, pitch = 1) {
+  tone(output, { type = 'sine', from, to = from, start = 0, attack = 0.005, decay, peak, detune = 0, wobble = null, buzz = null, swell = 0 }, pitch = 1) {
     const at = this.context.currentTime + start;
     const end = at + attack + decay;
     const oscillator = this.context.createOscillator();
@@ -188,15 +252,17 @@ export class SoundLibrary {
     oscillator.type = type;
     oscillator.detune.value = detune;
     this.sweep(oscillator.frequency, from * pitch, to * pitch, at, attack + decay);
-    this.envelope(gain, at, peak, attack, decay);
+    this.envelope(gain, at, peak, attack, decay, swell);
     oscillator.connect(gain).connect(buzz ? this.buzz(output, buzz, at, end) : output);
     if (wobble) this.modulate(oscillator.frequency, wobble.rate, wobble.depth * pitch, at).stop(end);
     oscillator.start(at);
     oscillator.stop(end + 0.05);
   }
 
-  noise(output, { filter = 'bandpass', from, to = from, q = 1, start = 0, attack = 0.005, decay, peak, buzz = null }, pitch = 1) {
+  noise(output, { filter = 'bandpass', from, to = from, q = 1, start = 0, attack = 0.005, decay, peak, buzz = null, flicker = null, swell = 0 }, pitch = 1) {
     const at = this.context.currentTime + start;
+    const end = at + attack + decay + 0.05;
+    const gated = buzz ? this.buzz(output, buzz, at, end) : output;
     const source = this.context.createBufferSource();
     const biquad = this.context.createBiquadFilter();
     const gain = this.context.createGain();
@@ -205,13 +271,13 @@ export class SoundLibrary {
     biquad.type = filter;
     biquad.Q.value = q;
     this.sweep(biquad.frequency, from * pitch, to * pitch, at, attack + decay);
-    this.envelope(gain, at, peak, attack, decay);
-    source.connect(biquad).connect(gain).connect(buzz ? this.buzz(output, buzz, at, at + attack + decay + 0.05) : output);
+    this.envelope(gain, at, peak, attack, decay, swell);
+    source.connect(biquad).connect(gain).connect(flicker ? this.flickerGate(gated, flicker, at, end) : gated);
     source.start(at, Math.random());
-    source.stop(at + attack + decay + 0.05);
+    source.stop(end);
   }
 
-  bell(output, { from, to = from, ratio, index, start = 0, attack = 0.002, decay, peak }, pitch = 1) {
+  bell(output, { from, to = from, ratio, index, start = 0, attack = 0.002, decay, peak, swell = 0 }, pitch = 1) {
     const at = this.context.currentTime + start;
     const length = attack + decay;
     const carrier = this.context.createOscillator();
@@ -221,7 +287,7 @@ export class SoundLibrary {
     this.sweep(carrier.frequency, from * pitch, to * pitch, at, length);
     this.sweep(modulator.frequency, from * ratio * pitch, to * ratio * pitch, at, length);
     this.sweep(depth.gain, from * ratio * index * pitch, 1, at, length);
-    this.envelope(gain, at, peak, attack, decay);
+    this.envelope(gain, at, peak, attack, decay, swell);
     modulator.connect(depth).connect(carrier.frequency);
     carrier.connect(gain).connect(output);
     for (const oscillator of [carrier, modulator]) {
@@ -230,13 +296,13 @@ export class SoundLibrary {
     }
   }
 
-  run(output, { notes, pick = null, gap, jitter = 0, start = 0, voice, lastDecay = voice.decay }, pitch) {
+  run(output, { notes, pick = null, gap, jitter = 0, start = 0, voice, lastDecay = voice.decay, spread = 0 }, pitch) {
     const count = pick ? Math.round(SoundLibrary.between(pick)) : notes.length;
     let at = start;
     for (let i = 0; i < count; i++) {
       const from = notes[pick ? Math.floor(Math.random() * notes.length) : i];
       const decay = i === count - 1 ? lastDecay : voice.decay;
-      this[voice.kind](output, { ...voice, from, to: from * (voice.rise ?? 1), start: at, decay }, pitch);
+      this[voice.kind](spread ? this.scatter(output, spread) : output, { ...voice, from, to: from * (voice.rise ?? 1), start: at, decay }, pitch);
       at += gap * SoundLibrary.spread(jitter);
     }
   }
@@ -251,11 +317,11 @@ export class SoundLibrary {
     return oscillator;
   }
 
-  loop({ tones = [], noises = [], fadeIn, fadeOut }, output) {
+  loop({ tones = [], noises = [], crackles = [], fadeIn, fadeOut }, output) {
     const at = this.context.currentTime;
     const fader = this.context.createGain();
     const level = this.context.createGain();
-    const sources = [...tones.map((layer) => this.loopTone(level, layer, at)), ...noises.map((layer) => this.loopNoise(level, layer, at))].flat();
+    const sources = [...tones.map((layer) => this.loopTone(level, layer, at)), ...noises.map((layer) => this.loopNoise(level, layer, at)), ...crackles.map((layer) => this.loopNoise(level, layer, at, this.crackleBuffer))].flat();
     fader.gain.setValueAtTime(0, at);
     fader.gain.linearRampToValueAtTime(1, at + fadeIn);
     level.connect(fader).connect(output);
@@ -270,12 +336,14 @@ export class SoundLibrary {
     return { level: level.gain, stop };
   }
 
-  loopLevel(output, { level, pulse = null }, at) {
+  loopLevel(output, { level, pulse = null, flicker = null }, at) {
     const gain = this.context.createGain();
     const depth = pulse ? (level * pulse.depth) / 2 : 0;
-    gain.gain.value = level - depth;
+    gain.gain.value = level - depth - (flicker ? (level * flicker.depth) / 2 : 0);
     gain.connect(output);
-    return { gain, modulators: pulse ? [this.modulate(gain.gain, pulse.rate, depth, at)] : [] };
+    const modulators = pulse ? [this.modulate(gain.gain, pulse.rate, depth, at)] : [];
+    if (flicker) modulators.push(this.flicker(gain.gain, flicker, level, at));
+    return { gain, modulators };
   }
 
   loopTone(output, layer, at) {
@@ -290,12 +358,13 @@ export class SoundLibrary {
     return [oscillator, ...modulators];
   }
 
-  loopNoise(output, layer, at) {
-    const { filter = 'bandpass', from, q = 1, sweep = null } = layer;
+  loopNoise(output, layer, at, buffer = this.noiseBuffer) {
+    const { filter = 'bandpass', from, q = 1, sweep = null, speed = 1 } = layer;
     const { gain, modulators } = this.loopLevel(output, layer, at);
     const source = this.context.createBufferSource();
     const biquad = this.context.createBiquadFilter();
-    source.buffer = this.noiseBuffer;
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
     source.loop = true;
     biquad.type = filter;
     biquad.Q.value = q;

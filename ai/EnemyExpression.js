@@ -16,7 +16,7 @@ export class EnemyExpression {
   }
 
   get resting() {
-    return this.enemy.tierId === 'boss' ? COMBAT_FACES.bossIdle : COMBAT_FACES.idle;
+    return this.enemy.fearless ? COMBAT_FACES.bossIdle : COMBAT_FACES.idle;
   }
 
   get age() {
@@ -54,7 +54,7 @@ export class EnemyExpression {
     if (!player.alive) return COMBAT_FACES.victory;
     if (enemy.state === 'returning') return COMBAT_FACES.returning;
     if (enemy.state === 'idle') return this.resting;
-    if (enemy.tierId !== 'boss' && enemy.hp <= enemy.maxHp * settings.lowHp) return COMBAT_FACES.lowHp;
+    if (!enemy.fearless && enemy.hp <= enemy.maxHp * settings.lowHp) return COMBAT_FACES.lowHp;
     return COMBAT_FACES.chasing[enemy.brain?.mode] ?? COMBAT_FACES.chase;
   }
 

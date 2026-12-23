@@ -282,8 +282,8 @@ export const GUIDE_MOMENTS = [
         target: 'difficultyLabel',
         title: { standard: 'Welcome to {apexName}', simple: '{apexName}' },
         text: {
-          standard: 'On {apexName}, a fall costs {apexLoss} levels, and only every {apexInterval}th level is a checkpoint. Enemy levels now follow yours, so they grow as you do.',
-          simple: 'Falling now costs {apexLoss} levels. Enemies grow with you.',
+          standard: 'On {apexName}, a fall costs {apexLoss} level, and only every {apexInterval}th level is a checkpoint. Enemy levels now follow yours, so they grow as you do.',
+          simple: 'Falling now costs {apexLoss} level. Enemies grow with you.',
         },
       },
     ],

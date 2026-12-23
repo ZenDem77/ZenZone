@@ -1,17 +1,17 @@
+import { BOSS_LOOPS, BOSS_SOUNDS } from './bossSounds.js';
+import { AAH, OOH, VOID } from './soundParts.js';
+
 const NOTE = {
   D2: 73.42, A2: 110, D3: 146.83, A3: 220, B3: 246.94, D4: 293.66, E4: 329.63, Fs4: 369.99, A4: 440, B4: 493.88,
   D5: 587.33, E5: 659.26, Fs5: 739.99, A5: 880, B5: 987.77, D6: 1174.66, E6: 1318.51, Fs6: 1479.98, A6: 1760, B6: 1975.53, D7: 2349.32,
 };
 
-const VOID = { D1: 36.71, Eb2: 77.78, Bb2: 116.54, Eb3: 155.56, Ab3: 207.65, Bb3: 233.08, D4: 293.66, Eb4: 311.13, Ab4: 415.3 };
 
 const HARP = { kind: 'tone', type: 'triangle', attack: 0.004, decay: 0.45, peak: 0.14 };
 const BELL = { kind: 'bell', ratio: 3.5, index: 1.4, attack: 0.002, decay: 0.7, peak: 0.12 };
 const GLASS = { kind: 'bell', ratio: 2.76, index: 0.9, attack: 0.002, decay: 0.4, peak: 0.07 };
 const WOOD = { type: 'triangle', attack: 0.001, decay: 0.05, peak: 0.2 };
 
-const AAH = [{ frequency: 720, q: 6, level: 1 }, { frequency: 1150, q: 8, level: 0.7 }, { frequency: 2700, q: 10, level: 0.35 }];
-const OOH = [{ frequency: 340, q: 5, level: 1 }, { frequency: 820, q: 8, level: 0.5 }, { frequency: 2400, q: 10, level: 0.12 }];
 
 const BUBBLE = { kind: 'tone', rise: 1.55, attack: 0.003, decay: 0.05, peak: 0.07 };
 const BUBBLES = [540, 680, 860, 1080, 1360, 1720];
@@ -20,17 +20,18 @@ const UI = { bus: 'ui' };
 const SOFT = { pitch: 0.06, gain: 0.15 };
 const LIVELY = { pitch: 0.12, gain: 0.25 };
 
-export const TIER_PITCH = { common: 1.25, elite: 1, legend: 0.74, boss: 0.56 };
+export const TIER_PITCH = { common: 1.25, elite: 1, legend: 0.74, boss: 0.56, shieldbearer: 0.95, bomber: 1.2, mender: 1.15, burrower: 0.82, splitter: 0.9, summoner: 0.88, spawnling: 1.45, matt: 0.75, qyrie: 0.95, moonTwin: 0.95, terence: 0.88, frank: 0.82 };
 
-export const ATTACK_SUFFIX = { normal: '', red: 'Red', gold: 'Gold' };
+export const ATTACK_SUFFIX = { normal: '', red: 'Red', gold: 'Gold', blue: '' };
 
-export const WINDUP_SOUNDS = { lunge: 'windupLunge', slash: 'windupSlash', projectile: 'windupProjectile' };
+export const WINDUP_SOUNDS = { lunge: 'windupLunge', slash: 'windupSlash', projectile: 'windupProjectile', blast: 'windupBlast', burrow: 'windupBurrow', surge: 'blueGather' };
 
 export const SKILL_READY_SOUNDS = { heavy: 'heavyReady', heal: 'healReady', skill: 'skillReady', ultimate: 'ultimateReady' };
 
 export const PICKUP_COMBO = { window: 0.7, steps: [1, 1.122, 1.26, 1.498, 1.682, 2] };
 
 export const SOUNDS = {
+  ...BOSS_SOUNDS,
   uiHover: { gain: 2.2, ...UI, yields: 0.12, gap: 0.05, vary: { pitch: 0.02, gain: 0.1 }, tones: [{ ...WOOD, from: NOTE.A5, decay: 0.025, peak: 0.045 }] },
   uiPress: { gain: 1.2, ...UI, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.06, peak: 0.2 }], noises: [{ filter: 'bandpass', from: 1900, q: 1.4, attack: 0.001, decay: 0.025, peak: 0.12 }] },
   uiConfirm: { ...UI, reverb: 0.25, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.05, peak: 0.16 }], runs: [{ notes: [NOTE.D5, NOTE.A5], gap: 0.07, voice: { ...BELL, decay: 0.45, peak: 0.11 } }] },
@@ -141,6 +142,10 @@ export const SOUNDS = {
   worldSplitter: { gain: 2, priority: true, reverb: 0.6, noises: [{ filter: 'bandpass', from: 1500, to: 260, q: 0.5, attack: 0.002, decay: 0.6, peak: 0.55 }, { filter: 'bandpass', from: 400, to: 180, q: 0.8, start: 0.1, attack: 0.08, decay: 0.8, peak: 0.4, buzz: { rate: 21, depth: 0.6 } }], crackles: [{ filter: 'bandpass', from: 1900, to: 600, speed: 0.6, decay: 1, peak: 1.4 }], bells: [{ from: VOID.Eb3, ratio: 2.76, index: 2.6, decay: 0.8, peak: 0.14 }] },
   zeroStar: { gain: 1.8, priority: true, reverb: 0.85, noises: [{ filter: 'bandpass', from: 700, to: 6000, q: 1.1, attack: 0.004, decay: 0.4, peak: 0.5 }, { filter: 'bandpass', from: 5200, to: 900, q: 1.2, start: 0.12, attack: 0.05, decay: 0.8, peak: 0.24 }], bells: [{ from: NOTE.A6, to: NOTE.A5, ratio: 2.76, index: 1.6, decay: 1.1, peak: 0.12 }], runs: [{ notes: [NOTE.A6, NOTE.E6, NOTE.Fs6, NOTE.D6], gap: 0.09, start: 0.12, voice: { ...GLASS, decay: 0.7, peak: 0.07 } }] },
   eyeOfTheStorm: { gain: 1.9, priority: true, reverb: 0.7, noises: [{ filter: 'bandpass', from: 900, to: 5600, q: 1, attack: 0.004, decay: 0.24, peak: 0.5 }, { filter: 'bandpass', from: 5200, to: 700, q: 0.9, start: 0.06, attack: 0.004, decay: 0.6, peak: 0.5 }], crackles: [{ filter: 'highpass', from: 2800, speed: 1.6, start: 0.05, decay: 0.6, peak: 1 }], bells: [{ from: NOTE.E6, ratio: 1.41, index: 2, start: 0.05, decay: 0.7, peak: 0.1 }] },
+  octaGain: { priority: true, reverb: 0.65, runs: [{ notes: [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.B5, NOTE.D6, NOTE.Fs6], gap: 0.07, voice: { ...GLASS, decay: 0.7, peak: 0.1 }, lastDecay: 1.4 }], choirs: [{ notes: [NOTE.D4, NOTE.A4], glide: 1, vowel: OOH, attack: 0.15, decay: 0.8, peak: 0.3 }] },
+  blessingGain: { priority: true, reverb: 0.6, runs: [{ notes: [NOTE.A4, NOTE.D5, NOTE.E5, NOTE.A5, NOTE.D6], gap: 0.07, voice: { ...HARP, decay: 0.8, peak: 0.13 }, lastDecay: 1.2 }], choirs: [{ notes: [NOTE.D4, NOTE.Fs4, NOTE.A4], glide: 1, vowel: AAH, attack: 0.2, decay: 0.7, peak: 0.3 }] },
+  thunderAnswer: { gain: 1.4, priority: true, reverb: 0.4, noises: [{ filter: 'highpass', from: 3400, attack: 0.001, decay: 0.12, peak: 0.4 }, { filter: 'bandpass', from: 1800, to: 420, q: 0.7, start: 0.03, attack: 0.004, decay: 0.4, peak: 0.36 }], crackles: [{ filter: 'highpass', from: 3000, to: 1800, speed: 1.3, decay: 0.4, peak: 0.7 }] },
+  secondDawn: { priority: true, reverb: 0.75, choirs: [{ notes: [NOTE.D4, NOTE.A4, NOTE.D5, NOTE.Fs5], glide: 1.2, vowel: AAH, attack: 0.06, hold: 0.15, decay: 0.9, peak: 0.45 }], runs: [{ notes: [NOTE.D5, NOTE.A5, NOTE.D6, NOTE.A6], gap: 0.07, voice: { ...BELL, decay: 0.9, peak: 0.1 }, lastDecay: 1.3 }] },
   pentaGain: { priority: true, reverb: 0.55, runs: [{ notes: [NOTE.A5, NOTE.D6, NOTE.Fs6, NOTE.A6], gap: 0.07, voice: { ...GLASS, decay: 0.6, peak: 0.1 }, lastDecay: 1.1 }] },
   minorUpgrade: { priority: true, reverb: 0.5, runs: [{ notes: [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6], gap: 0.07, voice: HARP, lastDecay: 0.9 }] },
   classUpgrade: { priority: true, reverb: 0.7, choirs: [{ notes: [NOTE.D4, NOTE.A4, NOTE.D5, NOTE.Fs5], glide: 1, vowel: AAH, attack: 0.18, decay: 1.3, peak: 0.5 }], runs: [{ notes: [NOTE.D4, NOTE.A4, NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6], gap: 0.09, voice: HARP, lastDecay: 1.2 }, { notes: [NOTE.D5, NOTE.A5, NOTE.D6], gap: 0.12, start: 0.5, voice: { ...BELL, decay: 1.1, peak: 0.1 } }], noises: [{ filter: 'bandpass', from: 700, to: 5200, q: 1.4, attack: 0.45, decay: 0.5, peak: 0.08 }] },
@@ -158,6 +163,19 @@ export const SOUNDS = {
   windupProjectile: { voices: 3, vary: SOFT, tones: [{ from: VOID.Eb3, to: VOID.Eb4, attack: 0.18, decay: 0.12, peak: 0.1, wobble: { rate: 14, depth: 12 } }], bells: [{ from: VOID.Eb4, to: VOID.Ab4, ratio: 1.41, index: 1.4, attack: 0.16, decay: 0.12, peak: 0.05 }] },
   enemyFeint: { gain: 1.4, voices: 2, vary: SOFT, noises: [{ filter: 'bandpass', from: 1500, to: 500, q: 1.6, attack: 0.01, decay: 0.12, peak: 0.12 }], tones: [{ type: 'triangle', from: 210, to: 130, decay: 0.1, peak: 0.08 }] },
   enemyDash: { gain: 1.4, voices: 2, vary: SOFT, noises: [{ filter: 'bandpass', from: 600, to: 2000, q: 1.6, attack: 0.02, decay: 0.14, peak: 0.18 }], tones: [{ from: VOID.Bb3, to: VOID.Eb3, decay: 0.12, peak: 0.08 }] },
+  windupBlast: { gain: 1.8, voices: 3, vary: SOFT, noises: [{ filter: 'highpass', from: 2600, to: 5200, attack: 0.5, decay: 0.2, peak: 0.14, buzz: { rate: 28, depth: 0.7 } }], tones: [{ type: 'sawtooth', from: 220, to: 660, attack: 0.6, decay: 0.12, peak: 0.06, buzz: { rate: 18, depth: 0.8 } }] },
+  windupBurrow: { gain: 1.8, voices: 2, vary: SOFT, noises: [{ filter: 'bandpass', from: 300, to: 760, q: 1.4, attack: 0.5, decay: 0.2, peak: 0.26, buzz: { rate: 22, depth: 0.6 } }], crackles: [{ filter: 'bandpass', from: 900, to: 1500, speed: 0.8, decay: 0.7, peak: 0.5 }] },
+  burrowDive: { gain: 1.7, voices: 2, vary: SOFT, noises: [{ filter: 'bandpass', from: 900, to: 260, q: 1, attack: 0.03, decay: 0.3, peak: 0.3 }], crackles: [{ filter: 'bandpass', from: 1300, to: 600, speed: 0.7, decay: 0.35, peak: 0.6 }] },
+  burrowErupt: { gain: 1.9, priority: true, reverb: 0.3, noises: [{ filter: 'bandpass', from: 1300, to: 340, q: 0.6, attack: 0.002, decay: 0.3, peak: 0.44 }], crackles: [{ filter: 'bandpass', from: 1700, to: 800, speed: 0.7, decay: 0.5, peak: 0.8 }] },
+  shieldBlock: { gain: 1.4, gap: 0.04, vary: LIVELY, reverb: 0.2, bells: [{ from: 620, ratio: 1.41, index: 1.8, decay: 0.2, peak: 0.13 }], noises: [{ filter: 'bandpass', from: 2600, to: 1400, q: 1.2, attack: 0.001, decay: 0.05, peak: 0.26 }] },
+  shieldBreak: { gain: 1.4, priority: true, reverb: 0.4, bells: [{ from: 740, to: 420, ratio: 1.41, index: 2.4, decay: 0.5, peak: 0.16 }], crackles: [{ filter: 'highpass', from: 2400, speed: 1, decay: 0.5, peak: 0.9 }], noises: [{ filter: 'bandpass', from: 3000, to: 700, q: 0.7, attack: 0.001, decay: 0.2, peak: 0.36 }] },
+  mendCast: { gain: 1.3, voices: 2, reverb: 0.5, runs: [{ notes: [NOTE.A4, NOTE.E5, NOTE.B5], gap: 0.12, voice: { ...GLASS, decay: 0.5, peak: 0.07 } }], noises: [{ filter: 'bandpass', from: 1600, to: 3600, q: 4, attack: 0.5, decay: 0.3, peak: 0.06 }] },
+  blueGather: { gain: 1.5, priority: true, floor: 0.75, reverb: 0.5, tones: [{ type: 'triangle', from: 196, to: 784, attack: 1.55, swell: 0.2, decay: 0.2, peak: 0.16, wobble: { rate: 9, depth: 14 } }], bells: [{ from: 587, to: 1175, ratio: 2.01, index: 1.2, start: 0.05, decay: 1.6, peak: 0.08 }], noises: [{ filter: 'bandpass', from: 400, to: 4200, q: 1.6, attack: 1.6, swell: 0.14, decay: 0.15, peak: 0.3 }] },
+  blueBreak: { gain: 0.9, priority: true, floor: 0.75, drive: 1.6, reverb: 0.55, noises: [{ filter: 'highpass', from: 3000, attack: 0.001, decay: 0.24, peak: 0.4 }, { filter: 'bandpass', from: 1700, to: 420, q: 0.7, attack: 0.001, decay: 0.3, peak: 0.5 }], bells: [{ from: 1568, ratio: 2.76, index: 1.6, decay: 0.9, peak: 0.15 }, { from: 2349, ratio: 1.5, index: 1, start: 0.06, decay: 0.7, peak: 0.09 }], runs: [{ notes: [1568, 1976, 2349, 2637, 3136], pick: [8, 10], start: 0.05, gap: 0.05, jitter: 0.7, spread: 1, voice: GLASS }] },
+  blueBlast: { gain: 0.54, priority: true, floor: 0.75, drive: 2.4, reverb: 0.7, noises: [{ filter: 'bandpass', from: 3200, to: 260, q: 0.5, attack: 0.004, decay: 1, peak: 1 }, { filter: 'lowpass', from: 220, attack: 0.005, decay: 1.4, peak: 1.1, flicker: { rate: 12, depth: 0.5 } }], tones: [{ type: 'sawtooth', from: 392, to: 98, attack: 0.004, decay: 0.8, peak: 0.16 }], bells: [{ from: 294, ratio: 1.41, index: 2.6, decay: 1.2, peak: 0.2 }] },
+  bossBreak: { gain: 1.03, priority: true, floor: 0.8, drive: 1.8, reverb: 0.6, noises: [{ filter: 'highpass', from: 2400, attack: 0.001, decay: 0.22, peak: 0.3 }], bells: [{ from: 523, to: 262, ratio: 1.41, index: 2.4, decay: 1.1, peak: 0.18 }, { from: 1047, ratio: 2.76, index: 1.4, start: 0.08, decay: 0.8, peak: 0.1 }], crackles: [{ from: 2200, speed: 1, decay: 0.5, peak: 0.6 }] },
+  bossName: { gain: 1, priority: true, floor: 0.8, drive: 1.8, reverb: 0.7, noises: [{ filter: 'bandpass', from: 1800, to: 320, q: 0.6, attack: 0.002, decay: 0.4, peak: 0.38 }], bells: [{ from: 294, ratio: 1.41, index: 2.2, decay: 1.3, peak: 0.18 }] },
+  summonCall: { gain: 1.4, voices: 2, reverb: 0.6, choirs: [{ notes: [VOID.Eb3, VOID.Bb3], glide: 1.3, vowel: OOH, attack: 0.3, hold: 0.2, decay: 0.5, peak: 0.4 }], bells: [{ from: VOID.Ab4, ratio: 1.41, index: 1.6, start: 0.1, decay: 0.8, peak: 0.06 }] },
   enemyLunge: { gain: 2.95, voices: 3, vary: SOFT, noises: [{ filter: 'bandpass', from: 320, to: 1700, q: 1.2, attack: 0.05, decay: 0.17, peak: 0.34 }], tones: [{ type: 'sawtooth', from: 147, to: 131, attack: 0.03, decay: 0.2, peak: 0.08, buzz: { rate: 31, depth: 0.8 } }] },
   enemySlash: { gain: 1.5, voices: 3, vary: SOFT, noises: [{ filter: 'bandpass', from: 2400, to: 700, q: 2, attack: 0.015, decay: 0.17, peak: 0.32 }], tones: [{ type: 'triangle', from: VOID.Ab3, to: VOID.Bb2, decay: 0.12, peak: 0.1 }] },
   enemySlashRed: { gain: 1.27, voices: 3, vary: SOFT, reverb: 0.2, noises: [{ filter: 'bandpass', from: 1900, to: 420, q: 1.3, attack: 0.015, decay: 0.24, peak: 0.42 }], tones: [{ type: 'sawtooth', from: VOID.Eb3, to: VOID.D4 / 2, attack: 0.01, decay: 0.26, peak: 0.14, buzz: { rate: 36, depth: 0.85 } }], crackles: [{ from: 2600, speed: 1.1, attack: 0.02, decay: 0.24, peak: 0.6 }] },
@@ -250,6 +268,7 @@ export const SOUNDS = {
 };
 
 export const LOOPS = {
+  ...BOSS_LOOPS,
   stunLoop: { fadeIn: 0.02, fadeOut: 0.15, tones: [{ from: 1100, level: 0.05, pulse: { rate: 6, depth: 1 } }, { from: 825, level: 0.02, pulse: { rate: 4, depth: 1 } }] },
   heavyHold: { fadeIn: 0.12, fadeOut: 0.08, tones: [{ type: 'triangle', from: NOTE.D4, level: 0.055, pulse: { rate: 7, depth: 0.6 } }, { from: NOTE.A4, level: 0.04, wobble: { rate: 5, depth: 4 } }, { from: NOTE.D2, level: 0.09, pulse: { rate: 7, depth: 0.5 } }], noises: [{ filter: 'bandpass', from: 3200, q: 3, level: 0.03, sweep: { rate: 2.4, depth: 900 } }] },
   meadowWind: { bus: 'ambience', fadeIn: 1.5, fadeOut: 0.8, noises: [{ filter: 'bandpass', from: 420, q: 0.6, level: 0.11, sweep: { rate: 0.07, depth: 170 }, pulse: { rate: 0.11, depth: 0.6 } }, { filter: 'highpass', from: 3800, level: 0.01, pulse: { rate: 0.17, depth: 0.9 } }] },

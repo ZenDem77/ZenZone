@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { DUNGEON_RANKS } from '../data/dungeons.js';
 
 const TAU = Math.PI * 2;
 
@@ -65,6 +66,19 @@ export class MapIcons {
     ctx.lineTo(-0.42, 0.85);
     ctx.fill();
     if (status === 'cleared') MapIcons.fillShape(ctx, MapIcons.colors.chest, [[0.45, -1.1], [1.35, -1.1], [1.35, -0.35], [0.45, -0.35]]);
+  }
+
+  static gate(ctx, { rank = 'A' }) {
+    const { name, color } = DUNGEON_RANKS[rank];
+    MapIcons.fillShape(ctx, color, Array.from({ length: 8 }, (_, index) => {
+      const reach = index % 2 ? 0.95 : 1.3;
+      return [Math.cos((index / 8) * TAU) * reach, Math.sin((index / 8) * TAU) * reach];
+    }));
+    ctx.fillStyle = MapIcons.colors.gateInk;
+    ctx.font = `bold 1.35px ${CONFIG.theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, 0, 0.08);
   }
 
   static pin(ctx) {
