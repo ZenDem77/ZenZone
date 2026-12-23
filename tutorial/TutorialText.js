@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { TUTORIAL_DEFEND } from '../data/tutorial.js';
+import { BOSS_BREAK } from '../data/dungeonBosses.js';
+import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
 import { UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { RichText } from './RichText.js';
 
@@ -98,6 +100,20 @@ export class TutorialText {
       skillKey: CONFIG.classUpgrades.key.replace('Key', ''),
       minorCost: CONFIG.classUpgrades.minorCost,
       switchCost: CONFIG.classUpgrades.switchCost,
+      finalLevel: CONFIG.classUpgrades.final.level,
+      finalCost: CONFIG.classUpgrades.final.cost,
+      dungeonExpPct: percent(DUNGEON_RULES.expBonus - 1),
+      blueMarks: CONFIG.combat.blue.marks,
+      blueWindup: CONFIG.combat.blue.windup,
+      blueStun: CONFIG.combat.blue.stun,
+      blueBreakPct: percent(BOSS_BREAK.gains.strikeBack),
+      breakTime: BOSS_BREAK.collapse,
+      breakBonusPct: percent(BOSS_BREAK.vulnerable),
+      restHealPct: percent(DUNGEON_RULES.restHeal),
+      gateMinutes: Math.round(GATE_RULES.respawn / 60),
+      gateDwell: GATE_RULES.dwell.time,
+      rankList: Object.keys(DUNGEON_RANKS).join(', '),
+      apexGates: GATE_RULES.difficulties[3].slots,
       pentaChancePct: percent(UPGRADE_CRYSTAL.drop.chance),
       pentaGuarantee: UPGRADE_CRYSTAL.drop.guaranteedAt,
       ultimateKey: CONFIG.ultimate.key.replace('Key', ''),

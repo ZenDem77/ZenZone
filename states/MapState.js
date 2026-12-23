@@ -17,6 +17,10 @@ import { BossEntrance } from '../world/BossEntrance.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { LOADING_TEXT } from '../data/loading.js';
+import { DUNGEON_TEXT } from '../data/dungeonText.js';
+import { DUNGEON_THEMES, DUNGEON_VIEW, GATE_RULES } from '../data/dungeons.js';
+import { GateRenderer } from '../render/GateRenderer.js';
+import { GateSystem } from '../systems/GateSystem.js';
 import { WORLD_MAP_TEXT } from '../data/worldmap.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { WaypointRenderer } from '../render/WaypointRenderer.js';
@@ -30,6 +34,7 @@ export class MapState extends CombatState {
   constructor(game) {
     super(game, areaFor(1));
     this.lod = new AiLodSystem();
+    this.gates = new GateSystem();
     this.minimap = new Minimap(CONFIG.canvas.width);
     this.worldMap = new WorldMap();
     this.areaNotice = new NoticeBanner(CONFIG.worldMap.notice);
@@ -75,7 +80,8 @@ export class MapState extends CombatState {
     const camps = (this.camps?.camps ?? [])
       .filter((camp) => discoveries.has('camps', this.area.id, camp.id))
       .map(({ id, x, y, status, settings }) => ({ type: 'camp', id, x, y, status, name: settings.name }));
-    return [...camps, ...waypoints, { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+    const gates = this.game.run.gates.open.map(({ id, x, y, rank, level, theme }) => ({ type: 'gate', id, x, y, rank, level, name: DUNGEON_THEMES[theme].name }));
+    return [...camps, ...waypoints, ...gates, { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
   }
 
   get pin() {
@@ -212,9 +218,9 @@ export class MapState extends CombatState {
     }
   }
 
-  announce(entry, name) {
+  announce(entry, name, values = {}) {
     const mapKey = CONFIG.worldMap.key.replace('Key', '');
-    this.areaNotice.show(TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, { name, mapKey }));
+    this.areaNotice.show(TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, { ...TutorialText.values(), name, mapKey, ...values }));
   }
 
   updateRealtime(realDt) {
@@ -249,9 +255,11 @@ export class MapState extends CombatState {
     const { settings } = this.game.run;
     this.loadArea(areaFor(this.game.run.difficulty));
     this.spawner.setDifficulty(settings, this.game.run.difficulty);
+    this.game.run.gates.enterArea(this.area.id, this.game.run.difficulty);
+    this.gates.reset();
     if (params.resume) {
       this.player = params.player;
-      const start = params.rescale ? this.map.center : this.entrance.exitPoint;
+      const start = params.at ?? (params.rescale ? this.map.center : this.entrance.exitPoint);
       this.player.x = start.x;
       this.player.y = start.y;
       this.player.resetMotion();
@@ -279,6 +287,9 @@ export class MapState extends CombatState {
     if (snapshot?.area === 'map') SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.resetCombat();
     this.autosaveTimer = 0;
+    if (params.message) this.announce(params.message);
+    const gate = snapshot?.area === 'dungeon' ? this.game.run.gates.find(snapshot.dungeon.gateId) : null;
+    if (gate) this.game.changeState('Dungeon', { player: this.player, gate, snapshot });
     if (snapshot?.area === 'bossRoom') this.game.changeState('BossRoom', { player: this.player, snapshot });
   }
 
@@ -335,12 +346,35 @@ export class MapState extends CombatState {
     this.updateBiome();
     this.updateWaypoints();
     this.camps?.update(dt, this);
+    const gate = this.gates.update(dt, this);
+    if (gate) {
+      this.enterGate(gate);
+      return;
+    }
     if (!this.entrance.touches(this.player)) return;
     this.player.resetMotion();
     this.drops.collectPermanent(this.player);
     this.sound('portalEnter');
     if (this.game.run.bossDefeated) this.game.changeState('End', { result: 'win', player: this.player });
     else this.game.changeState('BossRoom', { player: this.player });
+  }
+
+  onGateOpened({ rank }) {
+    this.announce(DUNGEON_TEXT.gate.opened, '', { rank });
+    this.sound('portalOpen');
+    this.game.saveRun();
+  }
+
+  enterGate(gate) {
+    this.player.resetMotion();
+    this.drops.collectPermanent(this.player);
+    this.sound('portalEnter');
+    this.game.changeState('Dungeon', { player: this.player, gate });
+    this.game.saveRun();
+  }
+
+  static besideGate({ x, y }) {
+    return { x, y: y + GATE_RULES.exitOffset };
   }
 
   get portal() {
@@ -366,6 +400,28 @@ export class MapState extends CombatState {
     return GuideTarget.circle(this.minimap.centerX, this.minimap.centerY, this.minimap.radius);
   }
 
+  visibleGates() {
+    const { left, right, top, bottom } = this.camera.visibleBounds();
+    const { margin } = DUNGEON_VIEW.gate;
+    return this.game.run.gates.open.filter(({ x, y }) => x > left - margin && x < right + margin && y > top - margin && y < bottom + margin);
+  }
+
+  renderGates(ctx) {
+    this.visibleGates().forEach((gate) => GateRenderer.render(ctx, gate, { time: this.map.visuals.time, progress: this.gates.progress(gate) }));
+  }
+
+  renderLabels(ctx) {
+    const { run, tutorialProgress } = this.game;
+    const near = GateSystem.nearest(run.gates, this.player);
+    this.entrance.renderLabel(ctx);
+    this.visibleGates().forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
+  }
+
+  keptInView() {
+    const { radius } = GATE_RULES;
+    return [...super.keptInView(), this.entrance, ...this.visibleGates().map(({ x, y }) => ({ x, y, radius }))];
+  }
+
   renderArea(ctx, clock) {
     if (this.camps) {
       const { visuals } = this.map;
@@ -375,5 +431,6 @@ export class MapState extends CombatState {
       this.wildlife.renderGround(ctx, view);
     }
     this.entrance.render(ctx, clock);
+    this.renderGates(ctx);
   }
 }

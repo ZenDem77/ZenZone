@@ -22,7 +22,7 @@ export class Ultimate {
     const { window, share } = CONFIG.ultimate.groupCharge;
     const extra = target !== this.lastHit.target && clock - this.lastHit.at < window;
     if (!extra) this.lastHit = { target, at: clock };
-    this.charge = Math.min(1, this.charge + (hits * (extra ? share : 1)) / this.settings.chargeHits);
+    this.charge = Math.min(1, this.charge + (hits * (extra ? share : 1) * (this.player.blessings?.chargeScale() ?? 1)) / this.settings.chargeHits);
   }
 
   gainDefense() {
@@ -59,6 +59,7 @@ export class Ultimate {
     }
     this.charge = 0;
     this.readyAt = clock + this.settings.cooldown;
+    this.player.counters.ultimates++;
     world.startUltimate(this);
     return true;
   }

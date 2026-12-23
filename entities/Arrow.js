@@ -152,6 +152,7 @@ export class Arrow extends Projectile {
 
   onHit(world, target, result, clock) {
     if (result.outcome === 'hit') this.owner.passive?.onArrowHit(this.origin, target, world);
+    if (result.outcome === 'blocked') return false;
     if (!this.heavy) {
       world.effects.sparks(this.x, this.y, this.color, this.settings.hitSparks);
       if (this.pierceLeft <= 0) return false;

@@ -67,7 +67,21 @@ export class StatusBar {
     ctx.strokeStyle = color;
     ctx.lineWidth = outline;
     ctx.stroke();
+    if (status.count > 1) this.renderCount(ctx, status.count, radius);
     ctx.restore();
+  }
+
+  renderCount(ctx, count, radius) {
+    const { background, count: label } = this.settings;
+    ctx.font = `bold ${label.size}px ${CONFIG.theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = label.outline;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = background;
+    ctx.strokeText(count, radius * 0.8, radius * 0.8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(count, radius * 0.8, radius * 0.8);
   }
 
   renderSpent(ctx, { kind, remaining, duration }, radius, { color, opacity }) {

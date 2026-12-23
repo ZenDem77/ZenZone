@@ -12,6 +12,7 @@ export class StatusSystem {
       StatusSystem.withGlyph(ultimate?.status(clock), player.ultimateGlyph),
       StatusSystem.stun(player, clock),
       StatusSystem.wading(player, world),
+      StatusSystem.chilled(player, world),
     ];
     return active.filter(Boolean).map((status) => ({ ...STATUS_EFFECTS[status.id], ...status }));
   }
@@ -36,6 +37,11 @@ export class StatusSystem {
 
   static stun(player, clock) {
     return StatusSystem.timed('stun', player.staggeredUntil, player.staggerDuration, clock);
+  }
+
+  static chilled(player, world) {
+    const speed = world?.groundSpeed?.(player) ?? 1;
+    return speed < 1 ? { id: 'chilled', values: { slowPct: StatusSystem.percent(1 - speed) } } : null;
   }
 
   static wading(player, world) {

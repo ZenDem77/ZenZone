@@ -52,6 +52,23 @@ export const UPGRADE_CRYSTAL = {
   hint: 'Spend it on the Class page',
 };
 
+export const FINAL_CRYSTAL = {
+  id: 'octaCrystal',
+  type: 'finalCrystal',
+  kind: 'octa',
+  name: 'Octa Crystal',
+  rarity: 'legendary',
+  color: '#ffb8a3',
+  shape: 'octa',
+  sound: 'octaGain',
+  difficulty: 0,
+  exp: 0,
+  stackLimit: 99,
+  permanent: true,
+  lines: ['Every A-rank dungeon chest', 'on Apex holds one.'],
+  hint: 'Spend it on the Class page',
+};
+
 const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([difficulty, values]) => (
   Object.entries(values).map(([kind, exp]) => {
     const id = `${kind}${difficulty}`;
@@ -67,7 +84,7 @@ const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([diff
   })
 )));
 
-export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL };
+export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL };
 
 export function getItem(id) {
   return ITEMS[id] ?? null;

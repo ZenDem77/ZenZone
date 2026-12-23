@@ -6,12 +6,14 @@ import { MenuState } from './states/MenuState.js';
 import { ClassSelectState } from './states/ClassSelectState.js';
 import { MapState } from './states/MapState.js';
 import { BossRoomState } from './states/BossRoomState.js';
+import { DungeonState } from './states/DungeonState.js';
 import { EndState } from './states/EndState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
 import { TutorialState } from './states/TutorialState.js';
 import { TutorialHubState } from './states/TutorialHubState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Discoveries } from './world/Discoveries.js';
+import { GateBoard } from './world/GateBoard.js';
 import { Run } from './world/Run.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
@@ -60,6 +62,7 @@ export class Game {
       SlotSelect: new SlotSelectState(this),
       Map: new MapState(this),
       BossRoom: new BossRoomState(this),
+      Dungeon: new DungeonState(this),
       End: new EndState(this),
       Tutorial: new TutorialState(this),
       TutorialHub: new TutorialHubState(this),
@@ -153,6 +156,7 @@ export class Game {
     this.run.legendsSinceCrystal = data.legendsSinceCrystal;
     this.run.guide = new GuideRecord(data.guide);
     this.run.discoveries = new Discoveries(data.discoveries);
+    this.run.gates = new GateBoard(data.gates);
     this.guide.reset();
     const snapshot = revive ? null : data.snapshot ?? null;
     this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });

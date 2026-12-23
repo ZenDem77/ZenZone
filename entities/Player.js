@@ -30,6 +30,7 @@ export class Player {
     this.ultimate = null;
     this.ultimateGlyph = null;
     this.look = null;
+    this.blessings = null;
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;
@@ -69,7 +70,7 @@ export class Player {
     this.staggerEndPending = false;
     this.staggerType = 'red';
     this.staggerStartedAt = -Infinity;
-    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0, skills: 0 };
+    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0, skills: 0, ultimates: 0 };
     this.stunAge = 0;
     this.recoverPopAt = -Infinity;
 
@@ -210,6 +211,11 @@ export class Player {
     return clock < this.staggeredUntil - CONFIG.loop.timeEpsilon;
   }
 
+  shieldTotal() {
+    const shields = [this.pathSkill, this.ultimate].filter((source) => source?.shield > 0);
+    return { left: shields.reduce((sum, { shield }) => sum + shield, 0), max: shields.reduce((sum, { maxShield }) => sum + maxShield, 0) };
+  }
+
   stat(key) {
     return StatSystem.value(this, key);
   }
@@ -271,6 +277,7 @@ export class Player {
     this.counters.defends++;
     this.passive?.onDefense(clock, world);
     this.ultimate?.gainDefense();
+    this.blessings?.onDefense(clock, world);
     this.onDefendSuccess(attacker, clock, world);
     return true;
   }
@@ -292,6 +299,7 @@ export class Player {
     if (attackType !== 'normal') {
       this.passive?.onDefense(clock, world);
       this.ultimate?.gainDefense();
+      this.blessings?.onDefense(clock, world);
       this.showFeedback('Perfect dodge!', CONFIG.theme.telegraph[attackType], clock);
       world.sound('dodge');
     }
@@ -376,7 +384,7 @@ export class Player {
       this.recordDashTrail();
       this.move(this.dashDirection, CONFIG.dash.speed * this.dashSpeedScale * dt);
     } else if (!this.forcedMove) {
-      this.move(moveDirection, this.moveSpeed(clock) * world.water.speedMultiplier(this) * dt);
+      this.move(moveDirection, this.moveSpeed(clock) * world.water.speedMultiplier(this) * world.groundSpeed(this) * dt);
     }
 
     this.updateAttackInput(clock, input, world);
@@ -509,6 +517,11 @@ export class Player {
     this.dashEndsAt = time + CONFIG.dash.duration;
     this.lastDashScale = timeScale;
     this.invincibleUntil = time + CONFIG.dash.invincibility * timeScale;
+  }
+
+  drainDashes(clock) {
+    this.dashCharges = 0;
+    this.dashCooldownEndsAt = clock + CONFIG.dash.cooldown;
   }
 
   refreshDash(clock) {

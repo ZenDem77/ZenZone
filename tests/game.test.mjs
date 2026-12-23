@@ -349,7 +349,12 @@ for (const classId of ['melee', 'ranged']) {
     until(2);
     assert.notEqual(state.player.pathSkill.constructor, first.constructor);
     press(game, 'KeyE');
-    for (let i = 0; i < 10 && state.phase !== 'lessonDone'; i++) run(game, 0.5);
+    until(3);
+    assert.equal(state.player.path.length, 3);
+    const [dummy] = state.enemies;
+    Object.assign(game.input.mouse, state.camera.worldToScreen(dummy));
+    press(game, 'KeyQ');
+    for (let i = 0; i < 16 && state.phase !== 'lessonDone'; i++) run(game, 0.5);
     assert.equal(state.phase, 'lessonDone');
     assert.equal(game.run.player.path.length, 0);
   });

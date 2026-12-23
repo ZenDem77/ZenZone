@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { Discoveries } from './Discoveries.js';
+import { GateBoard } from './GateBoard.js';
 import { GuideRecord } from '../guide/GuideRecord.js';
 
 export class Run {
@@ -14,6 +15,7 @@ export class Run {
     this.legendsSinceCrystal = 0;
     this.guide = GuideRecord.completed();
     this.discoveries = new Discoveries();
+    this.gates = new GateBoard();
   }
 
   get bossDefeated() {

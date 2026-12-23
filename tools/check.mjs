@@ -6,8 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SKIPPED = new Set(['.git', '.claude', 'node_modules', 'tools', 'tests', 'docs', 'assets']);
-const TEXT_FILES = ['data/tutorial.js', 'data/glossary.js', 'data/guide.js', 'data/ultimateText.js'];
-const CALL_PLACEHOLDERS = new Set(['count', 'name', 'step', 'steps', 'number', 'speed', 'bossLevel', 'page', 'pages', 'chargePct', 'seconds', 'skillName', 'skillPath', 'skillText', 'skillCooldown', 'practiceCooldown']);
+const TEXT_FILES = ['data/tutorial.js', 'data/glossary.js', 'data/guide.js', 'data/ultimateText.js', 'data/dungeonText.js', 'data/dungeons.js', 'data/blessings.js'];
+const CALL_PLACEHOLDERS = new Set(['count', 'name', 'step', 'steps', 'number', 'speed', 'bossLevel', 'page', 'pages', 'chargePct', 'seconds', 'skillName', 'skillPath', 'skillText', 'skillCooldown', 'practiceCooldown', 'ultimateName', 'finalName', 'ultimateText', 'rank', 'level', 'rooms', 'room', 'held', 'max', 'amount', 'amountPct', 'belowPct', 'bossTitle']);
 const DYNAMIC_KEYS = new Set(['rim', 'deep', 'medium', 'low']);
 const ONLY_IN = [
   { pattern: /\blocalStorage\b/, files: ['systems/SaveSystem.js'], rule: 'saving goes through SaveSystem' },

@@ -40,6 +40,22 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
+    id: 'blue attack',
+    term: { standard: 'Blue attack', simple: 'Blue attack' },
+    definition: {
+      standard: 'A dungeon boss gathers power for {blueWindup}s inside a six-sided blue ring. [[Dash]], [[parry]] and [[evade]] do not stop it. Strike back instead: {blueMarks} normal hits, one heavy, a [[class skill]] or an ultimate break it and stun the boss for {blueStun}s. Fail, and it hits the whole room and empties your dashes.',
+      simple: 'Do not run from blue. Hit the boss {blueMarks} times to stop it.',
+    },
+  },
+  {
+    id: 'break bar',
+    term: { standard: 'Break bar', simple: 'Break bar' },
+    definition: {
+      standard: 'The yellow bar under a dungeon boss\'s HP. Heavies, parries, evades and perfect dodges fill it, and breaking a [[blue attack]] adds {blueBreakPct}%. When it is full the boss collapses for {breakTime}s and takes {breakBonusPct}% more [[damage]].',
+      simple: 'Fill the yellow bar and the boss falls down. Then hit it hard.',
+    },
+  },
+  {
     id: 'parry',
     term: { standard: 'Parry', simple: 'Parry' },
     definition: {
@@ -275,7 +291,7 @@ export const GLOSSARY_TERMS = [
     id: 'checkpoint',
     term: { standard: 'Checkpoint', simple: 'Checkpoint' },
     definition: {
-      standard: 'The lowest [[level]] a fall can take you to. Falling costs {challengerLoss} level in {challengerName} and {apexLoss} levels in {apexName}, never below your last checkpoint, and you keep your materials. In {casualName} you lose nothing. Checkpoints are levels {challengerOffsets} of every {challengerPeriod} in {challengerName} and every {apexInterval}th level in {apexName}. Reaching one takes a [[checkpoint snapshot]].',
+      standard: 'The lowest [[level]] a fall can take you to. Falling costs {challengerLoss} level in {challengerName} and {apexLoss} level in {apexName}, never below your last checkpoint, and you keep your materials. In {casualName} you lose nothing. Checkpoints are levels {challengerOffsets} of every {challengerPeriod} in {challengerName} and every {apexInterval}th level in {apexName}. Reaching one takes a [[checkpoint snapshot]].',
       simple: 'A fall never takes you below this level.',
     },
   },
@@ -355,8 +371,32 @@ export const GLOSSARY_TERMS = [
     id: 'ultimate',
     term: { standard: 'Ultimate', simple: 'Ultimate' },
     definition: {
-      standard: 'The strongest skill, given by the final class at the bottom of the Class page, which cannot be unlocked yet. Hitting enemies charges it, and each parry or perfect dodge adds {ultimateDefensePct}%. When it is full, press {ultimateKey}: time stops until it lands. It needs an enemy in range and has a short [[cooldown]].',
-      simple: 'A huge attack for the final class. You cannot unlock it yet. Fight to fill it, then press {ultimateKey}.',
+      standard: 'The strongest skill, given by the final class at the bottom of the Class page, which opens at level {finalLevel} for {finalCost} [[octa crystal]]s. Hitting enemies charges it, and each parry or perfect dodge adds {ultimateDefensePct}%. When it is full, press {ultimateKey}: time stops until it lands. It needs an enemy in range and has a short [[cooldown]].',
+      simple: 'A huge attack from the final class. Fight to fill it, then press {ultimateKey}.',
+    },
+  },
+  {
+    id: 'dungeon gate',
+    term: { standard: 'Dungeon gate', simple: 'Dungeon gate' },
+    definition: {
+      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp. You can leave any time and keep your cleared rooms, but falling resets them. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
+      simple: 'Stand in it to enter a dungeon. Beat the boss to close it. A new one opens later.',
+    },
+  },
+  {
+    id: 'blessing',
+    term: { standard: 'Blessing', simple: 'Blessing' },
+    definition: {
+      standard: 'A bonus you pick after a fight in a dungeon, one of three. Picking the same one again makes it stronger. All of them end when you leave the [[dungeon|dungeon gate]] or fall.',
+      simple: 'A bonus you pick in a dungeon. It ends when you leave.',
+    },
+  },
+  {
+    id: 'octa crystal',
+    term: { standard: 'Octa Crystal', simple: 'Octa Crystal' },
+    definition: {
+      standard: 'A crystal from the boss of every rank A [[dungeon|dungeon gate]], found on Apex. You never lose it by falling. The last [[class upgrade]] costs {finalCost} and needs level {finalLevel}.',
+      simple: 'Beat a rank A dungeon to get one. {finalCost} unlock your final class.',
     },
   },
   {

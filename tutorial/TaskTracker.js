@@ -36,7 +36,7 @@ export class TaskTracker {
   update(state, input, clock) {
     if (!this.task || this.done) return;
     const { player, room } = state;
-    this.startCounters ??= { defends: player.counters.defends, skills: player.counters.skills, dodges: { ...player.counters.dodges } };
+    this.startCounters ??= { defends: player.counters.defends, skills: player.counters.skills, ultimates: player.counters.ultimates, surges: room.dummy?.surgesBroken ?? 0, dodges: { ...player.counters.dodges } };
     this.lastStaggerAt ??= player.staggerStartedAt;
     const handlers = {
       press: () => this.task.codes.some((code) => input.wasPressed(code)) && this.count++,
@@ -52,6 +52,8 @@ export class TaskTracker {
       dodge: () => this.updateDodge(room.dummy, player, clock),
       defend: () => { this.count = player.counters.defends - this.startCounters.defends; },
       skillUse: () => { this.count = player.counters.skills - this.startCounters.skills; },
+      ultimateUse: () => { this.count = !state.ultimateScene ? player.counters.ultimates - this.startCounters.ultimates : this.count; },
+      strikeBack: () => { this.count = room.dummy.surgesBroken - this.startCounters.surges; },
       skillReady: () => player.counters.skills > 0 && player.pathSkill.isReady(clock) && this.count++,
       stagger: () => this.updateStagger(player),
       kills: () => { this.count = room.targets.filter((target) => !target.alive).length; },
@@ -134,7 +136,7 @@ export class TaskTracker {
     const { room } = state;
     const type = this.task?.type;
     if (type === 'rings') return { world: room.rings.find((ring) => !ring.done) };
-    if (['hits', 'watch', 'dodge', 'defend', 'stagger'].includes(type)) return { world: room.dummy };
+    if (['hits', 'watch', 'dodge', 'strikeBack', 'defend', 'stagger'].includes(type)) return { world: room.dummy };
     if (type === 'exhibits') return { world: room.exhibits.find((exhibit) => !exhibit.visited) };
     if (type === 'gates') {
       const index = this.task.gates.find((gateIndex) => !room.gates[gateIndex].done);

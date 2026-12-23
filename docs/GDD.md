@@ -38,6 +38,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Slot Select | Pick a save slot for a new game (a filled slot needs a second click to overwrite), or load or delete a saved game |
 | Map | Main play area with enemies and obstacles |
 | Boss Room | Locked arena with the boss |
+| Dungeon | A chain of rooms behind a gate, on Challenger and Apex (§10.1) |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character book are blocked. In a tutorial lesson HP refills instead. |
 | End Screen | Shows victory or defeat, playtime, and difficulty; after a win offers Stay, Continue to the next difficulty (with a warning screen), Fight Zen again, or End, after a loss offers Revive or Main Menu |
 | Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows difficulty, playtime, volume and comfort settings (screen shake and flashes), with Resume, Tutorial, and Save & Exit |
@@ -62,11 +63,12 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 Each class has two paths. A path has three major upgrades and four minor ones (data/classPaths.js, final classes in data/classFinals.js; rules in systems/ClassSystem.js; levels, costs and keys in classUpgrades in data/config.js).
 
 - **Cost:** the first upgrade needs level 20 and the second level 50. Each costs 1 Hexa Crystal.
-- **Final class, not unlockable yet:** its level and cost are undecided. While classUpgrades.final in data/config.js is null, the Class page shows the final class and previews its look, but the button stays locked. Setting it to { level, item, cost } opens it.
+- **Final class:** needs level 75 and 3 Octa Crystals (classUpgrades.final).
+- **Octa Crystal:** one from the boss chest of every rank A dungeon (§10.1), so three clears open the final class. It is never lost by falling, never expires on the ground, and is taken along if the player leaves before opening the chest.
 - **Hexa Crystal:** Zen drops one the first time he is beaten on each difficulty, three in all. Rematches give none. It goes straight into the inventory with the winning blow, rises from the rift during his defeat scene, and is announced on the Victory screen. Saves made before this feature receive one for every win they recorded.
-- **Class page:** a tree with the plain class at the top and one path on each side, showing each class's look in a circle with its name, and minor upgrades as points on the line between them. Owned steps are gold, the next minor upgrade pulses, and steps that cannot be chosen yet are faded. Details (level, ability, numbers) show only while hovering, in a box over the other path. Hovering a class also previews its full look on the left page, which otherwise shows the current class.
+- **Class page:** the Penta, Hexa and Octa Crystal counts stand at the top, and the button starts on the next step of the player's own path. Below is a tree with the plain class at the top and one path on each side, showing each class's look in a circle with its name, and minor upgrades as points on the line between them. Owned steps are gold, the next minor upgrade pulses, and steps that cannot be chosen yet are faded. Details (level, ability, numbers) show only while hovering, in a box over the other path. Hovering a class also previews its full look on the left page, which otherwise shows the current class.
 - **Choosing:** click a class or point on the Class page, then the button. Major upgrades ask for a second click. The second upgrade always follows the first. It is locked in the boss room and in combat, like leveling.
-- **Switching:** a player with the second or final class can spend 8 Penta Crystals (classUpgrades.switchCost), about 32 Legends, to swap to the other path at the same step. Minor upgrades carry over.
+- **Switching:** a player with the second or final class can spend 8 Penta Crystals (classUpgrades.switchCost), about 32 Legends or fewer with rank S dungeons, to swap to the other path at the same step. Minor upgrades carry over.
 - **Kept forever:** falling never removes an upgrade, a minor upgrade or a crystal, even if the level drops below 20 or 50.
 - **Names:** the upgraded name replaces the class name in the book and on save slots.
 
@@ -148,6 +150,9 @@ Every enemy attack has a short windup, then a hit. Red and gold attacks are tele
 | Normal | None | Dash or avoid | Damage only |
 | Red | Red | Dash only (space does not work) | Damage + 0.7s stagger |
 | Gold | Gold | Parry or evade with space, in time | Huge damage + 1.4s stagger + 220 px knockback (gold hit impact) |
+| Blue (dungeon bosses) | Blue | Strike back before it finishes: 2 normal hits, or 1 heavy, E or Q | Red-level damage to the whole room, through dashes and blocks, and all dash charges are lost |
+
+**Blue attack:** the boss stands still and gathers power for 1.75s inside a closing hexagon with two marks below it (combat.blue in data/config.js, entities/Surge.js, ui/SurgeRing.js). Each normal hit puts out one mark; a heavy, class skill or ultimate puts out both. Breaking it stuns the boss for 1s and fills a quarter of its break bar. The first comes no earlier than 12s into a fight, then at most one every 15s, and never while another attack is still landing. Its hexagon and its own sounds set it apart without relying on color.
 
 **Stagger:** disables all actions (move, attack, dash, and so on) for 0.7s after a red hit and 1.4s after a gold hit (the gold knockback still takes 0.35s), timed on the game clock from the hit frame. Enemy staggers keep their own values (1.0s from a parry, 0.5s from heavy hits, 1.0s / 2.0s from a legend blast). Stun look (stun color: red #ff4d4d or gold #ffc83d): a 48 × 8 px stun bar under the player (the charge bar slot) drains right to left with a 2 px #2b1d2b outline; 4-point stars 7 px across with a 1.5 px dark outline orbit at the player radius + 16 px at 1.2 rev/s with a 3 px bob at 2 Hz (3 stars for red, 5 for gold); in the last 0.2s the stars speed up to 2.4 rev/s and they and the bar blink at 10 Hz. The body is drawn at 60% brightness with a 15% tint of the stun color, a 4 px outline in the stun color pulsing at 4 Hz, and a 4° sway at 2 Hz. Onset: a 0.8 / 1.2 squash for 0.1s, a 3 px jitter at 30 Hz fading over 0.3s, and for red a screen-edge vignette in the stun color at 35% fading over 0.3s (gold keeps its gold impact vignette). Recovery: the stars fly 40 px outward and fade over 0.2s, a white ring pulses from 40 px to 60 px over 0.15s, and the body bounces 1.0x → 1.12x → 1.0x over 0.15s with ease-out-back. Staggered enemies show 3 stars and a 36 × 6 px bar (stunIndicatorOnEnemies, default on), white for parry and heavy staggers and red or gold from a legend blast. Sounds (Web Audio, synthesized): red hit = a thud (sine 110 → 60 Hz over 0.12s, decaying over 0.15s) plus a ring (triangle 880 Hz with a 6 Hz vibrato, decaying over 0.3s), volume 0.5; gold hit = a sub boom (sine 70 → 35 Hz over 0.3s, decaying over 0.4s) plus a clang (triangles at 523 and 784 Hz detuned by 7 cents, decaying over 0.6s) plus a 0.08s noise burst through a 1200 Hz lowpass, volume 0.8; a 1100 Hz sine with a 6 Hz tremolo plays at volume 0.06 for the stun and fades out over 0.15s when it ends (stunLoopEnabled, default on); recovery = a sine sweep 440 → 880 Hz over 0.12s with a 0.12s decay, volume 0.3. The hit sound plays at the hit frame. Optional invincibility after the stagger is set by postStaggerInvincibility (default 0s).
 
@@ -280,7 +285,9 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - A level-up raises max HP but does not heal: current HP stays the same, so the Heal skill is the way to recover. In the book the level number pops, an ink splash ring grows from 40 to 220 px over 0.5s, ink flecks burst, "LEVEL UP!" is stamped in gold ink (scale 1.6 → 1.0 over 0.15s with ease-in, then a 3 px shake over 0.1s), the stat rows count up with green +X gains held for 6s, the portrait pops 1.0x → 1.15x → 1.0x over 0.3s with a soft green glow, and the level-up sounds play. When the book closes, if any level was gained while it was open, the heal effect plays around the player in the world for 0.8s. The game saves after every level-up.
 
 - Hexa Crystals are kept in the same inventory (up to 3), are never used for leveling, and are spent on class upgrades (§4.1).
-- Penta Crystals (up to 99) drop from Legends, are never used for leveling, and are spent on minor upgrades (§4.1).
+- Penta Crystals (up to 99) drop from Legends and rank S dungeon bosses, are never used for leveling, and are spent on minor upgrades (§4.1).
+- Octa Crystals come from rank A dungeon bosses, are never used for leveling, and are spent on the final class (§4.1).
+- **Dungeon exp:** enemies in a dungeon give 1.2× the exp of the same enemy at the same level outside (DUNGEON_RULES.expBonus). Chests are worth a set number of dungeon Legends and add roughly half as much again, like camp chests.
 
 ## 9. Enemies
 
@@ -334,7 +341,38 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 
 Attack multipliers are normal ×1, red ×1.5, and gold ×3. Enemy and Zen HP, damage and defense are not fixed numbers: StatSystem derives them at runtime from the hit targets above (ENEMY_STAT_TARGETS in data/enemies.js), measured against a reference player of the enemy's level (the average of both classes, without penetration), so every fight keeps the same pace at every level and difficulty. Enemy damage is ×0.7 on Casual (difficultyEnemyDamageMultiplier). Casual also scales the HP and damage of map enemies (enemyStatScale): Common ×0.5, Elite ×0.5 and Legend ×0.8, on top of the ×0.7 damage; Zen is not scaled. Challenger multiplies the enemy level ranges by ×2.5 (Common 3–20, Elite 15–35, Legend 30–50). Apex uses its own ranges with floors and ceilings that follow the player's level (levelRanges, levelFloors and levelCeilings on the Apex entry of difficulty.levels in data/config.js): Commons 40–60, never more than 10 levels below the player, up to a ceiling of 80; Elites 60–80, never below the player's level, up to a ceiling of 90; Legends 80–100, never below the player's level, up to the level cap. Once a floor passes the top of a range, the enemy spawns exactly at the floor, and it stops rising at the ceiling: at player level 90 Commons are 80, Elites 90 and Legends 90–100; at 100 they are 80, 90 and 100. The player's level is read when each enemy spawns, so enemies already on the map keep their level. The roaming legend stays at 99. Zen's level is ×2.5 on Challenger and ×5 on Apex.
 
-### 9.2 Boss: Zen
+### 9.2 Dungeon enemies
+
+Found only in dungeons, next to commons, elites and legends. Numbers are in data/enemies.js (DUNGEON_TIERS), classes in entities/dungeon/.
+
+| Enemy | Shape | What it does | How to answer | Ranks |
+|---|---|---|---|---|
+| Shieldbearer | Blue hexagon | Its 150° shield stops normal attacks and arrows from the front | Go behind it, wait for its recovery or a stun, or break the shield for 5s with a heavy; class skills and ultimates go through | C and up |
+| Bomber | Pink nonagon | Runs in and blows itself up (red); allies in the blast lose 40% of their max HP | Dash away and let it hurt its allies | C and up |
+| Splitter | Teal octagon | Splits into two Spawnlings when it falls | Save an area attack for the split | C and up |
+| Mender | Green pentagon | Every 5s heals wounded allies in reach by 12% of their max HP after a 1.2s channel | Beat it first, or stun it during the channel | B and up, one per room |
+| Burrower | Brown heptagon | Digs, follows underground where nothing can hit it, and erupts with a gold attack | Watch the mound, then dash, parry or evade | B and up, two per room |
+| Summoner | Violet triangle | Calls two Spawnlings every 7s, four at most | Stun it during the call | A and up, one per room |
+
+Spawnlings give no exp.
+
+**Dungeon bosses:** each theme has its own boss, two levels above its dungeon and worth 450 base exp. Moves, combos, ranks and brain settings are in data/dungeonBosses.js, stats in data/enemies.js, classes in entities/dungeon/, bodies in render/bosses/.
+
+| Boss | Dungeon | What makes it different | Signature |
+|---|---|---|---|
+| Matt, The Rootheart | Hollow of Falling Leaves | Bark covers its front until 12 hits break it (a heavy counts as 4); its back takes 25% more damage. A charge into a pillar stuns it for 2s | Roots burst along marked lanes; later a thicket fills the room in rows with safe gaps |
+| Qyrie, The Twin Moon | Vault of the Quiet Moon | Fast gold chains to parry | Splits into copies for 7s. Only the real one casts a shadow; 3 hits on it end the split, and hitting a copy makes that copy burst (red) |
+| Terence, The Everfrost | Frozen Reliquary | Leaves frozen patches that slow by 40%; dashing crosses them | A 2.7s freeze over the whole room; hide behind one of the ice pillars, marked in green |
+| Frank, The Last Sun | Sunken Sun Temple | Dives under the sand and erupts with a gold attack | Two sun beams turn like clock hands for 6.5s and change direction once |
+
+- **Break bar:** a thin bar under the boss HP. Heavies fill it by 12%, parries 16%, perfect dodges 11%, broken blue attacks 25%, Matt hitting a pillar 20%. When full, the boss collapses for 4s and takes 30% more damage. Zen has none.
+- **Second phase:** at 50% HP the boss roars, changes color and adds new combos to its signature.
+- **Ranks:** C has one phase and slower attacks; B is the full fight; A is faster and uses its signature sooner; S is the fastest and joins the signature with other attacks (Qyrie makes two copies).
+- **Brain (ai/BossBrain.js):** plans combos of 1 to 4 attacks followed by a 1.25s opening, scaled by rank. It picks by distance, corners and pillars, never repeats a combo twice in a row, and pauses after a heavy hit on the player.
+- **Habits (ai/BossHabits.js):** it notices dashing too early, staying far away, and healing or charging often. This only changes which combo comes next; every attack keeps its warning.
+- **Length:** tuned for 60 to 90s. Zen stays the longest and hardest fight.
+
+### 9.3 Boss: Zen
 
 Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a player at level 15 or higher: about 2 minutes of fighting with good dodging.
 
@@ -366,11 +404,42 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
 - **Boss room:** entering it switches to a 1280 × 720 px room with a fixed camera. The portal the player came through seals on entry, leaving a rune circle marked LOCKED, and a new one opens only when Zen is defeated, during the 7.4s defeat cinematic (see §12) that leads to the end screen. The boss detects the player across the whole room and respawns fresh on every entry, except when a save made mid-fight is loaded: then Zen keeps his HP, position and attack guarantees.
 - Losing anywhere triggers the end screen.
 
+### 10.1 Dungeons
+
+- **Gates:** Challenger has one gate at a time (rank C or B), Apex three (B, A or S, always at least one A). They open at random free spots, 1300 px apart, and are marked on the minimap edge and the world map in their rank's color. Standing in a gate for 0.8s enters it. (GATE_RULES in data/dungeons.js, world/GateBoard.js, systems/GateSystem.js)
+- **Kept readable:** gates never open behind trees, crystals or huts (GATE_RULES.scenery).
+- **After a clear** the gate closes for good, and a new one opens somewhere else 240s of play later, inside or outside a dungeon.
+
+| Rank | Rooms before the boss | Level | Boss chest |
+|---|---|---|---|
+| C | 4 | Player's level, 20 to 45 | 2 Legends of exp |
+| B | 4 | Player's level +4, 30 to 60 | 2.5 Legends |
+| A | 5 | Player's level +6, 60 to 90 | 3 Legends, 1 Octa Crystal |
+| S | 6 | Player's level +10, 80 to 100 | 4 Legends, 1 Penta Crystal |
+
+- A gate's level follows the player until the first enemy inside falls, and never passes the level cap.
+- **Rooms** are 1440 × 900 px, planned from the gate's seed (world/DungeonPlan.js), so a dungeon is the same every visit. The first room is a fight, the middle one a Legend fight, and the last before the boss a choice between a spring and a Legend fight. The others offer two doors, whose icons show what is behind them.
+
+| Room | Inside |
+|---|---|
+| Fight | Enemies picked by the rank's budget; one blessing |
+| Legend fight | A Legend and a smaller group; one blessing |
+| Treasure | A chest worth 1 Legend |
+| Spring | Restores 50% HP once |
+| Captive | Guards around a cage; freeing the captive gives two blessings |
+| Boss | The theme's boss (§9.2) |
+
+- **Blessings:** after a fight the game pauses and the player picks 1 of 3 (13 in data/blessings.js; systems/BlessingSystem.js): plain stats, stronger heavies or first hits, healing on a kill, lightning on a parry or perfect dodge, one saved life per dungeon, a faster skill or ultimate. Most stack 2 or 3 times. They show as violet icons in the bottom left with a tooltip. They end on leaving or falling. There are no curses.
+- **Leaving** is possible at any time through the teal portal. Beaten enemies, cleared rooms and taken prizes stay that way.
+- **Falling** costs the usual levels; the gate stays, but its rooms start over.
+- **Look:** four themes by where the gate stands: Hollow of Falling Leaves (Challenger), Vault of the Quiet Moon (highland), Frozen Reliquary (snow) and Sunken Sun Temple (desert). Terence's room has ice pillars instead of stone ones.
+- **Boss entrance:** a 2.3s scene slams in the boss's name in jagged letters with its title below; Enter skips it. During the fight the camera leans toward the boss so its warnings stay on screen.
+
 ## 11. Difficulty and End Screen
 
 - Difficulty starts at 1 and increases by 1 when the player defeats the boss and chooses to continue, up to difficulty 3 for now.
 - Higher difficulty raises enemy levels and stats (on Apex, enemy levels also follow the player's level; see §9.1), switches drops to that difficulty's more valuable materials, and raises the level cap (20, 50, 100).
-- The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger a fall costs 1 level and on Apex 2 levels (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 47, then 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
+- The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger and Apex a fall costs 1 level (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 48, then 47, and never below 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
 - **Hexa Crystal:** the first victory on each difficulty adds a line to the Victory screen saying a Hexa Crystal was gained (§4.1).
 - **Defeat timing:** the death is recorded when HP reaches 0, so closing the game during the animation still counts it. The End Screen opens 1s (deathEffects.player.endDelay) after the soul has risen, with the defeat sound.
 
@@ -384,8 +453,8 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
   - The player stands in a soft white ground light. Melee effects are blue and cyan (#5ee7ff), Ranged effects are mint (#7dffb5), set per class in classHeavy.
   - Each area has a grade over the scenery, below all entities: the meadow darkens slightly toward the screen edges (up to 30% #1f3d3a), and the boss room is a violet dusk (22% to 62% #1d1838).
   - While a red or gold cue is on screen, the scenery darkens by 22% (in over 0.12s, out over 0.3s) so the telegraph is the brightest thing in view. Enemy slashes are drawn in their attack color, and pale violet for normal attacks.
-  - **Status icons:** a row of 26 px icons sits just above the HP bar, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn and Eye of the Storm. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
-  - The player's HP bar is green on a dark frame and turns orange (#ff9a5c) at 30% HP or less. Enemy HP bars are pale violet (#c9a2ff). Labels in the world are white with a dark outline.
+  - **Status icons:** a row of 26 px icons sits just above the HP bar, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn and Eye of the Storm. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned, Frost (on Terence's ice) and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
+  - The player's HP bar is green on a dark frame and turns orange (#ff9a5c) at 30% HP or less. While a shield is up (Aegis or Last Dawn), a blue outline wraps the HP bar and shrinks from the right as the shield absorbs damage, leaving a faint track; two shields count together, a hit flashes it white, and it fades when the shield is gone (ui/ShieldOutline.js, hud.shieldOutline). Enemy HP bars are pale violet (#c9a2ff). Labels in the world are white with a dark outline.
   - Menus show one blue button for the main action (New Game, or Load Save once a save exists; Resume; Revive; the next difficulty); all other buttons are slate. Menu backgrounds are lit from the center: cool for menus, warm after a win, violet-gray after a loss.
 - **Loading screen:** whenever a map or the boss room has to be drawn first, or the player travels, a loading screen covers the pause: a sky in the area's colors, rising stars, a turning magic circle with runes, the place's name, a gameplay tip and a progress line. It lasts at least 1.5s for maps and 0.9s for the boss room and travel, and the game clock waits (CONFIG.loading, data/loading.js).
 - **World map (M or click the minimap):** pauses the game and shows the whole area painted in its own colors with place names, waypoints, discovered camps, Zen's entrance, the player and one pin. Drag moves it, the wheel zooms, clicking a mark shows its details (with Travel on awake waypoints) and clicking empty ground sets a pin, which the minimap also shows. M, Esc or × closes it. A camp appears after the player comes within 620 px of it. Awake waypoints, found camps and pins are saved with the run and survive death.
@@ -401,9 +470,9 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
 - **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty, an HP bar, and two empty equipment slots (Weapon, Title; data/characterSlots.js) with a "Coming later" tooltip. Right page: one of five pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
-- **Tutorial hub: Tutorial in the menu opens a hub of 13 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
+- **Tutorial hub: Tutorial in the menu opens a hub of 13 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
 - **Simple Mode: a toggle in the hub that switches every lesson and glossary text to a short, plain version in larger type (26 px instead of 18 px). The choice is saved with tutorial progress.**
-- **Glossary: a page of 49 game terms in data/glossary.js, each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in blue and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character book, choosing a target level, the six stats, and what a fall can cost.**
+- **Glossary: a page of 54 game terms in data/glossary.js, each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in blue and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character book, choosing a target level, the six stats, and what a fall can cost.**
 - **Minimap:** a circular minimap in the top left (200 px across, 16 px from the edges), shown on the map only and hidden in the boss room. It shows a circle of world space twice the camera width across (2560 px), centered on the player and not rotating. Its background is the same painted picture as the world map, so grass, water, paths, trees and rocks keep the area's colors. On top: the player as a white arrow with a view cone, enemies as violet dots that grow with their tier, waypoints, camps, the boss entrance and the pin. The entrance and the pin stay at the rim when they are far away. The frame is dark violet with a pale inner ring and brightens on hover, with an "M Map" hint below. It is drawn in screen space, so camera zoom and shake do not affect it.
 - **Reach indicator:** a dashed aim line for the ranged class (2 px, 8 px on and 8 px off, white at 35% opacity) from the bow tip, 26 px from the player's center, toward the mouse, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
 - **Boss intro:** on entering the boss room, a 7.4s cinematic plays on real time (bossIntro in data/config.js). The 80 px black bars are in place from the start and the HUD is hidden. 0.05–0.5s: the picture fades in at 1.5x zoom while a round violet portal (60 px radius, effects/WorldPortal.js) spins open at the bottom of the room, with spiral arms, a rippling bright rim, a ring of runes and sparks pulled into its center. 0.45–0.85s: the player rises out of its center, growing and turning in its light, then steps forward to the entry spot by 1.25s. 1.3–1.6s: the portal collapses behind the player with a 5 px shake and leaves a faint sealed rune circle on the ground. 1.75–2.85s: the camera glides to the boss spot with ease-in-out while the room dims to 70% brightness from 2.3s and a dark vignette fades in. 2.05s: thunder rumbles. 2.4s: light is drawn in toward the boss spot. 2.6s: lightning strikes it, flares, throws sparks and strikes again along the same path, leaving a thin bright crack in the air. 3.15–3.55s: it rips open into a jagged dimensional rift (256 px tall, 160 px wide) with a dark starry void inside, cracks in space around it, flying fragments and a 5 px shake; smaller bolts keep jumping from its edges. 3.5–4.4s: two glowing eyes open in the dark and Zen comes closer inside the rift, a black shape growing from 0.3x to 0.62x. 4.38–4.7s: he leaps out to full size with overshoot; at 4.5s a second strike lights him up and the scene holds still for 0.08s, a ring grows from 40 px to 300 px over 0.4s, the screen flashes white at 30% for 0.2s and the camera shakes 8 px for 0.2s. Violet energy fades from his body by 5.0s and small bolts crawl over him, while the camera pushes in from 1.5x to 1.62x. The rift stays open behind him and closes at 6.25–6.65s, leaving a thin scar of light that shrinks away over 0.45s. Every shake in the rift scenes lasts 0.2–0.3s and fades. Lightning flashes the whole screen at most twice in any second, at 22% opacity. 4.8s: the name card (cinematics/BossNameCard.js, nameCard in data/config.js) tears open below him: a horizontal rift, 500 px wide and about 90 px tall, with the same dark void and glowing edges. ZEN slams into it from 2x to 1x over 0.18s in jagged 54 px letters drawn as shapes, white fading to violet, with a glow and flying fragments. At 5.2s a crack splits the letters and shifts the halves apart while small bolts run along the tear. ONLY ONE WALKS OUT then spreads out from its middle on the lower black bar, between two thin spikes of light. From 6.4s to 6.7s the tear snaps shut on the name. 6.7–7.4s: the camera zooms back to 1.0x, the bars retract from 6.8s, and the HUD and boss HP bar fade in from 7.0s. At 7.4s the battle starts. Press Enter to skip shows (14 px, 60% opacity) from 0.5s until 6.7s; skipping fades to black over 0.3s, cuts to the final framing with the player on the entry spot, and fades back in over 0.3s, and the 1.0s grace period still applies. A save made during the intro stores the entry spot. The boss room lesson plays the same intro.
@@ -412,7 +481,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
 - **Ultimate icon:** above the E icon, 76 px. It fills from the bottom as it charges and shimmers when full.
 - **Penta Crystal look:** a faceted pink pentagon with a soft glow on the ground.
 - **Boss defeat:** every win over Zen, rematches included, plays a 7.4s cinematic on real time that mirrors the intro (bossOutro in data/config.js). The win is recorded and saved on the final blow, so closing the game during the scene keeps it. The game clock is paused and input is off. 0–0.6s: a white flash at 35% opacity for 0.3s, a 6 px shake, the HUD fades out and the 80 px bars slide in. 0.6–2.0s: the camera pushes in on Zen to 1.5x, the room dims, and nine seeded violet cracks spread across him. 2.0–2.6s: he breaks into 18 dark shards that hang in the air, with an 8 px shake and a violet ring. The scene holds still for 0.1s on the break. 2.15s: lightning strikes the same spot, and at 2.35s the rift rips open behind the shards. 2.6–3.7s: they spiral back into it while bolts jump from its edges. 3.5–3.9s: it snaps shut with a last strike. 3.9–4.5s: the empty room, with fading embers and a slow zoom out to 1.3x. 4.5–6.25s: a cut to the sealed circle, which opens into a portal in pale sea green, the light of the outside world; the player walks onto it, sinks into its center while shrinking, and it closes behind them. The screen fades to black from 6.1s, and at 6.4s Only One Walks Out (44 px, white) appears and the victory tune starts. At 7.4s the Victory screen fades in from black over 0.4s. Enter skips from 0.5s until the fade to black starts, leading to the same Victory screen. If the player dies in the same instant as Zen, the defeat screen shows instead.
-- **Telegraphs:** red and gold attacks show a ring in the attack's color that shrinks onto the enemy (or the projectile) over 0.5s and closes at the hit frame, with an outline of the attack area for lunges and slashes. The rings, the area outlines, and the red and gold body outlines have a 3 px dark outline (#2b1d2b) so they stay visible on the grass.
+- **Telegraphs:** red and gold attacks show a ring in the attack's color that shrinks onto the enemy (or the projectile) over 0.5s and closes at the hit frame, with an outline of the attack area for lunges and slashes. Blue attacks show a closing hexagon with marks instead (§6.1). The rings, the area outlines, and the red and gold body outlines have a 3 px dark outline (#2b1d2b) so they stay visible on the grass.
 - **Parry and evade success:** hit-stop, camera zoom from 1.00 to 1.08 over 0.1s then back over 0.2s, a shockwave ring growing from 20 px to 140 px over 0.25s, 12 shape-based sparks lasting 0.3s each, a white screen flash for 0.1s at 40% opacity, and camera shake for 0.15s at 6 px.
 - **Dodge effects:** a normal dodge shows plain afterimages that fade over 0.4s. A perfect dodge shows a high-contrast, rim-lit afterimage trail in the attack's color (0.45s), a burst of 14 particles at the dash origin, and a small camera zoom to 1.04 with no shake.
 - **Feedback text: short rising text above the player: Parry!, Evade!, Perfect dodge!, Whiff.**
@@ -423,15 +492,20 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable for a p
 
 Most sounds are synthesized with the Web Audio API. A few are recorded clips in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
 
-Every synthesized sound is a recipe in data/sounds.js, built from six layer types: tones, filtered noise, FM bells, electric crackle, a synthesized choir and runs of notes. Tones and noise can also buzz (30–80 Hz on/off), which makes them sound electric. Mixing settings live in the audio block of data/config.js. The recorded clips play as they are, at an unchanged level.
+Every synthesized sound is a recipe in data/sounds.js, built from six layer types: tones, filtered noise, FM bells, electric crackle, a synthesized choir and runs of notes. Tones and noise can also buzz (30–80 Hz on/off), which makes them sound electric. Noise can flicker at random (fire, rumble), a recipe can be driven into soft distortion for weight, slow layers can swell so they are heard from the start, and runs can scatter small debris across left and right. Mixing settings live in the audio block of data/config.js. The recorded clips play as they are, at an unchanged level.
 
 - **Palette:** the player, menus and rewards use bright harp, bell, wood and paper sounds, mostly in D major pentatonic (D, E, F#, A, B). Enemies, Zen and the portal use low, detuned, darker tones around Eb, Ab and Bb. Hits, attacks and scenes are built from materials (steel, stone, wood, bowstring, water, glass, choir and electric crackle), never from drum-like layers (a low tone that drops in pitch with an instant start). Only the heartbeat keeps one, and a test enforces this. A short shared reverb ties both sides together.
 - **Interface:** each action has its own sound: hover (a very quiet tick, once each time the pointer enters something clickable), press, confirm, back, open (rising harp), close (falling harp), toggle, value tick, warning before something risky, success (rising bells) and failure (two low knocks). Clicking a disabled button plays failure. Starting or loading a run, reviving, deleting a save, and opening, turning and closing the character book have their own sounds.
 - **Confirmed results only:** success and reward sounds play after the action worked: a material sounds when it enters the bag, saving sounds successful only if the save was written, and materials only when they were added.
-- **Telegraphs:** a low warning tone for red, a bright chime for gold. They never drop below 75% loudness with distance and ignore the voice limit.
+- **Telegraphs:** a low warning tone for red, a bright chime for gold, a rising swell for blue. They never drop below 75% loudness with distance and ignore the voice limit.
 - **Player:** charging a heavy attack uses the recorded clip; at full charge a bell rings once, then a soft hum holds until release or cancel. Heavy releases have their own slash and shot, stronger with more charge. Each enemy a heavy arrow pierces rings one note higher. Raising a guard, a whiff, a near miss, a skill on cooldown, a skill becoming ready again, and a heal finishing or being broken all have sounds. Below 30% HP a heartbeat plays, faster as HP drops.
 - **Class upgrades:** each passive and class skill has its own sound (holy choir and glass for Aegis, cracking stone for Earthsplitter, whistling arrows for Starfall, wind for Gale Step), and so do upgrading, learning a minor upgrade, and gaining a Hexa or Penta Crystal. A Penta Crystal also chimes when it drops. Ultimates have sounds for being ready, the freeze, the close-up, the impact frames and the slashes, and one finisher per class.
 - **Enemies:** noticing the player, each windup (lunge, slash, projectile), feints, sidesteps, strikes (normal, red and gold versions), shots breaking on walls, and deaths. Pitch follows the tier: commons are high, Legends low, Zen lowest. A dying Legend's charge-up and explosion have their own sounds.
+- **Dungeon bosses:** recipes, loops and the sound of every move are in data/bossSounds.js. Each attack has three stages: a windup that grows until the hit, a release, and an extra hit sound in the boss's element when it lands. A release layers a sharp start, a body, low weight and a tail of debris. Signatures are the loudest, then red and gold releases, then normal ones, then windups. Boss sounds never drop below 70% loudness with distance. Each boss also has its own presence loop, roar (entrance and second phase), wall-hit sound and death.
+  - Matt: creaking and splintering wood, stones and leaves. Roots groan underground before they erupt; bark knocks when it blocks and splinters when it breaks.
+  - Qyrie: glassy bells, airy cuts and a cold choir, with a delayed second ring on the echo slash. Vanishing falls in pitch and reappearing rises.
+  - Terence: cracking ice, glass shards and frozen wind. The room freeze builds for its whole length, then shatters.
+  - Frank: flickering flames, embers and sand. Digging and the sun beams sound for as long as they last, and two bells ring when the beams change direction.
 - **Living map:** wind with occasional birds (only while no enemy is fighting) and leaf gusts in the meadow; a low drone and distant chimes in the boss room. Water laps near ponds, the boss entrance hums and whispers within 640 px, and Legends and Zen give off a low pulse when near. Footsteps differ on grass, in the arena and in water, plants sometimes rustle, and pinwheels tinkle when passed. Water sounds are described under "Water look and feel" in section 12.
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
 - **Loot:** drops pop out and land; Shard, Crystal and Core pickups sound richer by rarity, and quick pickups in a row climb in pitch.
@@ -465,7 +539,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 
 **Architecture**
 
-- A state machine in Game.js switches between Menu, Class Select, Slot Select, Map, Boss Room, End, Tutorial Hub and Tutorial. Map and Boss Room share a CombatState base (combat, HUD, effects, pause).
+- A state machine in Game.js switches between Menu, Class Select, Slot Select, Map, Boss Room, End, Dungeon, Tutorial Hub and Tutorial. Map, Boss Room and Dungeon share a CombatState base (combat, HUD, effects, pause).
 - Entering the boss room creates a fresh boss, which gives the respawn behavior
 - One damage function used everywhere
 - Hit-stop and slow-motion run through TimeSystem.js; visual effects and audio run on real time.
@@ -478,7 +552,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 - Guide progress is written to the slot as soon as a moment is seen or the guide is skipped, and it is kept when the slot is overwritten on death, on revive, on Stay, Continue or Fight Zen again, and on load. Saves made before the guide have no guide progress and count as fully guided; missing or invalid guide data never blocks loading, so no save version change was needed. Whether this browser has ever started the guide is saved with tutorial progress and decides whether later new games offer Skip guide.
 - All saving goes through SaveSystem.js, so an online save can replace it later without changing the rest of the game.
 - The menu offers New Game (pick a slot each time) and Load Save. The game autosaves to the current slot on level up, after defeating the boss, every 30s of play on the map and in the boss room (save.autosaveInterval), when the tab is hidden or the page closes, and on Save & Exit from the pause menu. Checkpoints (see 11) are handled by CheckpointSystem, which takes a snapshot of the level, level progress and inventory when a checkpoint level is reached, when the player enters a new difficulty, and on Casual at death. SaveSystem stores the latest snapshot separately for each difficulty in local storage (zenzone.save.<slot>.checkpoint.<difficulty>), writes it with every save, and always uses the snapshot of the difficulty being played as the floor for a revive. If a stored checkpoint is older than the highest checkpoint level the save has reached, loading raises it to that level. When the player dies, the slot is overwritten with the revive state (the level after the level loss, the current inventory, same difficulty, same playtime) and the checkpoint is kept unchanged, so Revive and loading the slot from the menu both start from it, even if the game was saved at a higher level in between. Deleting or overwriting a slot also removes its checkpoints. Saves are versioned (save version 3). Older saves are migrated when loaded: an old exp pool fills level progress up to one exp below the next level's cost and the rest comes back as materials; older saves without a pool keep their level and start with an empty inventory; a banner says once that the save was updated.
-- Saved moment: every save made during play also stores a snapshot of the exact moment (systems/SnapshotSystem.js), so a player who exits mid-battle continues where they left off instead of starting at the map center at full HP. It records the area (map or boss room); the player's position, HP, dash charges, and the time left on the attack, heavy, dash and heal cooldowns (a running heal keeps going); every living map enemy's tier, level, position, spawn point, HP, whether it is the roaming legend and whether it was fighting; pending respawn timers; material drops on the ground; and each camp's state, camp membership and enemy activities. Actions in progress (windups, lunges, projectiles, staggers, dashes, knockbacks) are not saved: enemies that were fighting resume chasing. In the boss room Zen keeps his HP, position and attack guarantees, the map behind the entrance is saved too, the intro is skipped and the grace period applies. A save made after Zen dies stores the map with the player at the boss entrance. The end screen saves no moment. A death overwrites the slot without one, so Revive still starts at the map center with a fresh map. A missing or invalid snapshot falls back to the normal start. The saved moment also names its map: one from a different map (such as a Challenger or Apex save from before the bigger maps) keeps level, items, HP and cooldowns, but starts in the middle of the new map with fresh enemies, and drops left on the ground are moved next to the player. A save made inside the boss room continues there.
+- Saved moment: every save made during play also stores a snapshot of the exact moment (systems/SnapshotSystem.js), so a player who exits mid-battle continues where they left off instead of starting at the map center at full HP. It records the area (map, boss room or dungeon, with the dungeon's room enemies and drops; gates and their progress are part of the slot itself); the player's position, HP, dash charges, and the time left on the attack, heavy, dash and heal cooldowns (a running heal keeps going); every living map enemy's tier, level, position, spawn point, HP, whether it is the roaming legend and whether it was fighting; pending respawn timers; material drops on the ground; and each camp's state, camp membership and enemy activities. Actions in progress (windups, lunges, projectiles, staggers, dashes, knockbacks) are not saved: enemies that were fighting resume chasing. In the boss room Zen keeps his HP, position and attack guarantees, the map behind the entrance is saved too, the intro is skipped and the grace period applies. A save made after Zen dies stores the map with the player at the boss entrance. The end screen saves no moment. A death overwrites the slot without one, so Revive still starts at the map center with a fresh map. A missing or invalid snapshot falls back to the normal start. The saved moment also names its map: one from a different map (such as a Challenger or Apex save from before the bigger maps) keeps level, items, HP and cooldowns, but starts in the middle of the new map with fresh enemies, and drops left on the ground are moved next to the player. A save made inside the boss room continues there.
 - Export and import save codes were dropped in favor of save slots. Volume and comfort settings are saved separately.
 - Clearing browser data erases the save.
 
@@ -487,6 +561,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 - Run the game with Live Server on index.html; it does not work from file://. Node is needed only for the checks in tools/.
 - Players see Swordsman and Archer, but the class ids stay `melee` and `ranged` so older saves keep working.
 - After moving anything on a map, run tests/landscape.test.mjs: it checks that every camp, waypoint and the boss entrance can be reached.
+- World text (gate, entrance, door and prompt labels) is drawn in renderLabels, after the scenery and the player, never in renderArea. Scenery fades in front of anything returned by keptInView: gates, Zen's entrance and dropped crystals.
 - New map drawing reads its colors from `map.lookAt(point)`, so biomes stay correct. New effects send shake and flashes through systems/Comfort.js.
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/balance.mjs compares the damage of every class build.
@@ -504,6 +579,8 @@ index.html
 Game.js
 main.js
 ai/
+  BossBrain.js
+  BossHabits.js
   EnemyActivity.js
   EnemyExpression.js
   AiDebugView.js
@@ -524,6 +601,7 @@ cinematics/
   BossNameCard.js
   BossOutro.js
   CinematicOverlay.js
+  DungeonBossIntro.js
   Easing.js
   casts/
     AegisCast.js
@@ -544,7 +622,13 @@ cinematics/
     UltimateCinematic.js
     WarArt.js
 data/
+  bossLetters.js
+  bossSounds.js
   camps.js
+  blessings.js
+  dungeonBosses.js
+  dungeons.js
+  dungeonText.js
   loading.js
   looks.js
   worldmap.js
@@ -564,6 +648,7 @@ data/
   guide.js
   items.js
   sounds.js
+  soundParts.js
   skillCards.js
   statusEffects.js
   ultimateText.js
@@ -609,6 +694,23 @@ effects/
   WetMark.js
 entities/
   Bird.js
+  dungeon/
+    Bomber.js
+    BreakGauge.js
+    Burrower.js
+    DungeonBoss.js
+    Frank.js
+    FrostPatch.js
+    GroundHazard.js
+    IcePillar.js
+    Matt.js
+    Mender.js
+    MoonTwin.js
+    Qyrie.js
+    Shieldbearer.js
+    Splitter.js
+    Summoner.js
+    Terence.js
   Arrow.js
   Boss.js
   Bow.js
@@ -620,6 +722,7 @@ entities/
   Player.js
   Projectile.js
   RangedPlayer.js
+  Surge.js
   Sword.js
   passives/
     Bloodrage.js
@@ -650,7 +753,16 @@ guide/
   ParchmentRenderer.js
   Spotlight.js
 render/
+  bosses/
+    BossBody.js
+    FrostArt.js
+    MoonArt.js
+    RootArt.js
+    SunArt.js
   CampRenderer.js
+  DungeonProps.js
+  DungeonRenderer.js
+  GateRenderer.js
   ClassLook.js
   InkContext.js
   ShapePainter.js
@@ -686,6 +798,7 @@ states/
   BossRoomState.js
   ClassSelectState.js
   CombatState.js
+  DungeonState.js
   EndState.js
   MapState.js
   MenuState.js
@@ -695,6 +808,9 @@ states/
   TutorialState.js
 systems/
   CampSystem.js
+  BlessingSystem.js
+  DungeonSpawner.js
+  GateSystem.js
   WandererSystem.js
   WildlifeSystem.js
   WeatherSystem.js
@@ -754,9 +870,13 @@ tutorial/
   TutorialProgress.js
   TutorialText.js
 ui/
+  BossPanel.js
   LoadingScreen.js
   MapIcons.js
+  SurgeRing.js
   WorldMap.js
+  BlessingPicker.js
+  DungeonPanel.js
   AlertMark.js
   Backdrop.js
   Button.js
@@ -777,6 +897,7 @@ ui/
   ProgressBar.js
   ReachIndicator.js
   SaveSlotCard.js
+  ShieldOutline.js
   SkillCluster.js
   SkillIcon.js
   TextFit.js
@@ -799,6 +920,9 @@ world/
   Biome.js
   Discoveries.js
   Landscape.js
+  DungeonMap.js
+  DungeonPlan.js
+  GateBoard.js
   RectIndex.js
   River.js
   BossEntrance.js
@@ -828,8 +952,11 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 15. Open Items
 
-- When the final class unlocks and what it costs (§4.1). The third Hexa Crystal only drops after Zen falls on Apex, so paying with it would give the ultimate after the game is beaten. It has no other use now that switching paths costs Penta Crystals
-- A tutorial lesson for ultimates, once the final class can be unlocked
+- The third Hexa Crystal has no use
+- After the quest patch: decide whether Zen gets the boss brain and blue attacks
+- Dungeon bosses in real play: difficulty, fight length, motion and sounds
+- Next patch: a kingdom and two villages, residents, Apex quests, titles
+- Dungeon balance, enemy mix and blessings in real play
 - Balance of the class upgrades, minor upgrades and ultimates in real play; Zephyr Draw is the strongest first upgrade against a single target
 - Tuning pass on every value: stat gains, caps, exp curve, enemy and boss stats, windups, and the gold projectile size and slash range
 - Whether difficulty 3 stays the final cap

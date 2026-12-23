@@ -13,17 +13,21 @@ export class ClassSkill {
     return clock >= this.readyAt - CONFIG.loop.timeEpsilon;
   }
 
+  get cooldown() {
+    return this.settings.cooldown * (this.player.blessings?.cooldownScale() ?? 1);
+  }
+
   cooldownRemaining(clock) {
     return Math.max(0, this.readyAt - clock);
   }
 
   cooldownProgress(clock) {
-    return 1 - Math.min(1, this.cooldownRemaining(clock) / this.settings.cooldown);
+    return 1 - Math.min(1, this.cooldownRemaining(clock) / this.cooldown);
   }
 
   use(clock, world, moveDirection) {
     if (this.pending || !this.isReady(clock) || this.player.isHeavyDashing()) return false;
-    this.readyAt = clock + this.settings.cooldown;
+    this.readyAt = clock + this.cooldown;
     this.pending = { at: clock, moveDirection };
     world.startSkillCast(this);
     return true;

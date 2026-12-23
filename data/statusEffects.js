@@ -1,3 +1,4 @@
+const FLAKE = [0, 1, 2].map((arm) => ({ type: 'line', points: [[Math.cos(arm * Math.PI / 3) * 0.85, Math.sin(arm * Math.PI / 3) * 0.85], [-Math.cos(arm * Math.PI / 3) * 0.85, -Math.sin(arm * Math.PI / 3) * 0.85]] }));
 const PLUS = [{ type: 'fill', points: [[-0.22, -0.8], [0.22, -0.8], [0.22, -0.22], [0.8, -0.22], [0.8, 0.22], [0.22, 0.22], [0.22, 0.8], [-0.22, 0.8], [-0.22, 0.22], [-0.8, 0.22], [-0.8, -0.22], [-0.22, -0.22]] }];
 const BLADE = [
   { type: 'fill', points: [[0.8, -0.8], [0.7, -0.35], [-0.15, 0.45], [-0.45, 0.15], [0.35, -0.7]] },
@@ -44,6 +45,12 @@ export const STATUS_EFFECTS = {
     name: { standard: 'Stunned', simple: 'Stunned' },
     text: { standard: 'You cannot move, attack or use skills.', simple: 'You cannot do anything for a moment.' },
   },
+  chilled: {
+    kind: 'debuff',
+    glyph: FLAKE,
+    name: { standard: 'Frost', simple: 'Frost' },
+    text: { standard: 'The frozen ground slows you by {slowPct}%. Step off it or dash across.', simple: 'Ice on the floor makes you slow. Step off it.' },
+  },
   wading: {
     kind: 'debuff',
     glyph: WAVES,
@@ -55,6 +62,7 @@ export const STATUS_EFFECTS = {
 export const STATUS_KINDS = {
   buff: { standard: 'Buff', simple: 'Good effect' },
   debuff: { standard: 'Debuff', simple: 'Bad effect' },
+  blessing: { standard: 'Blessing', simple: 'Blessing' },
 };
 
 export const STATUS_TIME = { standard: '{seconds}s left', simple: '{seconds}s left' };
