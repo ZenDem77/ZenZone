@@ -30,6 +30,16 @@ export class ClassPassive {
 
   onArrowHit() {}
 
+  status() {
+    return null;
+  }
+
+  saveBuff() {
+    return null;
+  }
+
+  restoreBuff() {}
+
   update() {}
 
   render() {}

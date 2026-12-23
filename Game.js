@@ -150,6 +150,7 @@ export class Game {
     this.run.playtime = data.playtime;
     this.run.bossesDefeated = [...(data.bossesDefeated ?? [])];
     this.run.crystalsClaimed = [...data.crystalsClaimed];
+    this.run.legendsSinceCrystal = data.legendsSinceCrystal;
     this.run.guide = new GuideRecord(data.guide);
     this.run.discoveries = new Discoveries(data.discoveries);
     this.guide.reset();
@@ -169,6 +170,7 @@ export class Game {
 
   recordDeath() {
     if (!this.run?.player) return;
+    this.currentState.drops?.collectPermanent(this.run.player);
     SaveSystem.saveRevive(this.run);
     this.run.player = null;
   }

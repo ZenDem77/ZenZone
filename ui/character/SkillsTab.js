@@ -11,7 +11,7 @@ export class SkillsTab extends CharacterTab {
     const height = (rect.y + rect.height - top) / cards.length;
     cards.forEach((card, index) => {
       const y = top + index * height;
-      this.renderEntry(ctx, card, rect.x, y, rect.width, compact, (card.slot === 'skill' ? player.pathGlyph : player.classDef.skillGlyphs?.[card.slot]) ?? CONFIG.skillCluster.icons[card.slot]?.glyph);
+      this.renderEntry(ctx, card, rect.x, y, rect.width, compact, ({ skill: player.pathGlyph, ultimate: player.ultimateGlyph }[card.slot] ?? player.classDef.skillGlyphs?.[card.slot]) ?? CONFIG.skillCluster.icons[card.slot]?.glyph);
       if (index < cards.length - 1) this.rule(ctx, rect.x, y + height - 8, rect.width);
     });
   }

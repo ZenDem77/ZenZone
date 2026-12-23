@@ -1,5 +1,5 @@
 import { CONFIG } from '../data/config.js';
-import { materialsFor } from '../data/items.js';
+import { materialsFor, UPGRADE_CRYSTAL } from '../data/items.js';
 import { PICKUP_COMBO } from '../data/sounds.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 
@@ -38,6 +38,24 @@ export class DropSystem {
     }
   }
 
+  rollCrystal(enemy, run) {
+    const { tier, chance, guaranteedAt } = UPGRADE_CRYSTAL.drop;
+    if (enemy.tierId !== tier) return false;
+    run.legendsSinceCrystal++;
+    if (run.legendsSinceCrystal < guaranteedAt && Math.random() >= chance) return false;
+    run.legendsSinceCrystal = 0;
+    this.add(new ItemDrop(UPGRADE_CRYSTAL, enemy.x, enemy.y));
+    return true;
+  }
+
+  collectPermanent(player) {
+    for (const drop of this.drops) {
+      if (!drop.alive || !drop.item.permanent) continue;
+      player.inventory.add(drop.item.id, drop.count);
+      drop.collected = true;
+    }
+  }
+
   scatter(exp, point, difficulty, maxPieces) {
     const parts = DropSystem.split(exp, difficulty);
     const perPart = Math.max(1, Math.floor(maxPieces / Math.max(1, parts.length)));
@@ -54,7 +72,9 @@ export class DropSystem {
 
   enforceCap() {
     while (this.drops.length > CONFIG.itemDrops.maxOnScreen) {
-      const oldest = this.drops.shift();
+      const index = this.drops.findIndex((drop) => !drop.item.permanent);
+      if (index === -1) return;
+      const [oldest] = this.drops.splice(index, 1);
       const twin = this.nearestTwin(oldest);
       if (twin) twin.absorb(oldest);
     }
@@ -97,6 +117,10 @@ export class DropSystem {
     world.sound(item.sound, { pitch: steps[Math.min(count, steps.length - 1)] });
   }
 
+  static worth(item) {
+    return item.permanent ? Infinity : item.exp;
+  }
+
   collect(dt, player, world) {
     const { magnetRadius, pickupPadding } = CONFIG.itemDrops;
     let best = null;
@@ -112,7 +136,7 @@ export class DropSystem {
       drop.pullToward(player, dt);
       if (Math.hypot(player.x - drop.x, player.y - drop.y) > player.radius + pickupPadding) continue;
       const added = player.inventory.add(drop.item.id, drop.count);
-      if (added > 0 && (!best || drop.item.exp > best.exp)) best = drop.item;
+      if (added > 0 && (!best || DropSystem.worth(drop.item) > DropSystem.worth(best))) best = drop.item;
       drop.count -= added;
       player.counters.pickups += added;
       if (drop.count <= 0) drop.collected = true;

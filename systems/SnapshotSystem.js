@@ -4,6 +4,7 @@ import { ItemDrop } from '../entities/ItemDrop.js';
 import { CONFIG } from '../data/config.js';
 
 const CALM_STATES = ['idle', 'returning'];
+const BUFF_SOURCES = ['passive', 'pathSkill', 'ultimate'];
 
 export class SnapshotSystem {
   static remaining(value, clock) {
@@ -25,6 +26,9 @@ export class SnapshotSystem {
       heavyCooldown: SnapshotSystem.remaining(player.heavy.cooldownEndsAt, clock),
       healCooldown: SnapshotSystem.remaining(player.healSkill.readyAt, clock),
       skillCooldown: player.pathSkill ? SnapshotSystem.remaining(player.pathSkill.readyAt, clock) : 0,
+      ultimateCooldown: player.ultimate ? SnapshotSystem.remaining(player.ultimate.readyAt, clock) : 0,
+      ultimateCharge: player.ultimate?.charge ?? 0,
+      buffs: Object.fromEntries(BUFF_SOURCES.map((source) => [source, player[source]?.saveBuff(clock) ?? null])),
       healLeft: SnapshotSystem.remaining(player.healSkill.endsAt, clock),
       sinceCombat: Number.isFinite(player.lastCombatAt) ? clock - player.lastCombatAt : null,
     };
@@ -42,6 +46,11 @@ export class SnapshotSystem {
     player.heavy.cooldownEndsAt = clock + number(data.heavyCooldown);
     player.healSkill.readyAt = clock + number(data.healCooldown);
     if (player.pathSkill) player.pathSkill.readyAt = clock + number(data.skillCooldown);
+    player.ultimate?.resume({ charge: Math.min(1, number(data.ultimateCharge)), readyAt: clock + number(data.ultimateCooldown) });
+    for (const source of BUFF_SOURCES) {
+      const buff = data.buffs?.[source];
+      if (buff) player[source]?.restoreBuff({ left: number(buff.left), shield: number(buff.shield) }, clock);
+    }
     player.healSkill.endsAt = clock + number(data.healLeft);
     player.lastCombatAt = SnapshotSystem.isNumber(data.sinceCombat) ? clock - number(data.sinceCombat) : -Infinity;
   }

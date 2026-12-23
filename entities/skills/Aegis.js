@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { GlowDisc } from '../../effects/GlowDisc.js';
+import { StatusSystem } from '../../systems/StatusSystem.js';
 import { ClassSkill } from './ClassSkill.js';
 
 export class Aegis extends ClassSkill {
@@ -60,6 +61,25 @@ export class Aegis extends ClassSkill {
       ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
     }
     ctx.closePath();
+  }
+
+  saveBuff(clock) {
+    return { left: Math.max(0, this.endsAt - clock), shield: this.shield };
+  }
+
+  restoreBuff({ left, shield }, clock) {
+    if (left <= 0 || shield <= 0) return;
+    const { duration, shieldShare } = this.settings;
+    this.active = true;
+    this.maxShield = this.player.maxHp * shieldShare;
+    this.shield = Math.min(shield, this.maxShield);
+    this.startedAt = clock - duration + Math.min(left, duration);
+  }
+
+  status(clock) {
+    if (!this.active || this.shield <= 0) return null;
+    const { duration, burstMultiplier } = this.settings;
+    return StatusSystem.timed('aegis', this.endsAt, duration, clock, { shield: Math.ceil(this.shield), burstMultiplier });
   }
 
   render(ctx, clock) {

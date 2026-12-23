@@ -50,14 +50,59 @@ export class SkillIcon {
     ctx.scale(scale, scale);
     if (state.stunned) ctx.globalAlpha = settings.stunned.opacity;
     this.renderBackground(ctx, radius);
-    if (state.charge) this.renderCharge(ctx, radius, state.charge);
-    this.renderGlyph(ctx, radius, glyph);
-    if (state.cooldown) this.renderCooldown(ctx, radius, state.cooldown);
+    if (state.locked) this.renderShade(ctx, radius);
+    if (state.charge) this.renderCharge(ctx, radius, state.charge, state.locked);
+    this.renderGlyph(ctx, radius, glyph, state.locked);
+    if (state.cooldown) this.renderCooldown(ctx, radius, state.cooldown, state.locked ? settings.locked.timeY : 0);
+    if (state.locked) this.renderPadlock(ctx, Boolean(state.cooldown));
     if (state.stunned) this.renderTint(ctx, radius, state.stunned);
     this.renderOutline(ctx, radius, state);
     if (state.ring) this.renderRing(ctx, radius, state.ring);
     if (state.pips) this.renderPips(ctx, radius, state.pips);
+    if (state.locked) ctx.globalAlpha *= settings.locked.keyOpacity;
     this.renderKey(ctx, radius, key);
+    ctx.restore();
+  }
+
+  renderShade(ctx, radius) {
+    const { color, opacity } = this.settings.locked.shade;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.fillStyle = color;
+    this.circle(ctx, radius);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  renderPadlock(ctx, cooling) {
+    const { width, height, corner, shackle, rise, line, color, edge, edgeWidth, hole, y, coolingY } = this.settings.locked.padlock;
+    ctx.save();
+    ctx.translate(0, cooling ? coolingY : y);
+    ctx.lineCap = 'butt';
+    const bow = (stroke, thickness) => {
+      ctx.beginPath();
+      ctx.moveTo(-shackle, -height / 2 + 1);
+      ctx.lineTo(-shackle, -height / 2 - rise);
+      ctx.arc(0, -height / 2 - rise, shackle, Math.PI, 0);
+      ctx.lineTo(shackle, -height / 2 + 1);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = thickness;
+      ctx.stroke();
+    };
+    bow(edge, line + edgeWidth);
+    ctx.beginPath();
+    ctx.roundRect(-width / 2, -height / 2, width, height, corner);
+    ctx.lineWidth = edgeWidth;
+    ctx.stroke();
+    bow(color, line);
+    ctx.beginPath();
+    ctx.roundRect(-width / 2, -height / 2, width, height, corner);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = edge;
+    this.circle(ctx, hole);
+    ctx.fill();
+    ctx.fillRect(-hole / 2, 0, hole, height / 2 - hole);
     ctx.restore();
   }
 
@@ -76,16 +121,16 @@ export class SkillIcon {
     ctx.restore();
   }
 
-  renderCharge(ctx, radius, charge) {
+  renderCharge(ctx, radius, charge, locked) {
     const { opacity, shimmer } = this.settings.chargeFill;
     ctx.save();
     this.circle(ctx, radius);
     ctx.clip();
-    ctx.globalAlpha *= opacity;
+    ctx.globalAlpha *= locked ? this.settings.locked.fillOpacity : opacity;
     ctx.fillStyle = charge.color;
     const height = radius * 2 * charge.fraction;
     ctx.fillRect(-radius, radius - height, radius * 2, height);
-    if (charge.full) {
+    if (charge.full && !locked) {
       const phase = (this.time % shimmer.period) / shimmer.period;
       const center = -radius * 2 + phase * radius * 4;
       const band = radius * 2 * shimmer.width;
@@ -100,12 +145,15 @@ export class SkillIcon {
     ctx.restore();
   }
 
-  renderGlyph(ctx, radius, glyph) {
+  renderGlyph(ctx, radius, glyph, locked) {
     const { scale, lineWidth, color } = this.settings.glyph;
+    ctx.save();
+    if (locked) ctx.globalAlpha *= this.settings.locked.glyphOpacity;
     GlyphRenderer.draw(ctx, glyph, radius * scale, { color, lineWidth });
+    ctx.restore();
   }
 
-  renderCooldown(ctx, radius, cooldown) {
+  renderCooldown(ctx, radius, cooldown, textY) {
     const { sweepColor, sweepOpacity, fontSize, textColor, textOutline } = this.settings.cooldown;
     const top = -Math.PI / 2;
     ctx.save();
@@ -125,8 +173,8 @@ export class SkillIcon {
     ctx.lineWidth = 3;
     ctx.fillStyle = textColor;
     const text = cooldown.remaining.toFixed(1);
-    ctx.strokeText(text, 0, 0);
-    ctx.fillText(text, 0, 0);
+    ctx.strokeText(text, 0, textY);
+    ctx.fillText(text, 0, textY);
     ctx.restore();
   }
 
@@ -144,7 +192,7 @@ export class SkillIcon {
     const flashing = this.time - this.readyAt < readyFlash.duration;
     ctx.save();
     ctx.lineWidth = flashing ? readyFlash.width : outline.width;
-    ctx.strokeStyle = flashing ? readyFlash.color : outline.color;
+    ctx.strokeStyle = flashing ? readyFlash.color : state.locked ? this.settings.locked.outline : outline.color;
     ctx.globalAlpha *= flashing ? 1 : outline.opacity;
     this.circle(ctx, radius - outline.width / 2);
     ctx.stroke();

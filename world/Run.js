@@ -11,6 +11,7 @@ export class Run {
     this.player = null;
     this.bossesDefeated = [];
     this.crystalsClaimed = [];
+    this.legendsSinceCrystal = 0;
     this.guide = GuideRecord.completed();
     this.discoveries = new Discoveries();
   }

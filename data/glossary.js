@@ -323,7 +323,7 @@ export const GLOSSARY_TERMS = [
     id: 'hexa crystal',
     term: { standard: 'Hexa Crystal', simple: 'Hexa Crystal' },
     definition: {
-      standard: 'A rare crystal {bossName} drops the first time you beat him on each [[difficulty]], three in all. You never lose it by falling. Each [[class upgrade]] costs {upgradeCost}, and a spare one can switch your path.',
+      standard: 'A rare crystal {bossName} drops the first time you beat him on each [[difficulty]], three in all. You never lose it by falling. Each [[class upgrade]] costs {upgradeCost}.',
       simple: 'Beat {bossName} to get one. Use it to upgrade your class.',
     },
   },
@@ -333,6 +333,38 @@ export const GLOSSARY_TERMS = [
     definition: {
       standard: 'A stronger form of your class, chosen on the Class page of your book. The first, at [[level]] {firstUpgradeLevel}, picks one of two paths and gives a [[passive]]. The second, at level {secondUpgradeLevel}, gives a [[class skill]]. Each costs {upgradeCost} [[Hexa Crystal]].',
       simple: 'Make your class stronger at levels {firstUpgradeLevel} and {secondUpgradeLevel}. Press {characterKey} and open the Class page.',
+    },
+  },
+  {
+    id: 'penta crystal',
+    term: { standard: 'Penta Crystal', simple: 'Penta Crystal' },
+    definition: {
+      standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
+      simple: 'Legends drop it sometimes. Use it for small class upgrades, or save {switchCost} to switch your path.',
+    },
+  },
+  {
+    id: 'minor upgrade',
+    term: { standard: 'Minor upgrade', simple: 'Small upgrade' },
+    definition: {
+      standard: 'A small boost to your [[passive]], [[heavy attack]] or [[class skill]], learned in order on the Class page. Each path has four, and you keep them if you switch paths.',
+      simple: 'A small boost for your class. Get it on the Class page.',
+    },
+  },
+  {
+    id: 'ultimate',
+    term: { standard: 'Ultimate', simple: 'Ultimate' },
+    definition: {
+      standard: 'The strongest skill, given by the final class at the bottom of the Class page, which cannot be unlocked yet. Hitting enemies charges it, and each parry or perfect dodge adds {ultimateDefensePct}%. When it is full, press {ultimateKey}: time stops until it lands. It needs an enemy in range and has a short [[cooldown]].',
+      simple: 'A huge attack for the final class. You cannot unlock it yet. Fight to fill it, then press {ultimateKey}.',
+    },
+  },
+  {
+    id: 'status icon',
+    term: { standard: 'Status icon', simple: 'Effect icon' },
+    definition: {
+      standard: 'A small icon above your HP bar for each temporary effect on you. Green circles are buffs, which help you, and red squares are debuffs, which hurt you. The dark sweep shows the time running out. Point at an icon to read what it does.',
+      simple: 'Small icons above your HP. Green is good and red is bad. Point at one to read it.',
     },
   },
   {

@@ -22,7 +22,7 @@ export class HeavyCharge {
   }
 
   get maxSteps() {
-    return Math.round(this.settings.chargeTime / this.rules.stepDuration);
+    return Math.ceil(this.settings.chargeTime / this.rules.stepDuration - CONFIG.loop.timeEpsilon);
   }
 
   isReady(clock) {
@@ -74,6 +74,7 @@ export class HeavyCharge {
   }
 
   steps(clock) {
+    if (this.elapsed(clock) >= this.settings.chargeTime - CONFIG.loop.timeEpsilon) return this.maxSteps;
     const steps = Math.floor((this.elapsed(clock) + CONFIG.loop.timeEpsilon) / this.rules.stepDuration);
     return Math.min(this.maxSteps, steps);
   }

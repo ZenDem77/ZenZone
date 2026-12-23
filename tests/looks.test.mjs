@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newRun } from './helpers/headless.mjs';
+import { CONFIG } from '../data/config.js';
+import { CLASSES } from '../data/classes.js';
+import { CLASS_LOOKS } from '../data/classLooks.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
+
+const luminance = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+  .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+
+test('every upgraded class has its own look, and no look is left over', () => {
+  const ids = CLASSES.flatMap((classDef) => classDef.paths.flatMap((branch) => ClassSystem.fullPath(branch, 3)));
+  assert.deepEqual(Object.keys(CLASS_LOOKS).sort(), [...ids].sort());
+  const { outlineColor } = CONFIG.player;
+  const bodies = Object.values(CLASS_LOOKS).map((look) => look.color);
+  assert.equal(new Set([...bodies, ...CLASSES.map(({ color }) => color)]).size, bodies.length + CLASSES.length);
+  assert.ok(Object.values(CLASS_LOOKS).every((look) => look.accent && look.weapon && luminance(look.color) > luminance(outlineColor)));
+});
+
+test('the look changes at major upgrades only, and never changes size or reach', () => {
+  for (const classDef of CLASSES) {
+    const { player } = newRun(classDef.id).currentState;
+    const { radius, reach, color } = player;
+    assert.equal(player.look, null);
+    for (const branch of classDef.paths) {
+      for (const length of [1, 2, 3]) {
+        const path = ClassSystem.fullPath(branch, length);
+        player.setPath(path, 0);
+        const { look } = player.look;
+        assert.equal(look, CLASS_LOOKS[path.at(-1)]);
+        player.setPath(path, 4);
+        assert.equal(player.look.look, look);
+        assert.deepEqual([player.radius, player.reach], [radius, reach]);
+        player.render(document.createElement('canvas').getContext('2d'), 0);
+      }
+    }
+    player.setPath([]);
+    assert.equal(player.color, color);
+  }
+});

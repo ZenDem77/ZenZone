@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newRun } from './helpers/headless.mjs';
+import { CLASSES } from '../data/classes.js';
+import { STATUS_EFFECTS } from '../data/statusEffects.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
+import { StatusSystem } from '../systems/StatusSystem.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
+
+const arena = (finalId) => {
+  const classDef = CLASSES.find((entry) => entry.paths.some((branch) => branch.final.id === finalId));
+  const game = newRun(classDef.id);
+  const state = game.currentState;
+  Object.assign(state, { enemies: [], camps: null });
+  state.water.inWater = () => false;
+  const { player } = state;
+  player.levelCap = 100;
+  player.level = 80;
+  player.setPath(ClassSystem.fullPath(classDef.paths.find((branch) => branch.final.id === finalId), 3));
+  player.hp = player.maxHp;
+  return { state, player, clock: game.clock };
+};
+
+const CASES = {
+  heal: ['dawnbringer', ({ player, clock }) => player.healSkill.start(clock)],
+  oathguard: ['dawnbringer', ({ state, player, clock }) => player.passive.onDefense(clock, state)],
+  aegis: ['dawnbringer', ({ state, player, clock }) => player.pathSkill.activate(clock, state)],
+  lastDawn: ['dawnbringer', ({ player, clock }) => player.ultimate.empower(clock)],
+  bloodrage: ['warbringer', ({ player }) => { player.hp = player.maxHp * 0.5; }],
+  galeStep: ['stormlord', ({ state, player, clock }) => player.pathSkill.activate(clock, state, { x: 1, y: 0 })],
+  eyeOfTheStorm: ['stormlord', ({ player, clock }) => player.ultimate.empower(clock)],
+  stun: ['astralHunter', ({ player, clock }) => Object.assign(player, { staggeredUntil: clock + 1, staggerDuration: 1 })],
+  wading: ['astralHunter', ({ state }) => { state.water.inWater = () => true; }],
+};
+
+test('every status effect shows only while it is active, with its numbers filled in', () => {
+  assert.deepEqual(Object.keys(CASES).sort(), Object.keys(STATUS_EFFECTS).sort());
+  for (const [id, [finalId, start]] of Object.entries(CASES)) {
+    const scene = arena(finalId);
+    const { state, player, clock } = scene;
+    assert.deepEqual(StatusSystem.collect(player, state, clock), [], `${id} before`);
+    start(scene);
+    const [status, ...others] = StatusSystem.collect(player, state, clock);
+    assert.equal(status.id, id);
+    assert.equal(others.length, 0);
+    assert.ok(status.glyph?.length > 0, `${id} has a symbol`);
+    for (const simple of [false, true]) assert.doesNotMatch(TutorialText.pick(status.text, simple, status.values), /[{}]|NaN|undefined/, id);
+    if (status.remaining === undefined) continue;
+    assert.ok(Math.abs(status.remaining - status.duration) < 1e-6, id);
+    assert.deepEqual(StatusSystem.collect(player, state, clock + status.duration), [], `${id} after`);
+  }
+});
+
+test('hovering finds the icon under the mouse and nothing past the last one', () => {
+  const { statusBar } = arena('dawnbringer').state;
+  assert.equal(statusBar.indexAt(statusBar.position(1), 3), 1);
+  assert.equal(statusBar.indexAt(statusBar.position(3), 3), null);
+  assert.equal(statusBar.indexAt({ x: 0, y: 0 }, 3), null);
+});

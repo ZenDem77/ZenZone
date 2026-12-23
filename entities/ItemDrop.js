@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { rarityColor } from '../data/items.js';
+import { GlowDisc } from '../effects/GlowDisc.js';
 import { ItemIcon } from '../ui/ItemIcon.js';
 
 export class ItemDrop {
@@ -30,7 +32,7 @@ export class ItemDrop {
   }
 
   get alive() {
-    return !this.collected && this.age < this.settings.lifetime;
+    return !this.collected && (this.item.permanent === true || this.age < this.settings.lifetime);
   }
 
   get mergeable() {
@@ -82,6 +84,7 @@ export class ItemDrop {
   }
 
   visible() {
+    if (this.item.permanent) return true;
     const { lifetime, blinkTime, blinkRate } = this.settings;
     const remaining = lifetime - this.age;
     if (remaining > blinkTime) return true;
@@ -93,6 +96,7 @@ export class ItemDrop {
     const settings = this.settings;
     const bob = this.landed && !this.magnetized ? Math.sin(this.age * settings.bob.rate * Math.PI * 2) * settings.bob.height : 0;
     const y = this.y - this.height - bob;
+    if (this.item.permanent) this.renderGlow(ctx, y);
     ctx.save();
     ctx.globalAlpha = settings.shadowOpacity;
     ctx.fillStyle = settings.outline;
@@ -105,6 +109,11 @@ export class ItemDrop {
     ctx.restore();
   }
 
+  renderGlow(ctx, y) {
+    const { radius, opacity, pulse, swing } = this.settings.permanentGlow;
+    const wave = 1 - swing + swing * Math.sin(this.age * pulse * Math.PI * 2);
+    GlowDisc.render(ctx, this.x, y, radius * wave, rarityColor(this.item), opacity);
+  }
 
   renderCount(ctx, y) {
     const { countLabel, outline } = this.settings;

@@ -12,7 +12,7 @@ export class PlayerSoulDeath {
     this.x = player.x;
     this.y = player.y;
     this.radius = player.radius;
-    this.color = player.classDef.color;
+    this.color = player.accent;
     this.age = 0;
     const random = new SeededRandom(settings.seed);
     this.half = Math.ceil(settings.snapshotRadius);

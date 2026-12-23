@@ -1,3 +1,4 @@
+import { ClassSystem } from '../../systems/ClassSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 
 export class PathText {
@@ -11,6 +12,18 @@ export class PathText {
       shield: percent(ability.shieldShare ?? 0),
       baseAttackSpeed: classDef.stats.attackSpeed,
     };
+  }
+
+  static minor(minor, branch, classDef, simple = false) {
+    const target = { passive: branch.passive, heavy: classDef.heavy, skill: branch.next.skill }[minor.target];
+    const before = ClassSystem.improved(target, branch, minor.target, branch.minors.indexOf(minor));
+    const values = Object.entries(minor.changes).filter(([, value]) => typeof value === 'number').flatMap(([key, value]) => [
+      [key, value],
+      [`${key}Pct`, Math.round(value * 100)],
+      [`${key}From`, before[key]],
+      [`${key}FromPct`, Math.round(before[key] * 100)],
+    ]);
+    return TutorialText.pick(minor.text, simple, Object.fromEntries(values));
   }
 
   static describe(ability, classDef, simple = false) {

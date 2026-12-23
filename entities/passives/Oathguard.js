@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { GlowDisc } from '../../effects/GlowDisc.js';
+import { StatusSystem } from '../../systems/StatusSystem.js';
 import { ClassPassive } from './ClassPassive.js';
 
 export class Oathguard extends ClassPassive {
@@ -31,6 +32,19 @@ export class Oathguard extends ClassPassive {
     world.effects.ring(this.player.x, this.player.y, this.settings.color, this.settings.ring);
     world.sound('oathStrike');
     return this.settings.swingMultiplier;
+  }
+
+  saveBuff(clock) {
+    return { left: Math.max(0, this.readyUntil - clock) };
+  }
+
+  restoreBuff({ left }, clock) {
+    if (left > 0) this.readyUntil = clock + Math.min(left, this.settings.window);
+  }
+
+  status(clock) {
+    const { window, swingMultiplier } = this.settings;
+    return StatusSystem.timed('oathguard', this.readyUntil, window, clock, { swingMultiplier });
   }
 
   render(ctx, clock) {

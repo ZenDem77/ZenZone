@@ -4,6 +4,7 @@ import { BossShatter } from '../effects/BossShatter.js';
 import { DimensionalRift } from '../effects/DimensionalRift.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { FaceRenderer } from '../render/FaceRenderer.js';
+import { BossNameCard } from './BossNameCard.js';
 import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
 
@@ -11,6 +12,7 @@ export class BossIntro {
   constructor(state) {
     this.state = state;
     this.settings = CONFIG.bossIntro;
+    this.nameCard = new BossNameCard(this.settings.nameCard);
     this.finished = true;
     this.time = this.settings.duration;
     this.skipAge = null;
@@ -84,7 +86,7 @@ export class BossIntro {
           state.sound('introForm');
         },
       },
-      { at: nameCard.start + nameCard.slam.duration, action: () => state.sound('introName') },
+      { at: nameCard.start + nameCard.slam.at + nameCard.slam.duration, action: () => state.sound('introName') },
     ].map((event) => ({ ...event, fired: false }));
   }
 
@@ -257,43 +259,12 @@ export class BossIntro {
       CinematicOverlay.renderVignette(ctx, dim, this.dimAmount());
       CinematicOverlay.renderFill(ctx, CONFIG.dimensionalRift.flash.color, this.time < form.at ? this.rift.flash() : 0);
       CinematicOverlay.renderBars(ctx, bars, 1 - Easing.out(this.ramp(bars.retractStart, bars.retract)));
-      this.renderNameCard(ctx);
+      this.nameCard.render(ctx, this.time);
       if (this.canSkip) CinematicOverlay.renderSkipHint(ctx, skip, bars.height);
       if (this.time >= form.at) CinematicOverlay.renderFill(ctx, form.flash.color, Comfort.flash(form.flash.opacity) * (1 - this.ramp(form.at, form.flash.duration)));
       CinematicOverlay.renderFill(ctx, skip.fadeColor, 1 - this.ramp(0, enter.fadeIn));
     }
     this.renderBlack(ctx);
-  }
-
-  renderNameCard(ctx) {
-    const card = this.settings.nameCard;
-    const leaving = 1 - this.ramp(card.fadeOutStart, card.fadeOut);
-    const alpha = this.ramp(card.start, card.fadeIn) * leaving;
-    if (alpha <= 0) return;
-    const { theme, canvas } = CONFIG;
-    const scale = card.slam.from + (1 - card.slam.from) * Easing.in(this.ramp(card.start, card.slam.duration));
-    ctx.save();
-    ctx.translate(canvas.width / 2, card.y);
-    ctx.fillStyle = card.color;
-    ctx.textBaseline = 'middle';
-    ctx.save();
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-    ctx.font = `bold ${card.titleSize}px ${theme.font}`;
-    ctx.textAlign = 'left';
-    const letters = [...card.title];
-    const widths = letters.map((letter) => ctx.measureText(letter).width);
-    let x = -(widths.reduce((sum, value) => sum + value, 0) + card.letterSpacing * (letters.length - 1)) / 2;
-    letters.forEach((letter, i) => {
-      ctx.fillText(letter, x, 0);
-      x += widths[i] + card.letterSpacing;
-    });
-    ctx.restore();
-    ctx.globalAlpha = this.ramp(card.start + card.subtitleDelay, card.subtitleFade) * leaving * card.subtitleOpacity;
-    ctx.font = `bold ${card.subtitleSize}px ${theme.font}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(card.subtitle, 0, card.gap);
-    ctx.restore();
   }
 
   renderBlack(ctx) {

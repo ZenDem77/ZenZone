@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newRun, press, run, storage } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { CLASSES } from '../data/classes.js';
-import { CLASS_CRYSTAL } from '../data/items.js';
+import { CLASS_CRYSTAL, UPGRADE_CRYSTAL } from '../data/items.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
@@ -12,6 +12,8 @@ import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 import { PathText } from '../ui/character/PathText.js';
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-6 * Math.max(1, Math.abs(expected)), `${message ?? ''} ${actual} != ${expected}`);
+
+const castTime = CONFIG.skillCast.windup + 1 / 30;
 
 const arena = (classId, path = [], level = 50) => {
   const game = newRun(classId);
@@ -105,9 +107,12 @@ test('upgrades need the level, a crystal and calm, then follow one branch', () =
   assert.equal(upgrade('knight'), true);
   assert.deepEqual(player.path, ['knight', 'paladin']);
   assert.equal(ClassSystem.canUpgrade(player), false);
+  assert.equal(upgrade('barbarian'), false);
+  player.inventory.add(UPGRADE_CRYSTAL.id, CONFIG.classUpgrades.switchCost);
   assert.equal(upgrade('barbarian'), true);
   assert.equal(player.className, 'Berserker');
-  assert.equal(ClassSystem.crystals(player), 0);
+  assert.equal(ClassSystem.crystals(player), 1);
+  assert.equal(ClassSystem.minorCrystals(player), 0);
   assert.equal(upgrade('knight'), false);
 });
 
@@ -185,14 +190,14 @@ test('Long Shot only helps arrows that hit beyond 200 px', () => {
 test('E does nothing before the second upgrade and respects its cooldown after', () => {
   const { game, player } = arena('melee', ['knight']);
   press(game, 'KeyE');
-  run(game, 0.1);
+  run(game, castTime + 0.1);
   player.setPath(['knight', 'paladin']);
   press(game, 'KeyE');
-  run(game, 0.1);
+  run(game, castTime + 0.1);
   assert.equal(player.pathSkill.active, true);
   const { readyAt } = player.pathSkill;
   press(game, 'KeyE');
-  run(game, 0.1);
+  run(game, castTime + 0.1);
   assert.equal(player.pathSkill.readyAt, readyAt);
 });
 
@@ -200,7 +205,7 @@ test('Aegis absorbs a fifth of max HP, passes the rest on, and bursts once', () 
   const { game, state, player } = arena('melee', ['knight', 'paladin']);
   const enemy = dummy(state, 120);
   press(game, 'KeyE');
-  run(game, 0.05);
+  run(game, castTime + 0.05);
   const hit = (flat) => DamageSystem.deal(null, player, { clock: game.clock, flat, world: state });
   const shield = player.maxHp * 0.2;
   assert.equal(hit(shield / 2), 0);
@@ -218,7 +223,7 @@ test('Earthsplitter hits everyone on the line once and stuns Zen for half as lon
   const outside = [dummy(state, 200, 130), dummy(state, -120), dummy(state, 420)];
   inside.forEach((enemy) => { enemy.dormantUntil = -Infinity; enemy.tier = { ...enemy.tier, moveSpeed: 0 }; });
   press(game, 'KeyE');
-  run(game, 0.3);
+  run(game, castTime + 0.3);
   inside.forEach((enemy) => { near(lost(enemy), unit(player, enemy) * 2.5); assert.equal(enemy.state, 'staggered'); });
   outside.forEach((enemy) => assert.equal(lost(enemy), 0));
   assert.equal(inside[0].staggerDuration, 0.7);
@@ -234,7 +239,7 @@ test('Starfall deals x3 in total and slows only while enemies are inside', () =>
   const point = state.camera.worldToScreen(enemy);
   Object.assign(game.input.mouse, { x: point.x, y: point.y });
   press(game, 'KeyE');
-  run(game, 1);
+  run(game, castTime + 1);
   near(enemy.terrainSpeed(state), state.water.speedMultiplier(enemy) * 0.6);
   run(game, 3);
   near(lost(enemy) / unit(player, enemy), 3);
@@ -249,7 +254,7 @@ test('Gale Step blinks, refills dashes and speeds you up for 4 seconds', () => {
   const normal = player.moveSpeed(game.clock);
   const free = Math.min(250, player.freeDistance({ x: 1, y: 0 }, 250, state));
   press(game, 'KeyE');
-  run(game, 1 / 60);
+  run(game, castTime + 1 / 60);
   assert.ok(Math.abs(Math.hypot(player.x - from.x, player.y - from.y) - free) < 12);
   assert.equal(player.dashCharges, CONFIG.dash.charges);
   near(player.moveSpeed(game.clock), normal * 1.25);
@@ -265,8 +270,15 @@ test('the Class page asks twice, spends the crystal and saves', () => {
   const screen = state.characterScreen;
   assert.equal(screen.activeTab.definition.id, 'class');
   const tab = screen.activeTab;
-  click(game, tab.cards(screen.contentRect, player)[2]);
+  const point = (key) => ({ ...tab.nodes(screen.contentRect, player).find((node) => node.key === key), width: 0, height: 0 });
+  click(game, point('berserker'));
+  assert.equal(tab.selected, null);
+  assert.equal(tab.previewId(), 'berserker');
+  click(game, point('barbarian'));
   assert.equal(tab.selected, 'barbarian');
+  Object.assign(game.input.mouse, { x: 0, y: 0 });
+  game.update();
+  assert.equal(tab.previewId(), null);
   click(game, tab.upgradeButton);
   assert.deepEqual(player.path, []);
   click(game, tab.upgradeButton);
@@ -288,7 +300,7 @@ test('the X closes the book from any page', () => {
 test('every passive and skill text fills in its numbers', () => {
   for (const classDef of CLASSES) {
     for (const branch of classDef.paths) {
-      for (const ability of [branch.passive, branch.next.skill]) {
+      for (const ability of [branch.passive, branch.next.skill, branch.final.ultimate]) {
         for (const simple of [false, true]) {
           const text = PathText.describe(ability, classDef, simple);
           assert.ok(text.length > 0 && !/[{}]|NaN|undefined/.test(text), text);
@@ -297,4 +309,56 @@ test('every passive and skill text fills in its numbers', () => {
     }
   }
   assert.equal(CombatSystem.hitSound({}, 'skill'), 'hit');
+});
+
+test('Gale Step lets arrows pierce one extra enemy and charging keeps full speed, only while it is active', () => {
+  const { game, state, player } = arena('ranged', ['windrunner', 'tempest']);
+  const shoot = () => {
+    const line = [110, 170, 230].map((x) => {
+      const enemy = state.spawner.createEnemy('elite', { x: player.x + x, y: player.y });
+      return Object.assign(enemy, { maxHp: 1e9, hp: 1e9, dormantUntil: Infinity });
+    });
+    state.enemies = line;
+    state.projectiles = [];
+    Object.assign(game.input.mouse, state.camera.worldToScreen({ x: player.x + 300, y: player.y }));
+    player.aimAngle = 0;
+    player.bow.isReadyToRelease = () => true;
+    player.updateWeapon(game.clock, state);
+    delete player.bow.isReadyToRelease;
+    for (let i = 0; i < 60; i++) state.projectiles.forEach((arrow) => arrow.alive && arrow.update(1 / 60, game.clock, state));
+    return line.filter((enemy) => enemy.hp < 1e9).length;
+  };
+  const chargeShare = () => {
+    const free = player.moveSpeed(game.clock);
+    Object.defineProperty(player.heavy, 'charging', { value: true, configurable: true });
+    const charging = player.moveSpeed(game.clock);
+    delete player.heavy.charging;
+    return charging / free;
+  };
+  state.map.blocksCircle = () => false;
+  assert.equal(shoot(), 1);
+  near(chargeShare(), CONFIG.heavyAttack.heavyChargeMoveMultiplier);
+  player.pathSkill.fastUntil = game.clock + 1;
+  assert.equal(shoot(), 2);
+  near((1e9 - state.enemies[1].hp) / (1e9 - state.enemies[0].hp), 0.6);
+  near(chargeShare(), 1);
+});
+
+test('E holds the fight still for its cast, then fires once and keeps keys pressed meanwhile', () => {
+  const { game, state, player } = arena('melee', ['knight', 'paladin']);
+  press(game, 'KeyE');
+  run(game, 1 / 60);
+  const { clock } = game;
+  assert.ok(state.skillCast);
+  run(game, CONFIG.skillCast.windup / 2);
+  assert.equal(game.clock, clock);
+  assert.equal(player.pathSkill.active, false);
+  const { dashCharges } = player;
+  press(game, 'Mouse2');
+  game.input.keysDown.add('KeyD');
+  run(game, CONFIG.skillCast.windup / 2 + 1 / 30);
+  assert.equal(player.pathSkill.active, true);
+  assert.equal(player.dashCharges, dashCharges - 1);
+  run(game, CONFIG.skillCast.release);
+  assert.equal(state.skillCast, null);
 });

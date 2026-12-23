@@ -1,0 +1,151 @@
+import { CONFIG } from '../../data/config.js';
+import { Comfort } from '../../systems/Comfort.js';
+import { CinematicOverlay } from '../CinematicOverlay.js';
+import { Easing } from '../Easing.js';
+import { CloseUp } from './CloseUp.js';
+import { ImpactFrames } from './ImpactFrames.js';
+
+export class UltimateCinematic {
+  constructor(state, ultimate) {
+    this.state = state;
+    this.ultimate = ultimate;
+    this.time = 0;
+    this.finished = false;
+    this.art = new ultimate.settings.art.type(ultimate);
+    this.closeUp = new CloseUp(state.player, this.art);
+    const { freeze, closeUp, slashes, release } = this.settings.timing;
+    this.closeUpAt = freeze;
+    this.impactAt = freeze + closeUp;
+    this.slashesAt = this.impactAt + ImpactFrames.duration;
+    this.landAt = this.slashesAt + slashes;
+    this.duration = this.landAt + release;
+    const { camera } = state;
+    this.from = { x: camera.viewX + camera.viewWidth / 2, y: camera.viewY + camera.viewHeight / 2 };
+    this.frame = { index: null, canvas: document.createElement('canvas') };
+    Object.assign(this.frame.canvas, CONFIG.canvas);
+    this.events = this.timeline();
+    this.applyCamera();
+  }
+
+  get settings() {
+    return CONFIG.ultimate;
+  }
+
+  get covers() {
+    return this.time >= this.closeUpAt && this.time < this.slashesAt;
+  }
+
+  get slashShare() {
+    return Easing.clamp01((this.time - this.slashesAt) / (this.landAt - this.slashesAt));
+  }
+
+  timeline() {
+    const { state, ultimate } = this;
+    const { impact, slashSounds } = this.settings;
+    const { sound } = ultimate.settings;
+    return [
+      { at: 0, action: () => state.sound('ultimateFreeze') },
+      { at: this.closeUpAt, action: () => state.sound('ultimateCloseUp') },
+      ...ImpactFrames.starts().flatMap((start, index) => (
+        impact.frames[index].hit ? [{ at: this.impactAt + start, action: () => state.sound('ultimateInk', { pitch: impact.pitchFrom + index * impact.pitchStep }) }] : []
+      )),
+      ...slashSounds.map((share) => ({ at: this.slashesAt + (this.landAt - this.slashesAt) * share, action: () => state.sound('ultimateSlash') })),
+      { at: this.landAt, action: () => { state.sound(sound); this.land(); } },
+    ].sort((a, b) => a.at - b.at);
+  }
+
+  land() {
+    const { state, ultimate } = this;
+    const { shake, kick } = this.settings;
+    ultimate.progress(1, state);
+    ultimate.land(state.game.clock, state);
+    state.camera.shake(shake);
+    state.camera.zoomPunch(kick);
+  }
+
+  update(realDt) {
+    this.time += realDt;
+    if (this.time >= this.slashesAt && this.time < this.landAt) this.ultimate.progress(Easing.inOut(this.slashShare), this.state);
+    while (this.events.length > 0 && this.time >= this.events[0].at) this.events.shift().action();
+    this.applyCamera();
+    if (this.time >= this.duration) this.finished = true;
+  }
+
+  framing() {
+    const { player } = this.state;
+    const { zoom, timing } = this.settings;
+    if (this.time < this.slashesAt) {
+      const amount = Easing.out(Easing.clamp01(this.time / timing.freeze));
+      return { x: this.from.x + (player.x - this.from.x) * amount, y: this.from.y + (player.y - this.from.y) * amount, zoom: 1 + (zoom.freeze - 1) * amount };
+    }
+    const back = Easing.inOut(Easing.clamp01((this.time - this.landAt) / timing.release));
+    const { x, y } = this.art.focus;
+    return { x: x + (this.from.x - x) * back, y: y + (this.from.y - y) * back, zoom: zoom.slashes + (1 - zoom.slashes) * Easing.out(this.slashShare) };
+  }
+
+  applyCamera() {
+    const { camera, map } = this.state;
+    const { x, y, zoom } = this.framing();
+    const margin = CONFIG.mapVisuals.cameraEdgeMargin;
+    const clamp = (value, view, size) => {
+      const half = view / (2 * zoom);
+      return size + margin * 2 <= half * 2 ? size / 2 : Math.min(Math.max(value, half - margin), size + margin - half);
+    };
+    camera.frame(clamp(x, camera.viewWidth, map.width), clamp(y, camera.viewHeight, map.height), zoom);
+  }
+
+  hudAlpha() {
+    return Easing.clamp01((this.time - this.landAt) / this.settings.timing.release);
+  }
+
+  dimAmount() {
+    const { freeze, release } = this.settings.timing;
+    return Easing.clamp01(this.time / freeze) * (1 - Easing.in(Easing.clamp01((this.time - this.landAt) / release)));
+  }
+
+  playerLift() {
+    return this.time < this.landAt ? this.art.playerLift(this.slashShare) : 0;
+  }
+
+  renderUnder(ctx) {
+    const { dim } = this.settings;
+    const view = this.state.camera.visibleBounds();
+    ctx.save();
+    ctx.globalAlpha = dim * this.dimAmount();
+    ctx.fillStyle = this.art.colors.dark;
+    ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
+    ctx.restore();
+    if (this.time >= this.slashesAt && this.time < this.landAt) this.art.renderGround(ctx, this.slashShare);
+  }
+
+  renderOver(ctx) {
+    if (this.time < this.slashesAt) return;
+    if (this.time < this.landAt) this.art.renderStrikes(ctx, this.slashShare);
+    else this.art.renderFinish(ctx, this.time - this.landAt);
+  }
+
+  renderCover(ctx) {
+    if (this.time < this.impactAt) this.closeUp.render(ctx, this.time - this.closeUpAt, Easing.clamp01((this.time - this.closeUpAt) / this.settings.timing.closeUp));
+    else this.renderImpact(ctx);
+  }
+
+  renderImpact(ctx) {
+    const index = ImpactFrames.indexAt(this.time - this.impactAt);
+    const { frame } = this;
+    if (frame.index !== index) {
+      frame.index = index;
+      ImpactFrames.render(frame.canvas.getContext('2d'), index, this.art, (inked, zoom) => this.closeUp.renderFigure(inked, zoom));
+    }
+    ctx.drawImage(frame.canvas, 0, 0);
+  }
+
+  renderScreen(ctx) {
+    const { flash, bars } = this.settings;
+    const age = this.time - this.landAt;
+    if (age >= 0) {
+      this.art.renderScreen(ctx, age);
+      CinematicOverlay.renderFill(ctx, this.art.colors.core, Comfort.flash(flash.opacity) * Easing.clamp01(1 - age / flash.duration));
+    }
+    CinematicOverlay.renderBars(ctx, bars, this.dimAmount());
+  }
+}

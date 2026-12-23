@@ -1,7 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { TUTORIAL_DEFEND } from '../data/tutorial.js';
-import { materialsFor } from '../data/items.js';
+import { UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { RichText } from './RichText.js';
 
 export class TutorialText {
@@ -96,6 +96,12 @@ export class TutorialText {
       secondUpgradeLevel: CONFIG.classUpgrades.levels[1],
       upgradeCost: CONFIG.classUpgrades.cost,
       skillKey: CONFIG.classUpgrades.key.replace('Key', ''),
+      minorCost: CONFIG.classUpgrades.minorCost,
+      switchCost: CONFIG.classUpgrades.switchCost,
+      pentaChancePct: percent(UPGRADE_CRYSTAL.drop.chance),
+      pentaGuarantee: UPGRADE_CRYSTAL.drop.guaranteedAt,
+      ultimateKey: CONFIG.ultimate.key.replace('Key', ''),
+      ultimateDefensePct: percent(CONFIG.ultimate.defenseCharge),
       defenseConstant: damage.defenseConstant,
       combatGrace: CONFIG.leveling.combatGrace,
       magnetRadius: CONFIG.itemDrops.magnetRadius,

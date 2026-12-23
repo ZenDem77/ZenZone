@@ -1,3 +1,4 @@
+import { CLASS_FINALS } from './classFinals.js';
 import { Oathguard } from '../entities/passives/Oathguard.js';
 import { Bloodrage } from '../entities/passives/Bloodrage.js';
 import { LongShot } from '../entities/passives/LongShot.js';
@@ -6,6 +7,10 @@ import { Aegis } from '../entities/skills/Aegis.js';
 import { Earthsplitter } from '../entities/skills/Earthsplitter.js';
 import { Starfall } from '../entities/skills/Starfall.js';
 import { GaleStep } from '../entities/skills/GaleStep.js';
+import { AegisCast } from '../cinematics/casts/AegisCast.js';
+import { EarthsplitterCast } from '../cinematics/casts/EarthsplitterCast.js';
+import { StarfallCast } from '../cinematics/casts/StarfallCast.js';
+import { GaleCast } from '../cinematics/casts/GaleCast.js';
 
 const SHIELD = [
   { type: 'line', points: [[0, -0.85], [0.7, -0.5], [0.6, 0.25], [0, 0.85], [-0.6, 0.25], [-0.7, -0.5], [0, -0.85]] },
@@ -59,6 +64,13 @@ export const CLASS_PATHS = {
   melee: [
     {
       id: 'knight',
+      final: CLASS_FINALS.knight,
+      minors: [
+        { level: 30, after: 1, target: 'passive', name: 'Long Vow', text: { standard: 'Empowered swing window {windowFrom}s → {window}s', simple: 'More time for your big swing' }, changes: { window: 5 } },
+        { level: 40, after: 1, target: 'heavy', name: 'Drilled Charge', text: { standard: 'Heavy cooldown {cooldownFrom}s → {cooldown}s', simple: 'Heavy attack is ready sooner' }, changes: { cooldown: 4 } },
+        { level: 60, after: 2, target: 'skill', name: 'Thick Ward', text: { standard: 'Aegis shield {shieldShareFromPct}% → {shieldSharePct}% HP', simple: 'Your shield is stronger' }, changes: { shieldShare: 0.25 } },
+        { level: 70, after: 2, target: 'skill', name: 'Radiant Burst', text: { standard: 'Aegis burst x{burstMultiplierFrom} → x{burstMultiplier}', simple: 'Your shield bursts harder' }, changes: { burstMultiplier: 2 } },
+      ],
       name: 'Knight',
       glyph: SHIELD,
       passive: {
@@ -99,11 +111,29 @@ export const CLASS_PATHS = {
           ring: { startRadius: 40, endRadius: 170, duration: 0.35, lineWidth: 7 },
           sparks: { count: 14, duration: 0.35, speed: 420, size: 6 },
           shake: { magnitude: 5, duration: 0.18, decay: true },
+          cast: {
+            type: AegisCast,
+            seed: 311,
+            colors: { dark: '#0d1f3c', deep: '#2f6fc4', mid: '#9fd8ff', core: '#ffffff' },
+            rings: 3,
+            reach: 120,
+            plates: 6,
+            from: 190,
+            to: 58,
+            plate: 19,
+          },
         },
       },
     },
     {
       id: 'barbarian',
+      final: CLASS_FINALS.barbarian,
+      minors: [
+        { level: 30, after: 1, target: 'passive', name: 'Short Temper', text: { standard: 'Full rage at {fullAtFromPct}% → {fullAtPct}% HP', simple: 'Rage fills up sooner' }, changes: { fullAt: 0.4 } },
+        { level: 40, after: 1, target: 'heavy', name: 'Bloodthirst', text: { standard: 'Heavy hits heal {healSharePct}% max HP', simple: 'Heavy hits heal you' }, changes: { healShare: 0.03 } },
+        { level: 60, after: 2, target: 'skill', name: 'Long Fault', text: { standard: 'Crack length {lengthFrom} → {length} px', simple: 'The crack goes farther' }, changes: { length: 380 } },
+        { level: 70, after: 2, target: 'skill', name: 'Aftershock', text: { standard: 'Crack stun {stunFrom}s → {stun}s', simple: 'The crack stuns longer' }, changes: { stun: 1 } },
+      ],
       name: 'Barbarian',
       glyph: FLAME,
       passive: {
@@ -146,6 +176,16 @@ export const CLASS_PATHS = {
           rocks: { count: 12, size: { min: 4, max: 9 }, hop: 26, time: 0.4, color: '#6b5148' },
           ring: { startRadius: 20, endRadius: 90, duration: 0.3, lineWidth: 5 },
           shake: { magnitude: 9, duration: 0.25, decay: true },
+          cast: {
+            type: EarthsplitterCast,
+            seed: 733,
+            colors: { dark: '#2b1210', deep: '#b8431f', mid: '#ff9a5c', core: '#ffe2c2' },
+            jump: 58,
+            cracks: 9,
+            reach: 120,
+            embers: 22,
+            spikes: 9,
+          },
         },
       },
     },
@@ -153,6 +193,13 @@ export const CLASS_PATHS = {
   ranged: [
     {
       id: 'marksman',
+      final: CLASS_FINALS.marksman,
+      minors: [
+        { level: 30, after: 1, target: 'passive', name: 'Keen Eye', text: { standard: 'Long Shot bonus {bonusFromPct}% → {bonusPct}%', simple: 'Far arrows hurt more' }, changes: { bonus: 0.22 } },
+        { level: 40, after: 1, target: 'heavy', name: 'Heavy String', text: { standard: 'Heavy arrow {rangeFrom} → {range} px', simple: 'The big arrow flies farther' }, changes: { range: 500, cruiseDistance: 380 } },
+        { level: 60, after: 2, target: 'skill', name: 'Wide Sky', text: { standard: 'Starfall radius {radiusFrom} → {radius} px', simple: 'Arrows rain on a bigger spot' }, changes: { radius: 170, ring: { startRadius: 30, endRadius: 170, duration: 0.3, lineWidth: 3 } } },
+        { level: 70, after: 2, target: 'skill', name: 'Pinning Rain', text: { standard: 'Starfall slow {slowFromPct}% → {slowPct}%', simple: 'Arrow rain slows enemies more' }, changes: { slow: 0.55 } },
+      ],
       name: 'Marksman',
       glyph: TARGET,
       passive: {
@@ -192,11 +239,26 @@ export const CLASS_PATHS = {
           zone: { fill: 0.13, line: 3, dash: [16, 12], spin: 0.5, open: 0.2, close: 0.3 },
           arrows: { count: 66, seed: 4127, fall: 0.2, height: 300, lean: 70, stick: 0.45, scale: 0.8 },
           ring: { startRadius: 30, endRadius: 140, duration: 0.3, lineWidth: 3 },
+          cast: {
+            type: StarfallCast,
+            seed: 505,
+            colors: { dark: '#10261c', deep: '#3f8f4e', mid: '#b6ff8f', core: '#ffffff' },
+            reach: 105,
+            sparks: 18,
+            beam: { height: 620, width: 64 },
+          },
         },
       },
     },
     {
       id: 'windrunner',
+      final: CLASS_FINALS.windrunner,
+      minors: [
+        { level: 30, after: 1, target: 'passive', name: 'Light Feet', text: { standard: 'Move {moveSpeedBonusPct}% faster', simple: 'You run faster' }, changes: { moveSpeedBonus: 0.05 } },
+        { level: 40, after: 1, target: 'heavy', name: 'Quick Pull', text: { standard: 'Heavy charge {chargeTimeFrom}s → {chargeTime}s', simple: 'Heavy attack charges faster' }, changes: { chargeTime: 0.35 } },
+        { level: 60, after: 2, target: 'skill', name: 'Second Wind', text: { standard: 'Gale Step cooldown {cooldownFrom}s → {cooldown}s', simple: 'Gale Step is ready sooner' }, changes: { cooldown: 10 } },
+        { level: 70, after: 2, target: 'skill', name: 'Tailwind', text: { standard: 'Gale Step speed {durationFrom}s → {duration}s', simple: 'You stay fast for longer' }, changes: { duration: 6 } },
+      ],
       name: 'Windrunner',
       glyph: WIND,
       passive: {
@@ -219,18 +281,28 @@ export const CLASS_PATHS = {
           name: 'Gale Step',
           kind: 'Mobility, buff',
           text: {
-            standard: 'Blink {distance}px the way you move, refill every dash charge, and move {speedBonusPct}% faster for {duration}s.',
-            simple: 'Jump far with the wind. Get your dashes back and run faster.',
+            standard: 'Blink {distance}px the way you move and refill every dash charge. For {duration}s you move {speedBonusPct}% faster, arrows pierce {pierce} more enemy for {pierceDamagePct}% damage, and charging does not slow you.',
+            simple: 'Jump far with the wind. Get your dashes back, run faster and shoot through enemies.',
           },
           cooldown: 12,
           distance: 250,
           invincibility: 0.25,
           speedBonus: 0.25,
+          pierce: 1,
+          pierceDamage: 0.6,
           duration: 4,
           color: '#8df5e4',
           ghosts: { count: 6, duration: 0.4, opacity: 0.45 },
           ring: { startRadius: 14, endRadius: 80, duration: 0.3, lineWidth: 4 },
           streaks: { count: 4, length: 38, gap: 11, line: 3, opacity: 0.6, rate: 2.4 },
+          cast: {
+            type: GaleCast,
+            seed: 919,
+            colors: { dark: '#0b2a33', deep: '#1f8a8c', mid: '#8df5e4', core: '#ffffff' },
+            ribbons: 7,
+            reach: 125,
+            trails: [{ offset: -26, width: 12 }, { offset: 0, width: 30 }, { offset: 26, width: 12 }],
+          },
         },
       },
     },

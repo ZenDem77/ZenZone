@@ -58,6 +58,7 @@ export class Enemy {
     this.invincibleUntil = -Infinity;
     this.dormantUntil = -Infinity;
     this.slow = { amount: 0, until: -Infinity };
+    this.vulnerable = { bonus: 0, until: -Infinity };
     this.knockback = null;
     this.squash = null;
     this.regenGlow = 0;
@@ -78,6 +79,14 @@ export class Enemy {
 
   applySlow(amount, duration) {
     this.slow = { amount: amount * this.controlShare, until: this.time + duration };
+  }
+
+  applyVulnerable(bonus, duration) {
+    this.vulnerable = { bonus: bonus * this.controlShare, until: this.time + duration };
+  }
+
+  get vulnerableBonus() {
+    return this.time < this.vulnerable.until ? this.vulnerable.bonus : 0;
   }
 
   terrainSpeed(world) {

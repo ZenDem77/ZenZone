@@ -1,11 +1,13 @@
 import { CONFIG } from '../../data/config.js';
-import { CLASS_CRYSTAL } from '../../data/items.js';
+import { CLASS_CRYSTAL, UPGRADE_CRYSTAL } from '../../data/items.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
-import { GlyphRenderer } from '../GlyphRenderer.js';
+import { ClassLook } from '../../render/ClassLook.js';
 import { ItemIcon } from '../ItemIcon.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { PathText } from './PathText.js';
+
+const MINOR = 'minor';
 
 export class ClassTab extends CharacterTab {
   constructor(definition) {
@@ -13,7 +15,14 @@ export class ClassTab extends CharacterTab {
     this.selected = null;
     this.confirming = false;
     this.hovered = null;
+    this.pointing = false;
+    this.hoverAge = 0;
+    this.time = 0;
     this.upgradeButton = null;
+  }
+
+  previewId() {
+    return this.hovered?.stage?.id ?? null;
   }
 
   get page() {
@@ -23,57 +32,87 @@ export class ClassTab extends CharacterTab {
   onOpen({ player }) {
     this.confirming = false;
     this.hovered = null;
+    this.pointing = false;
     this.selected = this.defaultChoice(player);
   }
 
   defaultChoice(player) {
+    if (ClassSystem.nextMinor(player) && !ClassSystem.canUpgrade(player)) return MINOR;
     return player.path.length === 1 ? player.path[0] : null;
   }
 
-  canChoose(player, branchId) {
-    return ClassSystem.optionFor(player, branchId) !== null;
-  }
-
-  top(rect) {
-    return rect.y + this.settings.text.title + this.settings.text.heading + 4;
-  }
-
-  cards(rect, player) {
-    const { columnGap, firstTop, firstHeight, nextGap, nextHeight } = this.page;
-    const width = (rect.width - columnGap) / 2;
-    const top = this.top(rect) + firstTop;
+  nodes(rect, player) {
+    const { node, point } = this.page;
+    const centerX = rect.x + rect.width / 2;
     return player.classDef.paths.flatMap((branch, index) => {
-      const x = rect.x + index * (width + columnGap);
-      return [
-        { branch, stage: branch, tier: 0, x, y: top, width, height: firstHeight },
-        { branch, stage: branch.next, tier: 1, x, y: top + firstHeight + nextGap, width, height: nextHeight },
-      ];
+      const side = index === 0 ? -1 : 1;
+      const x = centerX + side * node.spread;
+      const stageY = (tier) => rect.y + node.top + tier * node.gap;
+      const looks = ClassSystem.fullPath(branch, ClassSystem.finalStage).map((id, tier) => (
+        { key: id, branch, side, tier, stage: [branch, branch.next, branch.final][tier], x, y: stageY(tier), radius: node.radius }
+      ));
+      const points = branch.minors.map((minor, rank) => {
+        const group = branch.minors.filter(({ after }) => after === minor.after);
+        const offset = (group.indexOf(minor) - (group.length - 1) / 2) * point.spacing;
+        return { key: `${branch.id}-${rank}`, branch, side, minor, rank, x, y: stageY(minor.after - 0.5) + offset, radius: point.radius };
+      });
+      return [...looks, ...points];
     });
   }
 
-  branchAt(point, rect, player) {
-    const card = this.cards(rect, player).find(({ x, y, width, height }) => point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height);
-    return card && this.canChoose(player, card.branch.id) ? card.branch.id : null;
+  nodeAt(mouse, rect, player) {
+    const { point } = this.page;
+    const reach = (node) => (node.minor ? point.hitRadius : node.radius);
+    const distance = (node) => Math.hypot(mouse.x - node.x, mouse.y - node.y);
+    return this.nodes(rect, player).filter((node) => distance(node) <= reach(node)).sort((a, b) => distance(a) - distance(b))[0] ?? null;
+  }
+
+  owns(player, { branch, stage, minor, rank, tier }) {
+    return minor ? player.path[0] === branch.id && rank < player.minorRank : player.path[tier] === stage.id;
+  }
+
+  choiceFor(player, node) {
+    if (!node || this.owns(player, node)) return null;
+    if (node.minor) return ClassSystem.nextMinor(player) === node.minor ? MINOR : null;
+    return ClassSystem.optionFor(player, node.branch.id)?.includes(node.stage.id) ? node.branch.id : null;
+  }
+
+  isChosen(player, node) {
+    if (this.selected === null || this.choiceFor(player, node) !== this.selected) return false;
+    return Boolean(node.minor) || ClassSystem.optionFor(player, this.selected).at(-1) === node.stage.id;
+  }
+
+  lockFor(player, state) {
+    const { clock } = state.game;
+    return this.selected === MINOR ? ClassSystem.minorLock(player, state, clock) : ClassSystem.lock(player, state, clock, ClassSystem.optionFor(player, this.selected) ?? undefined);
   }
 
   targetName(player) {
+    if (this.selected === MINOR) return ClassSystem.nextMinor(player)?.name ?? null;
     const path = ClassSystem.optionFor(player, this.selected);
     return path ? ClassSystem.nameFor(player.classDef, path) : null;
   }
 
+  isSwitching(player) {
+    return ClassSystem.canSwitch(player) && this.selected !== player.path[0];
+  }
+
   status(player, lock) {
     const { text } = this.settings;
-    const switching = ClassSystem.fullyUpgraded(player);
-    if (!this.selected) return { label: switching ? `Your class is complete. A spare ${CLASS_CRYSTAL.name} can switch your path.` : 'Choose a path above.', color: text.muted };
+    const switching = this.isSwitching(player);
+    if (!this.selected) return { label: switching ? `${ClassSystem.priceName({ item: UPGRADE_CRYSTAL, cost: CONFIG.classUpgrades.switchCost })} can switch your path.` : 'Choose a path above.', color: text.muted };
     if (lock) return { label: lock.label, color: text.warning };
-    if (this.confirming) return { label: switching ? `This spends your ${CLASS_CRYSTAL.name} and replaces your path.` : `This spends your ${CLASS_CRYSTAL.name}. You keep this path.`, color: text.warning };
-    return { label: `Costs ${CONFIG.classUpgrades.cost} ${CLASS_CRYSTAL.name}. You have ${ClassSystem.crystals(player)}.`, color: text.good };
+    if (this.selected === MINOR) return { label: `Costs ${CONFIG.classUpgrades.minorCost} ${UPGRADE_CRYSTAL.name}. You have ${ClassSystem.minorCrystals(player)}.`, color: text.good };
+    const price = ClassSystem.price(player, ClassSystem.optionFor(player, this.selected));
+    const name = ClassSystem.priceName(price);
+    if (this.confirming) return { label: switching ? `This spends ${name} and replaces your path.` : `This spends ${name}. You keep this path.`, color: text.warning };
+    return { label: `Costs ${name}. You have ${player.inventory.count(price.item.id)}.`, color: text.good };
   }
 
   buildButton(rect, player, lock) {
     const { width, height } = this.page.button;
     const name = this.targetName(player);
-    const action = ClassSystem.fullyUpgraded(player) ? 'Switch to' : 'Become';
+    const action = this.selected === MINOR ? 'Learn' : this.isSwitching(player) ? 'Switch to' : 'Become';
     this.upgradeButton = this.button({
       x: rect.x + (rect.width - width) / 2,
       y: rect.y + rect.height - height,
@@ -85,26 +124,45 @@ export class ClassTab extends CharacterTab {
     });
   }
 
-  update(input, rect, { player, state }) {
-    const lock = ClassSystem.lock(player, state, state.game.clock);
+  update(input, rect, { player, state }, realDt = 0) {
+    this.time += realDt;
+    this.hoverAge += realDt;
+    const lock = this.lockFor(player, state);
     if (lock) this.confirming = false;
     this.buildButton(rect, player, lock);
-    const over = this.branchAt(input.mouse, rect, player);
+    const over = this.nodeAt(input.mouse, rect, player);
+    if (over?.key !== this.hovered?.key) this.hoverAge = 0;
     this.hovered = over;
-    if (over) UiSounds.hover(`class-path-${over}`);
-    if (over && over !== this.selected && input.wasPressed('Mouse0')) {
-      this.selected = over;
+    if (over) UiSounds.hover(`class-${over.key}`);
+    const choice = this.choiceFor(player, over);
+    this.pointing = choice !== null;
+    if (choice && choice !== this.selected && input.wasPressed('Mouse0')) {
+      this.selected = choice;
       this.confirming = false;
       UiSounds.emit('uiTick');
       return;
     }
     if (!this.upgradeButton.isClicked(input)) return;
+    if (this.selected === MINOR) {
+      this.upgradeMinor(player, state);
+      return;
+    }
     if (!this.confirming) {
       this.confirming = true;
       UiSounds.emit('uiWarn');
       return;
     }
     this.upgrade(player, state);
+  }
+
+  upgradeMinor(player, state) {
+    if (!ClassSystem.upgradeMinor(player, state, state.game.clock)) {
+      UiSounds.emit('uiFail');
+      return;
+    }
+    this.selected = this.defaultChoice(player);
+    state.sound('minorUpgrade');
+    state.saveProgress();
   }
 
   upgrade(player, state) {
@@ -119,104 +177,186 @@ export class ClassTab extends CharacterTab {
   }
 
   isHovering(mouse) {
-    return this.hovered !== null || Boolean(this.upgradeButton?.isHovered(mouse));
+    return this.pointing || Boolean(this.upgradeButton?.isHovered(mouse));
   }
 
   render(ctx, rect, { player, state, mouse }) {
     const { text } = this.settings;
-    const { baseY, statusGap } = this.page;
-    const crystals = ClassSystem.crystals(player);
-    const count = `${CLASS_CRYSTAL.name}: ${crystals}`;
-    this.heading(ctx, rect, this.label, count);
-    ItemIcon.draw(ctx, CLASS_CRYSTAL, rect.x + rect.width - this.measure(count, text.small, false) - 14, rect.y + text.title - 5, 7);
-    const cards = this.cards(rect, player);
-    this.renderLinks(ctx, rect, cards, player);
-    this.text(ctx, player.classDef.name, rect.x + rect.width / 2, this.top(rect) + baseY, { size: text.heading, bold: true, align: 'center' });
-    const simple = state.game.tutorialProgress.simpleMode;
-    cards.forEach((card) => this.renderCard(ctx, card, player, simple));
-    const lock = ClassSystem.lock(player, state, state.game.clock);
+    this.heading(ctx, rect, this.label);
+    this.renderCrystals(ctx, rect, player);
+    const nodes = this.nodes(rect, player);
+    this.renderLinks(ctx, rect, nodes, player);
+    this.renderBase(ctx, rect, player);
+    nodes.forEach((node) => (node.minor ? this.renderPoint(ctx, node, player) : this.renderLook(ctx, node, player)));
+    const lock = this.lockFor(player, state);
     this.buildButton(rect, player, lock);
     const status = this.status(player, lock);
-    this.text(ctx, status.label, rect.x + rect.width / 2, this.upgradeButton.y - statusGap, { size: text.small, color: status.color, align: 'center' });
+    this.text(ctx, status.label, rect.x + rect.width / 2, this.upgradeButton.y - this.page.statusGap, { size: text.small, color: status.color, align: 'center' });
     this.upgradeButton.render(ctx, mouse);
+    if (this.hovered) this.renderDetails(ctx, rect, this.hovered, player, state.game.tutorialProgress.simpleMode);
   }
 
-  owns(player, card) {
-    return player.path[card.tier] === card.stage.id;
+  renderCrystals(ctx, rect, player) {
+    const { text } = this.settings;
+    const { iconSize, iconGap, gap } = this.page.crystals;
+    let right = rect.x + rect.width;
+    const y = rect.y + text.title;
+    [[CLASS_CRYSTAL, ClassSystem.crystals(player)], [UPGRADE_CRYSTAL, ClassSystem.minorCrystals(player)]].forEach(([item, count]) => {
+      const label = `${item.name}: ${count}`;
+      this.text(ctx, label, right, y, { size: text.small, color: text.muted, align: 'right' });
+      right -= this.measure(label, text.small, false) + iconGap;
+      ItemIcon.draw(ctx, item, right, y - 5, iconSize);
+      right -= gap;
+    });
   }
 
-  renderLinks(ctx, rect, cards, player) {
-    const { link, ownedColor, baseY } = this.page;
-    const startY = this.top(rect) + baseY + 6;
+  renderBase(ctx, rect, { classDef }) {
+    const { base } = this.page;
+    const x = rect.x + rect.width / 2;
+    ClassLook.renderIcon(ctx, classDef, [], x, rect.y + base.y, base.radius);
+    this.text(ctx, classDef.name, x + base.nameGap, rect.y + base.y + 1, { size: this.settings.text.body, bold: true, baseline: 'middle' });
+  }
+
+  renderLinks(ctx, rect, nodes, player) {
+    const { link, base, node, ownedColor } = this.page;
+    const centerX = rect.x + rect.width / 2;
+    const draw = (owned, trace) => {
+      ctx.strokeStyle = owned ? ownedColor : this.settings.text.color;
+      ctx.globalAlpha = owned ? opacity : opacity * link.opacity;
+      ctx.beginPath();
+      trace();
+      ctx.stroke();
+    };
     ctx.save();
+    const opacity = ctx.globalAlpha;
     ctx.lineWidth = link.width;
     ctx.lineCap = 'round';
-    for (const card of cards) {
-      const x = card.x + card.width / 2;
-      const owned = this.owns(player, card);
-      ctx.strokeStyle = owned ? ownedColor : this.settings.text.color;
-      ctx.globalAlpha = owned ? 1 : link.opacity;
-      ctx.beginPath();
-      if (card.tier === 0) {
-        ctx.moveTo(rect.x + rect.width / 2, startY);
-        ctx.quadraticCurveTo(x, startY, x, card.y);
-      } else {
-        ctx.moveTo(x, card.y - this.page.nextGap);
-        ctx.lineTo(x, card.y);
+    for (const look of nodes.filter(({ stage }) => stage)) {
+      const end = look.y - node.radius;
+      if (look.tier === 0) {
+        const start = rect.y + base.y + base.radius;
+        draw(this.owns(player, look), () => {
+          ctx.moveTo(centerX, start);
+          ctx.quadraticCurveTo(look.x, start, look.x, end);
+        });
+        continue;
       }
-      ctx.stroke();
+      const start = look.y - node.gap + node.radius;
+      draw(false, () => {
+        ctx.moveTo(look.x, start);
+        ctx.lineTo(look.x, end);
+      });
+      const learned = nodes.filter((entry) => entry.minor?.after === look.tier && entry.branch === look.branch && this.owns(player, entry));
+      const reached = this.owns(player, look) ? end : learned.at(-1)?.y;
+      if (reached) draw(true, () => {
+        ctx.moveTo(look.x, start);
+        ctx.lineTo(look.x, reached);
+      });
     }
     ctx.restore();
   }
 
-  renderCard(ctx, card, player, simple) {
-    const { text } = this.settings;
-    const page = this.page;
-    const { stage, tier, x, y, width, height } = card;
-    const owned = this.owns(player, card);
-    const chosen = card.branch.id === this.selected && this.canChoose(player, card.branch.id) && !owned;
-    const open = owned || this.canChoose(player, card.branch.id);
+  renderLook(ctx, look, player) {
+    const { node, ownedFill, ownedColor, selectedColor, lockedOpacity } = this.page;
+    const { text, card } = this.settings;
+    const { stage, tier, x, y, side } = look;
+    const owned = this.owns(player, look);
+    const chosen = this.isChosen(player, look);
+    const open = owned || this.choiceFor(player, look) !== null;
+    const hovered = this.hovered?.key === look.key;
+    const scale = hovered ? 1 + (node.hoverScale - 1) * Math.min(1, this.hoverAge / node.hoverTime) : 1;
     ctx.save();
-    if (!open) ctx.globalAlpha *= page.lockedOpacity;
-    this.card(ctx, x, y, width, height);
-    if (owned || chosen || this.hovered === card.branch.id) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, width, height, this.settings.card.cornerRadius);
-      if (owned) {
-        ctx.fillStyle = page.ownedFill;
-        ctx.fill();
-      }
-      ctx.strokeStyle = owned ? page.ownedColor : page.selectedColor;
-      ctx.lineWidth = owned || chosen ? page.outline : 1;
-      ctx.stroke();
-    }
-    const glyphX = x + page.padding + page.glyphRadius;
-    const glyphY = y + page.padding + page.glyphRadius;
-    ctx.save();
-    ctx.translate(glyphX, glyphY);
-    ctx.strokeStyle = owned ? page.ownedColor : text.color;
-    ctx.lineWidth = 1.5;
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
     ctx.beginPath();
-    ctx.arc(0, 0, page.glyphRadius, 0, Math.PI * 2);
+    ctx.arc(0, 0, node.radius, 0, Math.PI * 2);
+    ctx.fillStyle = owned ? ownedFill : card.background;
+    ctx.fill();
+    if (!open && !hovered) ctx.globalAlpha *= lockedOpacity;
+    ctx.strokeStyle = owned ? ownedColor : chosen || hovered ? selectedColor : card.outlineColor;
+    ctx.lineWidth = owned || chosen ? node.chosenOutline : node.outline;
     ctx.stroke();
-    GlyphRenderer.draw(ctx, stage.glyph, page.glyphRadius * page.glyphScale, { color: text.color, lineWidth: page.glyphLineWidth });
+    ClassLook.renderIcon(ctx, player.classDef, [stage.id], 0, 0, node.looks[tier], owned || hovered ? this.time : 0);
     ctx.restore();
-    const nameX = glyphX + page.glyphRadius + 9;
-    this.text(ctx, stage.name, nameX, y + 24, { size: text.heading, bold: true });
-    const note = owned ? 'Yours' : `Level ${CONFIG.classUpgrades.levels[tier]}`;
-    this.text(ctx, `${note} · ${tier === 0 ? 'Passive' : `Skill (${CONFIG.skillCluster.icons.skill.key})`}`, nameX, y + 40, { size: text.small - 1, color: owned ? text.good : text.muted, bold: owned });
-    const ability = stage.passive ?? stage.skill;
-    let lineY = y + 64;
-    this.text(ctx, ability.name, x + page.padding, lineY, { size: text.body, bold: true, color: text.accent });
-    if (ability.cooldown) this.text(ctx, `${ability.cooldown}s`, x + width - page.padding, lineY, { size: text.small, color: text.muted, align: 'right' });
-    if (ability.kind) {
-      lineY += page.lineHeight;
-      this.text(ctx, ability.kind, x + page.padding, lineY, { size: text.small - 1, color: text.muted });
-    }
-    for (const line of this.wrap(ctx, PathText.describe(ability, player.classDef, simple), width - page.padding * 2, text.small)) {
-      lineY += page.lineHeight;
-      this.text(ctx, line, x + page.padding, lineY, { size: text.small });
-    }
+    ctx.save();
+    if (!open && !hovered) ctx.globalAlpha *= lockedOpacity;
+    this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1, { size: text.heading, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
     ctx.restore();
+  }
+
+  renderPoint(ctx, node, player) {
+    const { point, ownedColor, selectedColor } = this.page;
+    const { text, book } = this.settings;
+    const owned = this.owns(player, node);
+    const next = this.choiceFor(player, node) !== null;
+    const hovered = this.hovered?.key === node.key;
+    ctx.save();
+    ctx.translate(node.x, node.y);
+    if (next || hovered) {
+      const wave = next ? 0.5 + 0.5 * Math.sin(this.time * point.halo.rate * Math.PI * 2) : 1;
+      ctx.save();
+      ctx.globalAlpha *= point.halo.opacity * (0.4 + 0.6 * wave);
+      ctx.fillStyle = ownedColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, point.halo.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, node.radius, 0, Math.PI * 2);
+    ctx.fillStyle = owned ? ownedColor : book.page.center;
+    ctx.fill();
+    ctx.strokeStyle = owned ? ownedColor : this.isChosen(player, node) ? selectedColor : text.muted;
+    ctx.lineWidth = point.outline;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  lookDetails({ branch, stage, tier }, player, owned, simple) {
+    const { levels, final } = CONFIG.classUpgrades;
+    const { skill, ultimate } = CONFIG.skillCluster.icons;
+    const target = ['passive', 'skill', 'ultimate'][tier];
+    const ability = ClassSystem.improved(stage[target], branch, target, owned ? player.minorRank : 0);
+    const level = levels[tier] ?? final?.level;
+    return {
+      title: stage.name,
+      note: owned ? 'Yours' : level ? `Level ${level}` : 'Final class',
+      kind: ['Passive', `Skill (${skill.key})`, `Ultimate (${ultimate.key})`][tier],
+      name: ability.name,
+      cooldown: ability.cooldown,
+      text: PathText.describe(ability, player.classDef, simple),
+    };
+  }
+
+  pointDetails({ branch, minor }, player, owned, simple) {
+    return {
+      title: minor.name,
+      note: owned ? 'Learned' : `Level ${minor.level}`,
+      kind: 'Minor upgrade',
+      name: { passive: branch.passive.name, heavy: 'Heavy attack', skill: branch.next.skill.name }[minor.target],
+      text: PathText.minor(minor, branch, player.classDef, simple),
+    };
+  }
+
+  renderDetails(ctx, rect, node, player, simple) {
+    const { details, node: look } = this.page;
+    const { text } = this.settings;
+    const { width, gap, padding, lineHeight } = details;
+    const owned = this.owns(player, node);
+    const info = node.minor ? this.pointDetails(node, player, owned, simple) : this.lookDetails(node, player, owned, simple);
+    const lines = this.wrap(ctx, info.text, width - padding * 2, text.small);
+    const height = padding + details.body + lines.length * lineHeight + padding / 2;
+    const away = (look.radius * look.hoverScale + gap) * -node.side;
+    const x = node.side < 0 ? node.x + away : node.x + away - width;
+    const y = Math.min(Math.max(node.y - height / 2, rect.y), this.upgradeButton.y - gap - height);
+    const left = x + padding;
+    const top = y + padding;
+    this.tooltipBox(ctx, x, y, width, height);
+    this.text(ctx, info.title, left, top + details.title - 5, { size: text.heading, bold: true });
+    this.text(ctx, info.note, left, top + details.note - 4, { size: text.small, bold: owned, color: owned ? text.good : text.muted });
+    this.text(ctx, info.kind, x + width - padding, top + details.note - 4, { size: text.small, color: text.muted, align: 'right' });
+    this.text(ctx, info.name, left, top + details.body - 4, { size: text.body, bold: true, color: text.accent });
+    if (info.cooldown) this.text(ctx, `${info.cooldown}s cooldown`, x + width - padding, top + details.body - 4, { size: text.small, color: text.muted, align: 'right' });
+    lines.forEach((line, index) => this.text(ctx, line, left, top + details.body + (index + 0.9) * lineHeight, { size: text.small }));
   }
 }

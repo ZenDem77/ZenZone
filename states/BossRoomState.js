@@ -84,11 +84,19 @@ export class BossRoomState extends CombatState {
     this.focus.reset();
   }
 
-  get cinematic() {
+  get staged() {
     return this.intro.playing || this.outro.playing;
   }
 
-  updateCinematic() {
+  get cinematic() {
+    return this.staged || super.cinematic;
+  }
+
+  updateCinematic(realDt) {
+    if (!this.staged) {
+      super.updateCinematic(realDt);
+      return;
+    }
     if (this.outro.playing) {
       if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.outro.skip();
       return;
@@ -178,6 +186,7 @@ export class BossRoomState extends CombatState {
     this.game.saveRun();
     this.projectiles = [];
     if (!this.player.alive) return;
+    if (this.ultimateScene) this.endUltimate();
     this.stopStunLoop();
     this.stopSound('charge');
     this.player.resetMotion();
@@ -206,10 +215,10 @@ export class BossRoomState extends CombatState {
     const { gateScene, room } = this;
     const { lockLabel } = CONFIG.bossRoom;
     const spot = WorldPortal.spot(room);
-    const time = this.cinematic ? gateScene.time : this.game.clock;
+    const time = this.staged ? gateScene.time : this.game.clock;
     WorldPortal.render(ctx, spot, gateScene.gateOpening(), time, gateScene.gateTheme);
     if (this.locked) WorldPortal.renderSeal(ctx, spot, time, gateScene.sealOpacity());
-    if (!this.locked || this.cinematic) return;
+    if (!this.locked || this.staged) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     OutlinedText.render(ctx, 'LOCKED', spot.x, room.height - lockLabel.bottom, lockLabel.size);

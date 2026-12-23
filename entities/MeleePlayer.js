@@ -12,6 +12,10 @@ export class MeleePlayer extends Player {
     this.heavyAttack = null;
   }
 
+  wearWeapon(style) {
+    this.sword.wear(style);
+  }
+
   get attackConfig() {
     return this.classDef.attack;
   }
@@ -175,7 +179,15 @@ export class MeleePlayer extends Player {
     if (enemy.alive) enemy.applyKnockback(knockbackDirection, hit.knockback);
     if (state.landed) return;
     state.landed = true;
+    this.healOnHeavy();
     world.playHeavyImpact(firstHit);
+  }
+
+  healOnHeavy() {
+    const { healShare } = this.heavy.settings;
+    if (!healShare) return;
+    this.heal(this.maxHp * healShare);
+    this.startHealGlow();
   }
 
   laneKnockbackDirection(move, enemy) {

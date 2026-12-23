@@ -77,7 +77,7 @@ export class CharacterScreen {
 
   startingIndex({ player, state }) {
     const classIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.classTabId);
-    if (ClassSystem.canUpgrade(player) && !LevelSystem.battleLock(player, state, state.game.clock)) return classIndex;
+    if (ClassSystem.hasUpgrade(player) && !LevelSystem.battleLock(player, state, state.game.clock)) return classIndex;
     const levelIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.levelTabId);
     const ready = LevelSystem.canAffordLevel(player) && !LevelSystem.levelLock(player, state, state.game.clock);
     return ready && levelIndex !== -1 ? levelIndex : Math.min(CharacterScreen.lastIndex, this.tabs.length - 1);
@@ -148,7 +148,7 @@ export class CharacterScreen {
       return;
     }
     if (this.phase !== 'open') return;
-    this.portrait.update(realDt, input, this.book.pages.left, context);
+    this.portrait.update(realDt, input, this.book.pages.left, { ...context, previewId: this.activeTab.previewId?.() });
     if (this.turn) {
       this.updateTurn(realDt, context);
       this.hoveredRibbon = null;

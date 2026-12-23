@@ -6,10 +6,10 @@ const pixels = (value) => `${value} px`;
 const times = (value) => `x${value}`;
 
 export function skillCards(player, simple = false) {
-  const { classDef, pathSkill } = player;
+  const { classDef, pathSkill, ultimate } = player;
   const melee = classDef.id === 'melee';
   const { dash, defend, damage, heavyAttack, classAttacks, classSkills, heal } = CONFIG;
-  const heavy = classDef.heavy;
+  const heavy = player.heavy.settings;
   const evade = classSkills.ranged;
   return [
     {
@@ -53,6 +53,13 @@ export function skillCards(player, simple = false) {
       title: pathSkill.settings.name,
       cooldown: seconds(pathSkill.settings.cooldown),
       description: PathText.describe(pathSkill.settings, classDef, simple),
+      stats: [],
+    }] : []),
+    ...(ultimate ? [{
+      slot: 'ultimate',
+      title: ultimate.settings.name,
+      cooldown: seconds(ultimate.settings.cooldown),
+      description: PathText.describe(ultimate.settings, classDef, simple),
       stats: [],
     }] : []),
     {

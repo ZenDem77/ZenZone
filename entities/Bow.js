@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { ShapePainter } from '../render/ShapePainter.js';
 import { Arrow } from './Arrow.js';
 
 export class Bow {
@@ -9,6 +10,10 @@ export class Bow {
     this.drawing = false;
     this.charge = null;
     this.heavyRelease = null;
+  }
+
+  wear(style) {
+    this.settings = { ...CONFIG.classAttacks.ranged.bow, ...style };
   }
 
   get heavySettings() {
@@ -123,6 +128,28 @@ export class Bow {
     return { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
   }
 
+  renderDecor(ctx, bend, clock) {
+    const { radius, core, tips, grip } = this.settings;
+    const unit = CONFIG.player.radius;
+    if (core) {
+      ctx.strokeStyle = core.color;
+      ctx.lineWidth = core.width;
+      ctx.stroke();
+    }
+    for (const side of [1, -1]) {
+      ctx.save();
+      ctx.scale(1, side);
+      ctx.rotate(bend / 2);
+      ctx.translate(radius, 0);
+      ShapePainter.draw(ctx, tips, unit, clock);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(radius, 0);
+    ShapePainter.draw(ctx, grip, unit, clock);
+    ctx.restore();
+  }
+
   render(ctx, x, y, angle, clock) {
     const { radius, thickness, stringWidth, color, stringColor, restArcDegrees } = this.settings;
     const pose = this.pose(clock);
@@ -153,6 +180,7 @@ export class Bow {
     ctx.beginPath();
     ctx.arc(0, 0, radius, -bend / 2, bend / 2);
     ctx.stroke();
+    this.renderDecor(ctx, bend, clock);
     ctx.restore();
 
     if (pose.nocked) {

@@ -3,8 +3,9 @@ import { ClassPassive } from './ClassPassive.js';
 
 export class ZephyrDraw extends ClassPassive {
   attach() {
-    const { attackSpeed, name } = this.settings;
+    const { attackSpeed, moveSpeedBonus, name } = this.settings;
     StatSystem.addModifier(this.player, { stat: 'attackSpeed', type: 'flat', value: attackSpeed - this.player.classDef.stats.attackSpeed, source: name });
+    if (moveSpeedBonus) StatSystem.addModifier(this.player, { stat: 'moveSpeed', type: 'percent', value: moveSpeedBonus, source: name });
   }
 
   detach() {

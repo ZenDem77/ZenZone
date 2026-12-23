@@ -1,6 +1,6 @@
 # ZenZone: Only One Walks Out
 
-Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES modules). The full design is in `docs/GDD.md`. Read it before making changes and follow it. `docs/HANDOVER.md` has the current state and open questions.
+Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES modules). The full design is in `docs/GDD.md`. Read it before making changes and follow it. Its §15 lists the open questions.
 
 ## Run and check
 - Play: open `index.html` through a local server (VS Code Live Server); it doesn't work from `file://`

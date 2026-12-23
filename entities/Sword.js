@@ -6,6 +6,7 @@ const DEGREES = Math.PI / 180;
 
 export class Sword {
   constructor() {
+    this.style = null;
     this.swing = null;
     this.heavySwing = null;
     this.parryActive = false;
@@ -15,7 +16,23 @@ export class Sword {
   }
 
   get settings() {
-    return CONFIG.classAttacks.melee.sword;
+    return this.style ?? CONFIG.classAttacks.melee.sword;
+  }
+
+  wear(style) {
+    if (!style) {
+      this.style = null;
+      return;
+    }
+    const { trail, blade, ...parts } = style;
+    const base = CONFIG.classAttacks.melee.sword;
+    const worn = Object.fromEntries(Object.entries(parts).map(([key, value]) => [key, { ...base[key], ...value }]));
+    this.style = {
+      ...base,
+      ...worn,
+      blade: { ...base.blade, ...blade, fuller: { ...base.blade.fuller, ...blade.fuller } },
+      trail: { ...base.trail, colors: trail },
+    };
   }
 
   startSwing(clock, fromAngle, toAngle, cycle) {
@@ -220,6 +237,7 @@ export class Sword {
     const { blade } = this.settings;
     const start = blade.start * r;
     const length = this.bladeLength(player);
+    if (blade.profile) return this.profilePath(ctx, r, blade.profile, start, length);
     const half = (blade.width * r) / 2;
     const straightEnd = start + length * blade.straightShare;
     ctx.beginPath();
@@ -230,6 +248,14 @@ export class Sword {
     ctx.lineTo(start, half);
     ctx.closePath();
     return { start, length, half };
+  }
+
+  profilePath(ctx, r, profile, start, length) {
+    ctx.beginPath();
+    profile.forEach(([along, upper]) => ctx.lineTo(start + length * along, -upper * r));
+    [...profile].reverse().forEach(([along, upper, lower = upper]) => ctx.lineTo(start + length * along, lower * r));
+    ctx.closePath();
+    return { start, length, half: Math.max(...profile.flatMap(([, ...halves]) => halves)) * r };
   }
 
   renderBlade(ctx, r, player, flashing, strike) {
@@ -307,7 +333,7 @@ export class Sword {
     const { hand } = this.settings;
     ctx.beginPath();
     ctx.arc(0, 0, hand.radius * r, 0, TAU);
-    this.fillAndOutline(ctx, player.classDef.color, flashing);
+    this.fillAndOutline(ctx, hand.color ?? player.color, flashing);
   }
 
   renderArea(ctx, player, clock) {
@@ -319,8 +345,8 @@ export class Sword {
     const fade = elapsed <= sweepDuration ? 1 : 1 - (elapsed - sweepDuration) / area.fade;
     const { fromAngle, toAngle } = this.swing;
     ctx.save();
-    ctx.fillStyle = player.classDef.color;
-    ctx.strokeStyle = player.classDef.color;
+    ctx.fillStyle = player.accent;
+    ctx.strokeStyle = player.accent;
     ctx.beginPath();
     ctx.moveTo(player.x, player.y);
     ctx.arc(player.x, player.y, player.reach, Math.min(fromAngle, toAngle), Math.max(fromAngle, toAngle));
@@ -361,7 +387,7 @@ export class Sword {
     const { from, to } = this.heavyArc();
     const head = elapsed <= strike ? from + (to - from) * (elapsed / strike) ** 3 : to;
     SlashTrail.render(ctx, player, this.bladeBase(player), player.reach, from, head, trail, {
-      colors: heavyTrail.colors,
+      colors: this.style ? trail.colors : heavyTrail.colors,
       opacity: heavyTrail.opacity,
       fade,
     });

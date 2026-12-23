@@ -6,6 +6,7 @@ import { StunStarBurst } from '../effects/StunStarBurst.js';
 import { VignetteEffect } from '../effects/VignetteEffect.js';
 import { HealAura } from '../effects/HealAura.js';
 import { HealSkill } from './HealSkill.js';
+import { ClassLook } from '../render/ClassLook.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { Inventory } from '../systems/Inventory.js';
@@ -22,9 +23,13 @@ export class Player {
     this.difficulty = 1;
     this.modifiers = [];
     this.path = [];
+    this.minorRank = 0;
     this.passive = null;
     this.pathSkill = null;
     this.pathGlyph = null;
+    this.ultimate = null;
+    this.ultimateGlyph = null;
+    this.look = null;
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;
@@ -64,7 +69,7 @@ export class Player {
     this.staggerEndPending = false;
     this.staggerType = 'red';
     this.staggerStartedAt = -Infinity;
-    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0 };
+    this.counters = { defends: 0, dodges: { normal: 0, red: 0, gold: 0 }, pickups: 0, skills: 0 };
     this.stunAge = 0;
     this.recoverPopAt = -Infinity;
 
@@ -76,13 +81,37 @@ export class Player {
     return ClassSystem.nameFor(this.classDef, this.path);
   }
 
-  setPath(path) {
-    const [first, second] = ClassSystem.stages(this.classDef, path);
+  get color() {
+    return this.look?.color ?? this.classDef.color;
+  }
+
+  get accent() {
+    return this.look?.accent ?? this.classDef.color;
+  }
+
+  setLook(id) {
+    this.look = ClassLook.for(id);
+    this.wearWeapon(this.look?.weapon ?? null);
+  }
+
+  wearWeapon() {}
+
+  setPath(path, minorRank = this.minorRank) {
+    const [first, second, third] = ClassSystem.stages(this.classDef, path);
+    const { pathSkill: previousSkill, ultimate: previousUltimate } = this;
     this.passive?.detach();
-    this.path = [first, second].filter(Boolean).map((stage) => stage.id);
-    this.passive = first ? new first.passive.type(first.passive, this) : null;
-    this.pathSkill = second ? new second.skill.type(second.skill, this) : null;
+    this.path = [first, second, third].filter(Boolean).map((stage) => stage.id);
+    this.minorRank = ClassSystem.cleanMinorRank(this.classDef, this.path, minorRank);
+    const improve = (settings, target) => ClassSystem.improved(settings, first, target, this.minorRank);
+    this.heavy.settings = improve(this.classDef.heavy, 'heavy');
+    this.passive = first ? new first.passive.type(improve(first.passive, 'passive'), this) : null;
+    this.pathSkill = second ? new second.skill.type(improve(second.skill, 'skill'), this) : null;
+    if (this.pathSkill && previousSkill?.constructor === this.pathSkill.constructor) this.pathSkill.readyAt = previousSkill.readyAt;
     this.pathGlyph = second?.glyph ?? null;
+    this.ultimate = third ? new third.ultimate.type(third.ultimate, this) : null;
+    if (this.ultimate && previousUltimate?.constructor === this.ultimate.constructor) this.ultimate.resume(previousUltimate);
+    this.ultimateGlyph = third?.glyph ?? null;
+    this.setLook(this.path.at(-1));
     this.passive?.attach();
   }
 
@@ -241,6 +270,7 @@ export class Player {
     this.refundDash(CONFIG.combat.parryDashRefund);
     this.counters.defends++;
     this.passive?.onDefense(clock, world);
+    this.ultimate?.gainDefense();
     this.onDefendSuccess(attacker, clock, world);
     return true;
   }
@@ -261,6 +291,7 @@ export class Player {
     this.counters.dodges[attackType]++;
     if (attackType !== 'normal') {
       this.passive?.onDefense(clock, world);
+      this.ultimate?.gainDefense();
       this.showFeedback('Perfect dodge!', CONFIG.theme.telegraph[attackType], clock);
       world.sound('dodge');
     }
@@ -289,7 +320,8 @@ export class Player {
     world.map.resolveCircle(this);
     this.healSkill.update(this, dt, clock);
     this.passive?.update(clock, world);
-    this.pathSkill?.update(dt, clock, world);
+    this.pathSkill?.tick(dt, clock, world);
+    this.ultimate?.update(dt, clock, world);
     this.updateHealSound(clock, world);
   }
 
@@ -325,6 +357,10 @@ export class Player {
     this.moveInput = moveDirection;
     const skillPress = this.pathSkill && input.wasPressed(CONFIG.classUpgrades.key);
     if (skillPress && !this.pathSkill.use(clock, world, moveDirection)) world.sound('skillDenied');
+    if (this.ultimate && input.wasPressed(CONFIG.ultimate.key)) {
+      if (this.ultimate.use(clock, world)) return;
+      world.sound('skillDenied');
+    }
     const dashPress = input.wasPressed('Mouse2');
     if (dashPress && this.canDash(clock)) {
       this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
@@ -336,6 +372,7 @@ export class Player {
     }
 
     if (this.isDashing(clock)) {
+      this.dropDashGhost(world);
       this.recordDashTrail();
       this.move(this.dashDirection, CONFIG.dash.speed * this.dashSpeedScale * dt);
     } else if (!this.forcedMove) {
@@ -381,14 +418,14 @@ export class Player {
       y: this.y,
       angle: this.aimAngle,
       melee,
-      length: melee ? this.heavyTargetDistance(world) : this.classDef.heavy.range,
+      length: melee ? this.heavyTargetDistance(world) : this.heavy.settings.range,
       reach: melee ? this.reach : 0,
       radius: this.radius,
     };
   }
 
   heavyTargetDistance(world = null) {
-    const { range, minRange } = this.classDef.heavy;
+    const { range, minRange } = this.heavy.settings;
     const distance = Math.hypot(this.aimPoint.x - this.x, this.aimPoint.y - this.y);
     const wanted = Math.min(range, Math.max(minRange ?? 0, distance));
     if (!world) return wanted;
@@ -407,6 +444,7 @@ export class Player {
   }
 
   updateRealtime(realDt, clock, world) {
+    this.look?.update(realDt, this, clock);
     this.healGlowAge += realDt;
     if (this.healAura.update(realDt, this.healGlowStrength())) world.sound('healSparkle');
     this.healSkill.updateGlow(realDt, clock);
@@ -416,8 +454,8 @@ export class Player {
 
   moveSpeed(clock) {
     const stance = this.inStance(clock) ? CONFIG.defend.stanceMoveSpeedMultiplier : 1;
-    const charge = this.heavy.charging ? CONFIG.heavyAttack.heavyChargeMoveMultiplier : 1;
-    return this.stat('moveSpeed') * stance * charge * (this.pathSkill?.moveMultiplier(clock) ?? 1);
+    const charge = this.heavy.charging && !this.pathSkill?.freesCharge(clock) ? CONFIG.heavyAttack.heavyChargeMoveMultiplier : 1;
+    return this.stat('moveSpeed') * stance * charge * (this.pathSkill?.moveMultiplier(clock) ?? 1) * (this.ultimate?.moveMultiplier(clock) ?? 1);
   }
 
   canAttack(clock) {
@@ -448,10 +486,20 @@ export class Player {
     if (this.dashTrail.length > CONFIG.feel.afterimage.trailLength) this.dashTrail.shift();
   }
 
+  dropDashGhost(world) {
+    if (!this.look) return;
+    const { dashGhosts } = CONFIG.classLook;
+    const last = this.dashGhostAt ?? this.dashOrigin;
+    if (Math.hypot(this.x - last.x, this.y - last.y) < dashGhosts.spacing) return;
+    this.dashGhostAt = { x: this.x, y: this.y };
+    world.effects.ghost(this.x, this.y, this.radius, this.accent, dashGhosts);
+  }
+
   startDash(time, direction, timeScale = 1) {
     this.forcedMove = null;
     this.dashTrail = [];
     this.dashOrigin = { x: this.x, y: this.y };
+    this.dashGhostAt = null;
     this.lastDashAt = time;
     if (this.dashCooldownEndsAt === null) {
       this.dashCooldownEndsAt = time + CONFIG.dash.cooldown;
@@ -566,7 +614,9 @@ export class Player {
     this.heavy.cancel();
     this.heavyVisual.reset();
     this.passive?.reset();
+    this.pathSkill?.cancelCast();
     this.pathSkill?.reset();
+    this.ultimate?.reset();
   }
 
   get groundLight() {
@@ -631,6 +681,7 @@ export class Player {
   }
 
   render(ctx, clock) {
+    this.look?.renderAura(ctx, this, clock);
     this.passive?.render(ctx, clock);
     const charge = this.heavyVisual.bodyPose(this, clock);
     const stunned = this.isStaggered(clock);
@@ -639,13 +690,15 @@ export class Player {
     this.applyStunTransform(ctx, clock, stunned);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
     this.renderWeapon(ctx, clock);
-    ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.classDef.color;
+    this.look?.renderBack(ctx, this, clock);
+    ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.color;
     ctx.strokeStyle = charge ? charge.color : CONFIG.player.outlineColor;
-    ctx.lineWidth = charge ? charge.outlineWidth : 4;
+    ctx.lineWidth = charge ? charge.outlineWidth : CONFIG.player.outlineWidth;
     this.traceBody(ctx, clock, charge);
     ctx.fill();
     ctx.stroke();
     if (stunned) this.shadeBody(ctx, clock);
+    this.look?.renderFront(ctx, this, clock);
     if (this.inStance(clock)) this.renderStanceOutline(ctx);
     this.renderWeaponFront(ctx, clock);
     ctx.restore();
@@ -653,18 +706,21 @@ export class Player {
     if (stunned) this.renderStagger(ctx, clock);
     this.heavyVisual.render(ctx, this, clock);
     this.pathSkill?.render(ctx, clock);
+    this.ultimate?.render(ctx, clock);
     this.renderEffects(ctx, clock);
     this.renderFeedback(ctx, clock);
   }
 
   renderSilhouette(ctx, clock) {
     ctx.save();
-    ctx.fillStyle = this.classDef.color;
+    this.look?.renderBack(ctx, this, clock);
+    ctx.fillStyle = this.color;
     ctx.strokeStyle = CONFIG.player.outlineColor;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = CONFIG.player.outlineWidth;
     this.traceBody(ctx, clock);
     ctx.fill();
     ctx.stroke();
+    this.look?.renderFront(ctx, this, clock);
     this.renderWeaponFront(ctx, clock);
     ctx.restore();
   }
