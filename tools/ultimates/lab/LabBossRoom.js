@@ -50,9 +50,9 @@ export class LabBossRoom extends BossRoomState {
     this.omen = { time: 0, onReady };
   }
 
-  begin(Version, assets) {
+  begin(set) {
     this.holdFight();
-    this.ultimateScene = new Version(this, assets, this.boss.ultimate);
+    this.ultimateScene = set.open(this, this.boss.ultimate);
   }
 
   hold(held) {

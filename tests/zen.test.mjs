@@ -118,8 +118,8 @@ test('Zen fights on for minutes with every mind, never repeats a combo in a row 
         const planned = boss.brain.combo;
         const before = boss.state;
         game.update();
-        idle = boss.state === 'chasing' ? idle + 1 : 0;
-        assert.ok(idle < 60 * 5, `${difficulty} ${classId} stands idle`);
+        idle = boss.state === 'chasing' && !boss.skills.friends?.echo ? idle + 1 : 0;
+        assert.ok(idle < 60 * 4, `${difficulty} ${classId} stands idle`);
         assert.equal(state.map.blocksEntity({ x: boss.x, y: boss.y, radius: boss.radius - 1 }), false);
         const { lastCombo, combo } = boss.brain;
         if (combo && combo !== last && combos.includes(lastCombo) && combo.intent === lastCombo.intent) {

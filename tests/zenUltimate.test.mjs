@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { press, run } from './helpers/headless.mjs';
-import { apexRoom } from './helpers/worldEnd.mjs';
+import { apexRoom, finish, stageRoom } from './helpers/worldEnd.mjs';
 import { zenRoom } from './helpers/zenRoom.mjs';
 import { CONFIG } from '../data/config.js';
 import { SOUNDS } from '../data/sounds.js';
 import { FLAT } from '../data/worldEnd/flat.js';
 import { FLAT_SCORE } from '../data/worldEnd/flatScore.js';
 import { INK } from '../data/worldEnd/ink.js';
-import { WORLD_METER, ZEN_ULTIMATE } from '../data/zenUltimate.js';
+import { WORLD_END, WORLD_METER, ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { OnlyOneWorld } from '../cinematics/worldEnd/OnlyOneWorld.js';
 import { Backstage } from '../cinematics/worldEnd/Backstage.js';
 import { InkShow } from '../cinematics/worldEnd/InkShow.js';
+import { OmenArt } from '../render/zen/OmenArt.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
@@ -19,6 +20,7 @@ import { LevelBadge } from '../ui/LevelBadge.js';
 const { when, meter, warning, spots, hit, parry } = ZEN_ULTIMATE;
 const { beats } = FLAT;
 const CLASS_IDS = ['melee', 'ranged'];
+const each = (name, check) => [['2D', 'flat'], ['3D', 'solid']].forEach(([label, version]) => test(`${name} (${label})`, () => check(version)));
 const near = (value, expected, slack = 0.02) => assert.ok(Math.abs(value - expected) < slack, `${value} instead of ${expected}`);
 const until = (game, ready, seconds = 12) => {
   for (let i = 0; i < seconds * 60 && !ready(); i++) game.update();
@@ -50,13 +52,15 @@ const open = async (options) => {
   until(visit.game, () => visit.state.worldEnd);
   return { ...visit, scene: visit.state.worldEnd };
 };
-const reach = ({ game, scene }, time) => until(game, () => scene.time >= time - 1e-6, 20);
+const reach = ({ game, scene }, time) => until(game, () => scene.time >= time - 1e-6, 30);
 const fall = (visit, { parried = false } = {}) => {
+  const { game, scene } = visit;
+  const { decide } = scene.beats;
   if (parried) {
-    reach(visit, beats.decide - parry.window + 0.05);
-    press(visit.game, 'Space');
+    reach(visit, decide - parry.window + 0.05);
+    press(game, 'Space');
   }
-  reach(visit, beats.land);
+  until(game, () => scene.landed, 30);
 };
 
 test('only Zen on Apex has an ultimate, and only he needs its stage', async () => {
@@ -177,8 +181,8 @@ test('your own ultimate can answer the warning, and his waits for it to end', as
   assert.ok(boss.hp < hp);
 });
 
-test('the fight stands still during the scene, and no key skips it', async () => {
-  const visit = await open();
+each('the fight stands still during the scene, and no key skips it', async (version) => {
+  const visit = await open({ version });
   const { game, state, scene, player } = visit;
   const { clock } = game;
   const { hp } = player;
@@ -191,28 +195,29 @@ test('the fight stands still during the scene, and no key skips it', async () =>
   assert.equal(state.worldEnd, scene);
 });
 
-test('a press as the ring closes parries, and an early one wastes the try', async () => {
-  const early = await open();
-  reach(early, beats.hush + 0.1);
+each('a press as the ring closes parries, and an early one wastes the try', async (version) => {
+  const early = await open({ version });
+  const { hush, decide } = early.scene.beats;
+  reach(early, hush + 0.1);
   press(early.game, 'Space');
   early.game.update();
   assert.notEqual(early.scene.pressedAt, null);
-  reach(early, beats.decide - 0.1);
+  reach(early, decide - 0.1);
   press(early.game, 'Space');
-  reach(early, beats.decide + 0.1);
+  reach(early, decide + 0.1);
   assert.equal(early.scene.result, 'hit');
 
-  const good = await open();
-  reach(good, beats.decide - parry.window + 0.03);
+  const good = await open({ version });
+  reach(good, decide - parry.window + 0.03);
   press(good.game, 'Space');
   good.game.update();
   assert.equal(good.scene.result, 'parry');
 });
 
-test('it hits five times as hard as a normal hit, or twice as hard when parried', async () => {
+each('it hits five times as hard as a normal hit, or twice as hard when parried', async (version) => {
   for (const classId of CLASS_IDS) {
     for (const [parried, share] of [[false, 5], [true, 2]]) {
-      const visit = await open({ classId });
+      const visit = await open({ version, classId });
       const { player, boss, scene } = visit;
       const full = strength(boss, player, share);
       const { hp } = player;
@@ -223,9 +228,9 @@ test('it hits five times as hard as a normal hit, or twice as hard when parried'
   }
 });
 
-test('above half HP it leaves you at 1, below half it can end you, and a parry never does', async () => {
+each('above half HP it leaves you at 1, below half it can end you, and a parry never does', async (version) => {
   const drop = async (left, parried) => {
-    const visit = await open({ classId: 'ranged' });
+    const visit = await open({ version, classId: 'ranged' });
     visit.player.hp = visit.player.maxHp * left;
     fall(visit, { parried });
     return visit;
@@ -244,6 +249,15 @@ test('above half HP it leaves you at 1, below half it can end you, and a parry n
   low.game.render();
 });
 
+each('a deadly ultimate leads to the defeat screen like any other death', async (version) => {
+  const visit = await open({ version });
+  const { game, state, player } = visit;
+  player.hp = player.maxHp * 0.3;
+  fall(visit);
+  assert.notEqual(state.dying, null);
+  until(game, () => game.currentState !== state, 15);
+});
+
 test('a shield raised during the warning softens the blow', async () => {
   const visit = await open();
   const { player, boss, scene } = visit;
@@ -253,8 +267,8 @@ test('a shield raised during the warning softens the blow', async () => {
   near(scene.damage / full, 0.5, 0.001);
 });
 
-test('you land where the worlds met, on a floor that stays cracked, and it only happens once', async () => {
-  const visit = await open();
+each('you land where the worlds met, on a floor that stays cracked, and it only happens once', async (version) => {
+  const visit = await open({ version });
   const { game, state, boss, player } = visit;
   Object.assign(player, { x: 200, y: 200 });
   state.projectiles.push({ owner: player });
@@ -279,8 +293,8 @@ test('you land where the worlds met, on a floor that stays cracked, and it only 
   assert.ok(state.floor.baked);
 });
 
-test('a parry leaves Zen stunned for three seconds and counts as one of yours', async () => {
-  const visit = await open();
+each('a parry leaves Zen stunned for three seconds and counts as one of yours', async (version) => {
+  const visit = await open({ version });
   const { game, state, boss, player } = visit;
   const { defends } = player.counters;
   fall(visit, { parried: true });
@@ -292,8 +306,8 @@ test('a parry leaves Zen stunned for three seconds and counts as one of yours', 
   near(boss.time - freed, 3, 0.1);
 });
 
-test('Escape pauses the scene, and it carries on from the same moment', async () => {
-  const visit = await open();
+each('Escape pauses the scene, and it carries on from the same moment', async (version) => {
+  const visit = await open({ version });
   const { game, state, scene } = visit;
   reach(visit, 2);
   press(game, 'Escape');
@@ -310,8 +324,8 @@ test('Escape pauses the scene, and it carries on from the same moment', async ()
   near(scene.time - time, 0.5, 0.05);
 });
 
-test('a save keeps his meter, and a used one brings the cracked floor back', async () => {
-  const { state, boss, player, game } = await calm();
+each('a save keeps his meter, and a used one brings the cracked floor back', async (version) => {
+  const { state, boss, player, game } = await calm({ version });
   boss.ultimate.charge = 0.6;
   const saved = SnapshotSystem.captureBoss(boss);
   assert.deepEqual(saved.ultimate, { charge: 0.6, used: false });
@@ -338,7 +352,7 @@ test('every moment of the scene can be drawn, for both classes, endings and all 
   for (const [index, [x, y]] of corners.entries()) {
     const { state, boss, player, game } = await calm({ classId: CLASS_IDS[index % 2] });
     Object.assign(player, { x, y });
-    const scene = new OnlyOneWorld(state, state.backstage, boss.ultimate);
+    const scene = new OnlyOneWorld(state, state.backstage.set.assets, boss.ultimate);
     const parried = index > 1;
     for (let time = 0; time < beats.land; time += 0.07) {
       if (time >= beats.decide) scene.result = parried ? 'parry' : 'hit';
@@ -409,8 +423,26 @@ test('the sound only uses recipes the game has, and the parts meet at the parry'
   assert.equal(FLAT_SCORE.before.seconds, beats.decide);
 });
 
-test('the stage is only built once', async () => {
-  const { state } = await apexRoom();
+each('the loading screen also practices his warning, so the first frame of it never stutters', async (version) => {
+  const { state } = stageRoom(version);
+  const { line, render } = OmenArt;
+  const shown = [];
+  OmenArt.render = (ctx, spot, share, time) => { shown.push(share); render(ctx, spot, share, time); };
+  OmenArt.line = (...drawn) => { shown.push('line'); line(...drawn); };
+  try {
+    state.backstage.steps(state);
+    await finish(state.backstage, state);
+  } finally {
+    Object.assign(OmenArt, { line, render });
+  }
+  assert.ok(state.backstage.ready);
+  assert.ok(shown.includes('line'));
+  WORLD_END.omens.forEach((share) => assert.ok(shown.includes(share)));
+});
+
+each('the stage is only built once', async (version) => {
+  const { state } = await apexRoom({ version });
   assert.ok(state.backstage instanceof Backstage);
+  assert.equal(state.backstage.set.version, version);
   assert.equal(state.backstage.steps(state).length, 0);
 });

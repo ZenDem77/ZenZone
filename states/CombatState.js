@@ -749,6 +749,7 @@ export class CombatState extends State {
     const scene = this.ultimateScene;
     if (scene?.covers) {
       scene.renderCover(ctx);
+      this.renderFadingHud(ctx, clock);
       if (this.paused) this.renderPaused(ctx);
       return;
     }
@@ -801,10 +802,7 @@ export class CombatState extends State {
     this.renderScreenTint(ctx);
     scene?.renderScreen(ctx);
     this.skillCast?.renderScreen(ctx);
-    ctx.save();
-    ctx.globalAlpha = this.hudAlpha();
-    if (ctx.globalAlpha > 0) this.renderHudLayer(ctx, clock);
-    ctx.restore();
+    this.renderFadingHud(ctx, clock);
     this.effects.renderScreen(ctx);
     this.renderUnderPause(ctx);
     if (this.showsGuide) this.game.guide.renderHud(ctx);
@@ -834,6 +832,15 @@ export class CombatState extends State {
       projectile.render(ctx);
       ctx.restore();
     });
+  }
+
+  renderFadingHud(ctx, clock) {
+    const opacity = this.hudAlpha();
+    if (opacity <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    this.renderHudLayer(ctx, clock);
+    ctx.restore();
   }
 
   renderHudLayer(ctx, clock) {

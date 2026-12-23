@@ -2,6 +2,7 @@ import { InkContext } from '../../render/InkContext.js';
 
 export class Hero {
   constructor(player) {
+    this.id = [player.classDef.id, ...player.path].join('-');
     this.puppet = new player.constructor(player.classDef, 0, 0);
     this.puppet.setLook(player.path.at(-1));
     this.look = player.look;

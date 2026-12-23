@@ -79,6 +79,14 @@ export class BossRoomState extends CombatState {
     this.ultimateScene = this.backstage.open(this, ultimate);
   }
 
+  cancelWorldEnd() {
+    const { worldEnd } = this;
+    if (!worldEnd || worldEnd.landed) return;
+    worldEnd.halt();
+    this.boss.ultimate.abandon(this);
+    this.endUltimate();
+  }
+
   pause() {
     this.worldEnd?.halt();
     super.pause();
@@ -137,6 +145,7 @@ export class BossRoomState extends CombatState {
   }
 
   updateRealtime(realDt) {
+    if (this.boss.ultimate) this.backstage.tend(this);
     this.intro.update(realDt);
     this.focus.updateRealtime(realDt, this.game.time, this.camera, this.room);
     super.updateRealtime(realDt);

@@ -9,6 +9,7 @@ export const FLOOR = {
   shade: '#1a0b33',
   glow: '#8a5cff',
   core: '#f1e6ff',
+  grounds: { meadow: { x: 1500, y: 1200 }, amber: { x: 2280, y: 1900 } },
   rockColors: ['#6d7f6a', '#a58a4e', '#5a5077', '#84788f'],
   flat: { count: 78, reach: 250, swapped: 0.2 },
   solid: { count: 110, reach: 430, swapped: 0.62 },

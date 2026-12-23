@@ -1,12 +1,12 @@
 import { GIANT } from './giant.js';
 
 export const FLAT = {
-  beats: { away: 0.95, card: 2.1, rip: 3.1, turn: 4.5, close: 6.5, hush: 9, decide: 9.7, light: 10.7, boom: 11.2, land: 12.4, free: 12.9, end: 15, shake: { magnitude: 22, duration: 1.1, decay: true }, softShake: { magnitude: 9, duration: 0.6, decay: true } },
+  beats: { away: 0.95, card: 2.1, rip: 3.1, turn: 4.5, close: 6.5, hush: 9, decide: 9.7, light: 10.7, boom: 11.2, land: 12.4, free: 12.9, end: 15, shake: { magnitude: 20, duration: 0.4, decay: true }, softShake: { magnitude: 9, duration: 0.3, decay: true } },
   seeds: { space: 41, meadow: 7, amber: 19, cracks: 63, sparks: 27, debris: 91 },
   card: { width: 560, height: 315, border: 14, strips: 66, seed: 12, open: 96, start: 0.34, curl: 1.3, loose: 22, grip: { low: 26, high: -120, side: 165, from: 35 }, paper: '#efe8ff', line: '#6d55b8', fiber: '#fffaff', fiberShade: '#b9a6e6' },
   worlds: {
-    meadow: { area: 0, ground: { x: 1500, y: 1200 }, side: -1, light: [0.74, -0.42, 0.6], spread: 1.16, center: [0.5, 0.5], cloud: 0.6, shade: [46, 40, 128], sky: '#7fc8ff', skyDeep: '#3f7bff', water: ['#dff6ff', '#62bdf0', '#2f7fd0'] },
-    amber: { area: 1, ground: { x: 2280, y: 1900 }, side: 1, light: [-0.74, -0.42, 0.6], spread: 1.12, center: [0.46, 0.5], cloud: 0.625, shade: [84, 28, 96], sky: '#ffc58a', skyDeep: '#ff7a4a', water: ['#fff0dc', '#ffb46a', '#e0703a'] },
+    meadow: { area: 0, side: -1, light: [0.74, -0.42, 0.6], spread: 1.16, center: [0.5, 0.5], cloud: 0.6, shade: [46, 40, 128], sky: '#7fc8ff', skyDeep: '#3f7bff', water: ['#dff6ff', '#62bdf0', '#2f7fd0'] },
+    amber: { area: 1, side: 1, light: [-0.74, -0.42, 0.6], spread: 1.12, center: [0.46, 0.5], cloud: 0.625, shade: [84, 28, 96], sky: '#ffc58a', skyDeep: '#ff7a4a', water: ['#fff0dc', '#ffb46a', '#e0703a'] },
   },
   painting: { width: 2048, height: 1536 },
   disc: 1200,

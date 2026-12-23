@@ -272,6 +272,12 @@ export class Game {
     if (CONFIG.debug.showStats) this.renderDebug(ctx);
   }
 
+  timeOf(action) {
+    const from = performance.now();
+    action();
+    return (performance.now() - from) / 1000;
+  }
+
   trackUps(now) {
     if (now - this.upsWindowStart < 1) return;
     this.measuredUps = this.updatesThisSecond / (now - this.upsWindowStart);

@@ -87,6 +87,11 @@ export class ZenUltimate extends ZenSkill {
     world.startWorldEnd(this);
   }
 
+  abandon(world) {
+    this.boss.finishScript();
+    world.player.letGo(this);
+  }
+
   land(parried, world) {
     const { boss, settings } = this;
     const { player, game: { clock } } = world;
@@ -94,7 +99,7 @@ export class ZenUltimate extends ZenSkill {
     this.charge = 0;
     world.projectiles = [];
     boss.hazards = [];
-    boss.script = null;
+    boss.finishScript();
     Object.assign(boss, settings.spots.zen);
     player.relocate(settings.spots.player);
     player.letGo(this);
