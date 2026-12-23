@@ -70,18 +70,26 @@ export class StatSystem {
     const reference = StatSystem.referenceStats(level);
     const normal = CONFIG.damage.multipliers.normal;
     const defense = reference.defense * targets.defenseMultiplier;
-    const scale = CONFIG.difficulty.levels[difficulty - 1]?.enemyStatScale?.[tierId] ?? 1;
+    const scale = CONFIG.difficulty.levels[difficulty - 1]?.enemyStatScale?.[tierId] ?? { hp: 1, damage: 1 };
     const stats = { defense };
     if (targets.playerHitsToKill) {
       const hit = reference.damage * normal * DamageSystem.mitigation(defense, reference.penetration, level);
-      stats.hp = Math.max(1, Math.round(targets.playerHitsToKill * hit * scale));
+      stats.hp = Math.max(1, Math.round(targets.playerHitsToKill * hit * scale.hp));
     }
     if (targets.enemyHitsToKill) {
       const perHit = reference.maxHp / targets.enemyHitsToKill;
       const multiplier = CONFIG.difficultyEnemyDamageMultiplier[difficulty] ?? 1;
-      stats.damage = perHit / (normal * DamageSystem.mitigation(reference.defense, 0, level)) * multiplier * scale;
+      stats.damage = perHit / (normal * DamageSystem.mitigation(reference.defense, 0, level)) * multiplier * scale.damage;
     }
     return stats;
+  }
+
+  static zenStatLevel(difficulty) {
+    return Math.round(CONFIG.boss.level * CONFIG.difficulty.levels[difficulty - 1].enemyScale);
+  }
+
+  static zenLevel(difficulty) {
+    return CONFIG.difficulty.levels[difficulty - 1].zen?.level ?? StatSystem.zenStatLevel(difficulty);
   }
 
   static enemyTier(tierId, tier, level, difficulty) {

@@ -10,6 +10,7 @@ import { Spotlight } from './Spotlight.js';
 import { GuideTriggers } from './GuideTriggers.js';
 import { GuideEasing } from './GuideEasing.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { StatSystem } from '../systems/StatSystem.js';
 
 export class FirstRunGuide {
   constructor(game) {
@@ -172,8 +173,8 @@ export class FirstRunGuide {
 
   values() {
     const { run } = this.game;
-    const bossLevel = Math.round(CONFIG.boss.level * (run?.settings.enemyScale ?? 1));
-    return TutorialText.values(getClass(run?.classId), { bossLevel });
+    const difficulty = run?.difficulty ?? 1;
+    return TutorialText.values(getClass(run?.classId), { bossLevel: StatSystem.zenLevel(difficulty), bossGoal: StatSystem.zenStatLevel(difficulty) });
   }
 
   text(entry, extra = {}) {

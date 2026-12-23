@@ -56,6 +56,38 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "threejs-aaa-vfx-builder": {
+      "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+      "computedHash": "89afcf01af98a7803155cede4fe3117aa9549f37b820e5f304f7436910fb6bd7",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-aaa-vfx-builder/SKILL.md",
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
+    },
+    "threejs-postprocessing": {
+      "commit": "bf10113d5eacc3cbf3332c3e9f0dd55ffe70b146",
+      "computedHash": "d6560fbdb33b0c8e8053ec03013b3140fdd18f407f84465cc0c159e358819946",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-postprocessing/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-procedural-planets": {
+      "commit": "9384ecd3073733427b21748eb07d10b288142392",
+      "computedHash": "7090c15a28a1c0484ae5c22238e5fc5ae562d41a3da21108699ee6c71022b57b",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-procedural-planets/SKILL.md",
+      "source": "scottstts/Threejs-Awesome-Graphics-Agent-Skills",
+      "sourceType": "github"
+    },
+    "threejs-procedural-vfx": {
+      "commit": "9384ecd3073733427b21748eb07d10b288142392",
+      "computedHash": "0a596c8f1da2d27fbfcc057456a042283435027c379502adffbeff7581ae2de1",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-procedural-vfx/SKILL.md",
+      "source": "scottstts/Threejs-Awesome-Graphics-Agent-Skills",
+      "sourceType": "github"
+    },
     "vfx-and-lighting-2d": {
       "commit": "056b13a91db5d0bb6a195f5271360aaf82270fdb",
       "computedHash": "a9f32e3f9f424b82139d2660b4d2530b65a02ff898951b9dbdfa831f9e6264ef",

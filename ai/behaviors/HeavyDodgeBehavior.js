@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { CombatSystem } from '../../systems/CombatSystem.js';
+import { RisingText } from '../../ui/RisingText.js';
 
 export class HeavyDodgeBehavior {
   constructor(brain) {
@@ -24,7 +25,7 @@ export class HeavyDodgeBehavior {
     const { enemy, mode, profile } = this.brain;
     const { eligibleStates, eligibleModes, unawareStates } = this.settings;
     if (unawareStates.includes(enemy.state)) return false;
-    if (enemy.state === 'staggered') return false;
+    if (['staggered', 'busy'].includes(enemy.state)) return false;
     if (enemy.state === 'windup') return (profile.dodgesMidAttack ?? []).includes(enemy.attackType);
     if (profile.dodgesInAnyMode) return true;
     if (eligibleStates.includes(enemy.state)) return true;
@@ -149,21 +150,7 @@ export class HeavyDodgeBehavior {
 
   renderText(ctx) {
     const { enemy } = this.brain;
-    const text = this.settings.text;
-    const age = enemy.time - this.textAt;
-    if (age < 0 || age > text.duration) return;
-    const progress = age / text.duration;
-    ctx.save();
-    ctx.globalAlpha = 1 - progress;
-    ctx.font = `bold ${text.size}px ${CONFIG.theme.font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = text.outline;
-    ctx.fillStyle = text.color;
-    const y = enemy.y - enemy.radius - text.offset - text.rise * progress;
-    ctx.strokeText(text.label, enemy.x, y);
-    ctx.fillText(text.label, enemy.x, y);
-    ctx.restore();
+    const { text } = this.settings;
+    RisingText.render(ctx, text.label, enemy.x, enemy.y - enemy.radius - text.offset, enemy.time - this.textAt, text);
   }
 }

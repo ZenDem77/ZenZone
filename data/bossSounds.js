@@ -1,14 +1,6 @@
-import { AAH, OOH, VOID } from './soundParts.js';
+import { AAH, OOH, VOID, bossRecipe as boss } from './soundParts.js';
 
 const D = { D2: 73.42, A2: 110, D3: 146.83, A3: 220, D4: 293.66, A4: 440, D5: 587.33, A5: 880 };
-
-const SOFT = { pitch: 0.05, gain: 0.12 };
-const SWELL = { from: 0.2, share: 0.14 };
-const swelling = (layers = []) => layers.map((layer) => (layer.attack >= SWELL.from ? { swell: SWELL.share, ...layer } : layer));
-const boss = ({ tones, noises, bells, crackles, ...recipe }) => ({
-  priority: true, floor: 0.7, vary: SOFT, ...recipe,
-  tones: swelling(tones), noises: swelling(noises), bells: swelling(bells), crackles: swelling(crackles),
-});
 
 const STONES = [240, 330, 450, 620, 880];
 const LEAVES = [2600, 3400, 4300, 5600];

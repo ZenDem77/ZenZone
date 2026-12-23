@@ -1,0 +1,28 @@
+export const HERO_MODEL = {
+  unit: 26.6667,
+  leastRise: 0.05,
+  outline: { color: '#141b2b', grow: 0.055, thin: 0.03 },
+  paint: { size: 512, share: 0.262 },
+  center: 1,
+  hands: { right: [1.08, 0.84, -0.34], left: [-1.04, 0.76, -0.26], radius: 0.27, away: 0.95 },
+  sword: {
+    ridge: 0.09,
+    flat: { degrees: -30, facing: [0, 1, 0] },
+    raised: { along: [0.36, 1, -0.2], facing: [0, 0, 1] },
+    guard: { hand: [0.62, 0.92, -1.06], along: [-0.94, 0.5, -0.1], facing: [0, 0.2, 1] },
+  },
+  bow: {
+    thickness: 0.075,
+    tip: 0.55,
+    string: 0.02,
+    core: 0.034,
+    steps: 22,
+    grow: 1.5,
+    flat: { along: [1, 0, 0], facing: [0, 0, 1] },
+    raised: { hand: [-1.72, 1.42, 0.86], along: [0.2, 1, -0.04], facing: [0.94, -0.1, 0.34] },
+    guard: { hand: [-0.3, 1.1, -1.2], along: [0.86, 0.5, -0.05], facing: [0, 0, 1] },
+  },
+  pad: { y: 1.42, thick: 0.86, gem: 0.3 },
+  wing: { y: 1.5, half: 0.03, lift: 0.34, sweep: -0.1, hang: 1.05, grow: 1.4, flapRate: 3.4, flap: 0.09 },
+  cape: { rows: 14, columns: 18, path: [[0, [0.9, 1.42]], [0.3, [1.12, 1.06]], [0.68, [1.42, 0.52]], [1, [1.98, 0.08]]], sway: 0.1, rate: 3.6, trim: 0.09, thick: 0.02, lining: 0.1, folds: 3, foldDepth: 0.085, gust: 0.75 },
+};

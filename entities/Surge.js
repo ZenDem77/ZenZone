@@ -1,24 +1,27 @@
-import { CONFIG } from '../data/config.js';
-
 export class Surge {
-  constructor(enemy) {
+  constructor(enemy, settings) {
     this.enemy = enemy;
-    this.left = Surge.settings.marks;
+    this.settings = settings;
+    this.left = settings.marks;
     this.struckAt = -Infinity;
-  }
-
-  static get settings() {
-    return CONFIG.combat.blue;
   }
 
   strike(attackType) {
     this.struckAt = this.enemy.time;
-    this.left = Surge.settings.strong.includes(attackType) ? 0 : Math.max(0, this.left - 1);
+    this.left = this.settings.strong.includes(attackType) ? 0 : Math.max(0, this.left - 1);
     return this.left === 0;
   }
 
+  get age() {
+    return this.enemy.time - this.enemy.windupStartedAt;
+  }
+
   get progress() {
-    const { windupStartedAt, hitAt, time } = this.enemy;
-    return Math.min(1, Math.max(0, (time - windupStartedAt) / (hitAt - windupStartedAt)));
+    return Math.min(1, Math.max(0, this.age / this.settings.windup));
+  }
+
+  get stillness() {
+    const { windup, still } = this.settings;
+    return still > 0 ? Math.min(1, Math.max(0, (this.age - windup) / still)) : 0;
   }
 }

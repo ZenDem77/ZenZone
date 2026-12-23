@@ -29,6 +29,15 @@ export class GameMap {
     return { x: this.width / 2, y: this.height / 2 };
   }
 
+  inset({ x, y }, { side, top, bottom }) {
+    return { x: Math.min(Math.max(x, side), this.width - side), y: Math.min(Math.max(y, top), this.height - bottom) };
+  }
+
+  edgeDistance({ x, y }, angle, radius = 0) {
+    const along = (value, size, step) => (step > 0 ? (size - radius - value) / step : step < 0 ? (radius - value) / step : Infinity);
+    return Math.max(0, Math.min(along(x, this.width, Math.cos(angle)), along(y, this.height, Math.sin(angle))));
+  }
+
   resolveCircle(entity) {
     for (const obstacle of this.obstacles) this.pushOutOfRect(entity, obstacle);
     if (entity.outsider) this.sanctuaries.forEach((zone) => this.pushOutOfRect(entity, zone));

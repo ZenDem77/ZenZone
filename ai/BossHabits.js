@@ -29,7 +29,11 @@ export class BossHabits {
     if (winding && enemy.cueRemaining() > earlyLead) this.note('early');
   }
 
+  knows(habit) {
+    return this.levels[habit] >= BOSS_AI.habits.known;
+  }
+
   active() {
-    return Object.keys(this.levels).filter((habit) => this.levels[habit] >= BOSS_AI.habits.known);
+    return Object.keys(this.levels).filter((habit) => this.knows(habit));
   }
 }

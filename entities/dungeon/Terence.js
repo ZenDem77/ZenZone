@@ -15,7 +15,7 @@ export class Terence extends DungeonBoss {
   }
 
   update(dt, clock, world) {
-    if (!this.pillars) this.raisePillars(world, this.kit.pillars.spots.length);
+    if (!this.pillars) this.raisePillars(world, this.caller ? 0 : this.kit.pillars.spots.length);
     this.pillars.forEach((pillar) => { pillar.age += dt; });
     super.update(dt, clock, world);
   }
@@ -42,6 +42,7 @@ export class Terence extends DungeonBoss {
   }
 
   addFrost(x, y) {
+    if (this.caller) return;
     const { max } = this.kit.frost;
     const patches = this.hazards.filter((hazard) => hazard instanceof FrostPatch);
     if (patches.length >= max) this.hazards = this.hazards.filter((hazard) => hazard !== patches[0]);

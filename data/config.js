@@ -388,6 +388,7 @@ export const CONFIG = {
         squash: { along: 0.92, across: 1.06, hold: 0.1, release: 0.1 },
         sparks: { count: 3, duration: 0.2, speed: 260, size: 5, fanDegrees: 80 },
       },
+      swat: { swingArc: 170, recovery: 0.32 },
     },
     ranged: {
       slowDuration: 1.5,
@@ -1521,6 +1522,13 @@ export const CONFIG = {
     inventory: { slotSize: 64, slotGap: 8, footer: 28, scrollStep: 40, scrollbarWidth: 5, countSize: 12, iconScale: 1.7, washOpacity: 0.2, sketch: { width: 1.4, hoverWidth: 2.4, opacity: 0.75, emptyOpacity: 0.3, jitter: 1.6, passes: 2 }, tooltipWidth: 250, tooltipPadding: 12, tooltipOffset: 16, tooltipFirstLine: 14, tooltipLineHeight: 20, spendHint: 'Materials are spent from the Level page.', emptyText: 'Your satchel is empty. Defeat enemies and walk over their drops.', tooltipHint: 'Spend it from the Level page' },
   },
   hud: {
+    zones: [
+      { left: 425, top: 0, right: 855, bottom: 72 },
+      { left: 1165, top: 0, right: 1280, bottom: 84 },
+      { left: 380, top: 604, right: 830, bottom: 720 },
+      { left: 950, top: 650, right: 1280, bottom: 720 },
+      { left: 1008, top: 538, right: 1280, bottom: 720 },
+    ],
     healthBar: { width: 360, height: 22, bottom: 50, low: { below: 0.3, color: '#ff9a5c' } },
     shieldOutline: { color: '#4fb4ff', hitColor: '#e6f6ff', hitFlash: 0.1, width: 3, offset: 4.5, track: 0.25, back: '#1b2330', ease: 14, fade: 0.25 },
     levelBadge: { width: 62, height: 30, gap: 12, fontSize: 15, background: '#1b2330', backgroundOpacity: 0.85, outline: { width: 2, color: '#ffffff', opacity: 0.6 } },
@@ -1603,7 +1611,7 @@ export const CONFIG = {
     },
     outlineWidth: 4,
     outlineColor: '#241d3a',
-    label: { size: 13, offset: 12 },
+    label: { size: 13, offset: 12, area: { width: 56, height: 18 } },
     hpBar: { offset: 8, height: 6 },
     telegraphArea: { lineWidth: 3, fillOpacity: 0.34, lineOpacity: 0.9 },
     slashOpacity: 0.5,
@@ -1638,9 +1646,9 @@ export const CONFIG = {
     slotCard: {
       disabledOpacity: 0.6,
       slot: { y: 30, size: 18 },
-      icon: { y: 80, radius: 24 },
-      name: { y: 130, size: 26 },
-      detail: { rows: [162, 188, 214], size: 18 },
+      icon: { y: 72, radius: 20 },
+      name: { y: 150, size: 26 },
+      detail: { rows: [180, 205, 230], size: 18 },
       notice: { size: 16, bottom: 30, aboveDelete: 78 },
       deleteButton: { margin: 30, bottom: 60, height: 40 },
     },
@@ -1667,10 +1675,11 @@ export const CONFIG = {
     cueRing: { startOffset: 70, lineWidth: 4 },
     blue: {
       windup: 1.75,
+      still: 0,
       marks: 2,
       stun: 1,
       strong: ['heavy', 'skill', 'ultimate', 'parry'],
-      ring: { near: 18, far: 90, width: 5, spin: 1.6, pulse: 6, glow: 2.3, light: '#d6e8ff', flash: 0.14, sparks: 14, mark: { gap: 40, lift: 26, size: 15, width: 3 } },
+      ring: { near: 18, far: 90, width: 5, spin: 1.6, pulse: 6, glow: 2.3, light: '#d6e8ff', flash: 0.14, sparks: 14, mark: { gap: 40, lift: 26, higher: 44, size: 15, width: 3 } },
       shatter: { ring: { startRadius: 40, endRadius: 210, duration: 0.35, lineWidth: 9 }, sparks: { count: 28, duration: 0.45, speed: 540, size: 9 }, shake: { magnitude: 7, duration: 0.2, decay: true } },
       blast: { ring: { startRadius: 60, endRadius: 1100, duration: 0.6, lineWidth: 26 }, shake: { magnitude: 12, duration: 0.35, decay: true } },
     },
@@ -1760,13 +1769,15 @@ export const CONFIG = {
   },
   difficulty: {
     levels: [
-      { name: 'Casual', levelCap: 20, enemyScale: 1, expMultiplier: 2, enemyStatScale: { common: 0.5, elite: 0.5, legend: 0.8 } },
+      { name: 'Casual', levelCap: 20, enemyScale: 1, expMultiplier: 2, enemyStatScale: { common: { hp: 0.5, damage: 0.5 }, elite: { hp: 0.5, damage: 0.5 }, legend: { hp: 0.8, damage: 0.8 } } },
       { name: 'Challenger', levelCap: 50, enemyScale: 2.5, expMultiplier: 2 },
       {
         name: 'Apex',
         levelCap: 100,
         enemyScale: 5,
         expMultiplier: 1.5,
+        enemyStatScale: { boss: { hp: 0.9, damage: 0.8 } },
+        zen: { level: 105, maxLevelLoss: 0.35 },
         levelRanges: { common: [40, 60], elite: [60, 80], legend: [80, 100] },
         levelFloors: { common: -10, elite: 0, legend: 0 },
         levelCeilings: { common: 80, elite: 90 },

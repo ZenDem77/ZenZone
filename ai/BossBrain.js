@@ -3,19 +3,24 @@ import { BOSS_AI } from '../data/dungeonBosses.js';
 import { BossHabits } from './BossHabits.js';
 import { EnemyBrain } from './EnemyBrain.js';
 
+const UNFEINTED = ['skill', 'surge'];
+
 export class BossBrain extends EnemyBrain {
   constructor(enemy, profile) {
     super(enemy, profile);
     this.habits = new BossHabits(enemy);
     this.combo = null;
-    this.intent = 'pressure';
     this.step = 0;
     this.lastCombo = null;
     this.restUntil = 0;
     this.stepStartedAt = 0;
     this.signatureAt = null;
-    this.surgeAt = BOSS_AI.surge.first;
+    this.surgeAt = this.surgePace.first;
     this.circleSide = 1;
+  }
+
+  get surgePace() {
+    return { ...BOSS_AI.surge, ...this.enemy.moves.surge?.pace };
   }
 
   observe(player, dt) {
@@ -25,54 +30,81 @@ export class BossBrain extends EnemyBrain {
   engage(dt, seen, distance, world) {
     const { enemy } = this;
     this.turnFacing(seen, dt);
-    this.signatureAt ??= enemy.time + enemy.rules.signatureFirst;
     if (world.player.isStaggered(world.game.clock)) this.restUntil = Math.max(this.restUntil, enemy.time + BOSS_AI.mercy);
     if (enemy.time < this.restUntil) {
       this.reposition(dt, seen, distance, world);
       return;
     }
-    if (!this.combo) this.plan(seen, distance, world);
+    if (!this.combo) this.begin(this.pickCombo(seen, distance, world));
     const { move: id, hold = 0 } = BossBrain.entry(this.combo.moves[this.step]);
     const { reach, blind = false } = enemy.moves[id];
     const waited = enemy.time - this.stepStartedAt;
     const ready = distance <= reach && (blind || enemy.hasClearShot(seen, world));
-    if (!ready && waited < BOSS_AI.patience) {
+    if (!ready && waited < (enemy.rules.patience ?? BOSS_AI.patience)) {
       this.approach.step(dt, seen, enemy.radius, world);
       return;
     }
-    this.mode = 'attack';
-    enemy.perform(id, hold, world);
+    if (this.heavyDodge.pendingAt !== null) return;
+    const next = this.reaching(id, distance);
+    const feint = !UNFEINTED.includes(enemy.moves[next].style) && this.feint.roll(false);
+    this.mode = feint ? 'feint' : 'attack';
+    enemy.perform(next, hold, world, { feint });
+  }
+
+  reaching(id, distance) {
+    const { reach, instead } = this.enemy.moves[id];
+    return distance <= reach || !instead ? id : this.reaching(instead, distance);
   }
 
   static entry(step) {
     return typeof step === 'string' ? { move: step } : step;
   }
 
-  plan(seen, distance, world) {
-    this.combo = this.pickCombo(seen, distance, world);
-    this.intent = this.combo.intent;
+  begin(combo) {
+    this.combo = combo;
     this.step = 0;
     this.stepStartedAt = this.enemy.time;
   }
 
   pickCombo(seen, distance, world) {
+    return this.signature() ?? this.surge(distance, world) ?? this.weighCombos(this.facts(seen, distance, world));
+  }
+
+  signature() {
     const { enemy } = this;
     const { time, kit, phase, rules } = enemy;
-    if (time >= this.signatureAt) {
-      this.signatureAt = time + kit.signature.cooldown * rules.tempo;
-      const { moves, enraged, combined } = kit.signature;
-      return { intent: 'signature', moves: enemy.combined ? combined : phase > 1 ? enraged : moves };
-    }
-    if (time >= this.surgeAt && enemy.isQuiet(world)) {
-      this.surgeAt = time + BOSS_AI.surge.cooldown;
-      return { intent: 'surge', moves: ['surge'] };
-    }
-    const facts = this.facts(seen, distance, world);
-    const options = kit.combos.filter((combo) => combo !== this.lastCombo && (combo.phase ?? 1) <= phase);
-    const weights = options.map((combo) => combo.weight * (combo.suits.some((fact) => facts.has(fact)) ? BOSS_AI.suitWeight : 1));
+    if (!kit.signature) return null;
+    this.signatureAt ??= time + rules.signatureFirst;
+    if (time < this.signatureAt) return null;
+    this.signatureAt = time + kit.signature.cooldown * rules.tempo;
+    const { moves, enraged, combined } = kit.signature;
+    return { intent: 'signature', moves: enemy.combined ? combined : phase > 1 ? enraged : moves };
+  }
+
+  surge(distance, world) {
+    const { enemy } = this;
+    const { surge } = enemy.moves;
+    if (!surge || enemy.time < this.surgeAt || distance > (surge.within ?? Infinity) || !enemy.isQuiet(world)) return null;
+    this.surgeAt = enemy.time + this.surgePace.cooldown;
+    return { intent: 'surge', moves: ['surge'] };
+  }
+
+  weighCombos(facts) {
+    const { kit, phase, rules } = this.enemy;
+    const suitWeight = rules.suitWeight ?? BOSS_AI.suitWeight;
+    const options = kit.combos.filter((combo) => combo !== this.lastCombo && (combo.phase ?? 1) <= phase && this.canUse(combo));
+    const weights = options.map((combo) => combo.weight * this.appeal(combo) * (combo.suits.some((fact) => facts.has(fact)) ? suitWeight : 1));
     let roll = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
     this.lastCombo = options.find((_, index) => (roll -= weights[index]) < 0) ?? options[0];
     return this.lastCombo;
+  }
+
+  canUse() {
+    return true;
+  }
+
+  appeal() {
+    return 1;
   }
 
   facts(seen, distance, world) {
@@ -101,24 +133,34 @@ export class BossBrain extends EnemyBrain {
     return this.combo !== null && this.step + 1 < this.combo.moves.length;
   }
 
-  advance() {
-    const { link, opening } = BOSS_AI.pause;
-    const { tempo } = this.enemy.rules;
-    if (this.midCombo) {
-      this.step++;
-      const pause = (this.combo.link ?? link) * tempo;
-      this.stepStartedAt = this.enemy.time + pause;
-      return pause;
-    }
-    this.rest();
+  get opening() {
+    const { opening = BOSS_AI.pause.opening, tempo } = this.enemy.rules;
     return opening * tempo;
   }
 
-  rest() {
+  advance() {
+    if (this.midCombo) {
+      this.step++;
+      const pause = (this.combo.link ?? BOSS_AI.pause.link) * this.enemy.rules.tempo;
+      this.stepStartedAt = this.enemy.time + pause;
+      return pause;
+    }
+    const { opening } = this;
+    this.rest(opening);
+    return opening;
+  }
+
+  rest(opening) {
     const [min, max] = BOSS_AI.pause.rest;
+    const { time, rules } = this.enemy;
     this.combo = null;
     this.circleSide = Math.random() < 0.5 ? 1 : -1;
-    this.restUntil = this.enemy.time + (BOSS_AI.pause.opening + min + Math.random() * (max - min)) * this.enemy.rules.tempo;
+    this.restUntil = time + opening + (min + Math.random() * (max - min)) * rules.tempo;
+  }
+
+  afterFeint() {
+    this.enemy.planAttack();
+    this.stepStartedAt = this.enemy.recoveryEndsAt;
   }
 
   interrupted() {

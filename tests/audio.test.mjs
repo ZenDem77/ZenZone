@@ -7,6 +7,7 @@ import { FakeAudioContext } from './helpers/fakeAudio.mjs';
 import { CONFIG } from '../data/config.js';
 import { SOUNDS, LOOPS, AMBIENCE, ATTACK_SUFFIX, SKILL_READY_SOUNDS, WINDUP_SOUNDS } from '../data/sounds.js';
 import { BOSS_VOICES } from '../data/bossSounds.js';
+import { ZEN_VOICES } from '../data/zenSounds.js';
 import { ITEMS } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
@@ -37,6 +38,7 @@ const usedNames = () => {
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
   Object.values(AMBIENCE).forEach(({ step, details }) => [step, ...details.map((entry) => entry.sound)].forEach((name) => names.add(name)));
   Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
+  Object.values(ZEN_VOICES).flat().forEach((name) => names.add(name));
   for (const base of ['enemySlash', 'enemyShot']) Object.values(ATTACK_SUFFIX).forEach((suffix) => names.add(base + suffix));
   ['heavyHit', 'hit', 'redCue', 'goldCue', 'redStun', 'goldStun', 'hurt', 'uiFail', 'uiPress'].forEach((name) => names.add(name));
   return names;

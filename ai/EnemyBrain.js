@@ -42,6 +42,10 @@ export class EnemyBrain {
     this.resetPlan();
   }
 
+  get feintChance() {
+    return this.profile.feintChance ?? 0;
+  }
+
   static angleDiff(to, from) {
     return ((((to - from + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
   }
@@ -59,11 +63,24 @@ export class EnemyBrain {
     this.heading = this.enemy.angle;
   }
 
+  observe() {}
+
+  interrupted() {}
+
+  advance() {
+    return this.enemy.tier.recovery;
+  }
+
   sense(player) {
     const now = this.enemy.time;
     this.history.push({ t: now, x: player.x, y: player.y, alive: player.alive && !player.sheltered });
     const keepFrom = now - Math.max(this.profile.reactionDelay, this.settings.velocityWindow) - this.settings.historyPadding;
     while (this.history.length > 2 && this.history[1].t <= keepFrom) this.history.shift();
+  }
+
+  refocus(player) {
+    this.history.length = 0;
+    this.sense(player);
   }
 
   sampleAt(time) {
@@ -176,6 +193,18 @@ export class EnemyBrain {
     const { enemy } = this;
     if (!followUp || this.lastAttackStyle !== followUp.after || Math.random() >= followUp.chance) return;
     this.queued = { style: followUp.style, type: enemy.attackType, at: enemy.recoveryEndsAt + followUp.delay, force: false };
+  }
+
+  afterFeint() {
+    const { enemy } = this;
+    const { followChance, followDelay } = this.settings.feint;
+    if (Math.random() >= followChance) {
+      enemy.planAttack();
+      return;
+    }
+    const { attackStyle: style, attackType: type } = enemy;
+    this.resetPlan();
+    this.queued = { style, type, at: enemy.time + followDelay, force: true };
   }
 
   repositionExpired() {

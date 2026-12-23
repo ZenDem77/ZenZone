@@ -57,6 +57,7 @@ export class Player {
     this.lastDashScale = 1;
     this.invincibleUntil = -Infinity;
     this.guardUntil = -Infinity;
+    this.captor = null;
     this.forcedMove = null;
     this.squash = null;
     this.moveInput = { x: 0, y: 0 };
@@ -278,6 +279,12 @@ export class Player {
 
   tryDefend(attacker, clock, world) {
     if (!this.isDefending() || this.isStaggered(clock)) return false;
+    this.rewardDefense(clock, world);
+    this.onDefendSuccess(attacker, clock, world);
+    return true;
+  }
+
+  rewardDefense(clock, world) {
     this.defend = null;
     this.refundDash(CONFIG.combat.parryDashRefund);
     this.counters.defends++;
@@ -285,8 +292,6 @@ export class Player {
     this.passive?.onDefense(clock, world);
     this.ultimate?.gainDefense();
     this.blessings?.onDefense(clock, world);
-    this.onDefendSuccess(attacker, clock, world);
-    return true;
   }
 
   refundDash(amount) {
@@ -294,6 +299,8 @@ export class Player {
   }
 
   onDefendSuccess() {}
+
+  swat() {}
 
   dashedRecently(clock) {
     const elapsed = clock - this.lastDashAt;
@@ -324,13 +331,13 @@ export class Player {
     this.refreshDash(clock);
     this.expireDefend(dt, clock, world);
     this.updateStaggerEnd(clock, world);
-    this.aimAngle = Math.atan2(aimPoint.y - this.y, aimPoint.x - this.x);
-    this.aimPoint = { x: aimPoint.x, y: aimPoint.y };
+    this.aimAt(aimPoint);
     if (this.isStaggered(clock)) this.heavy.cancel();
 
     this.updateForcedMove(clock, world);
     this.releaseDetachedSquash(clock);
-    if (!this.isStaggered(clock)) this.updateActions(dt, clock, input, aimPoint, world);
+    if (this.captor?.grips) this.struggle(clock, input, world);
+    else if (!this.isStaggered(clock)) this.updateActions(dt, clock, input, aimPoint, world);
     this.updateWeapon(clock, world);
     this.updateChargeSound(clock, world);
     world.map.resolveCircle(this);
@@ -339,6 +346,40 @@ export class Player {
     this.pathSkill?.tick(dt, clock, world);
     this.ultimate?.update(dt, clock, world);
     this.updateHealSound(clock, world);
+  }
+
+  aimAt({ x, y }) {
+    this.aimAngle = Math.atan2(y - this.y, x - this.x);
+    this.aimPoint = { x, y };
+  }
+
+  seize(captor) {
+    this.captor = captor;
+    this.forcedMove = null;
+    this.dashEndsAt = -Infinity;
+    this.defend = null;
+    this.moveInput = { x: 0, y: 0 };
+    if (captor.grips) this.dropAttack();
+  }
+
+  letGo(captor) {
+    if (this.captor === captor) this.captor = null;
+  }
+
+  dropAttack() {
+    this.heavy.cancel();
+  }
+
+  struggle(clock, input, world) {
+    if (input.wasPressed('Space')) this.captor.onStruggle(clock, world);
+  }
+
+  relocate({ x, y }) {
+    if (this.forcedMove) this.forcedMove.from = { x: this.forcedMove.from.x + x - this.x, y: this.forcedMove.from.y + y - this.y };
+    this.dashTrail = [];
+    this.dashOrigin = { x, y };
+    this.x = x;
+    this.y = y;
   }
 
   updateHealSound(clock, world) {
@@ -384,7 +425,7 @@ export class Player {
       this.dashSpeedScale = world.water.dashMultiplier(this);
       if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
       world.sound('dash');
-    } else if (dashPress && this.dashCharges <= 0) {
+    } else if (dashPress && (this.dashCharges <= 0 || this.captor)) {
       world.sound('skillDenied');
     }
 
@@ -392,7 +433,7 @@ export class Player {
       this.dropDashGhost(world);
       this.recordDashTrail();
       this.move(this.dashDirection, CONFIG.dash.speed * this.dashSpeedScale * dt);
-    } else if (!this.forcedMove) {
+    } else if (!this.forcedMove && !this.captor) {
       this.move(moveDirection, this.moveSpeed(clock) * world.water.speedMultiplier(this) * world.groundSpeed(this) * dt);
     }
 
@@ -504,7 +545,7 @@ export class Player {
   }
 
   canDash(clock) {
-    return this.dashCharges > 0 && !this.isDashing(clock) && !this.inStance(clock);
+    return this.dashCharges > 0 && !this.captor && !this.isDashing(clock) && !this.inStance(clock);
   }
 
   recordDashTrail() {
@@ -574,11 +615,13 @@ export class Player {
     const blocked = this.advanceForcedMove(move, target, world);
     if (move.traveled > 0) {
       if (move.knockback) this.updateKnockback(move, world);
+      move.thrown?.travel(move, world);
       this.onForcedMoveProgress(move, world, clock);
     }
     if (!blocked && progress < 1) return;
     this.forcedMove = null;
     if (move.knockback) this.landKnockback(move, blocked, clock, world);
+    move.thrown?.land(move, clock, world);
     this.onForcedMoveEnd(move, clock, world);
   }
 
@@ -638,6 +681,7 @@ export class Player {
   }
 
   resetMotion() {
+    this.captor = null;
     this.forcedMove = null;
     this.squash = null;
     this.dashEndsAt = -Infinity;

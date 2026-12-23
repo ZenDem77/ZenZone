@@ -7,6 +7,10 @@ export class SeededRandom {
     return new SeededRandom((this.state ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0);
   }
 
+  skip(count) {
+    this.state = (this.state + Math.imul(count, 0x6d2b79f5)) >>> 0;
+  }
+
   next() {
     this.state = (this.state + 0x6d2b79f5) >>> 0;
     let t = this.state;

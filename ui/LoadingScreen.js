@@ -11,7 +11,7 @@ export class LoadingScreen {
     this.instant = false;
     this.active = false;
     this.steps = [];
-    this.tipIndex = 0;
+    this.tipIndexes = {};
     const random = new SeededRandom(this.settings.stars.seed);
     const { count, minSize, maxSize } = this.settings.stars;
     this.stars = Array.from({ length: count }, () => ({ x: random.next() * CONFIG.canvas.width, y: random.next() * CONFIG.canvas.height, size: random.range(minSize, maxSize), phase: random.next() * TAU }));
@@ -21,13 +21,20 @@ export class LoadingScreen {
     return CONFIG.loading;
   }
 
-  begin({ title, subtitle, theme, difficulty, simple, minTime = this.settings.minTime }, steps) {
+  nextTip(place, difficulty) {
+    const known = LOADING_TIPS.filter((tip) => tip.from <= difficulty);
+    const own = known.filter((tip) => tip.at === place);
+    const tips = own.length > 0 ? own : known.filter((tip) => !tip.at);
+    this.tipIndexes[place] = (this.tipIndexes[place] ?? Math.floor(Math.random() * tips.length)) + 1;
+    return tips[this.tipIndexes[place] % tips.length];
+  }
+
+  begin({ title, subtitle, theme, difficulty, simple, place = 'map', minTime = this.settings.minTime }, steps) {
     if (this.instant) return;
-    const tips = LOADING_TIPS.filter((tip) => tip.from <= difficulty);
     this.title = title;
     this.subtitle = subtitle;
     this.theme = this.settings.themes[theme] ?? this.settings.themes.meadow;
-    this.tip = TutorialText.pick(tips[this.tipIndex++ % tips.length], simple, TutorialText.values());
+    this.tip = TutorialText.pick(this.nextTip(place, difficulty), simple, TutorialText.values());
     this.minTime = minTime;
     this.steps = [...steps];
     this.total = Math.max(1, steps.length);

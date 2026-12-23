@@ -43,8 +43,8 @@ export const GLOSSARY_TERMS = [
     id: 'blue attack',
     term: { standard: 'Blue attack', simple: 'Blue attack' },
     definition: {
-      standard: 'A dungeon boss gathers power for {blueWindup}s inside a six-sided blue ring. [[Dash]], [[parry]] and [[evade]] do not stop it. Strike back instead: {blueMarks} normal hits, one heavy, a [[class skill]] or an ultimate break it and stun the boss for {blueStun}s. Fail, and it hits the whole room and empties your dashes.',
-      simple: 'Do not run from blue. Hit the boss {blueMarks} times to stop it.',
+      standard: 'A boss gathers power inside a six-sided blue ring. [[Dash]], [[parry]] and [[evade]] do not stop it. Strike back instead: normal hits put out the marks below the boss, and one heavy, a [[class skill]] or an ultimate puts them all out. That breaks the attack and stuns the boss for at least {blueStun}s. Dungeon bosses give you {blueWindup}s for {blueMarks} marks, and {bossName} in {apexName} gives you {zenBlueWindup}s for {zenBlueMarks}. Fail, and it hits the whole room and empties your dashes.',
+      simple: 'Do not run from blue. Hit the boss until all marks are gone.',
     },
   },
   {
@@ -275,8 +275,16 @@ export const GLOSSARY_TERMS = [
     id: 'boss',
     term: { standard: 'Boss', simple: 'Boss' },
     definition: {
-      standard: '{bossName}, the octagon waiting behind the entrance at the top of the map. {bossName} mixes every attack color and returns each time you enter. Beat {bossName} to clear a [[difficulty]].',
-      simple: '{bossName} is the boss. Beat {bossName} to win.',
+      standard: '{bossName}, the octagon waiting behind the entrance at the top of the map. {bossName} mixes every attack color and returns each time you enter. From {challengerName} on, {bossName} attacks in combos and leaves an opening after each one. In {apexName}, {bossName} is level {apexBossLevel}, which weakens your hits by up to {apexBossGuardPct}%, and learns how you dodge. {bossName} can also grab you, chain you or trade places with you there, and a key shows up whenever you can fight back. Once per fight comes [[an ultimate|zen ultimate]]. Beat {bossName} to clear a [[difficulty]].',
+      simple: '{bossName} is the boss. Dodge the attacks, then hit back. Beat {bossName} to win.',
+    },
+  },
+  {
+    id: 'zen ultimate',
+    term: { standard: '{bossName}\'s ultimate', simple: '{bossName}\'s ultimate' },
+    definition: {
+      standard: 'Once per fight in {apexName}, {bossName} crashes two worlds together with you in between. The two small worlds under the HP bar show when. Every hit you take brings them closer. A [[parry]], an [[evade]], a [[dash]] through a red or gold attack or a broken [[blue attack]] pushes them apart. The ultimate comes once they touch below {zenUltHalfPct}% HP, or at {zenUltLastPct}% HP at the latest. The room darkens {zenUltWarning}s before it, so heal or raise a shield. Press Space as the gold ring closes to take x{zenUltParry} [[damage]] instead of x{zenUltHit} and stun {bossName} for {zenUltStun}s.',
+      simple: '{bossName} crashes two worlds into you, once per fight. Press Space when the gold ring closes.',
     },
   },
   {

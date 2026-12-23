@@ -4,6 +4,8 @@ import { ENEMY_TIERS } from '../data/enemies.js';
 import { TUTORIAL_DEFEND } from '../data/tutorial.js';
 import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
+import { ZEN_SKILLS } from '../data/zenSkills.js';
+import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { TOTEM, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
 import { RichText } from './RichText.js';
@@ -97,6 +99,8 @@ export class TutorialText {
       challengerLoss: offsetRule.deathLevelLoss,
       apexLoss: intervalRule.deathLevelLoss,
       bossName: CONFIG.boss.name,
+      apexBossLevel: apex.zen.level,
+      apexBossGuardPct: percent(apex.zen.maxLevelLoss),
       firstUpgradeLevel: CONFIG.classUpgrades.levels[0],
       secondUpgradeLevel: CONFIG.classUpgrades.levels[1],
       upgradeCost: CONFIG.classUpgrades.cost,
@@ -109,6 +113,14 @@ export class TutorialText {
       blueMarks: CONFIG.combat.blue.marks,
       blueWindup: CONFIG.combat.blue.windup,
       blueStun: CONFIG.combat.blue.stun,
+      zenBlueMarks: ZEN_SKILLS.surge.marks,
+      zenBlueWindup: ZEN_SKILLS.surge.windup,
+      zenUltHalfPct: percent(ZEN_ULTIMATE.when.half),
+      zenUltLastPct: percent(ZEN_ULTIMATE.when.last),
+      zenUltWarning: ZEN_ULTIMATE.warning.duration,
+      zenUltHit: ZEN_ULTIMATE.hit.share,
+      zenUltParry: ZEN_ULTIMATE.parry.share,
+      zenUltStun: ZEN_ULTIMATE.parry.stun,
       blueBreakPct: percent(BOSS_BREAK.gains.strikeBack),
       breakTime: BOSS_BREAK.collapse,
       breakBonusPct: percent(BOSS_BREAK.vulnerable),

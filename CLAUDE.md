@@ -20,7 +20,7 @@ Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES module
 
 ## Data
 - All tunable values (stats, caps, timings, sizes, colors, boss numbers) live in `data/config.js`, never hard-coded in game logic
-- Enemy numbers (tier stats, enemy attack behavior, AI profiles, spawn settings) live in `data/enemies.js`; dungeon boss moves, combos and ranks live in `data/dungeonBosses.js`, their sounds in `data/bossSounds.js`
+- Enemy numbers (tier stats, enemy attack behavior, AI profiles, spawn settings) live in `data/enemies.js`; dungeon boss moves, combos and ranks live in `data/dungeonBosses.js`, their sounds in `data/bossSounds.js`; Zen's combos and brain settings live in `data/zen.js`, his Apex skills in `data/zenSkills.js`, their sounds in `data/zenSounds.js`, his ultimate in `data/zenUltimate.js` and its scene in `data/worldEnd/`
 - Per-class settings (abilities, cooldowns, charge times, glyphs) live in each class's entry in `data/classes.js`, so new classes are easy to add
 - Other game data lives in its own file in `data/` (items, skill cards, character tabs and slots)
 - Player-facing tutorial and glossary text lives in `data/tutorial.js` and `data/glossary.js`, each string in a standard and a simple version, with `{placeholders}` that read numbers from config so text never drifts from the real values
