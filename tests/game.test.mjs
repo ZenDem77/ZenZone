@@ -6,6 +6,7 @@ import { TUTORIAL_LESSONS } from '../data/tutorial.js';
 import { Boss } from '../entities/Boss.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { GlossaryPage } from '../tutorial/GlossaryPage.js';
 
 const { legacyKey, slotKeyPrefix } = CONFIG.save;
 
@@ -126,6 +127,11 @@ test('a damaged saved moment still loads', () => {
     assert.equal(game.continueRun(1), true);
     run(game, 1);
   }
+});
+
+test('every glossary word stays above the hub buttons', () => {
+  const bottom = Math.max(...new GlossaryPage().chips.map((chip) => chip.y + chip.height));
+  assert.ok(bottom < CONFIG.tutorial.hub.buttons.y);
 });
 
 test('the mouse wheel does not carry over between updates', () => {
@@ -325,3 +331,26 @@ test('loading a save made mid-fight keeps the player where they were', () => {
   game.continueRun(1);
   assertBattleReady(game.currentState, { x: 400, y: 500 });
 });
+
+for (const classId of ['melee', 'ranged']) {
+  test(`the class skill lesson lends both path skills: ${classId}`, () => {
+    const game = newRun();
+    game.changeState('Tutorial', { lessonId: 'skill', classId });
+    const state = game.states.Tutorial;
+    const until = (stepIndex) => {
+      for (let i = 0; i < 20 && state.stepIndex !== stepIndex; i++) run(game, 0.5);
+      assert.equal(state.stepIndex, stepIndex);
+    };
+    run(game, 0.5);
+    const first = state.player.pathSkill;
+    press(game, 'KeyE');
+    until(1);
+    assert.equal(first.isReady(game.clock), false);
+    until(2);
+    assert.notEqual(state.player.pathSkill.constructor, first.constructor);
+    press(game, 'KeyE');
+    for (let i = 0; i < 10 && state.phase !== 'lessonDone'; i++) run(game, 0.5);
+    assert.equal(state.phase, 'lessonDone');
+    assert.equal(game.run.player.path.length, 0);
+  });
+}

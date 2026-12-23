@@ -36,7 +36,7 @@ export class TaskTracker {
   update(state, input, clock) {
     if (!this.task || this.done) return;
     const { player, room } = state;
-    this.startCounters ??= { defends: player.counters.defends, dodges: { ...player.counters.dodges } };
+    this.startCounters ??= { defends: player.counters.defends, skills: player.counters.skills, dodges: { ...player.counters.dodges } };
     this.lastStaggerAt ??= player.staggerStartedAt;
     const handlers = {
       press: () => this.task.codes.some((code) => input.wasPressed(code)) && this.count++,
@@ -51,6 +51,8 @@ export class TaskTracker {
       watch: () => this.updateWatch(room.dummy),
       dodge: () => this.updateDodge(room.dummy, player, clock),
       defend: () => { this.count = player.counters.defends - this.startCounters.defends; },
+      skillUse: () => { this.count = player.counters.skills - this.startCounters.skills; },
+      skillReady: () => player.counters.skills > 0 && player.pathSkill.isReady(clock) && this.count++,
       stagger: () => this.updateStagger(player),
       kills: () => { this.count = room.targets.filter((target) => !target.alive).length; },
       collect: () => { this.count = player.counters.pickups - state.lessonStart.pickups; },
@@ -144,6 +146,7 @@ export class TaskTracker {
     if (type === 'entrance') return { world: state.bossPreview.entrance };
     if (type === 'corners') return { screen: state.mapPreview.nextCornerPoint() };
     if (type === 'intro') return null;
+    if (type === 'skillReady') return { icon: 'skill' };
     if (type === 'heavyReady') return { icon: 'attack' };
     if (type === 'dashRefilled') return { icon: 'dash' };
     return { keys: true };

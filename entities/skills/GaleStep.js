@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { StatusSystem } from '../../systems/StatusSystem.js';
 import { ClassSkill } from './ClassSkill.js';
 
 export class GaleStep extends ClassSkill {
@@ -36,8 +37,30 @@ export class GaleStep extends ClassSkill {
     return clock < this.fastUntil - CONFIG.loop.timeEpsilon;
   }
 
+  arrowPierce(clock) {
+    const { pierce, pierceDamage } = this.settings;
+    return this.isFast(clock) ? { count: pierce, damage: pierceDamage } : null;
+  }
+
+  freesCharge(clock) {
+    return this.isFast(clock);
+  }
+
   moveMultiplier(clock) {
     return this.isFast(clock) ? 1 + this.settings.speedBonus : 1;
+  }
+
+  saveBuff(clock) {
+    return { left: Math.max(0, this.fastUntil - clock) };
+  }
+
+  restoreBuff({ left }, clock) {
+    if (left > 0) this.fastUntil = clock + Math.min(left, this.settings.duration);
+  }
+
+  status(clock) {
+    const { duration, speedBonus, pierce, pierceDamage } = this.settings;
+    return StatusSystem.timed('galeStep', this.fastUntil, duration, clock, { speedBonusPct: StatusSystem.percent(speedBonus), pierce, pierceDamagePct: StatusSystem.percent(pierceDamage) });
   }
 
   render(ctx, clock) {

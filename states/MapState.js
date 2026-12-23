@@ -337,6 +337,7 @@ export class MapState extends CombatState {
     this.camps?.update(dt, this);
     if (!this.entrance.touches(this.player)) return;
     this.player.resetMotion();
+    this.drops.collectPermanent(this.player);
     this.sound('portalEnter');
     if (this.game.run.bossDefeated) this.game.changeState('End', { result: 'win', player: this.player });
     else this.game.changeState('BossRoom', { player: this.player });

@@ -1,0 +1,45 @@
+import { CONFIG } from '../data/config.js';
+import { STATUS_EFFECTS } from '../data/statusEffects.js';
+
+export class StatusSystem {
+  static collect(player, world, clock) {
+    if (!player.alive) return [];
+    const { passive, pathSkill, ultimate } = player;
+    const active = [
+      StatusSystem.heal(player, clock),
+      passive?.status(clock),
+      StatusSystem.withGlyph(pathSkill?.status(clock), player.pathGlyph),
+      StatusSystem.withGlyph(ultimate?.status(clock), player.ultimateGlyph),
+      StatusSystem.stun(player, clock),
+      StatusSystem.wading(player, world),
+    ];
+    return active.filter(Boolean).map((status) => ({ ...STATUS_EFFECTS[status.id], ...status }));
+  }
+
+  static withGlyph(status, glyph) {
+    return status ? { ...status, glyph } : null;
+  }
+
+  static timed(id, until, duration, clock, values = {}) {
+    if (clock >= until - CONFIG.loop.timeEpsilon) return null;
+    return { id, remaining: until - clock, duration, values };
+  }
+
+  static percent(value) {
+    return Math.round(value * 100);
+  }
+
+  static heal({ healSkill }, clock) {
+    const { duration, totalFraction } = healSkill.settings;
+    return StatusSystem.timed('heal', healSkill.endsAt, duration, clock, { duration, totalFractionPct: StatusSystem.percent(totalFraction) });
+  }
+
+  static stun(player, clock) {
+    return StatusSystem.timed('stun', player.staggeredUntil, player.staggerDuration, clock);
+  }
+
+  static wading(player, world) {
+    if (!world?.water?.inWater(player)) return null;
+    return { id: 'wading', values: { slowPct: StatusSystem.percent(1 - world.water.settings.waterSpeedMultiplier) } };
+  }
+}

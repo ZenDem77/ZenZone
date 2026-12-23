@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
+import { ClassLook } from '../render/ClassLook.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { Run } from '../world/Run.js';
 import { Button } from './Button.js';
@@ -58,13 +59,7 @@ export class SaveSlotCard {
       ctx.font = `bold ${name.size}px ${theme.font}`;
       ctx.fillText('Empty', centerX, this.y + this.height / 2);
     } else {
-      ctx.fillStyle = classDef.color;
-      ctx.strokeStyle = theme.outline;
-      ctx.lineWidth = card.outlineWidth;
-      ctx.beginPath();
-      ctx.arc(centerX, this.y + icon.y, icon.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ClassLook.renderIcon(ctx, classDef, this.data.classPath, centerX, this.y + icon.y, icon.radius);
       ctx.fillStyle = theme.text;
       ctx.font = `bold ${name.size}px ${theme.font}`;
       ctx.fillText(ClassSystem.nameFor(classDef, this.data.classPath), centerX, this.y + name.y);

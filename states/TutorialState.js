@@ -15,6 +15,8 @@ import { GlossaryCard } from '../tutorial/GlossaryCard.js';
 import { MapPreview } from '../tutorial/MapPreview.js';
 import { BossPreview } from '../tutorial/BossPreview.js';
 import { CheckpointTrack } from '../tutorial/CheckpointTrack.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
+import { PathText } from '../ui/character/PathText.js';
 import { UiSounds } from '../ui/UiSounds.js';
 
 export class TutorialState extends CombatState {
@@ -66,7 +68,31 @@ export class TutorialState extends CombatState {
   get textValues() {
     const task = this.step?.task;
     const count = task?.goal ? CONFIG.tutorial.goals[task.goal] : this.tracker.total;
-    return TutorialText.values(this.classDef, { count });
+    return TutorialText.values(this.classDef, { count, ...this.skillValues });
+  }
+
+  get branch() {
+    return this.classDef.paths[this.step?.branch] ?? null;
+  }
+
+  get skillValues() {
+    const { branch } = this;
+    if (!branch) return {};
+    const { name, skill } = branch.next;
+    return {
+      skillName: skill.name,
+      skillPath: name,
+      skillText: PathText.describe(skill, this.classDef, this.simple),
+      skillCooldown: skill.cooldown,
+      practiceCooldown: CONFIG.tutorial.skillCooldown,
+    };
+  }
+
+  lendSkill() {
+    const { branch, player } = this;
+    if (!branch || player.path[0] === branch.id) return;
+    player.setPath(ClassSystem.fullPath(branch, 2), 0);
+    player.pathSkill.settings = { ...player.pathSkill.settings, cooldown: CONFIG.tutorial.skillCooldown };
   }
 
   enter(params = {}) {
@@ -112,6 +138,7 @@ export class TutorialState extends CombatState {
     this.stepIndex = index;
     this.glossaryCard.close();
     this.applyScene(this.step);
+    this.lendSkill();
     this.tracker = new TaskTracker(this.step.task ?? null, this.lastCompletionClock);
     this.room.setAttack(this.step.dummyAttack);
     this.armed = !this.needsReady;
@@ -132,10 +159,11 @@ export class TutorialState extends CombatState {
   }
 
   get cinematic() {
-    return this.bossPreview.playing;
+    return this.bossPreview.playing || super.cinematic;
   }
 
-  updateCinematic() {
+  updateCinematic(realDt) {
+    super.updateCinematic(realDt);
     if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.bossPreview.skip();
   }
 

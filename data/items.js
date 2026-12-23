@@ -34,6 +34,24 @@ export const CLASS_CRYSTAL = {
   hint: 'Spend it on the Class page',
 };
 
+export const UPGRADE_CRYSTAL = {
+  id: 'pentaCrystal',
+  type: 'upgradeCrystal',
+  kind: 'penta',
+  name: 'Penta Crystal',
+  rarity: 'legendary',
+  color: '#ffc2e2',
+  shape: 'penta',
+  sound: 'pentaGain',
+  difficulty: 0,
+  exp: 0,
+  stackLimit: 99,
+  permanent: true,
+  drop: { tier: 'legend', chance: 0.2, guaranteedAt: 7 },
+  lines: ['Legends drop one now and then.', 'It never vanishes from the ground.'],
+  hint: 'Spend it on the Class page',
+};
+
 const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([difficulty, values]) => (
   Object.entries(values).map(([kind, exp]) => {
     const id = `${kind}${difficulty}`;
@@ -49,14 +67,14 @@ const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([diff
   })
 )));
 
-export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL };
+export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL };
 
 export function getItem(id) {
   return ITEMS[id] ?? null;
 }
 
 export function rarityColor(item) {
-  return RARITIES[item.rarity].color;
+  return item.color ?? RARITIES[item.rarity].color;
 }
 
 export function materialsFor(difficulty) {

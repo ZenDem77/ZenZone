@@ -1,4 +1,5 @@
 import { GlowDisc } from '../../effects/GlowDisc.js';
+import { StatusSystem } from '../../systems/StatusSystem.js';
 import { ClassPassive } from './ClassPassive.js';
 
 export class Bloodrage extends ClassPassive {
@@ -20,6 +21,11 @@ export class Bloodrage extends ClassPassive {
     const full = this.share >= 1;
     if (full && !this.wasFull) world.sound('rageRise');
     this.wasFull = full;
+  }
+
+  status() {
+    const bonusPct = StatusSystem.percent(this.settings.maxBonus * this.share);
+    return bonusPct > 0 ? { id: 'bloodrage', values: { bonusPct } } : null;
   }
 
   render(ctx, clock) {

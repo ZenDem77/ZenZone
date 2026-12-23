@@ -6,6 +6,7 @@ export class ClassSkill {
     this.settings = settings;
     this.player = player;
     this.readyAt = -Infinity;
+    this.pending = null;
   }
 
   isReady(clock) {
@@ -21,10 +22,25 @@ export class ClassSkill {
   }
 
   use(clock, world, moveDirection) {
-    if (!this.isReady(clock) || this.player.isHeavyDashing()) return false;
+    if (this.pending || !this.isReady(clock) || this.player.isHeavyDashing()) return false;
     this.readyAt = clock + this.settings.cooldown;
-    this.activate(clock, world, moveDirection);
+    this.pending = { at: clock, moveDirection };
+    world.startSkillCast(this);
     return true;
+  }
+
+  tick(dt, clock, world) {
+    if (this.pending && clock > this.pending.at) {
+      const { moveDirection } = this.pending;
+      this.pending = null;
+      this.activate(clock, world, moveDirection);
+      this.player.counters.skills++;
+    }
+    this.update(dt, clock, world);
+  }
+
+  cancelCast() {
+    this.pending = null;
   }
 
   strike(enemy, multiplier, clock, world) {
@@ -47,6 +63,24 @@ export class ClassSkill {
 
   moveMultiplier() {
     return 1;
+  }
+
+  status() {
+    return null;
+  }
+
+  saveBuff() {
+    return null;
+  }
+
+  restoreBuff() {}
+
+  arrowPierce() {
+    return null;
+  }
+
+  freesCharge() {
+    return false;
   }
 
   renderGround() {}

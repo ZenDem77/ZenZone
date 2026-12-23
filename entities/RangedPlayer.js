@@ -12,6 +12,10 @@ export class RangedPlayer extends Player {
     this.bow = new Bow();
   }
 
+  wearWeapon(style) {
+    this.bow.wear(style);
+  }
+
   attack(clock, world) {
     world.sound('bowDraw');
     this.bow.startDraw(clock, this.stat('attackSpeed'));
@@ -30,7 +34,8 @@ export class RangedPlayer extends Player {
     bow.release();
     world.sound('bowShot');
     const spawn = bow.arrowSpawn(this.x, this.y, this.aimAngle);
-    world.projectiles.push(new Arrow({ x: spawn.x, y: spawn.y, angle: this.aimAngle, owner: this, color: this.classDef.color }));
+    const pierce = this.pathSkill?.arrowPierce(clock) ?? null;
+    world.projectiles.push(new Arrow({ x: spawn.x, y: spawn.y, angle: this.aimAngle, owner: this, color: pierce ? this.pathSkill.settings.color : this.accent, pierce }));
   }
 
   onHeavyRelease(clock, world, release) {
@@ -41,7 +46,7 @@ export class RangedPlayer extends Player {
     const strength = heavy.effectStrength.min + (heavy.effectStrength.max - heavy.effectStrength.min) * release.fraction;
     const scale = 1 + (heavy.arrow.maxScale - 1) * release.fraction;
     const spawn = this.bow.heavySpawn(this.x, this.y, angle, release.fraction);
-    world.projectiles.push(new Arrow({ x: spawn.x, y: spawn.y, angle, owner: this, color: this.classDef.color, heavy: { scale, multiplier: release.multiplier, strength } }));
+    world.projectiles.push(new Arrow({ x: spawn.x, y: spawn.y, angle, owner: this, color: this.accent, heavySettings: this.heavy.settings, heavy: { scale, multiplier: release.multiplier, strength } }));
     this.bow.releaseHeavy(clock, release.fraction, strength);
     this.nextAttackAt = Math.max(this.nextAttackAt, clock + heavy.heavyRecovery);
     this.playHeavyLaunch(clock, world, angle, strength);
@@ -63,7 +68,7 @@ export class RangedPlayer extends Player {
       const share = Math.round(count / launch.sparks.colors.length) + (index === 0 ? count % launch.sparks.colors.length : 0);
       world.effects.fanSparks(muzzle.x, muzzle.y, angle, color, { ...launch.sparks, count: share });
     });
-    world.effects.add(new SpeedLinesEffect(muzzle.x, muzzle.y, angle, heavy.range, launch.speedLines, strength));
+    world.effects.add(new SpeedLinesEffect(muzzle.x, muzzle.y, angle, this.heavy.settings.range, launch.speedLines, strength));
   }
 
   resetMotion() {
@@ -79,7 +84,7 @@ export class RangedPlayer extends Player {
     world.startTimeSlow(clock, this.skillConfig.slowDuration, this.skillConfig.slowFactor, attacker);
     const { slide } = this.skillConfig;
     this.guard(clock, slide.invincibility);
-    world.effects.ghost(this.x, this.y, this.radius, this.classDef.color, slide.ghost);
+    world.effects.ghost(this.x, this.y, this.radius, this.accent, slide.ghost);
     this.startForcedMove(clock, this.slideDirection(attacker, world), slide, { afterimagesLeft: slide.afterimages.count });
     world.playDefenseFeedback(this, false);
   }
@@ -109,7 +114,7 @@ export class RangedPlayer extends Player {
       const mark = (afterimages.count - move.afterimagesLeft + 1) * afterimages.spacing;
       if (move.traveled < mark - CONFIG.loop.timeEpsilon) return;
       const point = this.pointAlong(move, mark);
-      world.effects.ghost(point.x, point.y, this.radius, this.classDef.color, afterimages);
+      world.effects.ghost(point.x, point.y, this.radius, this.accent, afterimages);
       move.afterimagesLeft--;
     }
   }

@@ -24,6 +24,7 @@ export class SaveSystem {
       version: CONFIG.save.version,
       classId: run.classId,
       classPath: [...player.path],
+      minorRank: player.minorRank,
       level: player.level,
       levelProgress: player.levelProgress,
       inventory: player.inventory.serialize(),
@@ -31,6 +32,7 @@ export class SaveSystem {
       playtime: Math.floor(run.playtime),
       bossesDefeated: [...run.bossesDefeated],
       crystalsClaimed: [...run.crystalsClaimed],
+      legendsSinceCrystal: run.legendsSinceCrystal,
       guide: run.guide.serialize(),
       discoveries: run.discoveries.serialize(),
     };
@@ -96,6 +98,7 @@ export class SaveSystem {
   }
 
   static normalizeCheckpoint(checkpoint, data) {
+    if (CheckpointSystem.isOutdated(checkpoint, data)) return CheckpointSystem.fallback(data.level, data.difficulty);
     return {
       level: checkpoint.level,
       levelProgress: SaveSystem.isValidProgress(checkpoint.levelProgress, checkpoint.level, data.difficulty) ? checkpoint.levelProgress : 0,
@@ -200,7 +203,9 @@ export class SaveSystem {
     const restored = SnapshotSystem.isValid(snapshot) ? { snapshot } : {};
     const crystalsClaimed = SaveSystem.isValidBossList(record.crystalsClaimed) ? record.crystalsClaimed : [];
     const classPath = ClassSystem.cleanPath(getClass(record.classId), record.classPath);
-    return { ...record, ...restored, crystalsClaimed, classPath, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
+    const minorRank = ClassSystem.cleanMinorRank(getClass(record.classId), classPath, record.minorRank);
+    const legendsSinceCrystal = SaveSystem.isWholeNumber(record.legendsSinceCrystal, 0) ? record.legendsSinceCrystal : 0;
+    return { ...record, ...restored, crystalsClaimed, legendsSinceCrystal, classPath, minorRank, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
   static hasAnySave() {
@@ -308,7 +313,7 @@ export class SaveSystem {
 
   static applyToPlayer(data, player) {
     player.level = data.level;
-    player.setPath(data.classPath);
+    player.setPath(data.classPath, data.minorRank);
     player.checkpoint = CheckpointSystem.copy(data.checkpoint);
     player.inventory.load(data.inventory);
     player.levelProgress = SaveSystem.isValidProgress(data.levelProgress, data.level, data.difficulty) ? data.levelProgress : 0;

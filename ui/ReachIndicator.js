@@ -27,7 +27,7 @@ export class ReachIndicator {
 
   reach(player) {
     if (!player.heavy?.charging) return { range: this.arrow.arrowMaxRange, cruise: this.arrow.cruiseDistance };
-    const { range, cruiseDistance } = player.classDef.heavy;
+    const { range, cruiseDistance } = player.heavy.settings;
     return { range, cruise: cruiseDistance };
   }
 

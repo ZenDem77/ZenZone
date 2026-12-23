@@ -1,0 +1,118 @@
+import { CONFIG } from '../../data/config.js';
+import { CombatSystem } from '../../systems/CombatSystem.js';
+
+export class Ultimate {
+  constructor(settings, player) {
+    this.settings = settings;
+    this.player = player;
+    this.charge = 0;
+    this.readyAt = -Infinity;
+    this.origin = null;
+    this.center = null;
+    this.targets = [];
+    this.lastHit = { target: null, at: -Infinity };
+  }
+
+  resume({ charge, readyAt }) {
+    this.charge = charge;
+    this.readyAt = readyAt;
+  }
+
+  gain(hits, target, clock) {
+    const { window, share } = CONFIG.ultimate.groupCharge;
+    const extra = target !== this.lastHit.target && clock - this.lastHit.at < window;
+    if (!extra) this.lastHit = { target, at: clock };
+    this.charge = Math.min(1, this.charge + (hits * (extra ? share : 1)) / this.settings.chargeHits);
+  }
+
+  gainDefense() {
+    this.charge = Math.min(1, this.charge + CONFIG.ultimate.defenseCharge);
+  }
+
+  get charged() {
+    return this.charge >= 1 - CONFIG.loop.timeEpsilon;
+  }
+
+  cooldownRemaining(clock) {
+    return Math.max(0, this.readyAt - clock);
+  }
+
+  cooldownProgress(clock) {
+    return 1 - Math.min(1, this.cooldownRemaining(clock) / this.settings.cooldown);
+  }
+
+  isReady(clock) {
+    return this.charged && clock >= this.readyAt - CONFIG.loop.timeEpsilon;
+  }
+
+  missing(clock) {
+    const cooling = clock < this.readyAt - CONFIG.loop.timeEpsilon;
+    return { charge: this.charged ? null : this.charge, cooldown: cooling ? this.cooldownRemaining(clock) : null };
+  }
+
+  use(clock, world) {
+    if (!this.isReady(clock) || this.player.isHeavyDashing()) return false;
+    this.aim(world);
+    if (this.targets.length === 0) {
+      world.ultimateHint.show(true);
+      return false;
+    }
+    this.charge = 0;
+    this.readyAt = clock + this.settings.cooldown;
+    world.startUltimate(this);
+    return true;
+  }
+
+  aim(world) {
+    const { player } = this;
+    const { castRange = 0 } = this.settings;
+    const distance = Math.min(castRange, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y));
+    this.angle = player.aimAngle;
+    this.origin = { x: player.x, y: player.y };
+    this.center = { x: player.x + Math.cos(this.angle) * distance, y: player.y + Math.sin(this.angle) * distance };
+    this.targets = world.enemies.filter((enemy) => enemy.alive && this.covers(enemy));
+  }
+
+  covers(enemy) {
+    return Math.hypot(enemy.x - this.center.x, enemy.y - this.center.y) < this.settings.radius + enemy.radius;
+  }
+
+  progress() {}
+
+  land(clock, world) {
+    for (const enemy of this.targets) {
+      const { outcome } = CombatSystem.resolveHit(this.player, enemy, { attackType: 'ultimate', clock, world, multiplier: this.settings.multiplier });
+      if (outcome === 'hit' && enemy.alive) this.affect(enemy, clock);
+    }
+    this.empower(clock);
+    this.player.guard(clock, CONFIG.ultimate.guardAfter);
+  }
+
+  affect() {}
+
+  empower() {}
+
+  update() {}
+
+  reset() {}
+
+  absorb(amount) {
+    return amount;
+  }
+
+  moveMultiplier() {
+    return 1;
+  }
+
+  status() {
+    return null;
+  }
+
+  saveBuff() {
+    return null;
+  }
+
+  restoreBuff() {}
+
+  render() {}
+}

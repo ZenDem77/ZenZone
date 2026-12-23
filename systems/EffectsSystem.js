@@ -36,7 +36,7 @@ export class EffectsSystem {
     const positions = this.trailPositions(player);
     positions.forEach((position, index) => {
       const strength = (index + 1) / positions.length;
-      this.worldEffects.push(new AfterimageEffect(position.x, position.y, player.radius, player.classDef.color, strength));
+      this.worldEffects.push(new AfterimageEffect(position.x, position.y, player.radius, player.accent, strength));
     });
   }
 

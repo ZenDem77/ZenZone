@@ -1,6 +1,6 @@
 export const TUTORIAL_GROUPS = [
   { id: 'basics', title: { standard: 'Basics', simple: 'Basics' }, lessons: ['moving', 'attacking', 'heavy', 'dash'] },
-  { id: 'combat', title: { standard: 'Combat', simple: 'Fighting' }, lessons: ['enemies', 'colors', 'defend', 'stun'] },
+  { id: 'combat', title: { standard: 'Combat', simple: 'Fighting' }, lessons: ['enemies', 'colors', 'defend', 'stun', 'skill'] },
   { id: 'world', title: { standard: 'World', simple: 'The world' }, lessons: ['levels', 'map', 'boss', 'saving'] },
 ];
 
@@ -292,8 +292,53 @@ export const TUTORIAL_LESSONS = [
     ],
   },
   {
-    id: 'levels',
+    id: 'skill',
     number: 9,
+    room: 'skill',
+    title: { standard: 'Class skills', simple: 'Special skill' },
+    summary: { standard: 'Try the skill of each path.', simple: 'Try a special skill.' },
+    steps: [
+      {
+        title: { standard: 'Your first class skill', simple: 'Special skill' },
+        text: {
+          standard: 'At level {secondUpgradeLevel} a [[class upgrade]] gives you a [[class skill]] on {skillKey}. Try {skillName}, from the {skillPath} path. {skillText}',
+          simple: 'This is {skillName}. Point at the dummy and press {skillKey}.',
+        },
+        keys: ['E'],
+        branch: 0,
+        dummyAttack: false,
+        task: { type: 'skillUse' },
+        hint: { standard: 'Point at the dummy and press {skillKey}.', simple: 'Press {skillKey}.' },
+      },
+      {
+        title: { standard: 'Wait for the cooldown', simple: 'Wait for it' },
+        text: {
+          standard: 'The {skillKey} button darkens and shows its [[cooldown]]. It takes {practiceCooldown}s here, but {skillCooldown}s in a run, so save it for a good moment.',
+          simple: 'The skill needs a rest. Watch the {skillKey} button.',
+        },
+        keys: [],
+        branch: 0,
+        dummyAttack: false,
+        task: { type: 'skillReady' },
+        hint: { standard: 'Use {skillName}, then watch the {skillKey} button.', simple: 'Press {skillKey}. Then watch its button.' },
+      },
+      {
+        title: { standard: 'The other path', simple: 'The other skill' },
+        text: {
+          standard: 'The {skillPath} path has {skillName} instead. {skillText}',
+          simple: 'This is {skillName}. Press {skillKey} to try it.',
+        },
+        keys: ['E'],
+        branch: 1,
+        dummyAttack: false,
+        task: { type: 'skillUse' },
+        hint: { standard: 'Press {skillKey} to use it.', simple: 'Press {skillKey}.' },
+      },
+    ],
+  },
+  {
+    id: 'levels',
+    number: 10,
     room: 'levels',
     title: { standard: 'Materials and leveling', simple: 'Getting stronger' },
     summary: { standard: 'Pick up materials and level up in your book.', simple: 'Level up.' },
@@ -356,6 +401,15 @@ export const TUTORIAL_LESSONS = [
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
       },
       {
+        title: { standard: 'Minor upgrades', simple: 'Small upgrades' },
+        text: {
+          standard: 'Legends sometimes drop a [[Penta Crystal]]. Spend one on the Class page to learn the next [[minor upgrade]], which improves your [[passive]], [[heavy attack]] or [[class skill]].',
+          simple: 'Legends sometimes drop a [[Penta Crystal]]. Use it in your book for a small boost.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
         title: { standard: 'What you can lose', simple: 'Falling' },
         text: {
           standard: 'If you fall in {challengerName} you lose {challengerLoss} level, and in {apexName} {apexLoss} levels, but never below your last [[checkpoint]]. You keep your materials, and lost levels are not refunded. The Level page shows what is at risk.',
@@ -368,7 +422,7 @@ export const TUTORIAL_LESSONS = [
   },
   {
     id: 'map',
-    number: 10,
+    number: 11,
     room: 'map',
     title: { standard: 'The map', simple: 'The map' },
     summary: { standard: 'Ponds, corners and the minimap.', simple: 'Find your way.' },
@@ -409,7 +463,7 @@ export const TUTORIAL_LESSONS = [
   },
   {
     id: 'boss',
-    number: 11,
+    number: 12,
     room: 'boss',
     title: { standard: 'The boss room', simple: 'The boss' },
     summary: { standard: 'What happens at the entrance.', simple: 'Meet the boss.' },
@@ -452,7 +506,7 @@ export const TUTORIAL_LESSONS = [
   },
   {
     id: 'saving',
-    number: 12,
+    number: 13,
     room: 'saving',
     title: { standard: 'Saving', simple: 'Saving' },
     summary: { standard: 'Checkpoints per difficulty.', simple: 'How saving works.' },
@@ -565,6 +619,7 @@ export const TUTORIAL_KEY_CODES = {
   RMB: ['Mouse2'],
   SPACE: ['Space'],
   C: ['KeyC'],
+  E: ['KeyE'],
 };
 
 export const TUTORIAL_UI = {

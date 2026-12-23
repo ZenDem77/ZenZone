@@ -5,9 +5,9 @@ import { GlowLineEffect } from '../effects/GlowLineEffect.js';
 import { CalloutText } from '../effects/CalloutText.js';
 
 export class Arrow extends Projectile {
-  constructor({ x, y, angle, owner, color, heavy = null }) {
+  constructor({ x, y, angle, owner, color, heavy = null, heavySettings = CONFIG.classHeavy.ranged, pierce = null }) {
     const settings = CONFIG.classAttacks.ranged.arrow;
-    const flight = heavy ? Arrow.heavyFlight() : Arrow.normalFlight();
+    const flight = heavy ? Arrow.heavyFlight(heavySettings) : Arrow.normalFlight();
     const scale = heavy?.scale ?? 1;
     super({
       x,
@@ -25,6 +25,8 @@ export class Arrow extends Projectile {
     this.flight = flight;
     this.scale = scale;
     this.heavy = heavy;
+    this.pierceLeft = pierce?.count ?? 0;
+    this.pierceDamage = pierce?.damage ?? 1;
     this.multiplier = heavy?.multiplier ?? 1;
     this.origin = { x, y };
     this.angle = angle;
@@ -95,8 +97,8 @@ export class Arrow extends Projectile {
     return { launchSpeed, deceleration, cruiseDistance, maxRange: arrowMaxRange };
   }
 
-  static heavyFlight() {
-    const { launchSpeed, deceleration, cruiseDistance, range } = CONFIG.classHeavy.ranged;
+  static heavyFlight(settings = CONFIG.classHeavy.ranged) {
+    const { launchSpeed, deceleration, cruiseDistance, range } = settings;
     return { launchSpeed, deceleration, cruiseDistance, maxRange: range };
   }
 
@@ -152,7 +154,11 @@ export class Arrow extends Projectile {
     if (result.outcome === 'hit') this.owner.passive?.onArrowHit(this.origin, target, world);
     if (!this.heavy) {
       world.effects.sparks(this.x, this.y, this.color, this.settings.hitSparks);
-      return false;
+      if (this.pierceLeft <= 0) return false;
+      this.pierceLeft -= 1;
+      this.multiplier *= this.pierceDamage;
+      world.sound('pierce', { at: target });
+      return true;
     }
     const { arrow, heavyArrowPierceFalloff, heavyArrowMaxPierce } = this.heavySettings;
     const { hit } = arrow;

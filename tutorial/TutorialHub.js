@@ -38,10 +38,15 @@ export class TutorialHub {
     });
   }
 
+  get left() {
+    const { card } = CONFIG.tutorial.hub;
+    const longest = Math.max(...TUTORIAL_GROUPS.map((group) => group.lessons.length));
+    return (CONFIG.canvas.width - longest * card.width - (longest - 1) * card.gap) / 2;
+  }
+
   buildCards() {
     const { card, top, groupLabelHeight, groupGap } = CONFIG.tutorial.hub;
-    const rowWidth = 4 * card.width + 3 * card.gap;
-    const left = (CONFIG.canvas.width - rowWidth) / 2;
+    const { left } = this;
     const cards = [];
     TUTORIAL_GROUPS.forEach((group, groupIndex) => {
       const y = top + groupIndex * (groupLabelHeight + card.height + groupGap) + groupLabelHeight;
@@ -156,7 +161,7 @@ export class TutorialHub {
   renderGroupLabels(ctx, simple) {
     const { theme } = CONFIG;
     const { card, top, groupLabelHeight, groupGap } = CONFIG.tutorial.hub;
-    const left = (CONFIG.canvas.width - (4 * card.width + 3 * card.gap)) / 2;
+    const { left } = this;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.text;

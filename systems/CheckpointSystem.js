@@ -79,6 +79,10 @@ export class CheckpointSystem {
     return { level: CheckpointSystem.highestCheckpointLevel(level, difficulty), levelProgress: 0, inventory: {} };
   }
 
+  static isOutdated(checkpoint, { level, difficulty }) {
+    return !CheckpointSystem.keepsEverything(difficulty) && checkpoint.level < CheckpointSystem.highestCheckpointLevel(level, difficulty);
+  }
+
   static copy(checkpoint) {
     return { level: checkpoint.level, levelProgress: checkpoint.levelProgress ?? 0, inventory: { ...(checkpoint.inventory ?? {}) } };
   }

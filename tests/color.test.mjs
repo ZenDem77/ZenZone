@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { CLASSES } from '../data/classes.js';
+import { CLASS_LOOKS } from '../data/classLooks.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { CueFocusSystem } from '../systems/CueFocusSystem.js';
 
@@ -20,7 +21,7 @@ const distance = (a, b) => Math.hypot(...toLab(a).map((value, index) => value - 
 test('players, enemies, attack colors and enemy HP stand out from the grass', () => {
   const { palette } = CONFIG.mapVisuals;
   const { telegraph, enemyHealthBar } = CONFIG.theme;
-  const subjects = [...CLASSES.map(({ color }) => color), ...Object.values(ENEMY_TIERS).map(({ color }) => color), CONFIG.boss.color, telegraph.red, telegraph.gold, enemyHealthBar];
+  const subjects = [...CLASSES.map(({ color }) => color), ...Object.values(CLASS_LOOKS).map(({ color }) => color), ...Object.values(ENEMY_TIERS).map(({ color }) => color), CONFIG.boss.color, telegraph.red, telegraph.gold, enemyHealthBar];
   for (const color of subjects) {
     for (const ground of [palette.grass, palette.grassLight]) assert.ok(distance(color, ground) >= 40, `${color} on ${ground}: ${distance(color, ground).toFixed(0)}`);
   }

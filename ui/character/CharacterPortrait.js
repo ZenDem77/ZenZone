@@ -42,9 +42,21 @@ export class CharacterPortrait {
     this.sync(player);
   }
 
-  sync(player) {
+  sync(player, previewId = null) {
+    const lookId = previewId ?? player.path.at(-1) ?? null;
+    if (this.lookId !== lookId || this.dressed !== this.puppet) {
+      this.lookId = lookId;
+      this.dressed = this.puppet;
+      this.puppet.setLook(lookId);
+    }
     this.puppet.level = player.level;
     this.puppet.modifiers = player.modifiers;
+  }
+
+  shownName(player) {
+    if (this.lookId === (player.path.at(-1) ?? null)) return player.className;
+    const stage = player.classDef.paths.flatMap((branch) => [branch, branch.next, branch.final]).find(({ id }) => id === this.lookId);
+    return `${stage.name} (preview)`;
   }
 
   get restAngle() {
@@ -55,8 +67,12 @@ export class CharacterPortrait {
     return { x: page.x + page.width / 2, y: page.y + this.settings.centerY };
   }
 
+  get scale() {
+    return this.puppet.look ? this.settings.lookScale : this.settings.scale;
+  }
+
   bodyRadius() {
-    return this.puppet.radius * this.settings.scale;
+    return this.puppet.radius * this.scale;
   }
 
   slotCenter(page, index) {
@@ -65,10 +81,10 @@ export class CharacterPortrait {
     return { x: page.x + page.width / 2 - span / 2 + index * (slots.radius * 2 + slots.gap), y: page.y + slots.top };
   }
 
-  update(realDt, input, page, { player }) {
-    if (!this.puppet) this.reset(player);
+  update(realDt, input, page, { player, previewId = null }) {
+    if (this.puppet?.classDef !== player.classDef) this.reset(player);
     this.time += realDt;
-    this.sync(player);
+    this.sync(player, previewId);
     const { mouse } = input;
     const center = this.center(page);
     const inside = mouse.x >= page.x && mouse.x <= page.x + page.width && mouse.y >= page.y && mouse.y <= page.y + page.height;
@@ -120,7 +136,7 @@ export class CharacterPortrait {
   }
 
   render(ctx, page, { player }) {
-    if (!this.puppet) this.reset(player);
+    if (this.puppet?.classDef !== player.classDef) this.reset(player);
     const center = this.center(page);
     this.renderGrass(ctx, center);
     const celebration = this.celebration();
@@ -130,7 +146,7 @@ export class CharacterPortrait {
     ctx.rect(page.x, page.y, page.width, page.height);
     ctx.clip();
     ctx.translate(center.x, center.y);
-    const scale = this.settings.scale * this.breath() * celebration.pop;
+    const scale = this.scale * this.breath() * celebration.pop;
     ctx.scale(scale, scale);
     this.puppet.render(ctx, this.time);
     ctx.restore();
@@ -182,7 +198,7 @@ export class CharacterPortrait {
     const x = page.x + page.width / 2;
     let y = page.y + info.top;
     const difficulty = CONFIG.difficulty.levels[player.difficulty - 1]?.name ?? '';
-    this.label(ctx, player.className, x, y, { size: info.nameSize, bold: true });
+    this.label(ctx, this.shownName(player), x, y, { size: info.nameSize, bold: true });
     y += info.lineGap;
     this.label(ctx, `Lv ${player.level} / ${player.levelCap}`, x, y, { bold: true, color: this.text.accent });
     y += info.lineGap;
