@@ -7,6 +7,8 @@ import { TextFit } from './TextFit.js';
 const TAU = Math.PI * 2;
 
 export class LoadingScreen {
+  static WAIT = 'wait';
+
   constructor() {
     this.instant = false;
     this.active = false;
@@ -49,7 +51,7 @@ export class LoadingScreen {
   }
 
   work() {
-    this.steps.shift()?.();
+    if (this.steps[0]?.() !== LoadingScreen.WAIT) this.steps.shift();
   }
 
   update(realDt) {

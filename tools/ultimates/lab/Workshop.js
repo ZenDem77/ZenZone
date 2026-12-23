@@ -1,24 +1,15 @@
-import { AREAS } from '../../../data/areas.js';
-import { FLAT } from '../../../data/worldEnd/flat.js';
-import { Rehearsal } from '../../../cinematics/worldEnd/Rehearsal.js';
-import { WorldMaps } from '../../../cinematics/worldEnd/WorldMaps.js';
-import { Score } from '../../../cinematics/worldEnd/sound/Score.js';
+import { FlatSet } from '../../../cinematics/worldEnd/FlatSet.js';
+import { SolidSet } from '../../../cinematics/worldEnd/solid/SolidSet.js';
+import { LoadingScreen } from '../../../ui/LoadingScreen.js';
 import { LAB } from '../data/lab.js';
-import { SOLID_SCORE } from '../data/solidScore.js';
-import { Stage } from '../solid/Stage.js';
 
-const AREA_NAMES = ['meadow', 'amber', 'night'];
+const KINDS = { flat: FlatSet, solid: SolidSet };
 
 export class Workshop {
-  constructor(game, versions) {
+  constructor(game) {
     this.game = game;
-    this.versions = versions;
-    this.assets = null;
-    this.solidError = null;
-  }
-
-  get ready() {
-    return this.assets !== null;
+    this.sets = {};
+    this.ready = false;
   }
 
   static breathe() {
@@ -26,45 +17,26 @@ export class Workshop {
   }
 
   async prepare(say) {
-    const { backstage } = this.game.states.BossRoom;
-    say('Painting the worlds and recording the 2D sound…');
-    while (!backstage.ready) {
-      backstage.work();
-      await Workshop.breathe();
+    const worlds = {};
+    for (const [kind, Kind] of Object.entries(KINDS)) {
+      say(LAB.text.building[kind]);
+      try {
+        this.sets[kind] = await this.build(new Kind(worlds));
+      } catch (error) {
+        console.error(error);
+      }
     }
-    say('Building the 3D scene…');
-    const stage = await this.buildStage();
-    say('Recording the 3D sound…');
-    const score = await Score.record({ solid: SOLID_SCORE }, Workshop.breathe);
-    say('Rehearsing both versions…');
-    const assets = { flat: backstage, solid: { worlds: backstage.worlds, score, stage } };
-    await this.rehearse('flat', assets.flat, FLAT.rehearsal);
-    if (stage) await this.rehearse('solid', assets.solid, LAB.rehearsal);
-    this.assets = assets;
+    this.ready = true;
   }
 
-  async rehearse(kind, assets, times) {
-    const { game, versions } = this;
-    const rehearsal = new Rehearsal(game, () => new versions[kind](game.states.BossRoom, { ...assets, score: new Score() }, null), times);
-    for (const step of rehearsal.steps()) {
-      step();
+  async build(set) {
+    const { game } = this;
+    for (const step of set.steps(game.states.BossRoom)) {
+      while (step() === LoadingScreen.WAIT) await Workshop.breathe();
       game.render();
       await Workshop.breathe();
     }
-  }
-
-  async buildStage() {
-    try {
-      const paintings = {};
-      for (const [index, name] of AREA_NAMES.entries()) {
-        paintings[name] = WorldMaps.paintArea(WorldMaps.layOut(AREAS[index]));
-        await Workshop.breathe();
-      }
-      return await Stage.build(paintings, Workshop.breathe);
-    } catch (error) {
-      this.solidError = error;
-      console.error(error);
-      return null;
-    }
+    while (set.score === null) await Workshop.breathe();
+    return set;
   }
 }

@@ -7,7 +7,7 @@ import { Track } from './Track.js';
 
 export class WorldEnd {
   constructor(state, { worlds, score }, ultimate, beats, version) {
-    const { player } = state;
+    const { player, boss } = state;
     this.state = state;
     this.ultimate = ultimate;
     this.beats = beats;
@@ -17,7 +17,7 @@ export class WorldEnd {
     this.result = null;
     this.pressedAt = null;
     this.damage = 0;
-    this.start = { x: player.x, y: player.y, angle: player.aimAngle };
+    this.start = { x: player.x, y: player.y, angle: player.aimAngle, side: player.sweepSide ?? 1, facing: boss.angle, lights: [boss, player].map(({ radius, groundLight }) => ({ radius, color: '#000000', opacity: 0, ...groundLight })) };
     this.picture = RoomPicture.take(state, { furnished: true });
     this.floor = new StitchedFloor(ZEN_ULTIMATE.spots.player, worlds, RoomPicture.take(state), version);
     this.sound = score.player(version, state.game.audio);

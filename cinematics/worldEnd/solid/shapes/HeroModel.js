@@ -1,0 +1,96 @@
+import { HERO_MODEL } from '../../../../data/worldEnd/heroModel.js';
+import { Tint } from '../../Tint.js';
+import { Frame } from '../gl/Frame.js';
+import { MeshShelf } from '../gl/MeshShelf.js';
+import { Vec } from '../gl/Vec.js';
+import { BowModel } from './BowModel.js';
+import { CapeCloth } from './CapeCloth.js';
+import { HeroAura } from './HeroAura.js';
+import { HeroGear } from './HeroGear.js';
+import { Shapes } from './Shapes.js';
+import { SwordModel } from './SwordModel.js';
+
+export class HeroModel {
+  constructor(gl, hero) {
+    const look = hero.puppet.look?.look ?? {};
+    this.gl = gl;
+    this.id = hero.id;
+    this.size = hero.radius / HERO_MODEL.unit;
+    this.outline = Tint.linear(HERO_MODEL.outline.color);
+    this.skin = Tint.linear(hero.color);
+    this.shelf = new MeshShelf(gl);
+    this.ball = this.shelf.mesh(Shapes.ball(4));
+    this.cape = look.cape ? new CapeCloth(this.shelf, look.cape) : null;
+    this.gear = new HeroGear(this.shelf, look, hero.radius);
+    this.aura = new HeroAura(this.shelf, look.aura, hero.radius);
+    this.weapon = hero.puppet.sword ? new SwordModel(this.shelf, hero) : new BowModel(this.shelf, hero);
+  }
+
+  static aimed(at, { forward, up }, size) {
+    const z = Vec.scale(Vec.unit(forward), -1);
+    const x = Vec.unit(Vec.cross(up, z));
+    const y = Vec.cross(z, x);
+    const heart = Vec.add(at, [0, size, 0]);
+    return Frame.of({ at: Vec.add(heart, y, -size), x, y, z, scale: size });
+  }
+
+  free() {
+    this.shelf.free();
+  }
+
+  frameFor({ at, scale = 1, yaw = 0, pitch = 0, roll = 0, facing = null }, rise) {
+    const size = this.size * scale;
+    const stand = facing ? HeroModel.aimed(at, facing, size) : Frame.turned({ at, yaw, pitch, roll, scale: size, pivot: [0, size, 0] });
+    return Frame.join(stand, Frame.of({ y: [0, Math.max(HERO_MODEL.leastRise, rise), 0] }));
+  }
+
+  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, ...pose }) {
+    const { weapon } = this;
+    const { hand, frame } = weapon.hold(rise, guard, side);
+    const ball = (at, scale, color) => ({ mesh: this.ball, frame: Frame.of({ at, scale }), color, bold: true });
+    const pieces = [
+      { ...ball([0, HERO_MODEL.center, 0], 1, this.skin), skin: true },
+      ...weapon.hands(hand, rise, guard).filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
+      ...this.gear.pieces(this.ball, rise, time),
+      ...this.aura.pieces(rise, time),
+      ...weapon.parts.map((part) => ({ ...part, frame })),
+    ];
+    this.cape?.update(time, wind);
+    this.pose = { rise, time };
+    this.model = this.frameFor(pose, rise);
+    this.pieces = pieces.map((piece) => ({ ...piece, frame: Frame.join(this.model, piece.frame) }));
+    this.shell = Frame.join(this.model, frame);
+    return this;
+  }
+
+  glow(streaks) {
+    this.aura.glow(streaks, this.model, this.pose);
+  }
+
+  render(program, light) {
+    this.renderOutline(program, light);
+    this.cape?.render(program, this.model, light);
+    this.pieces.forEach(({ mesh, frame, color, other, shine = 0, skin }) => {
+      program.set({ uModel: frame, uBase: color, uBaseB: other ?? color, uSplitAt: other ? 0 : -9, uSkin: skin ? 1 : 0, uShine: Tint.scale(color, shine * (1 - (light.uFlat ?? 0))) });
+      mesh.draw();
+    });
+  }
+
+  renderOutline(program, light) {
+    const { gl, outline, pieces, shell, weapon } = this;
+    const { grow, thin, flat } = HERO_MODEL.outline;
+    const extra = flat * (light.uFlat ?? 0);
+    program.use({ ...light, uCel: 1, uSkin: 0, uSplitAt: -9, uFlat: 1, uShine: [0, 0, 0], uBase: outline });
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.FRONT);
+    program.set({ uModel: shell, uGrow: thin * extra });
+    weapon.shell.forEach((mesh) => mesh.draw());
+    pieces.filter(({ bold, edged }) => bold || edged).forEach(({ mesh, frame, bold }) => {
+      const size = Math.hypot(frame[0], frame[1], frame[2]);
+      program.set({ uModel: frame, uGrow: (bold ? (grow * this.size) / size : thin) * (1 + extra) });
+      mesh.draw();
+    });
+    gl.disable(gl.CULL_FACE);
+    program.set({ uFlat: light.uFlat ?? 0, uGrow: 0 });
+  }
+}

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { newRun, run } from './helpers/headless.mjs';
 import { bossRoom } from './helpers/bossRoom.mjs';
 import { BOSS_LETTERS } from '../data/bossLetters.js';
@@ -136,32 +137,8 @@ test('bosses enter a second phase at half HP, except in rank C', () => {
   }
 });
 
-test('bosses fight on for minutes in every rank without getting stuck or repeating a combo', () => {
-  for (const id of IDS) {
-    for (const rank of ['C', 'S']) {
-      const { boss, game, player, state } = bossRoom(id, { rank });
-      if (rank === 'S') boss.hp = boss.maxHp * 0.4;
-      let idle = 0;
-      let last = null;
-      let previous = null;
-      for (let i = 0; i < 60 * 80; i++) {
-        player.hp = player.maxHp;
-        if (i % 240 === 0) place(player, 200 + ((i * 7) % 1040), 250 + ((i * 3) % 500));
-        game.update();
-        idle = boss.state === 'chasing' ? idle + 1 : 0;
-        assert.ok(idle < 60 * 5, `${id} ${rank} stands idle`);
-        assert.equal(state.map.blocksEntity({ x: boss.x, y: boss.y, radius: boss.radius - 1 }), false, `${id} ${rank} is inside a wall`);
-        const { combo } = boss.brain;
-        if (combo && combo !== last && boss.kit.combos.includes(combo)) {
-          assert.notEqual(combo, previous);
-          previous = combo;
-        }
-        last = combo;
-        state.render(game.ctx);
-      }
-      assert.ok(player.alive);
-    }
-  }
+test('every boss has its own long fight test', () => {
+  IDS.forEach((id) => assert.ok(fs.existsSync(new URL(`endurance.${id}.test.mjs`, import.meta.url)), id));
 });
 
 test('dashing too early, keeping away and healing change which combo comes next', () => {

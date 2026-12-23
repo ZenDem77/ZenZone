@@ -1,15 +1,11 @@
 import { LAB } from '../data/lab.js';
-import { OnlyOneWorld } from '../../../cinematics/worldEnd/OnlyOneWorld.js';
-import { Worldfall } from '../solid/Worldfall.js';
-import { Workshop } from './Workshop.js';
 import { LabGame } from './LabGame.js';
-
-const VERSIONS = { flat: OnlyOneWorld, solid: Worldfall };
+import { Workshop } from './Workshop.js';
 
 export class Lab {
   constructor(canvas) {
     this.game = new LabGame(canvas);
-    this.workshop = new Workshop(this.game, VERSIONS);
+    this.workshop = new Workshop(this.game);
     this.classId = 'melee';
     this.kind = null;
     this.reported = null;
@@ -81,7 +77,7 @@ export class Lab {
   }
 
   begin(kind) {
-    this.room.begin(VERSIONS[kind], this.workshop.assets[kind]);
+    this.room.begin(this.workshop.sets[kind]);
     this.panel.seek.max = this.scene.duration;
     this.say(LAB.text[kind]);
     this.refresh();
@@ -128,9 +124,9 @@ export class Lab {
 
   refresh() {
     const { panel, workshop, scene, classId, room } = this;
-    const { ready, solidError } = workshop;
-    panel['play-flat'].disabled = !ready;
-    panel['play-solid'].disabled = !ready || Boolean(solidError);
+    const { ready, sets } = workshop;
+    panel['play-flat'].disabled = !ready || !sets.flat;
+    panel['play-solid'].disabled = !ready || !sets.solid;
     panel['class-melee'].disabled = !ready;
     panel['class-ranged'].disabled = !ready;
     panel['class-melee'].setAttribute('aria-pressed', String(classId === 'melee'));

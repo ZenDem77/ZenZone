@@ -31,11 +31,13 @@ const strictContext = () => {
   return new Proxy(context, { get: (target, key) => checked[key] ?? target[key], set: () => true });
 };
 
+export const graphics = { make: () => null };
+
 const createCanvas = () => ({
   width: 300,
   height: 150,
   style: {},
-  getContext: strictContext,
+  getContext: (kind, options) => (kind === 'webgl2' ? graphics.make(options) : strictContext()),
   addEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
 });

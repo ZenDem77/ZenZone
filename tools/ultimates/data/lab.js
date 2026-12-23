@@ -6,8 +6,8 @@ export const LAB = {
     ranged: ['windrunner', 'tempest'],
   },
   save: { version: 3, minorRank: 2, level: 90, levelProgress: 0, difficulty: 3, playtime: 0, bossesDefeated: [1, 2], inventory: {}, guide: { seen: [], skipped: true } },
-  rehearsal: [0, 1.4, 4.2, 8.4, 9.97, 10.6, 13, 14.5, 15.05, 15.3, 15.6, 17, 18.7, 19.4, 20.5, 21.3, 21.6, 22.6],
   text: {
+    building: { flat: 'Painting the 2D version and recording its sound…', solid: 'Building the 3D version and recording its sound…' },
     ready: 'Pick a version. When the gold ring closes on you, press Space to parry, or don’t, to see the full hit. Your saves are never touched here.',
     warning: 'The 2-second warning: the room darkens and Zen stops attacking.',
     flat: 'Only One World. Press Space when the gold ring closes on you.',

@@ -5,16 +5,16 @@ const wing = (scale, fill, trim) => [
   { shape: 'line', at: [-0.35, 0.7], mirror: true, flap: { rate: 0.5, angle: 0.09 }, stroke: trim, width: 2, points: [[0, 0.1], [-0.25, 0.75 * scale], [-0.6, 1.2 * scale]] },
 ];
 
-const horn = (length, fill) => ({ shape: 'blob', mirror: true, fill, points: [[0.18, 0.5], [-0.12, 0.62], [0, 0.95], [0.3, 0.6 + length * 0.55], [0.3 + length, 0.5 + length * 0.5], [0.4 + length * 0.4, 0.42 + length * 0.4], [0.3, 0.7]] });
+const horn = (length, fill) => ({ shape: 'blob', stance: 'horn', size: length, mirror: true, fill, points: [[0.18, 0.5], [-0.12, 0.62], [0, 0.95], [0.3, 0.6 + length * 0.55], [0.3 + length, 0.5 + length * 0.5], [0.4 + length * 0.4, 0.42 + length * 0.4], [0.3, 0.7]] });
 
 const helm = (fill) => ({ shape: 'symmetric', fill, points: [[0.72, 0], [0.62, 0.42], [0.2, 0.66], [-0.4, 0.6], [-0.76, 0.3], [-0.8, 0]] });
 
-const hood = (fill, tip = -1.15) => ({ shape: 'symmetric', fill, points: [[0.34, 0], [0.62, 0.36], [0.4, 0.82], [-0.2, 0.86], [-0.72, 0.48], [tip, 0.06], [tip - 0.1, 0]] });
+const hood = (fill, tip = -1.15) => ({ shape: 'symmetric', stance: 'hood', size: -tip - 1, fill, points: [[0.34, 0], [0.62, 0.36], [0.4, 0.82], [-0.2, 0.86], [-0.72, 0.48], [tip, 0.06], [tip - 0.1, 0]] });
 
 const quiver = (fill, feather, y = 0.55) => [
-  { shape: 'line', at: [-0.55, y], points: [[-0.1, 0], [-1, 0.42]], stroke: DARK, width: 13 },
-  { shape: 'line', at: [-0.55, y], points: [[-0.1, 0], [-1, 0.42]], stroke: fill, width: 8 },
-  { shape: 'poly', at: [-1.5, y + 0.4], fill: feather, points: [[0, 0], [-0.3, -0.12], [-0.46, 0.1], [-0.36, 0.34], [-0.1, 0.24]] },
+  { shape: 'line', at: [-0.55, y], points: [[-0.1, 0], [-1, 0.42]], stroke: DARK, width: 13, edge: true },
+  { shape: 'line', stance: 'quiver', at: [-0.55, y], points: [[-0.1, 0], [-1, 0.42]], stroke: fill, width: 8 },
+  { shape: 'poly', stance: 'quiver', at: [-0.55, y], fill: feather, points: [[-0.95, 0.4], [-1.25, 0.28], [-1.41, 0.5], [-1.31, 0.74], [-1.05, 0.64]] },
 ];
 
 export const CLASS_LOOKS = {
@@ -47,11 +47,11 @@ export const CLASS_LOOKS = {
     ],
     over: [
       helm('#f7fbff'),
-      { shape: 'blob', mirror: true, fill: '#ffffff', points: [[0.1, 0.5], [-0.3, 0.55], [-0.95, 1.05], [-1.2, 0.92], [-0.95, 0.75], [-1.05, 0.6], [-0.7, 0.5], [-0.4, 0.35]] },
+      { shape: 'blob', stance: 'crest', mirror: true, fill: '#ffffff', points: [[0.1, 0.5], [-0.3, 0.55], [-0.95, 1.05], [-1.2, 0.92], [-0.95, 0.75], [-1.05, 0.6], [-0.7, 0.5], [-0.4, 0.35]] },
       { shape: 'line', points: [[0.48, 0], [0.12, 0]], stroke: '#58b4f5', width: 6 },
       { shape: 'line', points: [[0.3, -0.2], [0.3, 0.2]], stroke: '#58b4f5', width: 5 },
     ],
-    aura: { parts: [{ shape: 'arc', r: 1.62, start: 0, end: 5.4, stroke: '#9fd8ff', width: 2.5, spin: 0.5, opacity: 0.75 }] },
+    aura: { stance: 'halo', parts: [{ shape: 'arc', r: 1.62, start: 0, end: 5.4, stroke: '#9fd8ff', width: 2.5, spin: 0.5, opacity: 0.75 }] },
     weapon: {
       hand: { distance: 0.95, radius: 0.28, color: '#dbe8f6' },
       pommel: { color: '#58b4f5' },
@@ -72,6 +72,7 @@ export const CLASS_LOOKS = {
       { shape: 'circle', r: 0.2, fill: '#ffffff', stroke: '#ff9f86', width: 2.5 },
     ],
     aura: {
+      stance: 'halo',
       parts: [
         { shape: 'rays', count: 12, from: 1.72, to: [2.25, 1.95], spread: 0.09, spin: 0.25, fill: '#ffd9c7', stroke: null, opacity: 0.8, glow: { radius: 2.8, color: '#ffd9c7', opacity: 0.45 } },
         { shape: 'circle', r: 1.68, stroke: '#ffffff', width: 2.5, opacity: 0.9 },
@@ -129,7 +130,7 @@ export const CLASS_LOOKS = {
     cape: { width: 0.82, flare: 1.3, length: 2.25, color: '#2f2529', trim: '#ff9250', trimWidth: 4, ragged: 0.55 },
     under: [
       { shape: 'rays', count: 11, from: 0.9, to: [1.75, 1.35], spread: 0.24, fill: '#2f2529' },
-      { shape: 'poly', mirror: true, fill: '#594a50', points: [[0.35, 0.7], [0.25, 1.55], [-0.1, 1.2], [-0.45, 1.6], [-0.55, 0.75]] },
+      { shape: 'poly', stance: 'plate', mirror: true, fill: '#594a50', points: [[0.35, 0.7], [0.25, 1.55], [-0.1, 1.2], [-0.45, 1.6], [-0.55, 0.75]] },
     ],
     over: [
       { shape: 'line', mirror: true, points: [[0.15, 0.88], [-0.2, 0.62], [-0.45, 0.72], [-0.72, 0.4]], stroke: '#ffa45e', width: 4 },
@@ -191,7 +192,7 @@ export const CLASS_LOOKS = {
     color: '#25557e',
     accent: '#c5f3ff',
     cape: { width: 0.82, flare: 1.25, length: 2.35, color: '#16324f', trim: '#c5f3ff', trimWidth: 3.5 },
-    under: [{ shape: 'blob', at: [-0.5, 0], fill: '#e8fbff', points: [[0, 1.55], [-0.75, 1], [-1, 0], [-0.75, -1], [0, -1.55], [-0.35, -0.8], [-0.5, 0], [-0.35, 0.8]] }],
+    under: [{ shape: 'blob', stance: 'moon', at: [-0.5, 0], fill: '#e8fbff', points: [[0, 1.55], [-0.75, 1], [-1, 0], [-0.75, -1], [0, -1.55], [-0.35, -0.8], [-0.5, 0], [-0.35, 0.8]] }],
     over: [
       hood('#183a5a', -1.35),
       { shape: 'rays', at: [-0.12, 0], count: 4, from: 0.1, to: [0.5, 0.34], spread: 0.78, fill: '#ffffff', stroke: null, glow: { radius: 0.7, color: '#c5f3ff', opacity: 0.8 } },
@@ -217,7 +218,7 @@ export const CLASS_LOOKS = {
     over: [
       { shape: 'symmetric', fill: '#e9fffa', points: [[0.3, 0], [0.42, 0.5], [0, 0.72], [-0.6, 0.5], [-0.78, 0]] },
       { shape: 'line', points: [[0.34, -0.46], [0.18, 0], [0.34, 0.46]], stroke: '#1f9c8c', width: 4 },
-      { shape: 'blob', fill: '#8df5e4', points: [[-0.05, 0.4], [-0.5, 0.52], [-1.25, 0.95], [-1.05, 0.62], [-0.5, 0.3]] },
+      { shape: 'blob', stance: 'plume', fill: '#8df5e4', points: [[-0.05, 0.4], [-0.5, 0.52], [-1.25, 0.95], [-1.05, 0.62], [-0.5, 0.3]] },
     ],
     weapon: {
       thickness: 4.5,
@@ -238,6 +239,7 @@ export const CLASS_LOOKS = {
       { shape: 'line', points: [[-0.35, -0.2], [0.1, -0.3], [0.2, 0], [-0.05, 0.18], [-0.24, 0.02]], stroke: '#e9fffa', width: 3.5 },
     ],
     aura: {
+      stance: 'gust',
       parts: [0, 2.09, 4.19].map((start, index) => ({ shape: 'arc', r: 1.5 + index * 0.14, start, end: start + 1.25, stroke: '#d9fff6', width: 3, spin: 2.4, opacity: 0.75 })),
     },
     weapon: {
@@ -257,9 +259,10 @@ export const CLASS_LOOKS = {
     over: [
       { shape: 'symmetric', fill: '#23405f', points: [[0.42, 0], [0.56, 0.5], [0, 0.74], [-0.62, 0.52], [-0.98, 0]] },
       { shape: 'poly', fill: '#e6fdff', stroke: null, points: [[0.36, 0.12], [-0.08, 0.26], [0.02, 0.04], [-0.5, 0.04], [-0.02, -0.26], [-0.1, -0.04]], glow: { radius: 0.9, color: '#c9fbff', opacity: 0.7 } },
-      { shape: 'line', mirror: true, points: [[0.42, 0.4], [0.75, 0.66], [0.6, 0.82], [1, 1.1]], stroke: '#e6fdff', width: 3.5 },
+      { shape: 'line', stance: 'bolt', mirror: true, points: [[0.42, 0.4], [0.75, 0.66], [0.6, 0.82], [1, 1.1]], stroke: '#e6fdff', width: 3.5 },
     ],
     aura: {
+      stance: 'gust',
       parts: [
         ...[0, 1.57, 3.14, 4.71].map((start, index) => ({ shape: 'arc', r: 1.65 + (index % 2) * 0.2, start, end: start + 0.9, stroke: '#c9fbff', width: 3, spin: 2.8, opacity: 0.8 })),
         { shape: 'line', spin: -1.7, points: [[1.45, 0], [1.7, 0.2], [1.62, 0.36], [1.95, 0.62]], stroke: '#ffffff', width: 2.5, pulse: { rate: 2.3, depth: 1 } },

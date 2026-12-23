@@ -18,6 +18,7 @@ export const WORLD_END = {
   drift: { ease: 6, jump: 0.3 },
   hudFade: 0.5,
   flashFade: 0.35,
+  omens: [0.05, 0.5, 1],
 };
 
 export const PARRY_PROMPT = {

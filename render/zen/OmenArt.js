@@ -27,24 +27,34 @@ export class OmenArt {
     ctx.restore();
   }
 
-  static pull(ctx, { x, y }, time, share, opacity = 1) {
-    const { near, far, width, rate, color, core, glow } = OMEN;
+  static glow(share) {
+    return { reach: OMEN.glow * (0.7 + 0.5 * share), opacity: 0.5 * share };
+  }
+
+  static lines(time) {
+    const { near, far, width, rate, color, core } = OMEN;
+    return STREAKS.map(({ angle, phase, reach, size }) => {
+      const life = (time * rate + phase) % 1;
+      const from = far * reach * (1 - life) ** 1.6 + near * 0.8;
+      return { angle, from, to: from + (24 + 130 * life) * size, width: width * size, color: life > 0.6 ? core : color, opacity: Math.sin(life * Math.PI) * 0.9 };
+    });
+  }
+
+  static pull(ctx, { x, y }, time, share) {
+    const { reach, opacity } = OmenArt.glow(share);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    GlowDisc.render(ctx, x, y, glow * (0.7 + 0.5 * share), color, 0.5 * share * opacity);
+    GlowDisc.render(ctx, x, y, reach, OMEN.color, opacity);
     ctx.lineCap = 'round';
-    for (const streak of STREAKS) {
-      const life = (time * rate + streak.phase) % 1;
-      const outer = far * streak.reach * (1 - life) ** 1.6 + near * 0.8;
-      const length = (24 + 130 * life) * streak.size;
-      const cos = Math.cos(streak.angle);
-      const sin = Math.sin(streak.angle);
-      ctx.globalAlpha = share * Math.sin(life * Math.PI) * 0.9 * opacity;
-      ctx.strokeStyle = life > 0.6 ? core : color;
-      ctx.lineWidth = width * streak.size;
+    for (const line of OmenArt.lines(time)) {
+      const cos = Math.cos(line.angle);
+      const sin = Math.sin(line.angle);
+      ctx.globalAlpha = share * line.opacity;
+      ctx.strokeStyle = line.color;
+      ctx.lineWidth = line.width;
       ctx.beginPath();
-      ctx.moveTo(x + cos * outer, y + sin * outer);
-      ctx.lineTo(x + cos * (outer + length), y + sin * (outer + length));
+      ctx.moveTo(x + cos * line.from, y + sin * line.from);
+      ctx.lineTo(x + cos * line.to, y + sin * line.to);
       ctx.stroke();
     }
     ctx.restore();

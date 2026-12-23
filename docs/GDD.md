@@ -410,7 +410,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
   - While held, thrown or just freed, the player cannot be hurt by anything else. Zen being stunned or beaten always lets the player go, and no skill is feinted.
   - A key shows next to the player whenever one helps: Space in the hand, the attack button on the chain.
 - He never reads key presses, only what the player does on screen, and he forgets it all when the fight starts over or a save is loaded.
-- **Ultimate: Only One World (Apex, data/zenUltimate.js, entities/zen/ZenUltimate.js):** once per fight Zen tears the boss room in two, turns the halves into two worlds and crashes them together with the player in between. §12 describes the scene.
+- **Ultimate: Worldfall (Apex, data/zenUltimate.js, entities/zen/ZenUltimate.js):** once per fight Zen tears the sky open, pulls two worlds through and crashes them together with the player in between. Devices that can't run this 3D scene get the 2D one, Only One World, where he makes the two worlds out of the boss room itself. The rules are the same for both; §12 describes the scenes.
   - **Meter:** two small worlds under his HP bar close in as he hits the player. 6 hits fill it. A parry or evade takes back 1.5 hits, a dash through a red or gold attack 0.75, and breaking Collapse 2.
   - **When:** below 50% HP once the meter is full, and at 25% HP whatever it shows. He finishes what he is doing first and waits until the player is free and nothing of his is still in the air. Until he has used it, his HP cannot fall below 5%.
   - **Warning:** the room darkens for 2s while he glides to the top of it. Nothing stuns or pushes him, and the player is free to heal, raise a shield or use an ultimate.
@@ -609,7 +609,12 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 - **Reach indicator:** a dashed aim line for the ranged class (2 px, 8 px on and 8 px off, white at 35% opacity) from the bow tip, 26 px from the player's center, toward the mouse, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
 - **Boss intro:** on entering the boss room, a 7.4s cinematic plays on real time (bossIntro in data/config.js). The 80 px black bars are in place from the start and the HUD is hidden. 0.05–0.5s: the picture fades in at 1.5x zoom while a round violet portal (60 px radius, effects/WorldPortal.js) spins open at the bottom of the room, with spiral arms, a rippling bright rim, a ring of runes and sparks pulled into its center. 0.45–0.85s: the player rises out of its center, growing and turning in its light, then steps forward to the entry spot by 1.25s. 1.3–1.6s: the portal collapses behind the player with a 5 px shake and leaves a faint sealed rune circle on the ground. 1.75–2.85s: the camera glides to the boss spot with ease-in-out while the room dims to 70% brightness from 2.3s and a dark vignette fades in. 2.05s: thunder rumbles. 2.4s: light is drawn in toward the boss spot. 2.6s: lightning strikes it, flares, throws sparks and strikes again along the same path, leaving a thin bright crack in the air. 3.15–3.55s: it rips open into a jagged dimensional rift (256 px tall, 160 px wide) with a dark starry void inside, cracks in space around it, flying fragments and a 5 px shake; smaller bolts keep jumping from its edges. 3.5–4.4s: two glowing eyes open in the dark and Zen comes closer inside the rift, a black shape growing from 0.3x to 0.62x. 4.38–4.7s: he leaps out to full size with overshoot; at 4.5s a second strike lights him up and the scene holds still for 0.08s, a ring grows from 40 px to 300 px over 0.4s, the screen flashes white at 30% for 0.2s and the camera shakes 8 px for 0.2s. Violet energy fades from his body by 5.0s and small bolts crawl over him, while the camera pushes in from 1.5x to 1.62x. The rift stays open behind him and closes at 6.25–6.65s, leaving a thin scar of light that shrinks away over 0.45s. Every shake in the rift scenes lasts 0.2–0.3s and fades. Lightning flashes the whole screen at most twice in any second, at 22% opacity. 4.8s: the name card (cinematics/BossNameCard.js, nameCard in data/config.js) tears open below him: a horizontal rift, 500 px wide and about 90 px tall, with the same dark void and glowing edges. ZEN slams into it from 2x to 1x over 0.18s in jagged 54 px letters drawn as shapes, white fading to violet, with a glow and flying fragments. At 5.2s a crack splits the letters and shifts the halves apart while small bolts run along the tear. ONLY ONE WALKS OUT then spreads out from its middle on the lower black bar, between two thin spikes of light. From 6.4s to 6.7s the tear snaps shut on the name. 6.7–7.4s: the camera zooms back to 1.0x, the bars retract from 6.8s, and the HUD and boss HP bar fade in from 7.0s. At 7.4s the battle starts. Press Enter to skip shows (14 px, 60% opacity) from 0.5s until 6.7s; skipping fades to black over 0.3s, cuts to the final framing with the player on the entry spot, and fades back in over 0.3s, and the 1.0s grace period still applies. A save made during the intro stores the entry spot. The boss room lesson plays the same intro.
 - **Ultimate scene:** 3.45s on real time, and like the E cast it cannot be skipped or shortened (ultimate in data/config.js; cinematics/ultimates/). 0–0.25s: the world freezes and dims and the camera closes in. 0.25–1.1s: a close-up of the character with moving light behind and the ultimate's name. 1.1–2.05s: 13 animated impact frames in one hue, pale paper and deep ink: the character as line art with converging spikes, then the class's mark growing until it fills the screen, then glowing beams on near-black. 2.05–2.9s: slashes in the world while enemies stay frozen. 2.9s: the finisher, where all damage lands. The color returns over the last 0.55s. Each class has its own mark and finisher: a falling sword, a jagged crack that splits the screen, a star that shrinks to a point and becomes one line, and crossing cuts. No second holds more than 3 full-screen flashes (tested).
-- **Zen's ultimate scene:** 12.9s on real time, drawn in 2D (cinematics/worldEnd/, data/worldEnd/). It cannot be skipped or shortened; Escape pauses it, sound included. 0–2.1s: a close-up of two burning eyes, then the view pulls back to a Zen as large as the sky, holding the boss room like a card with the fight frozen on it, the player where they stood. 3.1–4.5s: he tears the card in two. 4.5–6.5s: the halves turn over and become two worlds, painted from the game's own Casual and Challenger maps. 6.5–9s: he pushes them together; they crack, spill their water and break into plates around the player. 9–9.7s: everything stands still but a heartbeat, and the gold ring closes. 9.7–10.7s: 14 impact frames in violet and pale ink, with deep violet ones in between so that no second holds more than 3 flashes (tested). After a parry they show the player holding the worlds apart, in the class's color. 10.7–12.4s: white light, then a long fall back into the room, where the damage lands. Control returns 0.5s later while rubble rains down. The new floor has pieces of both worlds in it, and its glowing cracks cool to dark lines.
+- **Zen's ultimate scene:** real time, and it cannot be skipped or shortened; Escape pauses it, sound included (cinematics/worldEnd/, data/worldEnd/). There are two versions with the same rules, the same 14 impact frames and the same ending.
+  - **Worldfall, in 3D (WebGL 2 without any library, worldEnd/solid/):** 22s until control returns. 0–2.5s: it opens on the exact picture of the fight, the HUD fades, the flat floor grows grass, and the camera sinks behind the player until Zen stands against a night sky. The player is a 3D model of their own class look, for all 14 looks. 2.5–6.5s: he tears the sky open, and two worlds, painted from the game's own Casual and Challenger maps, come through. 6.5–10s: the ground breaks and lifts the player toward them under a red sky. 10–14s: a rock sweeps past, and the player hangs on a last piece of meadow between the closing worlds. 14–15s: the colors drain, only a heartbeat is left, and the gold ring closes. 15–16s: the impact frames. 16–18.5s: from far away, the worlds touch without a sound. 18.5–21.5s: they burst, and the player falls burning through the sky, back into the room.
+  - **Only One World, in 2D:** 12.9s. 0–2.1s: a close-up of two burning eyes, then the view pulls back to a Zen as large as the sky, holding the boss room like a card with the fight frozen on it, the player where they stood. 3.1–4.5s: he tears the card in two. 4.5–6.5s: the halves turn over and become the two worlds. 6.5–9s: he pushes them together; they crack, spill their water and break into plates around the player. 9–9.7s: the heartbeat and the gold ring. 9.7–10.7s: the impact frames. 10.7–12.4s: white light, then a long fall back into the room.
+  - **Impact frames:** violet and pale ink, with deep violet ones in between so that no second holds more than 3 flashes. Both versions were measured frame by frame against that limit, landing shake included. After a parry they show the player holding the worlds apart, in the class's color.
+  - **Landing:** the damage lands with a short, hard shake, and control returns 0.5s later while rubble rains down. The new floor has pieces of both worlds in it, and its glowing cracks cool to dark lines.
+  - **Which one plays:** the loading screen builds the 3D one and practices it, the warning included, so nothing stutters the first time. The 2D one takes over when the browser has no fast WebGL 2, when a frame takes more than 22 ms even at two thirds of the size, or when the graphics card is lost. If that happens during the scene, the cast is called off without damage and he casts the 2D one a few seconds later.
   - The pictures are painted on the loading screen before the fight and the sound is mixed in the background, which takes a few seconds. Until both are ready he fights without his ultimate.
 - **Skill cast (E):** 0.42s of build-up while the fight holds still, then a 0.3s release over live play (cinematics/casts/). The world dims, the camera pushes in to 1.16x, and a slanted banner in the skill's color slides across the top with a close-up of the class and the skill's name, leaving before the fight resumes. Aegis: six shield plates fly in and lock around the player. Earthsplitter: the player leaps while the ground cracks and embers are pulled in, then slams. Starfall: a star circle opens, sparks gather into the bow, and a beam shoots up. Gale Step: wind ribbons tighten, then streak along the blink. The last 0.07s is a single dark impact frame with spikes of light, drawn dark so it also suits Reduced Flashes.
 - **Ultimate icon:** above the E icon, 76 px. It fills from the bottom as it charges and shimmers when full.
@@ -641,7 +646,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - Terence: cracking ice, glass shards and frozen wind. The room freeze builds for its whole length, then shatters.
   - Frank: flickering flames, embers and sand. Digging and the sun beams sound for as long as they last, and two bells ring when the beams change direction.
 - **Zen's skills (Apex):** 22 recipes in data/zenSounds.js, a windup and a release for each skill. Grasp creaks like knuckles under a cold choir, Rift Chain rattles and snaps like glass, and the golden orb rings higher with every return. Swap is two sweeps crossing each other, Old Friends plays one note per friend, and Collapse rises for its whole charge, goes silent, then bursts.
-- **Zen's ultimate:** its own soundtrack of 15s, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds for 9s, falls silent for the heartbeat, then ends in one deep boom. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
+- **Zen's ultimate:** its own soundtrack, 24.5s in 3D and 15s in 2D, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds until the worlds close in, falls silent for the heartbeat, then ends in one deep boom; in 3D the worlds touch in near silence first. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
 - **Living map:** wind with occasional birds (only while no enemy is fighting) and leaf gusts in the meadow; a low drone and distant chimes in the boss room. Water laps near ponds, the boss entrance hums and whispers within 640 px, and Legends and Zen give off a low pulse when near. Footsteps differ on grass, in the arena and in water, plants sometimes rustle, and pinwheels tinkle when passed. Water sounds are described under "Water look and feel" in section 12.
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
 - **Loot:** drops pop out and land; Shard, Crystal and Core pickups sound richer by rarity, and quick pickups in a row climb in pitch.
@@ -671,7 +676,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 - HTML5 Canvas + vanilla JavaScript (ES modules), no engine, no build step
 - VS Code with the Live Server extension
 - Claude Code for development (rules in CLAUDE.md)
-- No engine, no build step and no dependencies; Node runs the checks in tools/
+- No engine, no build step and no dependencies; Node runs the checks in tools/. Everything is drawn with 2D canvas shapes, except Zen's 3D ultimate, which uses the browser's own WebGL 2
 
 **Architecture**
 
@@ -699,7 +704,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 - After moving anything on a map, run tests/landscape.test.mjs: it checks that every camp, waypoint and the boss entrance can be reached.
 - World text (gate, entrance, door and prompt labels) is drawn in renderLabels, after the scenery and the player, never in renderArea. Scenery fades in front of anything returned by keptInView: gates, Zen's entrance and dropped crystals. Labels, marks and key prompts in Zen's room pick a spot the HUD does not cover (ui/ClearSpot.js, hud.zones).
 - New map drawing reads its colors from `map.lookAt(point)`, so biomes stay correct. New effects send shake and flashes through systems/Comfort.js.
-- The next frame is requested before drawing, so a drawing error costs one frame instead of freezing the game. The test canvas (tests/helpers/headless.mjs) throws where a browser would, for example on a negative circle radius.
+- The next frame is requested before drawing, so a drawing error costs one frame instead of freezing the game. The test canvas (tests/helpers/headless.mjs) throws where a browser would, for example on a negative circle radius. For Zen's 3D scene, tests/helpers/fakeGl.mjs plays the graphics card: it refuses broken numbers and counts what is never given back.
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/balance.mjs compares the damage of every class build.
 
@@ -766,6 +771,7 @@ cinematics/
     Backstage.js
     BreakingWorld.js
     FlatInk.js
+    FlatSet.js
     GiantHand.js
     Hero.js
     InkShow.js
@@ -777,6 +783,7 @@ cinematics/
     Rehearsal.js
     RoomCard.js
     RoomPicture.js
+    SceneSet.js
     Shatter.js
     Space.js
     Sparks.js
@@ -788,6 +795,49 @@ cinematics/
     WorldEnd.js
     WorldMaps.js
     ZenFace.js
+    solid/
+      HeroDrag.js
+      LastOmen.js
+      RockWipe.js
+      SolidInk.js
+      SolidSet.js
+      Stage.js
+      Worldfall.js
+      gl/
+        Canvas3D.js
+        Eye.js
+        Frame.js
+        Mesh.js
+        MeshShelf.js
+        Program.js
+        Texture.js
+        Vec.js
+      shaders/
+        common.js
+        field.js
+        finish.js
+        night.js
+        solids.js
+        space.js
+      shapes/
+        BowModel.js
+        CapeCloth.js
+        Field.js
+        HeroAura.js
+        HeroGear.js
+        HeroModel.js
+        PaintedBall.js
+        PartShape.js
+        Rocks.js
+        Shapes.js
+        Streaks.js
+        SwordModel.js
+        Wake.js
+      shots/
+        FallShot.js
+        GapShot.js
+        MeadowShot.js
+        TouchShot.js
     sound/
       Mixer.js
       Recordings.js
@@ -834,13 +884,24 @@ data/
   zenSounds.js
   zenUltimate.js
   worldEnd/
+    fallShot.js
     flat.js
     flatScore.js
     floor.js
+    gapShot.js
     giant.js
+    heroModel.js
     ink.js
+    lens.js
+    meadow.js
+    meadowShot.js
     score.js
+    solid.js
+    solidInk.js
+    solidScore.js
+    touchShot.js
     voices.js
+    wipe.js
 effects/
   CalloutText.js
   CrystalReward.js
@@ -1195,7 +1256,8 @@ The original order the game was built in. All of it is done; later work is liste
 ## 15. Open Items
 
 - The third Hexa Crystal has no use
-- Zen's ultimate: the 3D version comes next, with the 2D one on devices that can't run it. Both can be watched in tools/ultimates/index.html
+- Zen's ultimate on other computers: the 3D scene holds 180 frames per second on the development PC, but has not been tried on weaker ones
+- tools/ultimates/index.html plays both versions outside the fight; keep it as a viewer or remove it
 - Zen's ultimate in real play: how often the meter fills before 25% HP, whether the parry is clear the first time, and how the scene sounds
 - Zen's six skills in real play: whether each answer is clear the first time, how hard Collapse is to break as an Archer, and how the 22 new sounds feel
 - Zen's new brains in real play: how hard he is for each class, and whether players understand “Same side again?”
