@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { TextWrap } from './TextWrap.js';
 
@@ -69,7 +70,7 @@ export class PracticeExhibit {
 
   renderCard(ctx, title, text, textSize, top) {
     const { theme } = CONFIG;
-    const { width, padding, radius, gap, titleSize, lineGap } = this.settings.card;
+    const { width, padding, seed, gap, titleSize, lineGap } = this.settings.card;
     ctx.save();
     ctx.font = `${textSize}px ${theme.font}`;
     const lines = TextWrap.lines(ctx, text, width - padding * 2);
@@ -77,13 +78,7 @@ export class PracticeExhibit {
     const height = padding * 2 + titleSize * lineGap + lines.length * lineHeight;
     const x = CONFIG.canvas.width / 2 - width / 2;
     const y = top + gap;
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, height, radius);
-    ctx.fillStyle = theme.panel;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = this.tier.color;
-    ctx.stroke();
+    ThemePanel.parchment(ctx, x, y, width, Math.round(height), seed);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = theme.text;

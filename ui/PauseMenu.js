@@ -1,15 +1,20 @@
 import { CONFIG } from '../data/config.js';
+import { getClass } from '../data/classes.js';
+import { MENU_TEXT, PAUSE_TEXT } from '../data/menuText.js';
+import { ClassLook } from '../render/ClassLook.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
 import { ComfortControl } from './ComfortControl.js';
+import { SaveLabel } from './saves/SaveLabel.js';
+import { TextFit } from './TextFit.js';
+import { ThemePanel } from './ThemePanel.js';
 import { VolumeControl } from './VolumeControl.js';
 
 export class PauseMenu {
   constructor() {
     const { width, height } = CONFIG.canvas;
-    const { panel, button, volume, comfort } = CONFIG.menus.pause;
-    this.panel = { width: panel.width, height: panel.height };
-    this.panel.x = (width - this.panel.width) / 2;
-    this.panel.y = (height - this.panel.height) / 2;
+    const { panel, button, volume, comfort } = this.settings;
+    this.panel = { x: (width - panel.width) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
     const createButton = (label, index, sound) => new Button({
       x: (width - button.width) / 2,
       y: this.panel.y + button.y + index * button.spacing,
@@ -24,6 +29,10 @@ export class PauseMenu {
     this.saveButton = createButton('Save & Exit', 2, null);
     this.volumeControl = new VolumeControl(width / 2 + volume.right, this.panel.y + volume.y);
     this.comfortControl = new ComfortControl(width / 2, this.panel.y + comfort.y);
+  }
+
+  get settings() {
+    return CONFIG.menus.pause;
   }
 
   get buttons() {
@@ -41,41 +50,46 @@ export class PauseMenu {
     return null;
   }
 
-  render(ctx, run, audio, mouse) {
+  render(ctx, run, audio, mouse, simple) {
     const { theme } = CONFIG;
-    const { panel, title, detail, volume } = CONFIG.menus.pause;
+    const { title, dividerY } = this.settings;
     const { x, y, width, height } = this.panel;
+    const centerX = x + width / 2;
+    const pick = (entry) => TutorialText.pick(entry, simple);
+    ctx.save();
     ctx.fillStyle = theme.pauseDim;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
-
-    ctx.fillStyle = theme.panel;
-    ctx.strokeStyle = theme.outline;
-    ctx.lineWidth = CONFIG.menus.card.outlineWidth;
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, height, panel.cornerRadius);
-    ctx.fill();
-    ctx.stroke();
-
-    const centerX = x + width / 2;
+    ThemePanel.board(ctx, x, y, width, height);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.text;
     ctx.font = `bold ${title.size}px ${theme.font}`;
-    ctx.fillText('Paused', centerX, y + title.y);
-    ctx.font = `bold ${detail.size}px ${theme.font}`;
-    ctx.fillText(`Difficulty: ${run.difficultyName}`, centerX, y + detail.rows[0]);
-    ctx.fillStyle = theme.textMuted;
-    ctx.fillText(`Playtime ${run.formattedPlaytime}`, centerX, y + detail.rows[1]);
-
-    ctx.fillStyle = theme.text;
-    ctx.font = `bold ${volume.labelSize}px ${theme.font}`;
-    ctx.textAlign = 'right';
-    ctx.fillText('Volume', this.volumeControl.x - volume.labelGap, this.volumeControl.y + this.volumeControl.height / 2);
-    this.volumeControl.render(ctx, audio);
+    ctx.fillText(pick(PAUSE_TEXT.title), centerX, y + title.y);
+    this.renderHero(ctx, run, simple);
+    ThemePanel.divider(ctx, centerX, y + dividerY, width - 80);
+    this.volumeControl.renderLabelled(ctx, audio, pick(MENU_TEXT.volume));
     this.comfortControl.render(ctx, mouse);
+    this.resumeButton.label = pick(PAUSE_TEXT.resume);
+    this.tutorialButton.label = pick(MENU_TEXT.tutorial);
+    this.saveButton.label = pick(PAUSE_TEXT.saveExit);
+    this.buttons.forEach((button) => button.render(ctx, mouse));
+    ctx.restore();
+  }
 
-    this.resumeButton.render(ctx, mouse);
-    this.tutorialButton.render(ctx, mouse);
-    this.saveButton.render(ctx, mouse);
+  renderHero(ctx, run, simple) {
+    const { theme } = CONFIG;
+    const { hero, name, detail } = this.settings;
+    const { x, y, width } = this.panel;
+    const { path, level } = run.player;
+    const lines = [
+      SaveLabel.build({ classId: run.classId, classPath: path, level }),
+      `${run.difficultyName} · ${run.formattedPlaytime}`,
+    ];
+    ClassLook.renderIcon(ctx, getClass(run.classId), path, x + hero.x, y + hero.y, hero.radius);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = theme.text;
+    TextFit.fillLine(ctx, SaveLabel.name(run.slot, run.name, simple), x + name.x, y + name.y, width - name.x - 30, name.size, { bold: true });
+    ctx.fillStyle = theme.textMuted;
+    lines.forEach((line, index) => TextFit.fillLine(ctx, line, x + name.x, y + detail.rows[index], width - name.x - 30, detail.size));
   }
 }

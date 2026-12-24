@@ -1,0 +1,88 @@
+export const MENU_TEXT = {
+  tagline: { standard: 'Only One Walks Out', simple: 'Only One Walks Out' },
+  resume: { standard: 'Continue', simple: 'Continue' },
+  newGame: { standard: 'New Game', simple: 'New Game' },
+  saves: { standard: 'Saves', simple: 'Saves' },
+  tutorial: { standard: 'Tutorial', simple: 'Tutorial' },
+  settings: { standard: 'Settings', simple: 'Settings' },
+  back: { standard: 'Back', simple: 'Back' },
+  done: { standard: 'Done', simple: 'Done' },
+  volume: { standard: 'Volume', simple: 'Volume' },
+};
+
+export const PAUSE_TEXT = {
+  title: { standard: 'Paused', simple: 'Paused' },
+  resume: { standard: 'Resume', simple: 'Resume' },
+  saveExit: { standard: 'Save & Exit', simple: 'Save & Exit' },
+};
+
+export const CLASS_SELECT_TEXT = {
+  title: { standard: 'Who crosses over?', simple: 'Pick your hero' },
+  subtitle: { standard: 'Choose your class', simple: 'Choose your class' },
+  paths: { standard: 'Can become', simple: 'Can become' },
+};
+
+export const SAVE_TEXT = {
+  title: { standard: 'Your journeys', simple: 'Your saves' },
+  subtitle: { standard: 'Open one to see it, or start a new one in an empty slot', simple: 'Pick a save to open it' },
+  newTitle: { standard: 'Where will this journey be kept?', simple: 'Pick a slot' },
+  newSubtitle: { standard: 'Choose one of the {slotCount} save slots', simple: 'An empty slot is best' },
+  slot: { standard: 'Slot {slot}', simple: 'Slot {slot}' },
+  unnamed: { standard: 'Journey {slot}', simple: 'Journey {slot}' },
+  empty: { standard: 'Empty slot', simple: 'Empty' },
+  begin: { standard: 'Begin a new journey', simple: 'Start a new game' },
+  overwrite: { standard: 'Click again to replace this save', simple: 'Click again to replace it' },
+  copyName: { standard: '{name} II', simple: '{name} II' },
+  enter: { standard: 'Enter the world', simple: 'Play' },
+  rename: { standard: 'Rename', simple: 'Rename' },
+  copy: { standard: 'Copy', simple: 'Copy' },
+  copied: { standard: 'Copied to slot {slot}', simple: 'Copied to slot {slot}' },
+  noRoom: { standard: 'No empty slot', simple: 'No empty slot' },
+  remove: { standard: 'Delete', simple: 'Delete' },
+  sure: { standard: 'Really delete?', simple: 'Really delete?' },
+};
+
+export const NAME_TEXT = {
+  newTitle: { standard: 'Name your journey', simple: 'Name your game' },
+  renameTitle: { standard: 'Rename this journey', simple: 'Change the name' },
+  hint: { standard: 'Type a name, or let fate decide', simple: 'Type a name' },
+  suggest: { standard: 'Let fate decide', simple: 'Pick one for me' },
+  begin: { standard: 'Step through the portal', simple: 'Start' },
+  keep: { standard: 'Keep this name', simple: 'OK' },
+  cancel: { standard: 'Back', simple: 'Back' },
+};
+
+export const JOURNEY_TEXT = {
+  place: { standard: 'Resting in', simple: 'Place' },
+  bossRoom: { standard: 'Facing {bossName}', simple: 'Fighting {bossName}' },
+  difficulty: { standard: 'Difficulty', simple: 'Difficulty' },
+  playtime: { standard: 'Time played', simple: 'Time played' },
+  lastPlayed: { standard: 'Last played', simple: 'Last played' },
+  longAgo: { standard: 'Some time ago', simple: 'Some time ago' },
+  level: { standard: 'Level {level} of {cap}', simple: 'Level {level} of {cap}' },
+  toNext: { standard: '{progress} / {cost} exp to the next level', simple: '{progress} / {cost} exp' },
+  atCap: { standard: 'At the level cap', simple: 'Highest level' },
+  seals: { standard: '{bossName} defeated', simple: '{bossName} beaten' },
+  deeds: { standard: 'Deeds', simple: 'What you did' },
+  kills: { standard: 'Enemies defeated', simple: 'Enemies beaten' },
+  legends: { standard: 'Legends defeated', simple: 'Legends beaten' },
+  gates: { standard: 'Dungeons cleared', simple: 'Dungeons beaten' },
+  camps: { standard: 'Camps cleared', simple: 'Camps beaten' },
+  quests: { standard: 'Quests finished', simple: 'Quests done' },
+  titles: { standard: 'Titles earned', simple: 'Titles' },
+};
+
+export const TIME_TEXT = {
+  now: { standard: 'Just now', simple: 'Just now' },
+  minutes: { standard: '{amount} min ago', simple: '{amount} min ago' },
+  hours: { standard: '{amount} h ago', simple: '{amount} h ago' },
+  yesterday: { standard: 'Yesterday', simple: 'Yesterday' },
+  days: { standard: '{amount} days ago', simple: '{amount} days ago' },
+};
+
+export const JOURNEY_NAMES = [
+  'The Last Lantern', 'Two Moons Rising', 'Ashes of Evermoor', 'A Borrowed World', 'The Quiet Blade', 'Beyond the Gate',
+  'Summoned by Mistake', 'One More Sunrise', 'The Unfinished Map', 'Starfall Pact', 'Nobody’s Hero', 'The Ninth Door',
+  'Reborn at Level One', 'Letters from Afar', 'The Long Way Home', 'Truck-kun’s Regret', 'Crown of Thistles', 'Moonreach or Bust',
+  'The Second Life', 'Wick’s Best Friend', 'A Tale Half Told', 'Thunder Over Glass', 'The Wayward Star', 'Hold the Horizon',
+];

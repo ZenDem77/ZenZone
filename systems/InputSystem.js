@@ -5,12 +5,14 @@ export class InputSystem {
     this.keysDown = new Set();
     this.pressed = [];
     this.mouse = { x: 0, y: 0, buttons: new Set() };
+    this.typed = [];
     this.wheel = 0;
     this.bindEvents();
   }
 
   bindEvents() {
     window.addEventListener('keydown', (event) => {
+      this.type(event);
       if (event.repeat) return;
       this.keysDown.add(event.code);
       this.pressed.push({ code: event.code, time: this.getClock() });
@@ -34,6 +36,12 @@ export class InputSystem {
       this.wheel += event.deltaY;
       event.preventDefault();
     }, { passive: false });
+  }
+
+  type(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key?.length === 1 || event.key === 'Backspace') this.typed.push(event.key);
+    if (event.key === "'" || event.key === '/') event.preventDefault();
   }
 
   updateMouse(event) {
@@ -63,6 +71,7 @@ export class InputSystem {
 
   endTick() {
     this.pressed.length = 0;
+    this.typed.length = 0;
     this.wheel = 0;
   }
 }

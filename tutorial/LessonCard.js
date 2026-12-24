@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { TutorialText } from './TutorialText.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { TextFit } from '../ui/TextFit.js';
 import { UiSounds } from '../ui/UiSounds.js';
 
@@ -57,22 +58,24 @@ export class LessonCard {
     ctx.translate(centerX, centerY);
     ctx.scale(scale, scale);
     ctx.translate(-card.width / 2, -card.height / 2);
-    ctx.beginPath();
-    ctx.roundRect(0, 0, card.width, card.height, card.radius);
-    ctx.fillStyle = theme.panel;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = this.hover > 0 ? theme.buttonHover : theme.outline;
-    ctx.stroke();
+    ThemePanel.parchment(ctx, 0, 0, card.width, card.height, card.seed + (this.order % 5));
+    if (this.hover > 0) {
+      ctx.save();
+      ctx.globalAlpha *= this.hover;
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(7, 7, card.width - 14, card.height - 14);
+      ctx.restore();
+    }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    const { padding, summaryTop, badgeGap } = card;
+    const { padding, titleY, nameY, summaryTop, badgeGap } = card;
     const textWidth = card.width - padding * 2;
     const titleWidth = finished ? textWidth - (check.radius * 2 + badgeGap) : textWidth;
     ctx.fillStyle = theme.textMuted;
-    TextFit.fillLine(ctx, TutorialText.pick(TUTORIAL_UI.lessonOf, simple, this.lesson), padding, 12, titleWidth, 13, { bold: true });
+    TextFit.fillLine(ctx, TutorialText.pick(TUTORIAL_UI.lessonOf, simple, this.lesson), padding, titleY, titleWidth, 13);
     ctx.fillStyle = theme.text;
-    TextFit.fillLine(ctx, TutorialText.pick(this.lesson.title, simple), padding, 34, titleWidth, 20, { bold: true });
+    TextFit.fillLine(ctx, TutorialText.pick(this.lesson.title, simple), padding, nameY, titleWidth, 20, { bold: true });
     ctx.fillStyle = theme.textMuted;
     const summaryBottom = startHere ? card.height - badge.height - 10 - badgeGap : card.height - padding;
     TextFit.fillBlock(ctx, TutorialText.pick(this.available ? this.lesson.summary : TUTORIAL_UI.comingSoon, simple), padding, summaryTop, textWidth, summaryBottom - summaryTop, 14);
@@ -102,7 +105,7 @@ export class LessonCard {
     ctx.arc(x, y, check.radius, 0, Math.PI * 2);
     ctx.fillStyle = check.color;
     ctx.fill();
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = CONFIG.theme.buttonText;
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();

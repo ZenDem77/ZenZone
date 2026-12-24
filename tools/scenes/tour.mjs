@@ -7,11 +7,28 @@ export default async (page) => {
   await scene('01-menu', () => window.step(0.1));
   await scene('02-class-select', () => { window.game.changeState('ClassSelect'); window.step(0.1); });
   await scene('03-slots', () => {
-    window.game.startRun('ranged', 2);
-    window.game.exitRun(true);
+    const { game } = window;
+    game.startRun('ranged', 2, 'The Quiet Blade');
+    game.exitRun(true);
+    game.startRun('melee', 3);
+    const { player } = game.run;
+    player.level = 62;
+    game.run.difficulty = 3;
+    game.run.playtime = 41830;
+    game.run.bossesDefeated.push(1, 2);
+    player.levelCap = 100;
+    player.setPath(['barbarian', 'berserker'], 2);
+    game.exitRun(true);
     window.game.changeState('SlotSelect', { mode: 'load' });
     window.step(0.1);
   });
+  await scene('03-save-book', () => { window.game.changeState('SaveDetail', { slot: 3 }); window.step(1); });
+  await scene('03-save-rename', () => { const state = window.game.currentState; Object.assign(window.game.input.mouse, state.renameButton); window.game.input.pressed.push({ code: 'Mouse0', time: 0 }); window.step(0.3); });
+  await scene('03-menu-continue', () => { window.game.changeState('Menu'); window.step(1); });
+  await scene('03-menu-eyes', () => { window.step(9); });
+  await scene('03-menu-settings', () => { window.game.currentState.settingsPanel.open(); window.step(0.1); });
+  await scene('03-name', () => { window.game.changeState('NameJourney', { classId: 'melee', slot: 1 }); window.step(0.2); });
+  await scene('03-dive', () => { window.game.currentState.begin('Test'); window.step(0.7); });
   await scene('04-guide', () => { window.game.startRun('melee', 1); window.step(3); });
   await scene('05-map', () => {
     window.game.run.guide.skipped = true;
@@ -101,6 +118,8 @@ export default async (page) => {
     window.step(2.5);
   });
   await scene('12-zen-walk-out', () => window.step(3));
+  await scene('12-victory', () => { for (let i = 0; i < 900 && window.game.currentStateName !== 'End'; i++) window.game.update(); window.step(1); });
   await scene('13-tutorial-hub', () => { window.game.exitRun(false); window.game.startTutorial(); window.step(2); });
+  await scene('13-glossary', () => { window.game.currentState.hub.showPage('glossary'); window.step(0.2); });
   await scene('14-lesson', () => { window.game.changeState('Tutorial', { lessonId: 'defend', classId: 'melee' }); window.step(2); });
 };

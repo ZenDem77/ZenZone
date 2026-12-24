@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
 import { TUTORIAL_GROUPS, TUTORIAL_LESSONS, TUTORIAL_BASICS, TUTORIAL_UI } from '../data/tutorial.js';
 import { Button } from '../ui/Button.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { LessonCard } from './LessonCard.js';
 import { TutorialText } from './TutorialText.js';
@@ -125,22 +126,16 @@ export class TutorialHub {
   }
 
   render(ctx, mouse) {
-    const { theme } = CONFIG;
-    const { width } = CONFIG.canvas;
     const simple = this.simple;
     ctx.save();
-    Backdrop.render(ctx, 'menu');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = theme.text;
-    ctx.font = `bold 44px ${theme.font}`;
+    Backdrop.render(ctx, 'page');
     const onGlossary = this.page === 'glossary';
-    ctx.fillText(TutorialText.pick(onGlossary ? TUTORIAL_UI.glossaryTitle : TUTORIAL_UI.hubTitle, simple), width / 2, 50);
-    ctx.fillStyle = theme.textMuted;
-    ctx.font = `${TutorialText.size(simple)}px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(onGlossary ? TUTORIAL_UI.glossarySubtitle : TUTORIAL_UI.hubSubtitle, simple), width / 2, 92);
-    if (onGlossary) this.glossary.render(ctx, mouse, simple, this.values);
-    else this.renderLessons(ctx, simple);
+    if (onGlossary) {
+      this.glossary.render(ctx, mouse, simple, this.values);
+    } else {
+      ThemePanel.heading(ctx, TutorialText.pick(TUTORIAL_UI.hubTitle, simple), CONFIG.tutorial.hub.titleY, TutorialText.pick(TUTORIAL_UI.hubSubtitle, simple));
+      this.renderLessons(ctx, simple);
+    }
     this.closeButton.label = TutorialText.pick(onGlossary ? TUTORIAL_UI.back : this.closeLabel, simple);
     this.glossaryButton.label = TutorialText.pick(TUTORIAL_UI.glossary, simple);
     this.simpleButton.label = `${TutorialText.pick(TUTORIAL_UI.simpleMode, simple)}: ${simple ? 'On' : 'Off'}`;
@@ -160,14 +155,18 @@ export class TutorialHub {
 
   renderGroupLabels(ctx, simple) {
     const { theme } = CONFIG;
-    const { card, top, groupLabelHeight, groupGap } = CONFIG.tutorial.hub;
+    const { card, top, groupLabelHeight, groupGap, group: label } = CONFIG.tutorial.hub;
     const { left } = this;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = theme.text;
-    ctx.font = `bold 20px ${theme.font}`;
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = label.color;
+    ctx.strokeStyle = label.outline;
+    ctx.lineWidth = label.outlineWidth;
+    ctx.font = `bold ${label.size}px ${theme.font}`;
     TUTORIAL_GROUPS.forEach((group, index) => {
       const y = top + index * (groupLabelHeight + card.height + groupGap) + groupLabelHeight / 2 - 2;
+      ctx.strokeText(TutorialText.pick(group.title, simple), left, y);
       ctx.fillText(TutorialText.pick(group.title, simple), left, y);
     });
   }

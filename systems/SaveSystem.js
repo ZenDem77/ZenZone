@@ -22,6 +22,8 @@ export class SaveSystem {
     const { player } = run;
     return {
       version: CONFIG.save.version,
+      name: SaveSystem.cleanName(run.name),
+      savedAt: run.savedAt,
       classId: run.classId,
       classPath: [...player.path],
       minorRank: player.minorRank,
@@ -39,6 +41,38 @@ export class SaveSystem {
       quests: run.quests.serialize(),
       titles: run.titles.serialize(),
     };
+  }
+
+  static cleanName(value) {
+    return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, CONFIG.save.nameLength).trim() : '';
+  }
+
+  static rename(slot, name) {
+    const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
+    if (!stored || typeof stored !== 'object') return false;
+    return SaveSystem.write(slot, { ...stored, name: SaveSystem.cleanName(name) });
+  }
+
+  static emptySlot() {
+    return SaveSystem.slots.find((slot) => SaveSystem.parse(SaveSystem.slotKey(slot)) === null) ?? null;
+  }
+
+  static copy(slot, name) {
+    const target = SaveSystem.emptySlot();
+    const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
+    if (!target || !stored) return null;
+    if (!SaveSystem.write(target, { ...stored, name: SaveSystem.cleanName(name) })) return null;
+    CONFIG.difficulty.levels.forEach((_, index) => {
+      const checkpoint = SaveSystem.parse(SaveSystem.checkpointKey(slot, index + 1));
+      if (checkpoint) SaveSystem.writeCheckpoint(target, index + 1, checkpoint);
+    });
+    return target;
+  }
+
+  static latestSlot() {
+    const saves = SaveSystem.slots.map((slot) => ({ slot, data: SaveSystem.load(slot) })).filter(({ data }) => data !== null);
+    saves.sort((a, b) => b.data.savedAt - a.data.savedAt || b.data.playtime - a.data.playtime);
+    return saves[0] ?? null;
   }
 
   static readGuide(value) {
@@ -208,7 +242,8 @@ export class SaveSystem {
     const classPath = ClassSystem.cleanPath(getClass(record.classId), record.classPath);
     const minorRank = ClassSystem.cleanMinorRank(getClass(record.classId), classPath, record.minorRank);
     const legendsSinceCrystal = SaveSystem.isWholeNumber(record.legendsSinceCrystal, 0) ? record.legendsSinceCrystal : 0;
-    return { ...record, ...restored, crystalsClaimed, legendsSinceCrystal, classPath, minorRank, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
+    const savedAt = SaveSystem.isWholeNumber(record.savedAt, 0) ? record.savedAt : 0;
+    return { ...record, ...restored, name: SaveSystem.cleanName(record.name), savedAt, crystalsClaimed, legendsSinceCrystal, classPath, minorRank, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
   static hasAnySave() {

@@ -1,40 +1,45 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
+import { MENU_TEXT, SAVE_TEXT } from '../data/menuText.js';
+import { SaveSystem } from '../systems/SaveSystem.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from '../ui/Button.js';
 import { SaveSlotCard } from '../ui/SaveSlotCard.js';
-import { SaveSystem } from '../systems/SaveSystem.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
 
 export class SlotSelectState extends State {
   constructor(game) {
     super(game);
     const { width, height, gap, y } = CONFIG.menus.slotSelect.card;
-    const slots = SaveSystem.slots;
-    const startX = (CONFIG.canvas.width - (slots.length * width + (slots.length - 1) * gap)) / 2;
-    this.cards = slots.map((slot, index) => new SaveSlotCard(slot, startX + index * (width + gap), y, width, height));
-    this.backButton = new Button({ ...CONFIG.menus.backButton, label: 'Back', quiet: true, sound: null });
+    const { slots } = SaveSystem;
+    const columns = Math.ceil(slots.length / 2);
+    const startX = (CONFIG.canvas.width - columns * width - (columns - 1) * gap) / 2;
+    this.cards = slots.map((slot, index) => new SaveSlotCard(slot, startX + (index % columns) * (width + gap), y + Math.floor(index / columns) * (height + gap), width, height));
+    this.backButton = new Button({ ...CONFIG.menus.backButton, label: '', quiet: true, sound: null });
     this.mode = 'load';
     this.classId = null;
-    this.pending = null;
+    this.now = 0;
   }
 
-  enter(params) {
-    this.mode = params.mode;
-    this.classId = params.classId ?? null;
-    this.pending = null;
-    this.refresh();
+  get backdrop() {
+    return 'page';
   }
 
-  refresh() {
-    this.cards.forEach((card) => {
-      card.data = SaveSystem.load(card.slot);
-      card.notice = null;
-    });
-    if (this.pending) this.pending.card.notice = this.pending.action === 'delete' ? 'Click Delete again to confirm' : 'Click again to overwrite';
+  get beds() {
+    return CONFIG.audio.ambience.menu;
   }
 
-  isSelectable(card) {
-    return this.mode === 'new' || card.data !== null;
+  enter({ mode, classId = null }) {
+    this.mode = mode;
+    this.classId = classId;
+    this.now = this.game.now();
+    this.cards.forEach((card) => { card.data = SaveSystem.load(card.slot); });
+    this.warn(null);
+  }
+
+  warn(warned) {
+    this.cards.forEach((card) => { card.warned = card === warned; });
   }
 
   update() {
@@ -44,59 +49,38 @@ export class SlotSelectState extends State {
       this.game.changeState(this.mode === 'new' ? 'ClassSelect' : 'Menu');
       return;
     }
-    if (input.wasPressed('Mouse0')) this.handleClick(input);
-    const hovering = this.backButton.isHovered(input.mouse)
-      || this.cards.some((card) => (this.isSelectable(card) && card.contains(input.mouse)) || card.deleteButton.isHovered(input.mouse));
-    this.game.setPointer(hovering);
+    const card = this.cards.find((entry) => entry.isClicked(input));
+    if (card) this.choose(card);
+    else if (input.wasPressed('Mouse0')) this.warn(null);
+    if (this.game.currentState !== this) return;
+    this.game.setPointer(this.backButton.isHovered(input.mouse) || this.cards.some((entry) => entry.contains(input.mouse)));
   }
 
-  handleClick(input) {
-    const deleteCard = this.mode === 'load' ? this.cards.find((card) => card.deleteButton.isClicked(input)) : null;
-    if (deleteCard) {
-      this.confirmThen(deleteCard, 'delete', () => {
-        UiSounds.result(SaveSystem.deleteSlot(deleteCard.slot), 'uiDelete');
-        if (!SaveSystem.hasAnySave()) this.game.changeState('Menu');
-      });
+  choose(card) {
+    const { slot } = card;
+    if (this.mode === 'new' && card.data && !card.warned) {
+      UiSounds.emit('uiWarn');
+      this.warn(card);
       return;
     }
-    const card = this.cards.find((entry) => this.isSelectable(entry) && entry.isClicked(input));
-    if (!card) {
-      if (this.cards.some((entry) => entry.isClicked(input))) UiSounds.emit('uiFail');
-      this.pending = null;
-      this.refresh();
-      return;
-    }
-    if (this.mode === 'load') {
-      UiSounds.result(this.game.continueRun(card.slot), 'runStart');
-      return;
-    }
-    if (!card.data) {
-      this.game.startRun(this.classId, card.slot);
-      return;
-    }
-    this.confirmThen(card, 'overwrite', () => {
-      SaveSystem.deleteSlot(card.slot);
-      this.game.startRun(this.classId, card.slot);
-    });
+    UiSounds.emit(card.data && this.mode === 'load' ? 'uiOpen' : 'uiConfirm');
+    if (this.mode === 'new') this.game.changeState('NameJourney', { classId: this.classId, slot });
+    else if (card.data) this.game.changeState('SaveDetail', { slot });
+    else this.game.changeState('ClassSelect', { slot });
   }
 
-  confirmThen(card, action, onConfirm) {
-    if (this.pending?.card === card && this.pending.action === action) {
-      this.pending = null;
-      onConfirm();
-      if (this.game.currentState === this) this.refresh();
-      return;
-    }
-    this.pending = { card, action };
-    UiSounds.emit('uiWarn');
-    this.refresh();
+  updateRealtime(realDt) {
+    this.cards.forEach((card) => card.update(realDt, this.game.input.mouse));
   }
 
   render(ctx) {
     const { mouse } = this.game.input;
-    const { title } = CONFIG.menus.slotSelect;
-    this.drawCenteredText(ctx, this.mode === 'new' ? 'Choose a save slot' : 'Load save', title.y, title.size);
-    this.cards.forEach((card) => card.render(ctx, mouse, { selectable: this.isSelectable(card), showDelete: this.mode === 'load' }));
+    const simple = this.game.tutorialProgress.simpleMode;
+    const pick = (entry) => TutorialText.pick(entry, simple, { slotCount: CONFIG.save.slotCount });
+    const [title, subtitle] = this.mode === 'new' ? [SAVE_TEXT.newTitle, SAVE_TEXT.newSubtitle] : [SAVE_TEXT.title, SAVE_TEXT.subtitle];
+    ThemePanel.heading(ctx, pick(title), CONFIG.menus.slotSelect.titleY, pick(subtitle));
+    this.cards.forEach((card) => card.render(ctx, mouse, { simple, now: this.now }));
+    this.backButton.label = pick(MENU_TEXT.back);
     this.backButton.render(ctx, mouse);
   }
 }

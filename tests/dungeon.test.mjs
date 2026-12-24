@@ -13,6 +13,7 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 import { DungeonPlan } from '../world/DungeonPlan.js';
 import { GateRenderer } from '../render/GateRenderer.js';
 import { GateSystem } from '../systems/GateSystem.js';
+import { CRYSTAL_TEXT } from '../data/crystalText.js';
 import { ClassTab } from '../ui/character/ClassTab.js';
 import { GateBoard } from '../world/GateBoard.js';
 
@@ -383,6 +384,21 @@ test('random play through every rank never throws', () => {
     useExit(visit);
     assert.equal(game.currentStateName, 'Map');
   }
+});
+
+test('hovering a crystal on the Class page names it, and every crystal has a description and a source', () => {
+  const { currentState: state, run: { player } } = onDifficulty(3, 80);
+  const tab = new ClassTab({ id: 'class', label: 'Class' });
+  const rect = { x: 0, y: 0, width: 460, height: 530 };
+  tab.onOpen({ player });
+  const labels = tab.crystalLabels(rect, player);
+  assert.deepEqual(labels.map(({ item }) => item.id).sort(), Object.keys(CRYSTAL_TEXT).sort());
+  for (const { item, iconX, y } of labels) {
+    tab.update({ mouse: { x: iconX, y: y - 5 }, wasPressed: () => false }, rect, { player, state });
+    assert.equal(tab.hoveredCrystal.item, item);
+  }
+  tab.update({ mouse: { x: 230, y: 300 }, wasPressed: () => false }, rect, { player, state });
+  assert.equal(tab.hoveredCrystal, null);
 });
 
 test('the Class page offers the final class once the second one is owned', () => {

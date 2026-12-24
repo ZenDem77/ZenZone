@@ -3,6 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { CLASS_CRYSTAL, TOTEM } from '../data/items.js';
 import { ItemIcon } from '../ui/ItemIcon.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { Button } from '../ui/Button.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
@@ -145,17 +146,25 @@ export class EndState extends State {
     if (this.fadesIn) CinematicOverlay.renderFill(ctx, color, 1 - Math.min(1, this.age / duration));
   }
 
+  renderPanel(ctx) {
+    const { y, width, bottom } = CONFIG.endScreen.panel;
+    const { button } = this.buttons.at(-1);
+    ThemePanel.board(ctx, (CONFIG.canvas.width - width) / 2, y, width, button.y + button.height + bottom - y);
+  }
+
   renderScreen(ctx) {
     const { theme } = CONFIG;
     const { run } = this.game;
+    this.renderPanel(ctx);
     if (this.confirming) {
       this.renderWarning(ctx);
       return;
     }
     const won = this.result === 'win';
     const { title, message, details } = CONFIG.endScreen;
-    this.drawCenteredText(ctx, won ? 'Victory' : 'Defeated', title.y, title.size, won ? theme.doorOpen : theme.text, won ? CONFIG.endScreen.titleOutline : null);
+    this.drawCenteredText(ctx, won ? 'Victory' : 'Defeated', title.y, title.size, won ? theme.accent : theme.danger);
     this.drawCenteredText(ctx, won ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`, message.y, message.size, theme.textMuted);
+    ThemePanel.divider(ctx, CONFIG.canvas.width / 2, CONFIG.endScreen.dividerY, CONFIG.endScreen.panel.width / 2);
     this.drawCenteredText(ctx, `Playtime ${run.formattedPlaytime}`, details.rows[0], details.size);
     this.drawCenteredText(ctx, `Difficulty: ${run.difficultyName}`, details.rows[1], details.size);
     if (won && this.crystalGained) this.renderGain(ctx, CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, CONFIG.endScreen.crystal);
@@ -184,7 +193,7 @@ export class EndState extends State {
     const advice = ready
       ? `You are at the ${run.difficultyName} level cap (${cap}). You are ready.`
       : `Recommended: reach the ${run.difficultyName} level cap (${cap}) first. You are level ${level}.`;
-    this.drawCenteredText(ctx, advice, warning.adviceY, warning.adviceSize, ready ? theme.doorOpen : theme.text, ready ? CONFIG.endScreen.textOutline : null);
+    this.drawCenteredText(ctx, advice, warning.adviceY, warning.adviceSize, ready ? theme.accent : theme.text);
     this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
   }
 }

@@ -1,9 +1,11 @@
 import { CONFIG } from '../data/config.js';
+import { PlaqueRenderer } from './PlaqueRenderer.js';
 import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
 
 export class Button {
-  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null, quiet = false, sound = 'uiPress' }) {
+  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null, quiet = false, detail = '', sound = 'uiPress' }) {
+    this.detail = detail;
     this.quiet = quiet;
     this.sound = sound;
     this.x = x;
@@ -34,7 +36,29 @@ export class Button {
   render(ctx, mouse) {
     if (this.isHovered(mouse)) UiSounds.hover(`${this.x},${this.y}`);
     const { theme } = CONFIG;
-    const style = this.style ?? { fill: this.quiet ? theme.buttonQuiet : theme.button, hover: this.quiet ? theme.buttonQuietHover : theme.buttonHover, disabled: theme.buttonDisabled, outline: theme.outline, text: theme.textInverse, lineWidth: 4, radius: 8 };
+    if (this.style) this.renderStyled(ctx, mouse);
+    else this.renderPlaque(ctx, mouse);
+    ctx.fillStyle = this.style?.text ?? theme.buttonText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const maxWidth = this.width - CONFIG.textFit.buttonPadding * 2;
+    const { detailSize, detailGap } = CONFIG.menus.plaque;
+    const middle = this.y + this.height / 2 - (this.detail ? detailGap : 0) + 1;
+    TextFit.fillLine(ctx, this.label, this.x + this.width / 2, middle, maxWidth, this.fontSize, { bold: true, family: this.font ?? theme.font });
+    if (!this.detail) return;
+    ctx.fillStyle = theme.buttonTrim;
+    TextFit.fillLine(ctx, this.detail, this.x + this.width / 2, middle + detailGap * 2, maxWidth - detailGap * 2, detailSize);
+  }
+
+  renderPlaque(ctx, mouse) {
+    const { theme } = CONFIG;
+    const lit = this.isHovered(mouse);
+    const [fill, hover] = this.quiet ? [theme.buttonQuiet, theme.buttonQuietHover] : [theme.button, theme.buttonHover];
+    PlaqueRenderer.render(ctx, this, { fill: !this.enabled ? theme.buttonDisabled : lit ? hover : fill, trim: theme.buttonTrim, ink: theme.ink, lit, enabled: this.enabled });
+  }
+
+  renderStyled(ctx, mouse) {
+    const { style } = this;
     ctx.fillStyle = !this.enabled ? style.disabled : this.isHovered(mouse) ? style.hover : style.fill;
     ctx.strokeStyle = style.outline;
     ctx.lineWidth = style.lineWidth;
@@ -42,11 +66,5 @@ export class Button {
     ctx.roundRect(this.x, this.y, this.width, this.height, style.radius);
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillStyle = style.text;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const maxWidth = this.width - CONFIG.textFit.buttonPadding * 2;
-    TextFit.fillLine(ctx, this.label, this.x + this.width / 2, this.y + this.height / 2, maxWidth, this.fontSize, { bold: true, family: this.font ?? theme.font });
   }
 }

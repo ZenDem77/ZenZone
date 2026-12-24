@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
 
 export class GlossaryCard {
@@ -62,13 +63,7 @@ export class GlossaryCard {
     const x = (CONFIG.canvas.width - settings.width) / 2;
     const y = top + settings.gap;
     this.rect = { x, y, width: settings.width, height };
-    ctx.beginPath();
-    ctx.roundRect(x, y, settings.width, height, settings.radius);
-    ctx.fillStyle = theme.panel;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = settings.border;
-    ctx.stroke();
+    ThemePanel.parchment(ctx, x, y, settings.width, Math.round(height), settings.seed);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = theme.text;
@@ -95,7 +90,7 @@ export class GlossaryCard {
     ctx.arc(x, y, size / 2, 0, Math.PI * 2);
     ctx.fillStyle = theme.button;
     ctx.fill();
-    ctx.strokeStyle = theme.textInverse;
+    ctx.strokeStyle = theme.buttonText;
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     ctx.beginPath();

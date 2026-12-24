@@ -30,6 +30,12 @@ Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES module
 - All saving goes through `systems/SaveSystem.js`
 - Game logic runs on a fixed 60 updates per second; gameplay timers use the game clock, while visual effects and animations run on real time
 
+## Sound
+- Every new animation or skill gets its own sounds in the same part of the work, timed to its key moments
+- For big moments (ultimates, boss skills, cutscenes), layer free real recordings with synthesized bass and texture, following "Big-moment sound" in GDD §12.1
+- Only use public domain or free-to-use recordings, and list each source in a `CREDITS.md` next to the clips
+- No drum-like sounds except the heartbeat
+
 ## Git
 - `main` is the offline game; the online version stays on `Online-v1.0.0` and is never merged unless asked
 - Commit messages: a short title, then a numbered list of features only, each written as "Name: short description"; no implementation details and no Co-Authored-By line

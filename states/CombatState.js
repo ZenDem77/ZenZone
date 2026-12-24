@@ -896,7 +896,7 @@ export class CombatState extends State {
       this.hub.render(ctx, this.game.input.mouse);
       return;
     }
-    this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse);
+    this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse, this.game.tutorialProgress.simpleMode);
   }
 
   hudAlpha() {

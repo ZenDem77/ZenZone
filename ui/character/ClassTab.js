@@ -1,7 +1,9 @@
 import { CONFIG } from '../../data/config.js';
-import { CLASS_CRYSTAL, FINAL_CRYSTAL, UPGRADE_CRYSTAL } from '../../data/items.js';
+import { CRYSTAL_SOURCE_LABEL, CRYSTAL_TEXT } from '../../data/crystalText.js';
+import { CLASS_CRYSTAL, FINAL_CRYSTAL, RARITIES, UPGRADE_CRYSTAL } from '../../data/items.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
 import { ClassLook } from '../../render/ClassLook.js';
+import { TutorialText } from '../../tutorial/TutorialText.js';
 import { ItemIcon } from '../ItemIcon.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
@@ -15,6 +17,7 @@ export class ClassTab extends CharacterTab {
     this.selected = null;
     this.confirming = false;
     this.hovered = null;
+    this.hoveredCrystal = null;
     this.pointing = false;
     this.hoverAge = 0;
     this.time = 0;
@@ -32,6 +35,7 @@ export class ClassTab extends CharacterTab {
   onOpen({ player }) {
     this.confirming = false;
     this.hovered = null;
+    this.hoveredCrystal = null;
     this.pointing = false;
     this.selected = this.defaultChoice(player);
   }
@@ -134,6 +138,8 @@ export class ClassTab extends CharacterTab {
     if (over?.key !== this.hovered?.key) this.hoverAge = 0;
     this.hovered = over;
     if (over) UiSounds.hover(`class-${over.key}`);
+    this.hoveredCrystal = this.crystalAt(input.mouse, rect, player);
+    if (this.hoveredCrystal) UiSounds.hover(`crystal-${this.hoveredCrystal.item.id}`);
     const choice = this.choiceFor(player, over);
     this.pointing = choice !== null;
     if (choice && choice !== this.selected && input.wasPressed('Mouse0')) {
@@ -194,20 +200,60 @@ export class ClassTab extends CharacterTab {
     this.text(ctx, status.label, rect.x + rect.width / 2, this.upgradeButton.y - this.page.statusGap, { size: text.small, color: status.color, align: 'center' });
     this.upgradeButton.render(ctx, mouse);
     if (this.hovered) this.renderDetails(ctx, rect, this.hovered, player, state.game.tutorialProgress.simpleMode);
+    if (this.hoveredCrystal) this.renderCrystalDetails(ctx, rect, this.hoveredCrystal, state.game.tutorialProgress.simpleMode);
+  }
+
+  crystalLabels(rect, player) {
+    const { text } = this.settings;
+    const { iconSize, iconGap, gap, hitPadding } = this.page.crystals;
+    const y = rect.y + text.title;
+    let right = rect.x + rect.width;
+    return [FINAL_CRYSTAL, CLASS_CRYSTAL, UPGRADE_CRYSTAL].map((item) => {
+      const label = `${item.name}: ${player.inventory.count(item.id)}`;
+      const iconX = right - this.measure(label, text.small, false) - iconGap;
+      const area = { left: iconX - iconSize - hitPadding, right: right + hitPadding, top: y - text.small - hitPadding, bottom: y + hitPadding };
+      const entry = { item, label, right, iconX, y, area };
+      right = iconX - gap;
+      return entry;
+    });
+  }
+
+  crystalAt({ x, y }, rect, player) {
+    return this.crystalLabels(rect, player).find(({ area }) => x >= area.left && x <= area.right && y >= area.top && y <= area.bottom) ?? null;
   }
 
   renderCrystals(ctx, rect, player) {
     const { text } = this.settings;
-    const { iconSize, iconGap, gap } = this.page.crystals;
-    let right = rect.x + rect.width;
-    const y = rect.y + text.title;
-    [FINAL_CRYSTAL, CLASS_CRYSTAL, UPGRADE_CRYSTAL].forEach((item) => {
-      const label = `${item.name}: ${player.inventory.count(item.id)}`;
-      this.text(ctx, label, right, y, { size: text.small, color: text.muted, align: 'right' });
-      right -= this.measure(label, text.small, false) + iconGap;
-      ItemIcon.draw(ctx, item, right, y - 5, iconSize);
-      right -= gap;
+    this.crystalLabels(rect, player).forEach(({ item, label, right, iconX, y }) => {
+      const color = this.hoveredCrystal?.item === item ? text.color : text.muted;
+      this.text(ctx, label, right, y, { size: text.small, color, align: 'right' });
+      ItemIcon.draw(ctx, item, iconX, y - 5, this.page.crystals.iconSize);
     });
+  }
+
+  renderCrystalDetails(ctx, rect, { item, area }, simple) {
+    const { text } = this.settings;
+    const { width, padding, gap, title, lineHeight, sectionGap } = this.page.crystals.tooltip;
+    const values = TutorialText.values();
+    const section = (entry) => this.wrap(ctx, TutorialText.pick(entry, simple, values), width - padding * 2, text.small);
+    const about = section(CRYSTAL_TEXT[item.id].about);
+    const source = section(CRYSTAL_TEXT[item.id].source);
+    const { ink } = RARITIES[item.rarity];
+    const x = Math.max(rect.x, Math.min(area.left, rect.x + rect.width - width));
+    const y = area.bottom + gap;
+    const left = x + padding;
+    const height = padding * 2 + title + (about.length + source.length + 1) * lineHeight + sectionGap;
+    this.tooltipBox(ctx, x, y, width, height, ink);
+    let line = y + padding + title;
+    this.text(ctx, item.name, left, line, { bold: true, color: ink });
+    const write = (value, options) => {
+      line += lineHeight;
+      this.text(ctx, value, left, line, { size: text.small, ...options });
+    };
+    about.forEach((value) => write(value));
+    line += sectionGap;
+    write(TutorialText.pick(CRYSTAL_SOURCE_LABEL, simple), { bold: true, color: text.accent });
+    source.forEach((value) => write(value));
   }
 
   renderBase(ctx, rect, { classDef }) {

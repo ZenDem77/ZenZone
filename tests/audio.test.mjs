@@ -150,7 +150,7 @@ test('a full heavy charge sounds once, and its hold loop ends on release', () =>
   }
 });
 
-test('ambience quiets down in the pause menu and stops outside a run', () => {
+test('ambience quiets down in the pause menu and leaves only the menu beds outside a run', () => {
   const { game, state } = quietMap();
   game.audio.connect(new FakeAudioContext());
   state.player.x = state.entrance.x + 200;
@@ -162,7 +162,7 @@ test('ambience quiets down in the pause menu and stops outside a run', () => {
   assert.deepEqual([...game.audio.beds.keys()], ['meadowWind']);
   game.exitRun(false);
   run(game, 0.1);
-  assert.equal(game.audio.beds.size, 0);
+  assert.deepEqual([...game.audio.beds.keys()].sort(), Object.keys(game.currentState.beds).sort());
 });
 
 test('skills on cooldown sound denied instead of repeating their own sound', () => {
