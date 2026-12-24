@@ -3,6 +3,7 @@ import { MEMORY } from '../data/storyScenes.js';
 import { GlowDisc } from '../effects/GlowDisc.js';
 import { CompanionRenderer } from '../render/CompanionRenderer.js';
 import { SeededRandom } from '../render/SeededRandom.js';
+import { Song } from '../systems/Song.js';
 import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
 import { StoryScene } from './StoryScene.js';
@@ -20,6 +21,11 @@ export class MemoryScene extends StoryScene {
 
   start() {
     this.world.game.run.story.memories = this.index + 1;
+  }
+
+  get score() {
+    const notes = this.world.game.run.keepsakes.filter((id) => id !== 'zen').slice(0, this.index + 1);
+    return this.time < this.duration - MEMORY.fade ? Song.score('memory', notes) : null;
   }
 
   finish() {

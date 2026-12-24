@@ -19,7 +19,7 @@ export class AmbienceSystem {
       this.audio.syncBeds(this.audio.canPlay ? state.beds ?? {} : {});
       return;
     }
-    const wanted = { [area.bed]: { level: state.paused ? this.settings.pausedLevel : 1 } };
+    const wanted = { [area.bed]: { level: state.paused || state.hushed ? this.settings.pausedLevel : 1 } };
     const active = !state.paused && !state.cinematic && !state.dying && player.alive;
     if (active) {
       this.addEmitters(wanted, state, player);

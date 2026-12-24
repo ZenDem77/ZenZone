@@ -47,6 +47,7 @@ export class QuestText {
     if (type === 'hunt') return text.chase;
     if (type === 'gather') return stage === 1 ? text.stalked : text.goal;
     if (type === 'rescue') return stage === 2 && twist ? text.trapped : text.open;
+    if (type === 'escort') return stage === 1 ? text.open : text.walk;
     if (type === 'dungeon') return text.leaked;
     return text.wave;
   }

@@ -3,6 +3,8 @@ import { SOUNDS, LOOPS } from '../data/sounds.js';
 import { CLIPS } from '../data/clips.js';
 import { RECORDINGS, LOOP_RECORDINGS } from '../data/recordings.js';
 import { ClipBank } from './ClipBank.js';
+import { SONG_RULES, SONG_VOICES } from '../data/song.js';
+import { MusicVolume } from './MusicVolume.js';
 import { SoundLibrary } from './SoundLibrary.js';
 import { SoundSpace } from './SoundSpace.js';
 import { VoiceLimiter } from './VoiceLimiter.js';
@@ -11,6 +13,7 @@ export class AudioSystem {
   constructor(settings) {
     this.volume = settings.volume;
     this.muted = settings.muted;
+    this.music = new MusicVolume(settings.musicVolume ?? CONFIG.audio.defaultMusic, () => this.applyMusic());
     this.context = null;
     this.master = null;
     this.buses = null;
@@ -50,10 +53,11 @@ export class AudioSystem {
     const limiter = this.library.createLimiter();
     this.master.connect(limiter.input);
     limiter.output.connect(context.destination);
-    const { game, ui, ambience } = CONFIG.audio.buses;
+    const { game, ui, ambience, music } = CONFIG.audio.buses;
     this.buses = { game: this.createBus(game, this.master), ui: this.createBus(ui, this.master) };
     this.buses.ambience = this.createBus(ambience, this.buses.game);
-    this.reverbs = { game: this.createSend(this.buses.game), ui: this.createSend(this.buses.ui) };
+    this.buses.music = this.createBus(music * this.music.level, this.master);
+    this.reverbs = { game: this.createSend(this.buses.game), ui: this.createSend(this.buses.ui), music: this.createSend(this.buses.music) };
     this.reverbs.ambience = this.reverbs.game;
   }
 
@@ -129,7 +133,7 @@ export class AudioSystem {
   }
 
   get settings() {
-    return { volume: this.volume, muted: this.muted };
+    return { volume: this.volume, muted: this.muted, musicVolume: this.music.level };
   }
 
   get effectiveVolume() {
@@ -155,6 +159,27 @@ export class AudioSystem {
   applyVolume() {
     if (!this.master) return;
     this.master.gain.setTargetAtTime(this.outputLevel, this.context.currentTime, 0.01);
+  }
+
+  applyMusic() {
+    if (!this.buses) return;
+    this.buses.music.gain.setTargetAtTime(CONFIG.audio.buses.music * this.music.level, this.context.currentTime, 0.05);
+  }
+
+  openMusic() {
+    if (!this.canPlay) return null;
+    const { input } = this.channel({ bus: 'music', reverb: SONG_RULES.reverb });
+    const level = CONFIG.audio.synthGain;
+    const close = () => {
+      const now = this.context.currentTime;
+      input.gain.setValueAtTime(level, now);
+      input.gain.linearRampToValueAtTime(0, now + SONG_RULES.fadeOut);
+    };
+    return { input, close };
+  }
+
+  playNote({ input }, { voice, pitch, gain }) {
+    if (this.canPlay) this.library.play(SONG_VOICES[voice], input, { pitch, gain });
   }
 
   startLoop(name, duration) {

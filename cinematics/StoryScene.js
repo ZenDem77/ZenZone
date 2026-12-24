@@ -19,6 +19,10 @@ export class StoryScene {
     return this.time >= this.duration;
   }
 
+  get score() {
+    return null;
+  }
+
   get companion() {
     return this.world.companion;
   }

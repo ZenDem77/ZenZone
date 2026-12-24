@@ -42,6 +42,10 @@ export class QuestKind {
     return quest.site;
   }
 
+  targets(quest, world) {
+    return [this.target(quest, world)];
+  }
+
   distance(quest, { player }) {
     return Math.hypot(quest.site.x - player.x, quest.site.y - player.y);
   }

@@ -41,6 +41,6 @@ export class BondSystem {
   }
 
   static trueEndingReady(run) {
-    return run.companion.named && run.quests.finished.includes('echoes');
+    return run.companion.named && run.story.night;
   }
 }

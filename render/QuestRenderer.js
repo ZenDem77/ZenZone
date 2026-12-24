@@ -3,6 +3,7 @@ import { QUESTS, QUEST_VIEW } from '../data/quests.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
 import { QuestText } from '../quests/QuestText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
+import { WalkerRenderer } from './WalkerRenderer.js';
 import { DungeonProps } from './DungeonProps.js';
 import { GateRenderer } from './GateRenderer.js';
 
@@ -14,6 +15,7 @@ export class QuestRenderer {
   static render(ctx, world, time) {
     const { rescue, defend } = world.quests.kinds;
     for (const quest of QuestRenderer.sites(world, 'rescue')) DungeonProps.captive(ctx, quest.site, { open: rescue.isOpen(quest), freedAge: null, time });
+    WalkerRenderer.render(ctx, world, QuestRenderer.sites(world, 'escort'), time);
     for (const captive of rescue.freed) DungeonProps.captive(ctx, captive, { open: true, freedAge: captive.age, time });
     for (const quest of QuestRenderer.sites(world, 'defend')) QuestRenderer.banner(ctx, quest, defend.banner(quest), defend.settings, time);
   }
@@ -72,6 +74,7 @@ export class QuestRenderer {
     const { drop, size } = QUEST_VIEW.hint;
     const text = (entry) => TutorialText.pick(entry, simple);
     for (const quest of QuestRenderer.sites(world, 'rescue')) DungeonProps.label(ctx, text(rescue.isOpen(quest) ? QUEST_TEXT.free : QUEST_TEXT.guarded), quest.site.x, quest.site.y + drop, size);
+    for (const quest of QuestRenderer.sites(world, 'escort')) if (quest.stage < 2) DungeonProps.label(ctx, text(quest.stage === 1 ? QUEST_TEXT.free : QUEST_TEXT.guarded), quest.site.x, quest.site.y + drop, size);
     for (const captive of rescue.freed) DungeonProps.label(ctx, text(QUEST_TEXT.thanks), captive.x, captive.y + drop, size);
     for (const quest of QuestRenderer.sites(world, 'defend')) {
       const banner = defend.banner(quest);

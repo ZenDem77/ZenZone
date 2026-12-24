@@ -15,6 +15,7 @@ export class QuestLog {
     this.trust = Object.fromEntries(Object.keys(SETTLEMENTS).map((place) => [place, isWhole(data?.trust?.[place]) ? data.trust[place] : 0]));
     this.rests = Object.fromEntries(Object.entries(isObject(data?.rests) ? data.rests : {}).filter(([id, left]) => QUESTS[id] && Number.isFinite(left) && left > 0));
     this.finished = (Array.isArray(data?.finished) ? data.finished : []).filter((id) => QUESTS[id]?.once);
+    this.helped = (Array.isArray(data?.helped) ? data.helped : []).filter((id) => RESIDENTS.some((resident) => resident.id === id));
     this.talks = Object.fromEntries(Object.entries(isObject(data?.talks) ? data.talks : {}).filter(([, count]) => isWhole(count, 1)));
     this.tally = Object.fromEntries(Object.keys(QUEST_TYPES).map((type) => [type, isWhole(data?.tally?.[type]) ? data.tally[type] : 0]));
   }
@@ -52,6 +53,11 @@ export class QuestLog {
 
   get completed() {
     return Object.values(this.tally).reduce((sum, count) => sum + count, 0);
+  }
+
+  get friends() {
+    const trusted = RESIDENTS.filter(({ id, home }) => this.rank(home) > 0 && Object.values(QUESTS).some(({ giver }) => giver === id)).map(({ id }) => id);
+    return [...new Set([...this.helped, ...Object.keys(this.rests).map((id) => QUESTS[id].giver), ...(this.helped.length ? [] : trusted)])];
   }
 
   isOffered(id) {
@@ -104,12 +110,13 @@ export class QuestLog {
 
   finish(id) {
     const { twist } = this.find(id);
-    const { type, points } = QUESTS[id];
+    const { type, points, giver } = QUESTS[id];
     const place = QuestLog.place(id);
     const before = this.rank(place);
     this.remove(id);
     if (QUESTS[id].once) this.finished.push(id);
     else this.rests[id] = QUEST_RULES.rest;
+    if (!this.helped.includes(giver)) this.helped.push(giver);
     this.tally[type] += 1;
     this.trust[place] += points + (twist ? 1 : 0);
     return { place, rankedUp: this.rank(place) > before };
@@ -141,6 +148,7 @@ export class QuestLog {
       rests: { ...this.rests },
       tally: { ...this.tally },
       finished: [...this.finished],
+      helped: [...this.helped],
       talks: { ...this.talks },
     };
   }

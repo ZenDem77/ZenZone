@@ -25,6 +25,14 @@ import { DungeonPlan } from '../world/DungeonPlan.js';
 import { KeepsakeReveal } from '../effects/KeepsakeReveal.js';
 import { FATE_COIN } from '../data/usableItems.js';
 import { BondSystem } from '../systems/BondSystem.js';
+import { SpokenLine } from '../cinematics/SpokenLine.js';
+import { CampLeftovers } from '../render/CampLeftovers.js';
+import { FriendRenderer } from '../render/FriendRenderer.js';
+import { EchoScene } from '../cinematics/EchoScene.js';
+import { Song } from '../systems/Song.js';
+import { FRIENDS } from '../data/song.js';
+import { ECHO, LAST_WORD } from '../data/storyScenes.js';
+import { MATT_LAST_WORD } from '../data/storyText.js';
 import { GateBoard } from '../world/GateBoard.js';
 
 export class DungeonState extends CombatState {
@@ -47,6 +55,10 @@ export class DungeonState extends CombatState {
     this.fadeAge = Infinity;
     this.freedAge = null;
     this.reveal = null;
+    this.lastWord = null;
+    this.fallenAt = null;
+    this.echo = null;
+    this.unanswered = 0;
   }
 
   get itemPlace() {
@@ -195,6 +207,9 @@ export class DungeonState extends CombatState {
     (saved?.drops ?? []).map(SnapshotSystem.restoreDrop).filter(Boolean).forEach((drop) => this.drops.add(drop));
     this.picker.close();
     this.reveal = null;
+    this.lastWord = null;
+    this.echo = null;
+    this.unanswered = 0;
     this.exitTime = 0;
     this.pickWait = 0;
     this.fadeAge = 0;
@@ -264,10 +279,30 @@ export class DungeonState extends CombatState {
     if (enemy.spawnIndex === undefined) return;
     if (enemy instanceof DungeonBoss) {
       this.bossName = enemy.tier.name;
+      this.fallenAt = { id: enemy.tierId, x: enemy.x, y: enemy.y };
       if (this.player.alive) this.gainKeepsake(enemy.tierId);
+      if (this.player.alive) this.hearLastWord(enemy);
     }
     this.progress.fallen.push(enemy.spawnIndex);
     if (this.player.alive) this.blessings.onKill();
+  }
+
+  hearLastWord({ tierId, x, y }) {
+    const { story, difficulty } = this.game.run;
+    if (tierId !== 'matt' || difficulty !== 2 || !story.tell('batak')) return;
+    this.lastWord = { x, y, line: new SpokenLine(MATT_LAST_WORD, { simple: this.simple, onWord: () => this.sound('friendWord', { pitch: 0.9 }) }) };
+  }
+
+  get score() {
+    return this.unanswered > 0 && !this.storyScene ? Song.score('unanswered', FRIENDS) : super.score;
+  }
+
+  updateEcho() {
+    if (!this.echo || this.reveal) return;
+    const { echo } = this;
+    this.echo = null;
+    this.playScene(new EchoScene(this, echo));
+    if (FRIENDS.every((id) => this.game.run.story.echoes.includes(id))) this.unanswered = ECHO.unanswered;
   }
 
   gainKeepsake(id) {
@@ -280,6 +315,9 @@ export class DungeonState extends CombatState {
   }
 
   updateArea(dt) {
+    this.updateEcho();
+    if (this.storyScene || this.echo) return;
+    this.unanswered -= dt;
     this.playMemories(dt);
     if (this.storyScene) return;
     this.updateLook(dt);
@@ -314,6 +352,10 @@ export class DungeonState extends CombatState {
     }
     if (DungeonPlan.isBossRoom(type) && this.player.alive) this.honor();
     if (fought) this.sound('campCleared');
+    if (this.gate.story && DungeonPlan.isBossRoom(type) && this.player.alive && this.fallenAt) {
+      this.game.run.story.remember('echoes', this.fallenAt.id);
+      this.echo = this.fallenAt;
+    }
     this.game.saveRun();
   }
 
@@ -479,6 +521,8 @@ export class DungeonState extends CombatState {
 
   updateRealtime(realDt) {
     this.banner.update(realDt);
+    this.lastWord?.line.update(realDt);
+    if (this.lastWord?.line.finished) this.lastWord = null;
     this.reveal?.update(realDt);
     if (this.reveal?.finished) this.reveal = null;
     this.fadeAge += realDt;
@@ -490,6 +534,7 @@ export class DungeonState extends CombatState {
   renderArea(ctx) {
     const { visuals, theme } = this.map;
     const { time } = visuals;
+    if (this.gate.story) CampLeftovers.render(ctx, this.progress.floor);
     this.doors.forEach((door) => DungeonProps.door(ctx, door, { open: this.doorsOpen, time, theme }));
     DungeonProps.exit(ctx, { time, progress: this.exitTime / GATE_RULES.dwell.time });
     this.renderPrize(ctx, time);
@@ -513,7 +558,9 @@ export class DungeonState extends CombatState {
     const chest = type === 'treasure' || (type === 'boss' && cleared);
     const prompts = { rest: DUNGEON_TEXT.drink, captive: cleared ? DUNGEON_TEXT.free : DUNGEON_TEXT.guarded };
     this.boss?.renderLabels(ctx, this.simple, this.camera);
+    if (this.gate.story && this.boss && !this.intro) FriendRenderer.orb(ctx, this.boss.tierId, this.boss.x, this.boss.y - this.boss.radius - ECHO.hover.lift, { radius: ECHO.hover.radius, time: this.map.visuals.time });
     const prompt = chest ? DUNGEON_TEXT.open : prompts[type];
+    this.lastWord?.line.render(ctx, this.lastWord.x, this.lastWord.y - LAST_WORD.lift, LAST_WORD.size);
     if (this.reveal) this.reveal.render(ctx, this.simple);
     else if (prompt && !looted) DungeonProps.prompt(ctx, prompt, this.simple);
   }

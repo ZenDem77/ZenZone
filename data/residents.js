@@ -98,7 +98,7 @@ export const RESIDENTS = [
     role: { standard: 'The last witness', simple: 'Grandmother' },
     lines: [
       { standard: 'You’re the one who opened the cage. Sit, sit. These old bones remember every kindness.', simple: 'You saved me! Thank you, dear.' },
-      { standard: 'I still lay flowers where the gate stood. Four for the ones who stayed. One for the one who didn’t.', simple: 'I still bring flowers to the old gate. Five of them.' },
+      { standard: 'I still lay flowers where the gate stood. Four of them, every year. My knees complain. I tell them to be quiet.', simple: 'I still bring flowers to the old gate. Four, every year.' },
     ],
     again: { standard: 'Listen to the snow for a while. It’s quieter than people think, and kinder.', simple: 'Sit with me. The snow is quiet today.' },
   },

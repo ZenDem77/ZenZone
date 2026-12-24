@@ -2,9 +2,10 @@ import { CONFIG } from '../data/config.js';
 import { UiSounds } from './UiSounds.js';
 
 export class VolumeControl {
-  constructor(rightX, y) {
-    this.barCount = Math.round(1 / CONFIG.audio.volumeStep);
-    const { barWidth, barGap, iconSize, iconGap } = CONFIG.menus.volume;
+  constructor(rightX, y, { step = CONFIG.audio.volumeStep, barWidth = CONFIG.menus.volume.barWidth, barGap = CONFIG.menus.volume.barGap } = {}) {
+    this.step = step;
+    this.barCount = Math.round(1 / step);
+    const { iconSize, iconGap } = CONFIG.menus.volume;
     this.barWidth = barWidth;
     this.barGap = barGap;
     this.iconSize = iconSize;
@@ -24,18 +25,17 @@ export class VolumeControl {
   }
 
   handleInput(input, audio) {
-    const { volumeStep } = CONFIG.audio;
     let changed = false;
     if (input.wasPressed('KeyM')) {
       audio.toggleMute();
       changed = true;
     }
     if (input.wasPressed('Minus')) {
-      audio.setVolume(audio.effectiveVolume - volumeStep);
+      audio.setVolume(audio.effectiveVolume - this.step);
       changed = true;
     }
     if (input.wasPressed('Equal')) {
-      audio.setVolume(audio.effectiveVolume + volumeStep);
+      audio.setVolume(audio.effectiveVolume + this.step);
       changed = true;
     }
     changed = this.handleClick(input, audio) || changed;
@@ -49,7 +49,7 @@ export class VolumeControl {
       audio.toggleMute();
     } else {
       const index = Math.floor((input.mouse.x - this.barX(0)) / (this.barWidth + this.barGap));
-      audio.setVolume((Math.min(this.barCount - 1, Math.max(0, index)) + 1) * CONFIG.audio.volumeStep);
+      audio.setVolume((Math.min(this.barCount - 1, Math.max(0, index)) + 1) * this.step);
     }
     return true;
   }

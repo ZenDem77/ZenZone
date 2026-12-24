@@ -19,6 +19,10 @@ export class State {
 
   render() {}
 
+  get score() {
+    return null;
+  }
+
   get soundscape() {
     return null;
   }

@@ -5,6 +5,7 @@ import { ClassLook } from '../render/ClassLook.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
 import { ComfortControl } from './ComfortControl.js';
+import { MusicControl } from './MusicControl.js';
 import { SaveLabel } from './saves/SaveLabel.js';
 import { TextFit } from './TextFit.js';
 import { ThemePanel } from './ThemePanel.js';
@@ -28,6 +29,7 @@ export class PauseMenu {
     this.tutorialButton = createButton('Tutorial', 1, 'uiOpen');
     this.saveButton = createButton('Save & Exit', 2, null);
     this.volumeControl = new VolumeControl(width / 2 + volume.right, this.panel.y + volume.y);
+    this.musicControl = new MusicControl(width / 2 + volume.right, this.panel.y + volume.musicY);
     this.comfortControl = new ComfortControl(width / 2, this.panel.y + comfort.y);
   }
 
@@ -40,7 +42,7 @@ export class PauseMenu {
   }
 
   isHovering(mouse) {
-    return this.buttons.some((button) => button.isHovered(mouse)) || this.volumeControl.contains(mouse) || this.comfortControl.contains(mouse);
+    return this.buttons.some((button) => button.isHovered(mouse)) || this.volumeControl.contains(mouse) || this.musicControl.contains(mouse) || this.comfortControl.contains(mouse);
   }
 
   handleInput(input) {
@@ -68,6 +70,7 @@ export class PauseMenu {
     this.renderHero(ctx, run, simple);
     ThemePanel.divider(ctx, centerX, y + dividerY, width - 80);
     this.volumeControl.renderLabelled(ctx, audio, pick(MENU_TEXT.volume));
+    this.musicControl.renderLabelled(ctx, audio, pick(MENU_TEXT.music));
     this.comfortControl.render(ctx, mouse);
     this.resumeButton.label = pick(PAUSE_TEXT.resume);
     this.tutorialButton.label = pick(MENU_TEXT.tutorial);

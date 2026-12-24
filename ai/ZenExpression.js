@@ -20,6 +20,7 @@ export class ZenExpression extends EnemyExpression {
   choose(player) {
     const { enemy, reaction, mood } = this;
     if (!player.alive) return ZEN_FACES.mourning;
+    if (enemy.spent) return enemy.spent;
     if (enemy.state === 'staggered') return ZEN_FACES.staggered;
     if (enemy.state === 'windup') return mood.windup[enemy.attackType];
     if (reaction) return reaction.id;

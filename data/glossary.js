@@ -495,4 +495,13 @@ export const GLOSSARY_TERMS = [
       simple: 'The big arrow goes through enemies. It hits each one.',
     },
   },
+  {
+    id: 'batak',
+    locked: true,
+    term: { standard: 'Batak', simple: 'Batak' },
+    definition: {
+      standard: 'Filipino slang for someone who grinds endlessly or plays incredibly well. Praise or teasing, depending on who says it.',
+      simple: 'A Filipino word for someone who plays a lot, or plays very well.',
+    },
+  },
 ];

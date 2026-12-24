@@ -6,6 +6,8 @@ import { ITEM_DROPS } from '../data/usableItems.js';
 import { CAMP_RULES } from '../data/camps.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 import { DefendQuest } from '../quests/DefendQuest.js';
+import { EscortQuest } from '../quests/EscortQuest.js';
+import { FiresQuest } from '../quests/FiresQuest.js';
 import { DungeonQuest } from '../quests/DungeonQuest.js';
 import { GatherQuest } from '../quests/GatherQuest.js';
 import { HuntQuest } from '../quests/HuntQuest.js';
@@ -13,10 +15,11 @@ import { QuestText } from '../quests/QuestText.js';
 import { FountainRace } from '../quests/FountainRace.js';
 import { StillWater } from '../quests/StillWater.js';
 import { TrialQuest } from '../quests/TrialQuest.js';
+import { STORY_TALKS } from '../data/storyText.js';
 import { FEATS } from '../data/titles.js';
 import { RescueQuest } from '../quests/RescueQuest.js';
 
-const KINDS = { hunt: HuntQuest, gather: GatherQuest, rescue: RescueQuest, dungeon: DungeonQuest, defend: DefendQuest, trial: TrialQuest };
+const KINDS = { hunt: HuntQuest, gather: GatherQuest, rescue: RescueQuest, escort: EscortQuest, fires: FiresQuest, dungeon: DungeonQuest, defend: DefendQuest, trial: TrialQuest };
 
 export class QuestSystem {
   constructor(run) {
@@ -59,12 +62,20 @@ export class QuestSystem {
 
   conversation(resident, world) {
     const active = this.log.activeFrom(resident.id);
+    if (active?.done && STORY_TALKS[active.id]) return { scene: this.storyReturn(active.id), finish: active.id };
     if (active?.done) return { pages: [QUEST_STORIES[active.id].done], finish: active.id };
     if (active) return { pages: [QUEST_TEXT.waiting], values: { goal: QuestText.goal(active, world.game.tutorialProgress.simpleMode) } };
     const id = this.log.offerFrom(resident.id);
     if (!id) return null;
     if (this.log.isFull) return { pages: [QUEST_TEXT.full], values: { maxQuests: QUEST_RULES.maxActive } };
+    if (STORY_TALKS[id]) return { scene: STORY_TALKS[id].offer, offer: id };
     return { pages: [QUEST_STORIES[id].offer], offer: id };
+  }
+
+  storyReturn(id) {
+    const { done, early } = STORY_TALKS[id];
+    if (id === 'campfires' && this.log.finished.includes('echoes')) return STORY_TALKS.book;
+    return id === 'echoes' && !this.run.story.door ? early : done;
   }
 
   offerNote(id, simple) {
@@ -127,6 +138,7 @@ export class QuestSystem {
     this.log.tick(dt);
     if (world.enemies.some((enemy) => !this.belongs(enemy))) world.enemies = world.enemies.filter((enemy) => this.belongs(enemy));
     this.kinds.rescue.tickFreed(dt);
+    this.kinds.escort.tick(dt);
     this.kinds.trial.sweep(world);
     Object.entries(this.feats).filter(([feat]) => !this.run.titles.has(FEATS[feat].title)).forEach(([, feat]) => feat.update(dt, world));
     for (const quest of this.log.active) {
@@ -146,12 +158,12 @@ export class QuestSystem {
   }
 
   markers(world) {
-    const spots = this.log.active.map((quest) => ({ quest, at: this.target(quest, world) })).filter(({ at }) => at);
+    const spots = this.log.active.flatMap((quest) => (quest.done ? [this.giver(quest, world)] : this.kindOf(quest).targets(quest, world)).map((at) => ({ quest, at }))).filter(({ at }) => at);
     return spots.map(({ quest, at }) => {
       const beside = at.rank ? QUEST_VIEW.gateOffset : 0;
       return {
         type: 'quest',
-        id: quest.id,
+        id: at.fire ? `${quest.id}-${at.fire}` : quest.id,
         x: at.x + beside,
         y: at.y - beside,
         ready: quest.done,

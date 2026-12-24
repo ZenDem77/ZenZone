@@ -5,6 +5,7 @@ import { ClassTab } from '../ui/character/ClassTab.js';
 import { QuestsTab } from '../ui/character/QuestsTab.js';
 import { TitlesTab } from '../ui/character/TitlesTab.js';
 import { CompanionTab } from '../ui/character/CompanionTab.js';
+import { MemoriesTab } from '../ui/character/MemoriesTab.js';
 import { InventoryTab } from '../ui/character/InventoryTab.js';
 
 export const CHARACTER_TABS = [
@@ -79,6 +80,16 @@ export const CHARACTER_TABS = [
       { type: 'line', points: [[-0.6, 0.2], [-0.6, -0.85], [-0.2, -0.45], [0.2, -0.45], [0.6, -0.85], [0.6, 0.2], [0, 0.85], [-0.6, 0.2]] },
       { type: 'circle', cx: -0.24, cy: 0.05, r: 0.11, fill: true },
       { type: 'circle', cx: 0.24, cy: 0.05, r: 0.11, fill: true },
+    ],
+  },
+  {
+    id: 'memories',
+    label: 'Memories',
+    ribbonColor: '#4a5a8c',
+    tab: MemoriesTab,
+    icon: [
+      { type: 'line', points: [[0, -0.9], [0.55, -0.1], [0.4, 0.6], [0, 0.85], [-0.4, 0.6], [-0.55, -0.1], [0, -0.9]] },
+      { type: 'circle', cx: 0, cy: 0.35, r: 0.18, fill: true },
     ],
   },
   {

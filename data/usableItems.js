@@ -66,7 +66,7 @@ export const ITEM_DROPS = {
     { item: 'campfireKit', chance: 0.25, tier: 'legend', difficulties: [1] },
     { item: 'huntersWhistle', chance: 0.02, tier: 'elite', difficulties: [1, 2, 3] },
   ],
-  quests: { gather: 'waystoneShard', rescue: 'waystoneShard', hunt: 'huntersWhistle' },
+  quests: { gather: 'waystoneShard', rescue: 'waystoneShard', escort: 'waystoneShard', hunt: 'huntersWhistle' },
 };
 
 export const WAYSTONE = {

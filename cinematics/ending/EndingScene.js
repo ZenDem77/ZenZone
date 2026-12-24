@@ -49,6 +49,10 @@ export class EndingScene {
     return Easing.clamp01((this.time - from) / length);
   }
 
+  get score() {
+    return null;
+  }
+
   get zoom() {
     const [from, to] = this.timing.zoom;
     return from + (to - from) * Easing.inOut(this.span(0, this.timing.duration));

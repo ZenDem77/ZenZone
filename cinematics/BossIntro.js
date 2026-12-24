@@ -5,6 +5,7 @@ import { DimensionalRift } from '../effects/DimensionalRift.js';
 import { ZEN_LINES, ZEN_SPEECH } from '../data/zenLines.js';
 import { Companion } from '../entities/Companion.js';
 import { SpokenLine } from './SpokenLine.js';
+import { StoryProgress } from '../systems/StoryProgress.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { FaceRenderer } from '../render/FaceRenderer.js';
 import { BossNameCard } from './BossNameCard.js';
@@ -34,6 +35,7 @@ export class BossIntro {
 
   static linesFor(run) {
     const { story, difficulty } = run;
+    if (StoryProgress.lastFight(run)) return story.tell('youKnowNow') ? ZEN_LINES.last : null;
     if (story.ended) return ZEN_LINES.rematch[story.rematches++ % ZEN_LINES.rematch.length];
     return story.hear(difficulty) ? ZEN_LINES.intro[difficulty] : null;
   }

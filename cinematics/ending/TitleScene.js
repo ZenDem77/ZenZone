@@ -1,6 +1,8 @@
 import { CONFIG } from '../../data/config.js';
 import { COMPANION } from '../../data/companion.js';
 import { ENDING_TIMING, TITLES_AFTER } from '../../data/ending.js';
+import { FRIENDS } from '../../data/song.js';
+import { Song } from '../../systems/Song.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
 import { EndingScene } from './EndingScene.js';
@@ -9,6 +11,10 @@ export class TitleScene extends EndingScene {
   constructor(stage) {
     super(stage, ENDING_TIMING.title);
     this.cues = this.timing.lines.map(({ at, sound }) => [at, () => stage.sound(sound)]);
+  }
+
+  get score() {
+    return this.time >= this.timing.songAt ? Song.score('whole', [...FRIENDS, 'zen']) : null;
   }
 
   opacityOf({ at, fadeIn, hold, fadeOut }) {

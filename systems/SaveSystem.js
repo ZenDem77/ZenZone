@@ -305,11 +305,12 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, shake: 1, reduceFlashes: false, hideCompanion: false };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
       const comfort = {
+        musicVolume: typeof data?.musicVolume === 'number' && data.musicVolume >= 0 && data.musicVolume <= 1 ? data.musicVolume : defaults.musicVolume,
         shake: CONFIG.comfort.shakeLevels.includes(data?.shake) ? data.shake : defaults.shake,
         reduceFlashes: data?.reduceFlashes === true,
         hideCompanion: data?.hideCompanion === true,
@@ -322,7 +323,7 @@ export class SaveSystem {
   }
 
   static loadTutorialProgress() {
-    const defaults = { simpleMode: false, finished: [], guideStarted: false };
+    const defaults = { simpleMode: false, finished: [], guideStarted: false, words: [] };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.tutorialKey) ?? 'null');
       if (!data || typeof data !== 'object') return defaults;
@@ -330,6 +331,7 @@ export class SaveSystem {
         simpleMode: data.simpleMode === true,
         finished: Array.isArray(data.finished) ? data.finished.filter((id) => typeof id === 'string') : [],
         guideStarted: data.guideStarted === true,
+        words: Array.isArray(data.words) ? data.words.filter((id) => typeof id === 'string') : [],
       };
     } catch {
       return defaults;

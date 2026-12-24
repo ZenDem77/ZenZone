@@ -17,7 +17,7 @@ export class TutorialHub {
     this.allowClassChange = true;
     this.closeLabel = TUTORIAL_UI.back;
     this.cards = this.buildCards();
-    this.glossary = new GlossaryPage();
+    this.glossary = new GlossaryPage(progress);
     this.page = 'lessons';
     const { buttons, toggle } = CONFIG.tutorial.hub;
     const toggleY = buttons.y + (buttons.height - toggle.height) / 2;
@@ -108,6 +108,7 @@ export class TutorialHub {
     if (leaving) return { type: 'close' };
     if (this.simpleButton.isClicked(input)) this.progress.setSimpleMode(!this.simple);
     if (this.page === 'lessons' && this.glossaryButton.isClicked(input)) {
+      this.glossary.refresh();
       this.showPage('glossary');
       return null;
     }

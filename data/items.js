@@ -88,6 +88,23 @@ export const TOTEM = {
   hint: 'Works by itself',
 };
 
+export const STORY_BLOSSOM = {
+  id: 'fifthFlower',
+  type: 'keepsake',
+  kind: 'blossom',
+  name: 'The Fifth Flower',
+  rarity: 'legendary',
+  color: '#ffffff',
+  shape: 'blossom',
+  sound: 'pickupEpic',
+  difficulty: 0,
+  exp: 0,
+  stackLimit: 1,
+  permanent: true,
+  lines: ['Ebba picked five this year.', 'This one is not for a grave.'],
+  hint: 'Give it to him',
+};
+
 const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([difficulty, values]) => (
   Object.entries(values).map(([kind, exp]) => {
     const id = `${kind}${difficulty}`;
@@ -103,7 +120,7 @@ const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([diff
   })
 )));
 
-export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL, [TOTEM.id]: TOTEM, ...Object.fromEntries(USABLE_ITEMS.map((item) => [item.id, item])) };
+export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL, [TOTEM.id]: TOTEM, [STORY_BLOSSOM.id]: STORY_BLOSSOM, ...Object.fromEntries(USABLE_ITEMS.map((item) => [item.id, item])) };
 
 export function getItem(id) {
   return ITEMS[id] ?? null;

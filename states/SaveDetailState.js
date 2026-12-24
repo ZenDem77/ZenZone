@@ -98,6 +98,8 @@ export class SaveDetailState extends State {
     if (clicked === this.enterButton) this.game.enterWorld(() => this.game.continueRun(this.slot));
     if (clicked === this.watchButton) this.game.changeState('Ending', { slot: this.slot, run: this.preview.run });
     if (!clicked) this.book.update(this.game.step, input, this.context);
+    const memory = this.book.activeTab.takeRequest?.();
+    if (memory) this.game.openMemory(memory, { run: this.preview.run });
   }
 
   updatePrompt(input) {

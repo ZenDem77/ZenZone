@@ -28,6 +28,8 @@ export const ZEN_FACES = {
   tired: 'zenTired',
   mourning: 'zenBlink',
   calling: 'zenBlink',
+  spent: 'zenGriefLowered',
+  asking: 'zenGrief',
 };
 
 export const ZEN_LOOK = { tiredBelow: 0.25, blinkTime: 0.12, turnRate: 2.2, callTime: 0.5 };

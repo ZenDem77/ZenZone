@@ -19,6 +19,8 @@ export const QUEST_TYPES = {
   trial: { worth: 4, packs: [[]] },
   gather: { worth: 0.8, packs: [[], ['legend']], twistDistance: [420, 560] },
   rescue: { worth: 1, packs: [['elite', 'common', 'common', 'common'], [], ['elite', 'elite', 'common', 'common'], []] },
+  escort: { worth: 1, packs: [['elite', 'common', 'common', 'common'], [], []] },
+  fires: { worth: 1.8, packs: [[]] },
   dungeon: { worth: 1.8, packs: [[], ['legend', 'elite', 'elite']] },
   defend: {
     worth: 1.8,
@@ -89,10 +91,11 @@ export const QUEST_PAGE = {
 };
 
 export const QUESTS = {
-  pages: { type: 'gather', giver: 'ysolde', trust: 1, points: 1, tier: 'elite', need: 4, story: 1, once: true },
-  witness: { type: 'rescue', giver: 'hroald', trust: 0, points: 1, story: 2, once: true, after: 'pages' },
+  pages: { type: 'gather', giver: 'ysolde', trust: 1, points: 1, tier: 'elite', need: 4, story: 1, once: true, notes: true },
+  witness: { type: 'escort', giver: 'hroald', trust: 0, points: 1, story: 2, once: true, after: 'pages' },
   keybearer: { type: 'hunt', giver: 'zahra', trust: 0, points: 1, story: 3, once: true, after: 'witness', totem: true },
-  echoes: { type: 'trial', giver: 'ysolde', trust: 0, points: 3, crystals: 2, story: 4, once: true, after: 'keybearer', title: 'remembered' },
+  campfires: { type: 'fires', giver: 'ysolde', trust: 0, points: 2, need: 4, story: 4, once: true, after: 'keybearer' },
+  echoes: { type: 'trial', giver: 'ysolde', trust: 0, points: 3, crystals: 2, story: 5, once: true, after: 'campfires', title: 'remembered' },
   dream: { type: 'hunt', giver: 'noor', trust: 0, points: 2, hidden: true, talks: 5, once: true, twist: true, title: 'dreamwalker' },
   prowler: { type: 'hunt', giver: 'tobin', trust: 0, points: 1 },
   apples: { type: 'gather', giver: 'odile', trust: 0, points: 1, tier: 'common', need: 8 },
