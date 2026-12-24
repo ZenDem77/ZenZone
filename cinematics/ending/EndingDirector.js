@@ -1,11 +1,13 @@
 import { ENDING_SCENES } from '../../data/ending.js';
+import { MorningScene } from '../morning/MorningScene.js';
 import { FallScene } from './FallScene.js';
 import { LaughScene } from './LaughScene.js';
 import { LettingGoScene } from './LettingGoScene.js';
+import { TitleAgainScene } from './TitleAgainScene.js';
 import { TitleScene } from './TitleScene.js';
 import { WalkOutScene } from './WalkOutScene.js';
 
-const CLASSES = { fall: FallScene, laugh: LaughScene, lettingGo: LettingGoScene, walkOut2d: WalkOutScene, title: TitleScene };
+const CLASSES = { fall: FallScene, laugh: LaughScene, lettingGo: LettingGoScene, walkOut: WalkOutScene, morning: MorningScene, title: TitleScene, titleAgain: TitleAgainScene };
 
 export class EndingDirector {
   constructor(stage, { scenes = ENDING_SCENES, classes = CLASSES } = {}) {
@@ -42,6 +44,10 @@ export class EndingDirector {
 
   get score() {
     return this.scene?.score ?? null;
+  }
+
+  get beds() {
+    return this.scene?.beds ?? {};
   }
 
   get finished() {
@@ -97,7 +103,7 @@ export class EndingDirector {
   }
 
   skip() {
-    this.scene?.skip();
+    if (this.stage.canSkip) this.scene?.skip();
   }
 
   render(ctx) {

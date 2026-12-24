@@ -8,7 +8,8 @@ import { TextFit } from '../TextFit.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class CharacterPortrait {
-  constructor() {
+  constructor({ showsTitles = true } = {}) {
+    this.showsTitles = showsTitles;
     this.puppet = null;
     this.time = 0;
     this.hoveredCharacter = false;
@@ -94,7 +95,7 @@ export class CharacterPortrait {
     const inside = mouse.x >= page.x && mouse.x <= page.x + page.width && mouse.y >= page.y && mouse.y <= page.y + page.height;
     this.puppet.aimAngle = inside ? Math.atan2(mouse.y - center.y, mouse.x - center.x) : this.restAngle;
     this.hoveredCharacter = Math.hypot(mouse.x - center.x, mouse.y - center.y) <= this.bodyRadius() * this.settings.clickRadius;
-    this.hoveredSlot = Array.from({ length: TITLE_LIMIT }).findIndex((_, index) => {
+    this.hoveredSlot = Array.from({ length: this.showsTitles ? TITLE_LIMIT : 0 }).findIndex((_, index) => {
       const slot = this.slotCenter(page, index);
       return Math.hypot(mouse.x - slot.x, mouse.y - slot.y) <= this.settings.slots.radius;
     });
@@ -159,7 +160,7 @@ export class CharacterPortrait {
     this.puppet.render(ctx, this.time);
     ctx.restore();
     this.renderInfo(ctx, page, player);
-    this.renderSlots(ctx, page, state);
+    if (this.showsTitles) this.renderSlots(ctx, page, state);
   }
 
   renderOverlay(ctx, mouse, { state }) {

@@ -53,6 +53,10 @@ export class EndingScene {
     return null;
   }
 
+  get beds() {
+    return {};
+  }
+
   get zoom() {
     const [from, to] = this.timing.zoom;
     return from + (to - from) * Easing.inOut(this.span(0, this.timing.duration));
@@ -66,7 +70,7 @@ export class EndingScene {
     this.draw(ctx);
     CinematicOverlay.renderBars(ctx, ENDING_VIEW.bars, 1);
     this.renderSpeech(ctx);
-    CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, ENDING_VIEW.bars.height);
+    if (this.stage.canSkip) CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, ENDING_VIEW.bars.height);
   }
 
   renderSpeech(ctx) {

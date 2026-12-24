@@ -128,3 +128,38 @@ test('a companion never wears a keepsake that does not exist', () => {
   for (const worn of ['__proto__', 'nobody', null]) assert.equal(new CompanionLog({ found: true, worn }).worn, null);
   assert.equal(new CompanionLog({ found: true, worn: 'matt' }).worn, 'matt');
 });
+
+test('every page of the book opens in the leveling lesson, with and without a world', () => {
+  [false, true].forEach((inWorld) => {
+    const game = newRun();
+    if (inWorld) game.startLessonFromRun({ lessonId: 'levels' });
+    else {
+      game.exitRun(false);
+      game.changeState('Tutorial', { lessonId: 'levels' });
+    }
+    run(game, 0.5);
+    const { currentState: state } = game;
+    state.openCharacterScreen();
+    run(game, 1);
+    const { characterScreen: book } = state;
+    Object.assign(game.input.mouse, book.portrait.slotCenter(book.book.pages.left, 0));
+    book.tabs.forEach((_, index) => {
+      book.selectTab(index);
+      run(game, 0.1);
+      game.render();
+    });
+    assert.equal(book.portrait.hoveredTab, null);
+    assert.ok(book.tabs.every(({ definition }) => !['quests', 'titles', 'companion', 'memories'].includes(definition.id)));
+  });
+});
+
+test('the save book closes when its save is gone', () => {
+  const game = newRun();
+  game.saveRun();
+  game.exitRun(true);
+  storage.clear();
+  game.changeState('SaveDetail', { slot: 1 });
+  assert.equal(game.currentStateName, 'Menu');
+  run(game, 0.1);
+  game.render();
+});

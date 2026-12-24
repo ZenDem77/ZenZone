@@ -127,6 +127,8 @@ const LOOPS = {
   sunBeamBurn: record(1, 0.6, clip('fireLoop', 0.7, { rate: 0.8 }), clip('fireLoop', 0.5, { rate: 1.13 })),
   sandDig: record(1, 0.5, clip('sandLoop', 0.7, { rate: 0.9 }), clip('sandLoop', 0.5, { rate: 1.37 })),
   frostPresence: record(1, 0.8, clip('coldWind', 0.6)),
+  morningBirds: record(1, 0, clip('dawnBirds', 1)),
+  morningFire: record(1, 0.6, clip('fireLoop', 0.6, { rate: 0.7 })),
 };
 
 export const RECORDING_GROUPS = { player: PLAYER, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, cutscenes: CUTSCENES };

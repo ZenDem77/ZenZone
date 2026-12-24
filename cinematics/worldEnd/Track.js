@@ -3,6 +3,7 @@ export class Track {
     if (kind === 'in') return t ** 3;
     if (kind === 'soft') return t * t;
     if (kind === 'out') return 1 - (1 - t) ** 3;
+    if (kind === 'rest') return 1 - (1 - t) ** 2;
     if (kind === 'hold') return 0;
     if (kind === 'line') return t;
     return t * t * (3 - 2 * t);

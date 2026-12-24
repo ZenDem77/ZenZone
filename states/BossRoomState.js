@@ -13,8 +13,10 @@ import { BossOutro } from '../cinematics/BossOutro.js';
 import { Backstage } from '../cinematics/worldEnd/Backstage.js';
 import { WorldEnd } from '../cinematics/worldEnd/WorldEnd.js';
 import { EndingDirector } from '../cinematics/ending/EndingDirector.js';
+import { MorningSet } from '../cinematics/morning/MorningSet.js';
 import { EndingStage } from '../cinematics/ending/EndingStage.js';
 import { SpokenLine } from '../cinematics/SpokenLine.js';
+import { REMATCH_SCENES } from '../data/ending.js';
 import { BOSS_PHASE } from '../data/dungeonBosses.js';
 import { ZEN_LINES, ZEN_SPEECH } from '../data/zenLines.js';
 import { Companion } from '../entities/Companion.js';
@@ -46,6 +48,8 @@ export class BossRoomState extends CombatState {
     this.boss = null;
     this.crystalGained = false;
     this.ending = null;
+    this.endingHeld = false;
+    this.morning = new MorningSet();
     this.mercy = null;
     this.keepsakeGained = false;
     this.plea = null;
@@ -87,6 +91,16 @@ export class BossRoomState extends CombatState {
   }
 
   loadSteps() {
+    const morning = this.leadsToMorning ? this.morning.steps(this.game, this.game.run) : [];
+    return [...this.fightSteps(), ...morning];
+  }
+
+  get leadsToMorning() {
+    const { run } = this.game;
+    return this.boss.peaceful || StoryProgress.lastFight(run);
+  }
+
+  fightSteps() {
     const { ultimate } = this.boss;
     if (!ultimate) return this.buildSteps();
     const repair = ultimate.used ? [() => { this.floor = this.backstage.floor(this); }] : [];
@@ -116,7 +130,24 @@ export class BossRoomState extends CombatState {
 
   pause() {
     this.worldEnd?.halt();
+    if (this.ending) {
+      this.endingHeld = true;
+      this.ending.stage.hush();
+    }
     super.pause();
+  }
+
+  loseFocus() {
+    if (this.ending && !this.paused) this.pause();
+    else super.loseFocus();
+  }
+
+  get holdsScore() {
+    return this.paused && this.ending !== null;
+  }
+
+  get beds() {
+    return this.paused ? {} : this.ending?.beds ?? {};
   }
 
   loadInfo() {
@@ -163,13 +194,27 @@ export class BossRoomState extends CombatState {
   }
 
   exit() {
-    this.ending?.dispose();
+    if (this.ending) {
+      this.ending.dispose();
+      this.morning.free();
+      this.game.sharpen(1);
+    }
     this.ending = null;
+    this.endingHeld = false;
     if (!this.mercy) return;
     this.mercy = null;
     this.player.unarmed = false;
     this.companion.puppet = null;
     this.stopSound('endingWind');
+  }
+
+  stepAway() {
+    this.game.sharpen(1);
+    if (this.mercy) this.stopSound('endingWind');
+  }
+
+  comeBack() {
+    if (this.mercy && !this.ending) this.startSound('endingWind');
   }
 
   update(dt) {
@@ -202,7 +247,8 @@ export class BossRoomState extends CombatState {
       return;
     }
     if (this.ending) {
-      if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.ending.skip();
+      if (this.game.input.wasPressed('Escape')) this.pause();
+      else if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.ending.skip();
       return;
     }
     if (this.outro.playing) {
@@ -215,7 +261,7 @@ export class BossRoomState extends CombatState {
 
   updateRealtime(realDt) {
     if (this.ending) {
-      this.updateEnding(realDt);
+      if (!this.paused) this.updateEnding(realDt);
       return;
     }
     if (this.boss.ultimate) this.backstage.tend(this);
@@ -228,12 +274,19 @@ export class BossRoomState extends CombatState {
   }
 
   updateEnding(realDt) {
+    this.game.sharpen(this.morning.sharpness);
+    if (this.endingHeld) {
+      this.endingHeld = false;
+      this.ending.stage.wake();
+    }
     this.ending.update(realDt);
     if (!this.ending.finished) return;
+    this.game.run.story.morning = true;
+    this.game.saveRun();
     this.game.changeState('End', { result: 'win', player: this.player, fadesIn: true, crystalGained: this.crystalGained, trueEnding: true });
   }
 
-  startEnding() {
+  startEnding({ armed = false, ...options } = {}) {
     const { run, tutorialProgress } = this.game;
     this.clearTimeEffects();
     this.ending = new EndingDirector(new EndingStage({
@@ -243,10 +296,13 @@ export class BossRoomState extends CombatState {
       simple: tutorialProgress.simpleMode,
       crystal: this.crystalGained,
       keepsake: this.keepsakeGained,
+      canSkip: run.story.morning,
+      armed,
+      morning: this.morning,
       sound: (name) => this.sound(name),
       startSound: (name) => this.startSound(name),
       stopSound: (name) => this.stopSound(name),
-    }));
+    }), options);
   }
 
   claimVictory() {
@@ -359,6 +415,7 @@ export class BossRoomState extends CombatState {
   render(ctx) {
     if (this.ending) {
       this.ending.render(ctx);
+      if (this.paused) this.renderPaused(ctx);
       return;
     }
     if (this.outro.playing) {
@@ -410,7 +467,7 @@ export class BossRoomState extends CombatState {
     this.stopSound('charge');
     this.player.resetMotion();
     this.game.setPointer(false);
-    this.outro.start(enemy, this.crystalGained);
+    this.outro.start(enemy, this.crystalGained, this.boss.peaceful);
   }
 
   openGate() {
@@ -419,6 +476,10 @@ export class BossRoomState extends CombatState {
   }
 
   onOutroFinished() {
+    if (this.outro.leadsOn) {
+      this.startEnding({ scenes: REMATCH_SCENES, armed: true });
+      return;
+    }
     this.game.changeState('End', { result: 'win', player: this.player, fadesIn: true, crystalGained: this.crystalGained });
   }
 

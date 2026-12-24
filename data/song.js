@@ -32,7 +32,7 @@ export const SONG_SCORES = {
   door: { bar: 3.4, voice: 'piano', lead: 0.6, strings: 1, loops: true, bars: [...VERSE, {}] },
   unanswered: { bar: 1.3, voice: 'piano', lead: 0.9, bars: [{ lead: 'matt' }, { lead: 'qyrie' }, { lead: 'terence' }, { lead: 'frank' }] },
   night: { bar: 2.8, voice: 'piano', lead: 0.85, strings: 1, box: 0.5, loops: true, bars: [...VERSE, ...ANSWER, { chord: 'C' }] },
-  whole: { bar: 1.9, voice: 'piano', lead: 1, strings: 1.1, box: 0.6, bars: [...VERSE, ...ANSWER, HOME] },
+  dawn: { bar: 3, voice: 'piano', lead: 1, strings: 1.1, box: 0.6, bars: [HOME, ...VERSE, ...ANSWER, HOME] },
   home: { bar: 4, voice: 'piano', lead: 1, strings: 1.1, box: 0.6, bars: [HOME] },
   finished: { bar: 2.9, voice: 'piano', lead: 0.7, strings: 0.9, box: 0.45, loops: true, bars: [...VERSE, ...ANSWER, HOME, { chord: 'F' }, {}] },
 };

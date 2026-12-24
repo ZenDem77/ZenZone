@@ -15,6 +15,7 @@ export class StoryLog {
     this.door = data?.door === true;
     this.night = data?.night === true;
     this.laidDown = data?.laidDown === true;
+    this.morning = data?.morning === true;
     this.carried = isWhole(data?.carried) ? data.carried : 0;
   }
 
@@ -37,6 +38,6 @@ export class StoryLog {
   }
 
   serialize() {
-    return { memories: this.memories, violet: this.violet, heard: [...this.heard], rematches: this.rematches, ended: this.ended, told: [...this.told], fires: [...this.fires], echoes: [...this.echoes], door: this.door, night: this.night, laidDown: this.laidDown, carried: this.carried };
+    return { memories: this.memories, violet: this.violet, heard: [...this.heard], rematches: this.rematches, ended: this.ended, told: [...this.told], fires: [...this.fires], echoes: [...this.echoes], door: this.door, night: this.night, laidDown: this.laidDown, morning: this.morning, carried: this.carried };
   }
 }

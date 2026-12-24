@@ -9,6 +9,10 @@ export class State {
 
   exit() {}
 
+  stepAway() {}
+
+  comeBack() {}
+
   loadSteps() {
     return [];
   }

@@ -46,7 +46,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character book are blocked. In a tutorial lesson HP refills instead. |
 | End Screen | Shows victory or defeat, playtime, and difficulty; after a win offers Stay, Continue to the next difficulty (with a warning screen), Fight Zen again, or End, after a loss offers Revive or Main Menu |
 | Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music and comfort settings (screen shake and flashes), with Resume, Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
-| Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended) |
+| Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
 
 ## 4. Classes
@@ -463,11 +463,20 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 | laugh | 10.4s | “…Snow.” She laughs, but only four of her five notes. He looks at the player: “…Batak.” One heartbeat, then he laughs, and the song reaches its last note for the first time. His first smile |
 | lettingGo | 6s | “Two, then.” “Go.” Snow returns, he stands up, his half of Qyrie's clasp glints, and the crystal and keepsake appear |
 | walkOut | 5s | The player and Snow leave through the portal while Zen holds it open from inside |
-| title | 20s | On black, each fading slowly in and out: Only One Walks Out, But this time…, Two Walked Out (larger, with a soft glow and thicker snow) |
+| morning | 40s | The 3D scene outside the portal, described below |
+| title | 20s | On black, fading slowly in and out: Only One Walks Out, But this time…. Then the sunrise returns with two sets of tracks, and Two Walked Out fades in over the sky |
 
-- **Room for new scenes:** data/ending.js lists the scenes, each with its versions, best first: `{ id: 'walkOut', versions: ['walkOut3d', 'walkOut2d'] }`. The planned 3D walk out needs one class with the methods of cinematics/ending/EndingScene.js, registered as `walkOut3d` in EndingDirector.js. Versions that are missing, unsupported, not ready or that throw are skipped, down to the next scene if none work.
+- **Morning (cinematics/morning/, data/morning/):** nobody speaks.
+  - 0–5s: it is night, and a thin line of violet light opens into the portal, seen from outside. 5–12s: the player steps into fresh snow and Snow peeks over their shoulder.
+  - 12–18s: the player looks back. Zen holds the door, nods once, and the door closes. 18–25s: the dark, lit only by Snow.
+  - 25–35s: the sun comes up over the desert, the river, the towns and the snowfield. The guests from The Night Before wait around a campfire, and one of them waves.
+  - 35–40s: Snow laughs and the player walks down. Behind them are two sets of tracks. No text ever explains the second one.
+  - The player's hands are empty after the true ending. On rematches they carry their weapon.
+- **Skipping:** the first time Morning plays in a save, no scene of the ending can be skipped. Once it has been seen to its end, Enter skips one scene at a time. Esc, or leaving the window, pauses it with its sound. The Save Book and the Memories page can always skip.
+- **2D version:** it tells the same scene with the same timing. It plays without WebGL 2 or when the 3D draws too slowly, and it carries on from the same moment if the 3D stops midway.
+- **Room for new scenes:** data/ending.js lists the scenes, each with its versions, best first. A new scene needs one class with the methods of cinematics/ending/EndingScene.js, registered in EndingDirector.js. Versions that are missing, unsupported, not ready or that throw are skipped, down to the next scene if none work.
 - Scenes get the hero, Snow and Zen’s look from EndingStage.js, not from the boss room, so they also play from the Save Book (states/EndingState.js).
-- **Afterwards:** rematches use the normal defeat scene with his calm face and end on Two Walked Out. The save card and Save Book show a snowflake seal, and Ysolde has a new line.
+- **Afterwards:** every Apex win plays the normal defeat scene with his calm face, then Morning, then Two Walked Out over the sunrise. A save that saw the ending before Morning existed gets it on its next Apex win, without a skip that one time. The save card and Save Book show a snowflake seal, and Ysolde has a new line.
 
 ## 10. Map and Boss Room
 
@@ -709,7 +718,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 - **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty, an HP bar, and three Title slots, which show the worn titles and open the Titles page (§10.4). Right page: one of seven pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
-- **Tutorial hub: Tutorial in the menu opens a hub of 13 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
+- **Tutorial hub: Tutorial in the menu opens a hub of 13 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The book in the materials lesson shows only the pages about the practice hero (Stats, Level, Skills, Class and Inventory). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
 - **Simple Mode: a toggle in the hub that switches every lesson and glossary text to a short, plain version in larger type (26 px instead of 18 px). The choice is saved with tutorial progress.**
 - **Glossary: an open book with the terms on the left page and the chosen one on the right, 59 game terms in data/glossary.js, each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in violet and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character book, choosing a target level, the six stats, and what a fall can cost.**
 - **Minimap:** a circular minimap in the top left (200 px across, 16 px from the edges), shown on the map only and hidden in the boss room. It shows a circle of world space twice the camera width across (2560 px), centered on the player and not rotating. Its background is the same painted picture as the world map, so grass, water, paths, trees and rocks keep the area's colors. On top: the player as a white arrow with a view cone, enemies as violet dots that grow with their tier, waypoints, camps, the boss entrance and the pin. The entrance and the pin stay at the rim when they are far away. The frame is dark violet with a pale inner ring and brightens on hover, with an "M Map" hint below. It is drawn in screen space, so camera zoom and shake do not affect it.
@@ -723,6 +732,12 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **Landing:** the damage lands with a short, hard shake, and control returns 0.5s later while rubble rains down. The new floor has pieces of both worlds in it, and its glowing cracks cool to dark lines.
   - **Which one plays:** the loading screen builds the 3D one and practices it, the warning included, so nothing stutters the first time. The 2D one takes over when the browser has no fast WebGL 2, when a frame takes more than 22 ms even at two thirds of the size, or when the graphics card is lost. If that happens during the scene, the cast is called off without damage and he casts the 2D one a few seconds later.
   - The pictures are painted on the loading screen before the fight and the sound is mixed in the background, which takes a few seconds. Until both are ready he fights without his ultimate.
+- **Morning (§9.4):** 40s on real time, drawn with Worldfall's 3D engine and hero model. It is prepared on the boss room's loading screen, only when it can play, and given back to the graphics card afterward. There are no flashes.
+  - **Light:** one main light at a time, the moon and then the sun, with real shadows that are sharp where they touch and soften with distance. The portal and Snow cast light and shadows too, the campfire lights the guests, and light shafts show in the air. Low sun shines through the snowfield with blue shadows, small sparkles and pressed-in footprints.
+  - **Air and lens:** haze that thickens in the valley, drifting mist and blown snow, breath, chimney and campfire smoke, a soft focus on the player, and filmic colors (AgX).
+  - **Motion:** the player leans into the walk, breathes when still, and the cape trails behind. Every step lands on its footprint with its sound and a puff of snow, turns settle instead of stopping dead, Zen bows as a solid 3D shape, Snow glows with each note of her laugh, and the camera drifts slightly.
+  - **Sharpness:** the game's canvas grows up to 2x during the ending to match the screen, then goes back.
+  - **Quality:** six levels in data/morning/solid.js, from 2x size with every effect to two thirds of the size with simpler shadows and no air or focus effects. The loading screen draws five moments of the scene and steps down until each frame is fast enough; if the last level is still slower than 22ms, the 2D version plays.
 - **Skill cast (E):** 0.42s of build-up while the fight holds still, then a 0.3s release over live play (cinematics/casts/). The world dims, the camera pushes in to 1.16x, and a slanted banner in the skill's color slides across the top with a close-up of the class and the skill's name, leaving before the fight resumes. Aegis: six shield plates fly in and lock around the player. Earthsplitter: the player leaps while the ground cracks and embers are pulled in, then slams. Starfall: a star circle opens, sparks gather into the bow, and a beam shoots up. Gale Step: wind ribbons tighten, then streak along the blink. The last 0.07s is a single dark impact frame with spikes of light, drawn dark so it also suits Reduced Flashes.
 - **Ultimate icon:** above the E icon, 76 px. It fills from the bottom as it charges and shimmers when full.
 - **Penta Crystal look:** a faceted pink pentagon with a soft glow on the ground.
@@ -755,6 +770,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - Terence: cracking ice, glass shards and frozen wind. The room freeze builds for its whole length, then shatters.
   - Frank: flickering flames, embers and sand. Digging and the sun beams sound for as long as they last, and two bells ring when the beams change direction.
 - **Zen's skills (Apex):** 22 recipes in data/zenSounds.js, a windup and a release for each skill. Grasp creaks like knuckles under a cold choir, Rift Chain rattles and snaps like glass, and the golden orb rings higher with every return. Swap is two sweeps crossing each other, Old Friends plays one note per friend, and Collapse rises for its whole charge, goes silent, then bursts.
+- **Morning (§9.4):** wind until the door closes, then near silence. Recorded footsteps in snow, a campfire and morning birds, with a soft synthesized bass as the sun rises. The song's first four notes play during the look back, and the fifth returns with the sun.
 - **Zen's ultimate:** its own soundtrack, 24.5s in 3D and 15s in 2D, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds until the worlds close in, falls silent for the heartbeat, then ends in one deep boom; in 3D the worlds touch in near silence first. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
 - **Snow and items:** data/companionSounds.js and data/itemSounds.js. Snow has six small voices, all bright and high; her laugh is the melody Zen answers.
 - **True ending:** data/endingSounds.js, layered over free recordings of wind and footsteps in snow (assets/audio/ending/, sources in CREDITS.md). The wind stops after “Go.”
@@ -832,6 +848,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 - New map drawing reads its colors from `map.lookAt(point)`, so biomes stay correct. New effects send shake and flashes through systems/Comfort.js.
 - The next frame is requested before drawing, so a drawing error costs one frame instead of freezing the game. The test canvas (tests/helpers/headless.mjs) throws where a browser would, for example on a negative circle radius. For Zen's 3D scene, tests/helpers/fakeGl.mjs plays the graphics card: it refuses broken numbers and counts what is never given back.
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
+- tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
 - tools/balance.mjs compares the damage of every class build.
 
 **Coding conventions**
@@ -899,6 +916,7 @@ cinematics/
     LettingGoScene.js
     TitleScene.js
     WalkOutScene.js
+    TitleAgainScene.js
   casts/
     AegisCast.js
     CastArt.js
@@ -1002,6 +1020,36 @@ cinematics/
     NightPlay.js
     PracticePlay.js
     RacePlay.js
+  morning/
+    Highlands.js
+    MorningCast.js
+    MorningFlat.js
+    MorningPlay.js
+    MorningScene.js
+    MorningSet.js
+    MorningView.js
+    solid/
+      LandMesh.js
+      MorningSolid.js
+      Clay.js
+      GateShape.js
+      HomeShape.js
+      MorningCanvas.js
+      MorningLight.js
+      PineShape.js
+      Puffs.js
+      Scenery.js
+      ShadowMap.js
+      Sparks.js
+      ZenShape.js
+      shaders/
+        air.js
+        cards.js
+        casts.js
+        land.js
+        light.js
+        sky.js
+        things.js
 data/
   bossLetters.js
   bossSounds.js
@@ -1085,6 +1133,11 @@ data/
     touchShot.js
     voices.js
     wipe.js
+  morning/
+    flat.js
+    land.js
+    script.js
+    solid.js
 effects/
   CalloutText.js
   CrystalReward.js
@@ -1493,7 +1546,7 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 15. Open Items
 
-- The 3D scene after the 2D walk out of the true ending: approved, not built yet, spec in docs/specs/morning.md
+- Morning in real play: its sounds have not been heard yet, its pacing has not been judged, and its quality levels have not been tried on weaker computers (on the development PC it runs at 78 to 109 frames per second)
 - The sounds of the items, Snow, Zen’s lines and the true ending have not been heard yet, and neither have the song, the story voices and the memories
 - The story in real play: how the last fight feels, whether players find F without help, and whether the memories are the right length
 - Drop chances, bond points and scene timings are first values **(proposed)**

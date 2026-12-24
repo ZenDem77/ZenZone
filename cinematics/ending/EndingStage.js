@@ -10,18 +10,21 @@ import { FlowerRenderer } from '../../render/FlowerRenderer.js';
 import { FriendRenderer } from '../../render/FriendRenderer.js';
 import { LaidWeapon } from '../../render/LaidWeapon.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
+import { MorningView } from '../morning/MorningView.js';
 import { SpokenLine } from '../SpokenLine.js';
 
 const TAU = Math.PI * 2;
 
 export class EndingStage {
-  constructor({ classId, path, run, simple = false, crystal = false, keepsake = false, sound, startSound, stopSound }) {
+  constructor({ classId, path, run, simple = false, crystal = false, keepsake = false, canSkip = true, armed = false, morning = null, sound, startSound, stopSound }) {
     const classDef = getClass(classId);
     this.hero = new classDef.entity(classDef, 0, 0);
     this.hero.setLook(path.at(-1) ?? null);
-    this.hero.unarmed = true;
+    this.hero.unarmed = !armed;
     this.form = CompanionRenderer.form(run);
-    Object.assign(this, { simple, crystal, keepsake, sound, startSound, stopSound });
+    Object.assign(this, { simple, crystal, keepsake, canSkip, sound });
+    this.device = { startSound, stopSound };
+    this.sounding = new Set();
     this.boss = new Boss(0, 0, CONFIG.difficulty.levels.length);
     this.boss.angle = (CONFIG.bossIntro.boss.angle * Math.PI) / 180;
     this.shatter = new BossShatter(this.boss, CONFIG.bossOutro.shatter);
@@ -39,6 +42,25 @@ export class EndingStage {
     });
     const drift = new SeededRandom(snow.seed);
     this.flakes = Array.from({ length: snow.count }, () => ({ x: drift.range(-snow.area[0] / 2, snow.area[0] / 2), y: drift.range(0, snow.area[1]), size: drift.range(...snow.size), speed: drift.range(...snow.speed), phase: drift.range(0, TAU) }));
+    this.view = new MorningView(this, run, morning);
+  }
+
+  startSound(name) {
+    this.sounding.add(name);
+    this.device.startSound(name);
+  }
+
+  stopSound(name) {
+    this.sounding.delete(name);
+    this.device.stopSound(name);
+  }
+
+  hush() {
+    this.sounding.forEach((name) => this.device.stopSound(name));
+  }
+
+  wake() {
+    this.sounding.forEach((name) => this.device.startSound(name));
   }
 
   speak(lines) {
@@ -97,11 +119,11 @@ export class EndingStage {
     ctx.restore();
   }
 
-  zen(ctx, { face = 'zenGrief', kneel = 0, glint = 0, look = { x: 0, y: 0 }, at = ENDING_VIEW.zen }) {
+  zen(ctx, { face = 'zenGrief', kneel = 0, glint = 0, look = { x: 0, y: 0 }, at = ENDING_VIEW.zen, shade = 1 }) {
     const { body, clasp } = ENDING_VIEW;
     const { radius, tier } = this.boss;
     ctx.save();
-    this.shadow(ctx, at.x, at.y, radius, 1);
+    this.shadow(ctx, at.x, at.y, radius, shade);
     ctx.translate(at.x, at.y + body.drop * kneel);
     ctx.rotate(body.tilt * kneel);
     ctx.scale(1 + (body.spread - 1) * kneel, 1 + (body.kneel - 1) * kneel);

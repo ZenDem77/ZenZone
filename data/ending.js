@@ -2,12 +2,19 @@ export const ENDING_SCENES = [
   { id: 'fall', versions: ['fall'] },
   { id: 'laugh', versions: ['laugh'] },
   { id: 'lettingGo', versions: ['lettingGo'] },
-  { id: 'walkOut', versions: ['walkOut3d', 'walkOut2d'] },
+  { id: 'walkOut', versions: ['walkOut'] },
+  { id: 'morning', versions: ['morning'] },
   { id: 'title', versions: ['title'] },
+];
+
+export const REMATCH_SCENES = [
+  { id: 'morning', versions: ['morning'] },
+  { id: 'title', versions: ['titleAgain'] },
 ];
 
 export const ENDING_TEXT = {
   watch: { standard: 'Watch the ending', simple: 'Watch the ending' },
+  loading: { standard: 'Remembering the way out', simple: 'Loading the ending' },
   hintEbba: { standard: 'Someone in the snow still remembers a sound.', simple: 'Find the grandmother in the snow town.' },
   hintYsolde: { standard: 'Ysolde’s book is missing a page.', simple: 'Finish Ysolde’s story quests.' },
   won: { standard: '{bossName} let you go. Two walked out.', simple: 'You and Snow walked out together!' },
@@ -37,18 +44,28 @@ export const ENDING_TIMING = {
   walkOut: { duration: 5, opening: 0.7, walkAt: 0.6, walkTime: 2.9, steps: 7, passTime: 0.6, fadeAt: 4, fadeTime: 0.9, portalY: 190, from: -40, zoom: [1.7, 1.45] },
   title: {
     duration: 20,
-    songAt: 0.3,
     lines: [
       { text: 'before', at: 0.6, fadeIn: 1.8, hold: 1.6, fadeOut: 1.8, size: 54, sound: 'endingOnly' },
       { text: 'turn', at: 6.6, fadeIn: 1.6, hold: 1.4, fadeOut: 1.6, size: 40, sound: 'endingTurn' },
-      { text: 'after', at: 12, fadeIn: 2.4, hold: 2.8, fadeOut: 2.2, size: 64, sound: 'endingTitle', glow: 0.18 },
+      { text: 'after', at: 12.6, fadeIn: 2.4, hold: 2.8, fadeOut: 1.6, size: 64, sound: 'endingTitle', y: 0.2, shaded: true },
     ],
+    lift: [10.6, 2.6],
+    close: [18.2, 1.6],
+    shade: { color: '#241433', blur: 26 },
     grow: 0.05,
     glowRadius: 270,
     snow: [0.35, 1],
     color: '#fffaf0',
     back: '#06040d',
   },
+};
+
+ENDING_TIMING.titleAgain = {
+  ...ENDING_TIMING.title,
+  duration: 9.6,
+  lines: [{ ...ENDING_TIMING.title.lines.at(-1), at: 2.2 }],
+  lift: [0.2, 2.6],
+  close: [7.8, 1.6],
 };
 
 export const TITLES_AFTER = { before: 'Only One Walks Out', turn: 'But this time…', after: 'Two Walked Out' };

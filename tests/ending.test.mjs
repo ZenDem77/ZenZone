@@ -102,7 +102,7 @@ test('the true ending needs Apex, the name and the finished story', () => {
     assert.equal(state.ending !== null, ending);
     assert.equal(game.run.story.ended, ending);
     assert.equal(game.run.keepsakes.includes('zen'), ending);
-    assert.ok(until(game, () => game.currentStateName === 'End', 60));
+    assert.ok(until(game, () => game.currentStateName === 'End', 100));
     assert.equal(game.currentState.hint, hint);
     game.render();
   }
@@ -129,6 +129,7 @@ test('Enter skips one scene at a time', () => {
   const { game, state } = visit;
   readyForEnding(game);
   reachMercy(visit);
+  game.run.story.morning = true;
   layWeaponDown(visit);
   const { ending } = state;
   for (const { id } of ENDING_SCENES.slice(0, -1)) {
@@ -185,7 +186,7 @@ test('the ending can be watched again from the save book and returns there', () 
   assert.ok(book.buttons.includes(book.watchButton));
   const before = SaveCopy(game);
   game.changeState('Ending', { slot: 1, run: book.preview.run });
-  assert.ok(until(game, () => game.currentStateName === 'SaveDetail', 60));
+  assert.ok(until(game, () => game.currentStateName === 'SaveDetail', 100));
   assert.deepEqual(SaveCopy(game), before);
 });
 
@@ -201,4 +202,37 @@ test('after the ending he is calm, and his defeat plays as usual', () => {
   win({ game, boss: state.boss, player });
   assert.equal(state.ending, null);
   assert.equal(state.outro.playing, true);
+});
+
+test('a lesson opened from the pause menu keeps the last fight and the ending where they were', () => {
+  const visit = zenRoom(3);
+  const { game, state } = visit;
+  readyForEnding(game);
+  const visitLesson = () => {
+    press(game, 'Escape');
+    run(game, 0.1);
+    assert.equal(state.paused, true);
+    game.startLessonFromRun({ lessonId: 'moving' });
+    run(game, 0.5);
+    game.resumeSuspendedRun();
+    assert.equal(game.currentState, state);
+    press(game, 'Escape');
+    run(game, 0.2);
+    assert.equal(state.paused, false);
+    game.render();
+  };
+  reachMercy(visit);
+  const { mercy } = state;
+  visitLesson();
+  assert.equal(state.mercy, mercy);
+  layWeaponDown(visit);
+  run(game, 1);
+  const { id, scene } = state.ending;
+  const { time } = scene;
+  visitLesson();
+  assert.equal(state.ending.id, id);
+  assert.equal(state.ending.scene, scene);
+  assert.ok(scene.time > time);
+  assert.ok(until(game, () => game.currentStateName === 'End', 110));
+  assert.equal(game.run.story.morning, true);
 });
