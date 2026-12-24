@@ -2,6 +2,9 @@ import { CONFIG } from '../data/config.js';
 import { Comfort } from '../systems/Comfort.js';
 import { BossShatter } from '../effects/BossShatter.js';
 import { DimensionalRift } from '../effects/DimensionalRift.js';
+import { TITLES_AFTER } from '../data/ending.js';
+import { ZEN_FACES } from '../data/zenFaces.js';
+import { FaceRenderer } from '../render/FaceRenderer.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { CrystalReward } from '../effects/CrystalReward.js';
 import { CinematicOverlay } from './CinematicOverlay.js';
@@ -202,6 +205,7 @@ export class BossOutro {
     if (this.time < shatter.at) {
       const progress = this.ramp(cracks.start, cracks.duration);
       this.shatter.renderBody(ctx, progress, this.time);
+      if (this.boss.peaceful) FaceRenderer.render(ctx, ZEN_FACES.peace.idle, this.boss.x, this.boss.y, this.boss.radius * CONFIG.enemyView.face.combatScale, { time: this.time, look: this.boss.tier.face });
       return;
     }
     const age = this.time - shatter.at;
@@ -237,7 +241,7 @@ export class BossOutro {
     ctx.font = `bold ${size}px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+    ctx.fillText(this.state.game.run.story.ended ? TITLES_AFTER.after : text, canvas.width / 2, canvas.height / 2);
     ctx.restore();
   }
 }

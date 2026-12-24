@@ -7,6 +7,7 @@ import { ClassSelectState } from './states/ClassSelectState.js';
 import { MapState } from './states/MapState.js';
 import { BossRoomState } from './states/BossRoomState.js';
 import { DungeonState } from './states/DungeonState.js';
+import { EndingState } from './states/EndingState.js';
 import { EndState } from './states/EndState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
 import { SaveDetailState } from './states/SaveDetailState.js';
@@ -69,6 +70,7 @@ export class Game {
       BossRoom: new BossRoomState(this),
       Dungeon: new DungeonState(this),
       End: new EndState(this),
+      Ending: new EndingState(this),
       Tutorial: new TutorialState(this),
       TutorialHub: new TutorialHubState(this),
     };
@@ -196,6 +198,7 @@ export class Game {
 
   reviveRun() {
     if (!UiSounds.result(this.continueRun(this.run.slot, { revive: true }), 'revive')) this.exitRun(false);
+    else this.states.Map.companion.brain.greet();
   }
 
   exitRun(save) {

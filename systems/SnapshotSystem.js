@@ -1,5 +1,6 @@
 import { getItem } from '../data/items.js';
 import { CampSystem } from './CampSystem.js';
+import { WhistleSystem } from './WhistleSystem.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 import { CONFIG } from '../data/config.js';
 
@@ -64,6 +65,7 @@ export class SnapshotSystem {
       home: { x: enemy.home.x, y: enemy.home.y },
       hp: enemy.hp,
       roaming: Boolean(enemy.roaming),
+      ...(enemy.called ? { called: true } : {}),
       aggro: !CALM_STATES.includes(enemy.state),
       ...(enemy.camp ? { camp: enemy.camp } : {}),
       ...(enemy.activity ? { activity: { id: enemy.activity.id, facing: enemy.activity.facing } } : {}),
@@ -74,6 +76,7 @@ export class SnapshotSystem {
     enemy.home = { x: data.home.x, y: data.home.y };
     enemy.hp = Math.min(enemy.maxHp, Math.max(1, data.hp));
     enemy.roaming = data.roaming === true;
+    if (data.called === true) WhistleSystem.mark(enemy);
     enemy.camp = typeof data.camp === 'string' ? data.camp : null;
     enemy.activity = CampSystem.activityFrom(data.activity);
     enemy.state = data.aggro === true ? 'chasing' : 'idle';

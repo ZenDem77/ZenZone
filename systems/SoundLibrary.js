@@ -164,15 +164,21 @@ export class SoundLibrary {
     if (to !== from) param.exponentialRampToValueAtTime(to, at + duration);
   }
 
-  play(recipe, output, { pitch = 1, gain = 1 } = {}) {
+  static clipLength({ buffer, rate = 1, start = 0, from = 0, length = Infinity }) {
+    return start + Math.min(length, (buffer.duration - from) / rate);
+  }
+
+  play(recipe, output, { pitch = 1, gain = 1, recording = null } = {}) {
     const { vary = {}, variants, gain: trim = 1 } = recipe;
     const tuned = pitch * SoundLibrary.spread(vary.pitch);
     const level = this.context.createGain();
-    level.gain.value = gain * trim * SoundLibrary.spread(vary.gain);
+    const loudness = gain * SoundLibrary.spread(vary.gain);
+    level.gain.value = loudness * trim * (recording?.synth ?? 1);
     level.connect(output);
     const target = recipe.drive ? this.drive(level, recipe.drive) : level;
     this.layers(target, recipe, tuned);
     if (variants) this.layers(target, variants[Math.floor(Math.random() * variants.length)], tuned);
+    recording?.clips.forEach((layer) => this.clip(output, layer, tuned, loudness * recording.level));
   }
 
   layers(output, { tones = [], noises = [], bells = [], crackles = [], choirs = [], runs = [] }, pitch) {
@@ -182,6 +188,39 @@ export class SoundLibrary {
     crackles.forEach((layer) => this.crackle(output, layer, pitch));
     choirs.forEach((layer) => this.choir(output, layer, pitch));
     runs.forEach((run) => this.run(output, run, pitch));
+  }
+
+  clip(output, { buffer, gain: share = 1, rate = 1, start = 0, from = 0, attack = 0, length = Infinity }, pitch, loudness) {
+    const at = this.context.currentTime + start;
+    const speed = rate * pitch;
+    const full = (buffer.duration - from) / speed;
+    const played = Math.min(length, full);
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
+    gain.gain.setValueAtTime(attack ? 0 : share * loudness, at);
+    if (attack) gain.gain.linearRampToValueAtTime(share * loudness, at + Math.min(attack, played));
+    if (played < full) {
+      const fade = Math.min(CONFIG.audio.clipFade, played - Math.min(attack, played));
+      gain.gain.setValueAtTime(share * loudness, at + played - fade);
+      gain.gain.linearRampToValueAtTime(0, at + played);
+    }
+    source.connect(gain).connect(output);
+    source.start(at, from);
+    source.stop(at + played + 0.02);
+  }
+
+  loopClip(output, { buffer, gain: share = 1, rate = 1 }, level, at) {
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.playbackRate.value = rate;
+    gain.gain.value = share * level;
+    source.connect(gain).connect(output);
+    source.start(at, Math.random() * buffer.duration);
+    return [source];
   }
 
   buzz(output, { rate, depth, shape = 'square' }, at, end) {
@@ -317,11 +356,15 @@ export class SoundLibrary {
     return oscillator;
   }
 
-  loop({ tones = [], noises = [], crackles = [], fadeIn, fadeOut }, output) {
+  loop({ tones = [], noises = [], crackles = [], fadeIn, fadeOut }, output, recording = null) {
     const at = this.context.currentTime;
     const fader = this.context.createGain();
     const level = this.context.createGain();
-    const sources = [...tones.map((layer) => this.loopTone(level, layer, at)), ...noises.map((layer) => this.loopNoise(level, layer, at)), ...crackles.map((layer) => this.loopNoise(level, layer, at, this.crackleBuffer))].flat();
+    const synth = this.context.createGain();
+    synth.gain.value = recording?.synth ?? 1;
+    synth.connect(level);
+    const clips = (recording?.clips ?? []).map((layer) => this.loopClip(level, layer, recording.level, at));
+    const sources = [...tones.map((layer) => this.loopTone(synth, layer, at)), ...noises.map((layer) => this.loopNoise(synth, layer, at)), ...crackles.map((layer) => this.loopNoise(synth, layer, at, this.crackleBuffer)), ...clips].flat();
     fader.gain.setValueAtTime(0, at);
     fader.gain.linearRampToValueAtTime(1, at + fadeIn);
     level.connect(fader).connect(output);

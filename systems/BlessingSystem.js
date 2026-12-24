@@ -50,11 +50,15 @@ export class BlessingSystem {
   }
 
   offer(seed) {
-    const random = new SeededRandom(seed).fork(500 + this.progress.offers);
+    const { offers: round, tossed } = this.progress;
+    const random = new SeededRandom(seed).fork(500 + round);
     const open = Object.keys(BLESSINGS).filter((id) => this.count(id) < BLESSINGS[id].max && (!BLESSINGS[id].needs || this.player[BLESSINGS[id].needs]) && !(id === 'secondDawn' && this.progress.dawnUsed));
     const offers = [];
     while (offers.length < BLESSING_VIEW.offers && open.length > 0) offers.push(open.splice(Math.floor(random.next() * open.length), 1)[0]);
-    return offers;
+    if (tossed !== round) return offers;
+    const fresh = [];
+    while (fresh.length < BLESSING_VIEW.offers && open.length > 0) fresh.push(open.splice(Math.floor(random.next() * open.length), 1)[0]);
+    return [...fresh, ...offers].slice(0, offers.length);
   }
 
   damageDealt(attackType, target) {

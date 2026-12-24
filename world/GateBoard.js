@@ -12,7 +12,7 @@ export class GateBoard {
   }
 
   static freshProgress() {
-    return { floor: 0, picks: [0], cleared: false, fallen: [], pending: 0, offers: 0, held: {}, dawnUsed: false, looted: false, hurt: false, standUsed: false };
+    return { floor: 0, picks: [0], cleared: false, fallen: [], pending: 0, offers: 0, held: {}, dawnUsed: false, looted: false, hurt: false, standUsed: false, tossed: null };
   }
 
   static isGate(gate) {
@@ -41,6 +41,7 @@ export class GateBoard {
       looted: data.looted === true,
       hurt: data.hurt === true,
       standUsed: data.standUsed === true,
+      tossed: isWhole(data.tossed) ? data.tossed : null,
     };
   }
 

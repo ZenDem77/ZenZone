@@ -4,6 +4,11 @@ import { SAVE_TEXT } from '../data/menuText.js';
 import { ClassLook } from '../render/ClassLook.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Run } from '../world/Run.js';
+import { COMPANION_VIEW } from '../data/companion.js';
+import { KEEPSAKE_IDS } from '../data/keepsakes.js';
+import { CompanionRenderer } from '../render/CompanionRenderer.js';
+import { KeepsakeRenderer } from '../render/KeepsakeRenderer.js';
+import { CompanionLog } from '../world/CompanionLog.js';
 import { SaveLabel } from './saves/SaveLabel.js';
 import { SealRenderer } from './saves/SealRenderer.js';
 import { TextFit } from './TextFit.js';
@@ -124,15 +129,31 @@ export class SaveSlotCard {
     [Run.difficultyName(data.difficulty), SaveLabel.place(data, simple), Run.formatTime(data.playtime)].forEach((line, index) => {
       TextFit.fillLine(ctx, line, textX, detail.rows[index], textWidth, detail.size);
     });
+    this.renderKeepsakes(ctx);
     if (this.warned) return;
     CONFIG.difficulty.levels.forEach((_, index) => {
       SealRenderer.render(ctx, padding + seals.radius + index * (seals.radius * 2 + seals.gap), seals.y, seals.radius, index, (data.bossesDefeated ?? []).includes(index + 1));
     });
+    if (data.story?.ended === true) SealRenderer.snow(ctx, padding + seals.radius + CONFIG.difficulty.levels.length * (seals.radius * 2 + seals.gap), seals.y, seals.radius);
     ctx.textAlign = 'right';
     ctx.fillStyle = theme.textMuted;
     ctx.font = `italic ${time.size}px ${theme.font}`;
     ctx.fillText(SaveLabel.ago(data.savedAt, now, simple), this.width - padding, seals.y);
     this.renderSlot(ctx, simple);
+  }
+
+  renderKeepsakes(ctx) {
+    const { keepsakes } = this.data;
+    if (!Array.isArray(keepsakes) || keepsakes.length === 0) return;
+    const { y, radius, gap } = COMPANION_VIEW.icons;
+    KEEPSAKE_IDS.forEach((id, index) => KeepsakeRenderer.icon(ctx, id, this.settings.textX + radius + index * gap, y, radius, keepsakes.includes(id)));
+  }
+
+  renderCompanion(ctx, x, y) {
+    const { card } = COMPANION_VIEW;
+    const { companion } = this.data;
+    if (!companion?.found) return;
+    CompanionRenderer.render(ctx, { x: x + card.x, y: y + card.y + Math.sin(this.time * 2) * 2, time: this.time, scale: card.scale, form: CompanionRenderer.form({ companion: new CompanionLog(companion) }) });
   }
 
   renderArt(ctx, { x, y, radius, grass, grassDrop }) {
@@ -145,5 +166,6 @@ export class SaveSlotCard {
     ctx.fill();
     ctx.restore();
     ClassLook.renderIcon(ctx, getClass(this.data.classId), this.data.classPath, x, y, radius, this.time);
+    this.renderCompanion(ctx, x, y);
   }
 }

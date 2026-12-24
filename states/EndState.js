@@ -1,5 +1,8 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
+import { ENDING_TEXT } from '../data/ending.js';
+import { BondSystem } from '../systems/BondSystem.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
 import { CLASS_CRYSTAL, TOTEM } from '../data/items.js';
 import { ItemIcon } from '../ui/ItemIcon.js';
 import { UiSounds } from '../ui/UiSounds.js';
@@ -20,6 +23,8 @@ export class EndState extends State {
     this.crystalGained = false;
     this.totemLevel = null;
     this.buttons = [];
+    this.rows = [];
+    this.panel = null;
     this.confirming = false;
     this.age = 0;
   }
@@ -29,13 +34,24 @@ export class EndState extends State {
     this.player = params.player ?? null;
     this.fadesIn = params.fadesIn ?? false;
     this.crystalGained = params.crystalGained ?? false;
+    this.trueEnding = params.trueEnding ?? false;
     this.confirming = false;
+    this.totemLevel = this.result === 'loss' ? this.game.run.totemLevel : null;
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
     this.age = 0;
     this.game.guide.dismissTryIt();
-    this.totemLevel = this.result === 'loss' ? this.game.run.totemLevel : null;
     if (this.totemLevel) UiSounds.emit('totemBreak');
     if (this.result === 'loss') this.game.guide.request('death');
+  }
+
+  get hint() {
+    const { run } = this.game;
+    if (this.result !== 'win' || run.difficulty < run.maxDifficulty || run.story.ended || BondSystem.trueEndingReady(run)) return null;
+    return run.companion.named ? ENDING_TEXT.hintYsolde : ENDING_TEXT.hintEbba;
+  }
+
+  pick(entry) {
+    return TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, { bossName: CONFIG.boss.name });
   }
 
   get backdrop() {
@@ -72,7 +88,7 @@ export class EndState extends State {
     return this.layout([
       { label: `Enter ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'runStart', action: () => this.continueRun() },
       { label: 'Back', sound: 'uiBack', action: () => this.hideWarning() },
-    ], CONFIG.endScreen.warning.buttonsY);
+    ]);
   }
 
   showWarning() {
@@ -100,9 +116,15 @@ export class EndState extends State {
     ]);
   }
 
-  layout(entries, top = CONFIG.endScreen.buttonsY) {
-    const { width, height, spacing } = CONFIG.endScreen.button;
+  layout(entries) {
+    const { panel, button } = CONFIG.endScreen;
+    const { width, height, spacing, gap } = button;
     const x = (CONFIG.canvas.width - width) / 2;
+    this.rows = this.confirming ? this.warningRows() : this.resultRows();
+    const text = this.rows.reduce((sum, { row }) => sum + row, 0);
+    const total = panel.padding * 2 + text + gap + spacing * (entries.length - 1) + height;
+    this.panel = { x: (CONFIG.canvas.width - panel.width) / 2, y: (CONFIG.canvas.height - total) / 2, width: panel.width, height: total };
+    const top = this.panel.y + panel.padding + text + gap;
     return entries.map((entry, index) => ({
       button: new Button({ x, y: top + index * spacing, width, height, label: entry.label, quiet: !entry.primary, sound: entry.sound }),
       action: entry.action,
@@ -146,54 +168,67 @@ export class EndState extends State {
     if (this.fadesIn) CinematicOverlay.renderFill(ctx, color, 1 - Math.min(1, this.age / duration));
   }
 
-  renderPanel(ctx) {
-    const { y, width, bottom } = CONFIG.endScreen.panel;
-    const { button } = this.buttons.at(-1);
-    ThemePanel.board(ctx, (CONFIG.canvas.width - width) / 2, y, width, button.y + button.height + bottom - y);
+  textRow({ row, size }, text, color) {
+    return { row, draw: (ctx, y) => this.drawCenteredText(ctx, text(), y, size, color) };
+  }
+
+  resultRows() {
+    const { theme, endScreen } = CONFIG;
+    const { title, message, hint, divider, details, crystal, totem } = endScreen;
+    const { run } = this.game;
+    const won = this.result === 'win';
+    const rows = [
+      this.textRow(title, () => (won ? 'Victory' : 'Defeated'), won ? theme.accent : theme.danger),
+      this.textRow(message, () => this.message, theme.textMuted),
+    ];
+    if (this.hint) rows.push(this.textRow(hint, () => this.pick(this.hint), theme.accent));
+    rows.push({ row: divider.row, draw: (ctx, y) => ThemePanel.divider(ctx, CONFIG.canvas.width / 2, y, endScreen.panel.width / 2) });
+    if (won && this.crystalGained) rows.push(this.gainRow(CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, crystal));
+    if (this.totemLevel) rows.push(this.gainRow(TOTEM, `Your ${TOTEM.name} broke in your place. You stay at level ${this.totemLevel}.`, totem));
+    rows.push(this.textRow(details, () => `Playtime ${run.formattedPlaytime}`), this.textRow(details, () => `Difficulty: ${run.difficultyName}`));
+    return rows;
+  }
+
+  gainRow(item, text, settings) {
+    return { row: settings.row, draw: (ctx, y) => this.renderGain(ctx, item, text, y, settings) };
+  }
+
+  get message() {
+    if (this.trueEnding) return this.pick(ENDING_TEXT.won);
+    return this.result === 'win' ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`;
   }
 
   renderScreen(ctx) {
-    const { theme } = CONFIG;
-    const { run } = this.game;
-    this.renderPanel(ctx);
-    if (this.confirming) {
-      this.renderWarning(ctx);
-      return;
-    }
-    const won = this.result === 'win';
-    const { title, message, details } = CONFIG.endScreen;
-    this.drawCenteredText(ctx, won ? 'Victory' : 'Defeated', title.y, title.size, won ? theme.accent : theme.danger);
-    this.drawCenteredText(ctx, won ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`, message.y, message.size, theme.textMuted);
-    ThemePanel.divider(ctx, CONFIG.canvas.width / 2, CONFIG.endScreen.dividerY, CONFIG.endScreen.panel.width / 2);
-    this.drawCenteredText(ctx, `Playtime ${run.formattedPlaytime}`, details.rows[0], details.size);
-    this.drawCenteredText(ctx, `Difficulty: ${run.difficultyName}`, details.rows[1], details.size);
-    if (won && this.crystalGained) this.renderGain(ctx, CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, CONFIG.endScreen.crystal);
-    if (this.totemLevel) this.renderGain(ctx, TOTEM, `Your ${TOTEM.name} broke in your place. You stay at level ${this.totemLevel}.`, CONFIG.endScreen.totem);
+    const { x, y, width, height } = this.panel;
+    ThemePanel.board(ctx, x, y, width, height);
+    let top = y + CONFIG.endScreen.panel.padding;
+    this.rows.forEach(({ row, draw }) => {
+      draw(ctx, top + row / 2);
+      top += row;
+    });
     this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
   }
 
-  renderGain(ctx, item, text, { y, size, color, iconGap, iconSize }) {
+  renderGain(ctx, item, text, y, { size, color, iconGap, iconSize }) {
     this.drawCenteredText(ctx, text, y, size, color);
     const half = ctx.measureText(text).width / 2;
     [-1, 1].forEach((side) => ItemIcon.draw(ctx, item, CONFIG.canvas.width / 2 + side * (half + iconGap), y, iconSize));
   }
 
-  renderWarning(ctx) {
-    const { theme } = CONFIG;
-    const { warning } = CONFIG.endScreen;
+  warningRows() {
+    const { theme, endScreen } = CONFIG;
+    const { title, line, advice, lines } = endScreen.warning;
     const { run } = this.game;
-    const next = Run.difficultyName(run.difficulty + 1);
     const cap = run.settings.levelCap;
     const level = this.player?.level ?? 1;
     const ready = level >= cap;
-    this.drawCenteredText(ctx, `Entering ${next}`, warning.titleY, warning.titleSize, theme.danger);
-    warning.lines.forEach((line, index) => {
-      this.drawCenteredText(ctx, line, warning.linesY + index * warning.lineSpacing, warning.lineSize, theme.textMuted);
-    });
-    const advice = ready
+    const text = ready
       ? `You are at the ${run.difficultyName} level cap (${cap}). You are ready.`
       : `Recommended: reach the ${run.difficultyName} level cap (${cap}) first. You are level ${level}.`;
-    this.drawCenteredText(ctx, advice, warning.adviceY, warning.adviceSize, ready ? theme.accent : theme.text);
-    this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
+    return [
+      this.textRow(title, () => `Entering ${Run.difficultyName(run.difficulty + 1)}`, theme.danger),
+      ...lines.map((entry) => this.textRow(line, () => entry, theme.textMuted)),
+      this.textRow(advice, () => text, ready ? theme.accent : theme.text),
+    ];
   }
 }

@@ -56,6 +56,15 @@ export class MapIcons {
     ctx.fill();
   }
 
+  static waystone(ctx) {
+    const { waystone, waystoneCore } = MapIcons.colors;
+    MapIcons.fillShape(ctx, waystone, [[-0.1, -1.25], [0.75, -0.4], [0.55, 0.7], [0, 1.15], [-0.7, 0.5], [-0.75, -0.5]]);
+    ctx.fillStyle = waystoneCore;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.3, 0, TAU);
+    ctx.fill();
+  }
+
   static camp(ctx, { status = 'held' }) {
     const { camp, campDone, cloth } = MapIcons.colors;
     MapIcons.fillShape(ctx, status === 'held' ? camp : campDone, [[0, -1], [1.1, 0.85], [-1.1, 0.85]]);

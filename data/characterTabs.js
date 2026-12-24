@@ -4,6 +4,7 @@ import { SkillsTab } from '../ui/character/SkillsTab.js';
 import { ClassTab } from '../ui/character/ClassTab.js';
 import { QuestsTab } from '../ui/character/QuestsTab.js';
 import { TitlesTab } from '../ui/character/TitlesTab.js';
+import { CompanionTab } from '../ui/character/CompanionTab.js';
 import { InventoryTab } from '../ui/character/InventoryTab.js';
 
 export const CHARACTER_TABS = [
@@ -67,6 +68,17 @@ export const CHARACTER_TABS = [
     icon: [
       { type: 'circle', cx: 0, cy: -0.25, r: 0.52 },
       { type: 'line', points: [[-0.35, 0.2], [-0.5, 0.9], [0, 0.6], [0.5, 0.9], [0.35, 0.2]] },
+    ],
+  },
+  {
+    id: 'companion',
+    label: 'Companion',
+    ribbonColor: '#4c7f78',
+    tab: CompanionTab,
+    icon: [
+      { type: 'line', points: [[-0.6, 0.2], [-0.6, -0.85], [-0.2, -0.45], [0.2, -0.45], [0.6, -0.85], [0.6, 0.2], [0, 0.85], [-0.6, 0.2]] },
+      { type: 'circle', cx: -0.24, cy: 0.05, r: 0.11, fill: true },
+      { type: 'circle', cx: 0.24, cy: 0.05, r: 0.11, fill: true },
     ],
   },
   {

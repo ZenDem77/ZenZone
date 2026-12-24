@@ -96,6 +96,7 @@ export class JourneyTab extends CharacterTab {
     const { text } = this.settings;
     const { levels } = CONFIG.difficulty;
     this.text(ctx, pick(JOURNEY_TEXT.seals, { bossName: CONFIG.boss.name }), rect.x, rect.y + seals.titleY, { size: text.heading, bold: true });
+    if (run.story.ended) SealRenderer.snow(ctx, rect.x + rect.width - seals.radius, rect.y + seals.titleY - 6, seals.radius * 0.8);
     levels.forEach((_, index) => {
       const x = rect.x + (rect.width * (index + 0.5)) / levels.length;
       const won = run.bossesDefeated.includes(index + 1);

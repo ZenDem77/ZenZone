@@ -24,6 +24,7 @@ export class TutorialState extends CombatState {
     super(game, CONFIG.tutorial.arena);
     this.tracksPlaytime = false;
     this.showsHelpButton = false;
+    this.showsCompanion = false;
     this.allowsCharacterScreen = false;
     this.room = new PracticeRoom();
     this.options = new PracticeOptions();

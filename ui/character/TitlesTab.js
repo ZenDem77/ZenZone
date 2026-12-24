@@ -35,7 +35,9 @@ export class TitlesTab extends CharacterTab {
 
   rowRect(rect, index) {
     const { text } = this.settings;
-    return { x: rect.x, y: rect.y + text.title + text.heading + index * TITLE_PAGE.row, width: rect.width, height: TITLE_PAGE.row };
+    const top = text.title + text.heading;
+    const height = Math.min(TITLE_PAGE.row, (rect.height - top) / this.ids.length);
+    return { x: rect.x, y: rect.y + top + index * height, width: rect.width, height };
   }
 
   rowAt({ x, y }, rect) {

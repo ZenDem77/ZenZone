@@ -1,3 +1,5 @@
+import { USABLE_ITEMS } from './usableItems.js';
+
 export const RARITIES = {
   common: { name: 'Common', color: '#cfd8e3', ink: '#5d6470' },
   rare: { name: 'Rare', color: '#4fc3ff', ink: '#2f6a8c' },
@@ -101,7 +103,7 @@ const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([diff
   })
 )));
 
-export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL, [TOTEM.id]: TOTEM };
+export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL, [TOTEM.id]: TOTEM, ...Object.fromEntries(USABLE_ITEMS.map((item) => [item.id, item])) };
 
 export function getItem(id) {
   return ITEMS[id] ?? null;

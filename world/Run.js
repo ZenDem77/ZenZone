@@ -3,6 +3,10 @@ import { Discoveries } from './Discoveries.js';
 import { GateBoard } from './GateBoard.js';
 import { QuestLog } from './QuestLog.js';
 import { TitleBook } from './TitleBook.js';
+import { CompanionLog } from './CompanionLog.js';
+import { StoryLog } from './StoryLog.js';
+import { BondSystem } from '../systems/BondSystem.js';
+import { KEEPSAKE_IDS } from '../data/keepsakes.js';
 import { GuideRecord } from '../guide/GuideRecord.js';
 
 export class Run {
@@ -22,6 +26,10 @@ export class Run {
     this.gates = new GateBoard();
     this.quests = new QuestLog();
     this.titles = new TitleBook();
+    this.companion = new CompanionLog();
+    this.story = new StoryLog();
+    this.keepsakes = [];
+    this.waystone = null;
     this.totemLevel = null;
   }
 
@@ -39,7 +47,17 @@ export class Run {
     run.gates = new GateBoard(data.gates);
     run.quests = new QuestLog(data.quests);
     run.titles = new TitleBook(data.titles);
+    run.companion = new CompanionLog(data.companion);
+    run.story = new StoryLog(data.story);
+    run.keepsakes = KEEPSAKE_IDS.filter((id) => Array.isArray(data.keepsakes) && data.keepsakes.includes(id));
+    run.waystone = Run.cleanWaystone(data.waystone);
+    if (!data.companion) BondSystem.credit(run);
     return run;
+  }
+
+  static cleanWaystone(data) {
+    if (typeof data?.area !== 'string' || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return null;
+    return { area: data.area, x: data.x, y: data.y };
   }
 
   get bossDefeated() {

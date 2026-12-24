@@ -20,8 +20,57 @@ export class ItemIcon {
     const facets = CONFIG.itemDrops.facets[item.shape];
     if (facets) ItemIcon.drawFacets(ctx, x, y, radius, facets);
     if (item.shape === 'totem') ItemIcon.drawFace(ctx, x, y, radius);
+    ItemIcon.details[item.shape]?.(ctx, x, y, radius);
     ctx.restore();
   }
+
+  static outlines = {
+    waystone: [[-0.1, -1.4], [0.68, -0.5], [0.55, 0.75], [0, 1.3], [-0.68, 0.55], [-0.72, -0.6]],
+    campfire: [[0, -1.35], [0.5, -0.55], [0.72, 0.2], [0.42, 0.75], [1.1, 0.72], [1.1, 1.1], [-1.1, 1.1], [-1.1, 0.72], [-0.42, 0.75], [-0.72, 0.2], [-0.35, -0.3]],
+    whistle: [[-1.25, -0.5], [0.35, -0.62], [0.95, -0.25], [1.1, 0.35], [0.75, 0.9], [0.1, 0.95], [-0.3, 0.5], [-0.38, 0.02], [-1.25, 0]],
+  };
+
+  static details = {
+    waystone: (ctx, x, y, r) => {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, r * 0.16);
+      ctx.beginPath();
+      ctx.arc(x, y - r * 0.1, r * 0.26, 0, Math.PI * 2);
+      ctx.moveTo(x, y + r * 0.2);
+      ctx.lineTo(x, y + r * 0.7);
+      ctx.stroke();
+    },
+    campfire: (ctx, x, y, r) => {
+      ctx.fillStyle = '#7a4a2c';
+      ctx.fillRect(x - r * 1.02, y + r * 0.78, r * 2.04, r * 0.26);
+      ctx.fillStyle = '#fff1b8';
+      ctx.beginPath();
+      ctx.ellipse(x, y + r * 0.25, r * 0.28, r * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+    },
+    coin: (ctx, x, y, r) => {
+      ctx.strokeStyle = '#9a6a22';
+      ctx.lineWidth = Math.max(1, r * 0.14);
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#9a6a22';
+      ctx.beginPath();
+      for (let point = 0; point < 8; point++) {
+        const angle = (point / 8) * Math.PI * 2 - Math.PI / 2;
+        const size = r * (point % 2 ? 0.16 : 0.52);
+        ctx.lineTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+      }
+      ctx.fill();
+    },
+    whistle: (ctx, x, y, r) => {
+      ctx.fillStyle = CONFIG.itemDrops.outline;
+      ctx.beginPath();
+      ctx.arc(x + r * 0.34, y + r * 0.2, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - r * 0.62, y - r * 0.56, r * 0.2, r * 0.32);
+    },
+  };
 
   static drawFace(ctx, x, y, r) {
     ctx.fillStyle = CONFIG.itemDrops.outline;
@@ -83,6 +132,11 @@ export class ItemIcon {
     }
     if (item.shape === 'totem') {
       [[-0.55, -1.2], [0.55, -1.2], [0.6, -0.6], [1.15, -0.85], [1.05, -0.1], [0.6, 0.1], [0.65, 1.25], [-0.65, 1.25], [-0.6, 0.1], [-1.05, -0.1], [-1.15, -0.85], [-0.6, -0.6]].forEach(([dx, dy]) => ctx.lineTo(x + dx * r, y + dy * r));
+      ctx.closePath();
+      return;
+    }
+    if (ItemIcon.outlines[item.shape]) {
+      ItemIcon.outlines[item.shape].forEach(([dx, dy]) => ctx.lineTo(x + dx * r, y + dy * r));
       ctx.closePath();
       return;
     }

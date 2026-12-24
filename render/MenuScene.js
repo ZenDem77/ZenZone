@@ -1,5 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { COMPANION_VIEW } from '../data/companion.js';
 import { MENU_SCENE } from '../data/menuScene.js';
+import { CompanionLog } from '../world/CompanionLog.js';
+import { CompanionRenderer } from './CompanionRenderer.js';
 import { LandPainter } from './menu/LandPainter.js';
 import { PortalPainter } from './menu/PortalPainter.js';
 import { SkyPainter } from './menu/SkyPainter.js';
@@ -21,7 +24,8 @@ export class MenuScene {
     this.motes = Array.from({ length: motes.count }, () => ({ x: random.next() * CONFIG.canvas.width, y: random.next() * CONFIG.canvas.height, size: random.range(motes.minSize, motes.maxSize), phase: random.next() * TAU }));
   }
 
-  setHero(classDef, path) {
+  setHero(classDef, path, run = null) {
+    this.companion = run?.companion?.found ? CompanionRenderer.form({ companion: new CompanionLog(run.companion) }) : null;
     this.hero = new classDef.entity(classDef, 0, 0);
     this.hero.setLook(path.at(-1) ?? null);
     this.hero.aimAngle = -Math.PI / 2;
@@ -77,7 +81,13 @@ export class MenuScene {
     ctx.fill();
     ctx.restore();
     this.hero.render(ctx, this.time);
+    if (this.companion) this.renderCompanion(ctx);
     ctx.restore();
+  }
+
+  renderCompanion(ctx) {
+    const { x, y, scale } = COMPANION_VIEW.menu;
+    CompanionRenderer.render(ctx, { x: x + Math.sin(this.time * 0.7) * 7, y: y + Math.sin(this.time * 1.6) * 6, time: this.time, scale, look: this.gaze, form: this.companion });
   }
 
   renderMotes(ctx, theme) {

@@ -1,4 +1,7 @@
+import { ZEN_EXPRESSIONS } from './zenFaces.js';
+
 export const EXPRESSIONS = {
+  ...ZEN_EXPRESSIONS,
   calm: { eyes: 'dot', mouth: 'flat', blinks: true },
   closed: { eyes: 'closed', mouth: 'breathe' },
   happy: { eyes: 'happy', mouth: 'talk' },

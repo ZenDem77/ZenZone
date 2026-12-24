@@ -40,6 +40,10 @@ export class SaveSystem {
       gates: run.gates.serialize(),
       quests: run.quests.serialize(),
       titles: run.titles.serialize(),
+      companion: run.companion.serialize(),
+      story: run.story.serialize(),
+      keepsakes: [...run.keepsakes],
+      waystone: run.waystone ? { ...run.waystone } : null,
     };
   }
 
@@ -301,13 +305,14 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, shake: 1, reduceFlashes: false };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, shake: 1, reduceFlashes: false, hideCompanion: false };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
       const comfort = {
         shake: CONFIG.comfort.shakeLevels.includes(data?.shake) ? data.shake : defaults.shake,
         reduceFlashes: data?.reduceFlashes === true,
+        hideCompanion: data?.hideCompanion === true,
       };
       if (!volumeValid || typeof data.muted !== 'boolean') return { ...defaults, ...comfort };
       return { volume: data.volume, muted: data.muted, ...comfort };

@@ -2,6 +2,7 @@ import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
 import { MENU_TEXT, NAME_TEXT, SAVE_TEXT } from '../data/menuText.js';
+import { ENDING_TEXT } from '../data/ending.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Backdrop } from '../ui/Backdrop.js';
@@ -33,6 +34,8 @@ export class SaveDetailState extends State {
       button.x = x;
       x += button.width + buttons.gap;
     });
+    this.watchButton = make(buttons.watch, { quiet: true, sound: 'uiConfirm' });
+    this.watchButton.x = x;
     this.enterButton.x = CONFIG.canvas.width - buttons.left - buttons.enter;
   }
 
@@ -45,7 +48,8 @@ export class SaveDetailState extends State {
   }
 
   get buttons() {
-    return [this.backButton, this.renameButton, this.copyButton, this.deleteButton, this.enterButton];
+    const watch = this.preview?.run.story.ended ? [this.watchButton] : [];
+    return [this.backButton, this.renameButton, this.copyButton, this.deleteButton, ...watch, this.enterButton];
   }
 
   get simple() {
@@ -63,7 +67,7 @@ export class SaveDetailState extends State {
     this.prompt.close();
     this.load();
     const { data } = this.preview;
-    Backdrop.scene.setHero(getClass(data.classId), data.classPath);
+    Backdrop.scene.setHero(getClass(data.classId), data.classPath, data);
     this.book.phase = 'closed';
     this.book.open(this.context);
   }
@@ -92,6 +96,7 @@ export class SaveDetailState extends State {
     if (clicked === this.copyButton) this.copy();
     if (clicked === this.deleteButton) this.remove();
     if (clicked === this.enterButton) this.game.enterWorld(() => this.game.continueRun(this.slot));
+    if (clicked === this.watchButton) this.game.changeState('Ending', { slot: this.slot, run: this.preview.run });
     if (!clicked) this.book.update(this.game.step, input, this.context);
   }
 
@@ -152,6 +157,7 @@ export class SaveDetailState extends State {
     this.copyButton.label = this.copyLabel();
     this.deleteButton.label = pick(this.sure ? SAVE_TEXT.sure : SAVE_TEXT.remove);
     this.enterButton.label = pick(SAVE_TEXT.enter);
+    this.watchButton.label = pick(ENDING_TEXT.watch);
     ctx.save();
     ctx.globalAlpha = this.book.progress();
     this.buttons.forEach((button) => button.render(ctx, pointer));

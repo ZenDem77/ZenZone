@@ -1,4 +1,7 @@
 import { BOSS_LOOPS, BOSS_SOUNDS } from './bossSounds.js';
+import { COMPANION_SOUNDS } from './companionSounds.js';
+import { ENDING_SOUNDS } from './endingSounds.js';
+import { ITEM_SOUNDS } from './itemSounds.js';
 import { ZEN_SOUNDS } from './zenSounds.js';
 import { AAH, OOH, VOID } from './soundParts.js';
 
@@ -34,6 +37,9 @@ export const PICKUP_COMBO = { window: 0.7, steps: [1, 1.122, 1.26, 1.498, 1.682,
 export const SOUNDS = {
   ...BOSS_SOUNDS,
   ...ZEN_SOUNDS,
+  ...ITEM_SOUNDS,
+  ...COMPANION_SOUNDS,
+  ...ENDING_SOUNDS,
   uiHover: { gain: 2.2, ...UI, yields: 0.12, gap: 0.05, vary: { pitch: 0.02, gain: 0.1 }, tones: [{ ...WOOD, from: NOTE.A5, decay: 0.025, peak: 0.045 }] },
   uiPress: { gain: 1.2, ...UI, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.06, peak: 0.2 }], noises: [{ filter: 'bandpass', from: 1900, q: 1.4, attack: 0.001, decay: 0.025, peak: 0.12 }] },
   uiConfirm: { ...UI, reverb: 0.25, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.05, peak: 0.16 }], runs: [{ notes: [NOTE.D5, NOTE.A5], gap: 0.07, voice: { ...BELL, decay: 0.45, peak: 0.11 } }] },

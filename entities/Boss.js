@@ -1,4 +1,6 @@
 import { ApexBrain } from '../ai/ApexBrain.js';
+import { ZenExpression } from '../ai/ZenExpression.js';
+import { ZEN_LOOK } from '../data/zenFaces.js';
 import { BossBrain } from '../ai/BossBrain.js';
 import { CONFIG } from '../data/config.js';
 import { BOSS_PHASE } from '../data/dungeonBosses.js';
@@ -53,6 +55,17 @@ export class Boss extends BossBase {
     this.skills = Object.fromEntries(Object.entries(SKILLS).filter(([id]) => this.moves[id]).map(([id, Skill]) => [id, new Skill(this, this.moves[id])]));
     this.ultimate = this.kit?.ultimate ? new ZenUltimate(this, this.kit.ultimate) : null;
     if (this.ultimate) this.skills.worldEnd = this.ultimate;
+    this.peaceful = false;
+    this.expression = new ZenExpression(this);
+  }
+
+  get grieving() {
+    return !this.peaceful && this.difficulty === CONFIG.difficulty.levels.length && this.phase === 2;
+  }
+
+  get calling() {
+    const echo = this.skills.friends?.echo;
+    return Boolean(echo) && echo.age < ZEN_LOOK.callTime;
   }
 
   get kit() {
@@ -156,6 +169,13 @@ export class Boss extends BossBase {
     if (this.alive) this.ultimate?.watch(world);
     super.update(dt, clock, world);
     if (this.alive && this.surge) this.drawIn(world.player, this.time - before, clock);
+  }
+
+  mourn(player, dt) {
+    this.expression.snap(player);
+    const away = Math.atan2(this.y - player.y, this.x - player.x);
+    const left = Math.atan2(Math.sin(away - this.angle), Math.cos(away - this.angle));
+    this.angle += Math.sign(left) * Math.min(Math.abs(left), ZEN_LOOK.turnRate * dt);
   }
 
   drawIn(player, dt, clock) {

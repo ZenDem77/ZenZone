@@ -2,6 +2,10 @@ import { CONFIG } from '../../data/config.js';
 import { RARITIES } from '../../data/items.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { ItemIcon } from '../ItemIcon.js';
+import { ITEM_TEXT } from '../../data/usableItems.js';
+import { ItemUseSystem } from '../../systems/ItemUseSystem.js';
+import { TutorialText } from '../../tutorial/TutorialText.js';
+import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 
 export class InventoryTab extends CharacterTab {
@@ -9,6 +13,9 @@ export class InventoryTab extends CharacterTab {
     super(definition);
     this.scroll = 0;
     this.hoveredId = null;
+    this.selectedId = null;
+    this.asking = false;
+    this.pressable = false;
   }
 
   get layout() {
@@ -17,6 +24,44 @@ export class InventoryTab extends CharacterTab {
 
   onOpen() {
     this.scroll = 0;
+    this.select(null);
+  }
+
+  select(id) {
+    this.selectedId = id;
+    this.asking = false;
+  }
+
+  selected(entries) {
+    return entries.find(({ item }) => item.id === this.selectedId) ?? null;
+  }
+
+  usePanel(rect) {
+    const { footer, use } = this.layout;
+    return { x: rect.x, y: rect.y + rect.height - footer - use.height, width: rect.width, height: use.height };
+  }
+
+  useButton(rect, item, state) {
+    const { use } = this.layout;
+    const panel = this.usePanel(rect);
+    const { height } = this.settings.button;
+    const label = this.pick(this.asking ? ITEM_TEXT.replace : ITEM_TEXT.use, state);
+    return this.button({ x: panel.x + panel.width - use.padding - use.buttonWidth, y: panel.y + (panel.height - height) / 2, width: use.buttonWidth, label, enabled: ItemUseSystem.reason(item, state) === null, sound: null });
+  }
+
+  pick(entry, state) {
+    return TutorialText.pick(entry, state.game.tutorialProgress.simpleMode);
+  }
+
+  press(item, state) {
+    if (ItemUseSystem.asksFirst(item, state) && !this.asking) {
+      this.asking = true;
+      UiSounds.emit('uiWarn');
+      return;
+    }
+    UiSounds.emit('uiConfirm');
+    this.select(null);
+    state.queueItem(item);
   }
 
   entries(player) {
@@ -25,10 +70,11 @@ export class InventoryTab extends CharacterTab {
 
   grid(rect) {
     const top = rect.y + this.settings.text.title + this.settings.text.heading + 4;
-    const { slotSize, slotGap, footer } = this.layout;
+    const { slotSize, slotGap, footer, use } = this.layout;
+    const panel = this.selectedId ? use.height + use.gap : 0;
     const columns = Math.max(1, Math.floor((rect.width + slotGap) / (slotSize + slotGap)));
     const width = columns * (slotSize + slotGap) - slotGap;
-    return { x: rect.x + (rect.width - width) / 2, y: top, width, height: rect.y + rect.height - footer - top, columns };
+    return { x: rect.x + (rect.width - width) / 2, y: top, width, height: rect.y + rect.height - footer - panel - top, columns };
   }
 
   slotRect(grid, index) {
@@ -62,21 +108,54 @@ export class InventoryTab extends CharacterTab {
     return index === -1 ? null : entries[index];
   }
 
-  update(input, rect, { player }) {
+  update(input, rect, { player, state, readOnly = false }) {
     const entries = this.entries(player);
+    const chosen = this.selected(entries);
+    if (this.selectedId && !chosen) this.select(null);
+    this.pressable = false;
+    if (chosen) {
+      const button = this.useButton(rect, chosen.item, state);
+      this.pressable = button.isHovered(input.mouse);
+      if (button.isClicked(input)) {
+        this.press(chosen.item, state);
+        return;
+      }
+    }
     const grid = this.grid(rect);
     const wheel = input.takeWheel();
     if (wheel !== 0 && this.inside(input.mouse, grid)) {
       this.scroll = Math.min(Math.max(0, this.scroll + Math.sign(wheel) * this.layout.scrollStep), this.maxScroll(grid, entries.length));
     }
-    this.hoveredId = this.slotAt(input.mouse, grid, entries)?.item.id ?? null;
+    const under = this.slotAt(input.mouse, grid, entries)?.item ?? null;
+    this.hoveredId = under?.id ?? null;
+    if (readOnly || under?.type !== 'usable') return;
+    this.pressable = true;
+    if (input.wasPressed('Mouse0') === null) return;
+    this.select(under.id === this.selectedId ? null : under.id);
+    UiSounds.emit('uiTick');
   }
 
   isHovering() {
-    return false;
+    return this.pressable;
   }
 
-  render(ctx, rect, { player, mouse }) {
+  renderUse(ctx, rect, { item }, state, mouse) {
+    const { use } = this.layout;
+    const { text } = this.settings;
+    const panel = this.usePanel(rect);
+    const reason = ItemUseSystem.reason(item, state);
+    const ink = RARITIES[item.rarity].ink;
+    const left = panel.x + use.textX;
+    this.card(ctx, panel.x, panel.y, panel.width, panel.height);
+    ItemIcon.draw(ctx, item, panel.x + use.icon, panel.y + panel.height / 2, CONFIG.itemDrops.size[item.kind] * this.layout.iconScale);
+    this.text(ctx, item.name, left, panel.y + use.padding + 11, { bold: true, color: ink });
+    item.lines.forEach((line, index) => this.text(ctx, line, left, panel.y + use.padding + 11 + use.line * (index + 1), { size: text.small }));
+    const note = reason ?? (this.asking ? ITEM_TEXT.replaceNote : null);
+    if (note) this.text(ctx, this.pick(note, state), left, panel.y + use.padding + 11 + use.line * 3, { size: text.small, bold: true, color: text.accent });
+    this.useButton(rect, item, state).render(ctx, mouse);
+  }
+
+  render(ctx, rect, { player, state, mouse }) {
     const entries = this.entries(player);
     const total = entries.reduce((sum, { item, count }) => sum + item.exp * count, 0);
     this.heading(ctx, rect, this.label, `${total} exp in materials`);
@@ -86,7 +165,9 @@ export class InventoryTab extends CharacterTab {
     const { text } = this.settings;
     const hint = entries.length === 0 ? this.layout.emptyText : this.layout.spendHint;
     this.text(ctx, hint, rect.x + rect.width / 2, rect.y + rect.height - 8, { size: text.small, color: text.muted, align: 'center' });
-    const hovered = entries.find((entry) => entry.item.id === this.hoveredId);
+    const chosen = this.selected(entries);
+    if (chosen) this.renderUse(ctx, rect, chosen, state, mouse);
+    const hovered = entries.find((entry) => entry.item.id === this.hoveredId && entry !== chosen);
     if (hovered) this.renderTooltip(ctx, hovered, mouse, rect);
   }
 
@@ -120,7 +201,7 @@ export class InventoryTab extends CharacterTab {
     const { sketch, countSize, iconScale, washOpacity } = this.layout;
     const { text } = this.settings;
     const random = new SeededRandom(CONFIG.characterScreen.book.bookSeed + index * 31);
-    const hovered = entry && entry.item.id === this.hoveredId;
+    const hovered = entry && [this.hoveredId, this.selectedId].includes(entry.item.id);
     if (entry) {
       ctx.save();
       ctx.globalAlpha *= washOpacity;

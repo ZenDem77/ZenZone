@@ -1,0 +1,26 @@
+import { clip, record } from './clips.js';
+
+export const ZEN_RECORDINGS = {
+  graspDraw: record(0.49, 0.6, clip('moan', 0.9, { rate: 0.8 }), clip('woodCrack', 0.3, { rate: 1.4, start: 0.35 })),
+  graspReach: record(0.78, 0.4, clip('airSweep', 1, { rate: 0.8 }), clip('rockslide', 0.5, { from: 3.15, length: 0.6 })),
+  graspCatch: record(1.17, 0.4, clip('slam', 1, { rate: 0.8 }), clip('rockBreak', 0.7), clip('stoneGrind', 0.4, { start: 0.05, length: 0.6 })),
+  graspBreak: record(1.49, 0.5, clip('rockBreak', 0.9), clip('shatter', 0.8)),
+  wallThrow: record(0.6, 0.4, clip('airSweep', 1, { rate: 0.7 }), clip('gust', 0.6)),
+  chainDraw: record(0.52, 0.4, clip('chain', 0.9, { rate: 0.8 }), clip('chain', 0.8, { start: 0.4 }), clip('chain', 0.7, { rate: 0.9, start: 0.7 })),
+  chainThrow: record(0.78, 0.4, clip('chain', 1, { rate: 1.1 }), clip('airSweep', 0.9, { rate: 1.1 })),
+  chainHook: record(0.79, 0.4, clip('block'), clip('chain', 0.8)),
+  chainBreak: record(0.72, 0.4, clip('metalBreak'), clip('clash', 0.8), clip('chain', 0.7, { rate: 1.1, start: 0.08 })),
+  orbGather: record(0.61, 0.7, clip('magicRise', 0.8, { rate: 1.05 })),
+  orbThrow: record(0.63, 0.5, clip('cast', 0.8), clip('airSweep', 0.8)),
+  orbSwat: record(0.89, 0.5, clip('clash', 0.9), clip('slam', 0.6, { rate: 1.2 })),
+  orbReturn: record(1.1, 0.5, clip('block', 0.9), clip('swing', 0.8)),
+  orbBurst: record(1.43, 0.4, clip('blast'), clip('shatter', 0.7)),
+  rallyWon: record(1.62, 0.5, clip('boom', 0.8, { rate: 1.2 }), clip('shatter', 0.9, { rate: 0.8 })),
+  swapDraw: record(0.66, 0.7, clip('warp', 0.8, { rate: 1.1 })),
+  swapTrade: record(1.33, 0.5, clip('airRise', 0.9, { rate: 3 }), clip('gust', 0.6, { rate: 1.3, start: 0.16, length: 0.4 })),
+  swapBlast: record(1.59, 0.4, clip('blast', 1, { rate: 0.75 }), clip('crackle', 0.5), clip('rockBreak', 0.6)),
+  friendsCall: record(0.57, 0.7, clip('moan', 0.7), clip('shimmer', 0.3, { rate: 0.7 })),
+  friendsArrive: record(0.98, 0.55, clip('warp', 0.7, { rate: 1.5 }), clip('slam', 0.7, { rate: 0.8, start: 0.37 }), clip('bladeRing', 0.5, { rate: 0.8, start: 0.4 })),
+  collapseGather: record(1.82, 0.55, clip('rockslide', 0.8, { from: 3.15, length: 2.4, attack: 1.8 }), clip('magicRise', 0.6, { rate: 0.4 })),
+  collapseBlast: record(1.42, 0.35, clip('boom'), clip('thunderCrack', 0.7, { from: 1.1, rate: 0.8, length: 2 }), clip('rockslide', 0.8, { from: 3.15, start: 0.15, length: 2.4 })),
+};

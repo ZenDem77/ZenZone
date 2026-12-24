@@ -112,7 +112,7 @@ export class EnemyBrain {
     if (this.searchEndsAt) {
       if (seen.alive && distance <= enemy.tier.detectionRange) this.searchEndsAt = 0;
       else return this.search(dt, world);
-    } else if (!seen.alive || distance > enemy.tier.detectionRange * enemy.behavior.leashMultiplier) {
+    } else if (!seen.alive || distance > enemy.leash) {
       this.searchEndsAt = enemy.time + this.settings.searchDuration;
       return this.search(dt, world);
     }

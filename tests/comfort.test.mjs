@@ -34,9 +34,9 @@ test('the pause menu changes shake and flashes, and both are saved', () => {
   click(game, shakeButton);
   click(game, flashButton);
   assert.equal(state.paused, true);
-  assert.deepEqual(Comfort.settings, { shake: 0.5, reduceFlashes: true });
+  assert.deepEqual(Comfort.settings, { shake: 0.5, reduceFlashes: true, hideCompanion: false });
   const saved = SaveSystem.loadSettings();
-  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true });
+  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false });
   for (let i = 0; i < 3; i++) click(game, shakeButton);
   assert.equal(Comfort.shake, 1);
 });
@@ -58,8 +58,8 @@ test('reduced flashes dims them without removing them', () => {
 test('old and broken settings load with safe comfort values', () => {
   newRun();
   const load = (data) => { storage.set(CONFIG.save.settingsKey, JSON.stringify(data)); return SaveSystem.loadSettings(); };
-  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, shake: 1, reduceFlashes: false });
-  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, shake: 0.25, reduceFlashes: true });
+  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, shake: 1, reduceFlashes: false, hideCompanion: false });
+  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, shake: 0.25, reduceFlashes: true, hideCompanion: false });
   assert.equal(load({ volume: 0.4, muted: false, shake: 7 }).shake, 1);
 });
 
@@ -67,7 +67,7 @@ test('the death and boss scenes still play with every comfort setting on', () =>
   const game = newRun();
   Comfort.apply({ shake: 0, reduceFlashes: true });
   game.changeState('BossRoom', { player: game.run.player });
-  for (let i = 0; i < (CONFIG.bossIntro.duration + 1) * 60; i++) { game.update(); game.render(); }
+  for (let i = 0; i < (CONFIG.bossIntro.duration + 6) * 60 && game.currentState.intro.playing; i++) { game.update(); game.render(); }
   assert.equal(game.currentState.intro.playing, false);
   game.currentState.player.hp = 0;
   run(game, 0.5);

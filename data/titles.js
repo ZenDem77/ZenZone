@@ -162,6 +162,14 @@ export const TITLES = {
     how: { standard: 'Finish Ysolde’s story, “Five Walked In”', simple: 'Finish Ysolde’s story' },
     effect: { standard: '+{amountPct}% damage against bosses, {bossName} included', simple: 'Hit bosses harder' },
   },
+  twoWalkedOut: {
+    bonus: 'companion',
+    glyph: [circle(-0.42, -0.5, 0.24, true), line([-0.42, -0.2], [-0.42, 0.75]), circle(0.42, -0.05, 0.2, true), line([0.42, 0.2], [0.42, 0.75]), line([-0.42, 0.1], [0.42, 0.35])],
+    amount: 0.2,
+    name: { standard: 'Two Walked Out', simple: 'Two Walked Out' },
+    how: { standard: 'Mend a cracked charm and never let go', simple: 'Fix the charm and become best friends' },
+    effect: { standard: 'Your companion reaches {amountPct}% farther for drops and hidden places', simple: 'Your friend finds things farther away' },
+  },
   nightThief: {
     bonus: 'sneak',
     hidden: true,

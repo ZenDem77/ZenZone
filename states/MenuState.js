@@ -28,7 +28,7 @@ export class MenuState extends State {
     this.age = 0;
     this.settingsPanel.active = false;
     const { data } = this.latest ?? {};
-    Backdrop.scene.setHero(data ? getClass(data.classId) : CLASSES[0], data?.classPath ?? []);
+    Backdrop.scene.setHero(data ? getClass(data.classId) : CLASSES[0], data?.classPath ?? [], data);
     this.entries = this.buildEntries();
   }
 

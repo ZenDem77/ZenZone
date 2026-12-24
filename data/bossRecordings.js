@@ -1,0 +1,82 @@
+import { clip, record } from './clips.js';
+
+const MATT = {
+  mattCreak: record(0.56, 0.4, clip('woodCreak', 1, { rate: 0.9, length: 0.6 })),
+  mattHeave: record(0.73, 0.45, clip('woodCreak', 1, { rate: 0.65 }), clip('giant', 0.5, { rate: 0.7, start: 0.2 })),
+  mattRustle: record(0.86, 0.7, clip('woodFall', 0.5, { rate: 1.3 })),
+  mattSwipe: record(0.7, 0.4, clip('airSweep', 1, { rate: 0.8 }), clip('woodCrack', 0.6, { rate: 0.9 })),
+  mattSweep: record(0.9, 0.4, clip('airSweep', 1, { rate: 0.6 }), clip('woodFall', 0.7, { rate: 0.8, start: 0.1 })),
+  mattStomp: record(1.02, 0.4, clip('blast', 1, { rate: 0.7 }), clip('rockBreak', 0.9, { rate: 0.8 }), clip('rockslide', 0.5, { from: 3.15, start: 0.08, length: 1.2 })),
+  mattCharge: record(1.16, 0.4, clip('rockslide', 0.9, { from: 3.15, length: 1.1, attack: 0.15 }), clip('giant', 0.8, { rate: 0.7 })),
+  mattSeeds: record(1.01, 0.4, clip('woodKnock', 1, { rate: 1.2 }), clip('woodKnock', 0.8, { rate: 1.4, start: 0.06 }), clip('swing', 0.6)),
+  seedPop: record(0.46, 0.4, clip('woodKnock', 1, { rate: 1.4 })),
+  rootRun: record(1.43, 0.4, clip('rockslide', 0.8, { from: 3.15, length: 1.1, attack: 0.3 }), clip('woodCreak', 0.8, { rate: 0.8, length: 0.9 })),
+  rootErupt: record(0.98, 0.35, clip('woodCrack', 1, { rate: 0.8 }), clip('rockBreak', 0.8), clip('rockFall', 0.5, { start: 0.1 })),
+  barkBlock: record(0.83, 0.35, clip('woodKnock', 1, { rate: 0.85 })),
+  barkBreak: record(1.02, 0.35, clip('woodCrack', 1, { rate: 0.75 }), clip('woodFall', 0.8, { rate: 0.8, start: 0.08 })),
+  mattCrash: record(0.97, 0.4, clip('boom', 0.9), clip('woodCrack', 1, { rate: 0.65 }), clip('rockslide', 0.6, { from: 3.15, length: 1.4 })),
+  mattRoar: record(1.04, 0.4, clip('beastRoar', 1, { rate: 0.85, length: 2 }), clip('woodCreak', 0.6, { rate: 0.6 })),
+  mattDeath: record(1.32, 0.4, clip('woodCreak', 1, { rate: 0.6 }), clip('beastRoar', 0.6, { rate: 0.65, length: 2 }), clip('woodFall', 0.9, { rate: 0.6, start: 0.75 }), clip('rockslide', 0.7, { from: 3.15, start: 0.75, length: 1.6 })),
+  mattImpact: record(0.61, 0.4, clip('slam'), clip('woodCrack', 0.8)),
+};
+
+const QYRIE = {
+  moonGather: record(0.36, 0.7, clip('bladeDraw', 0.8), clip('glint', 0.4, { start: 0.1 })),
+  moonDraw: record(0.55, 0.6, clip('magicRise', 0.8, { rate: 1.15 }), clip('bladeRing', 0.5)),
+  moonCut: record(0.85, 0.4, clip('slash'), clip('swing', 0.6)),
+  moonDart: record(0.74, 0.4, clip('airSweep', 0.9, { rate: 1.4 }), clip('slash', 0.9, { start: 0.12 })),
+  moonSlash: record(0.67, 0.45, clip('bladeSweep'), clip('airSweep', 0.8), clip('tinkle', 0.4, { start: 0.1 })),
+  moonEcho: record(0.75, 0.45, clip('bladeSweep'), clip('bladeSweep', 0.6, { rate: 1.15, start: 0.13 })),
+  moonCrescent: record(0.61, 0.5, clip('bladeSweep', 0.9, { rate: 0.9 }), clip('cast', 0.6)),
+  moonSpin: record(0.69, 0.4, clip('slash', 0.9), clip('airSweep', 1, { rate: 0.9 }), clip('slash', 0.8, { start: 0.2 }), clip('slash', 0.7, { start: 0.4 })),
+  moonVanish: record(0.76, 0.6, clip('warp', 0.8, { rate: 1.5 }), clip('gust', 0.4)),
+  moonAppear: record(0.68, 0.6, clip('airRise', 0.8, { rate: 3 }), clip('shimmer', 0.6, { rate: 1.1, start: 0.13 })),
+  moonPop: record(1.16, 0.5, clip('shatter', 0.9, { rate: 1.2 })),
+  moonBurst: record(1.18, 0.45, clip('blast', 1, { rate: 1.1 }), clip('shatter', 0.8)),
+  moonShot: record(0.53, 0.5, clip('cast', 0.9, { rate: 1.3 }), clip('glint', 0.5)),
+  moonChip: record(0.57, 0.6, clip('tinkle', 0.8, { rate: 1.3, length: 0.3 })),
+  moonRoar: record(0.67, 0.6, clip('moan', 1, { rate: 1.1 }), clip('gust', 0.5)),
+  moonDeath: record(1.66, 0.55, clip('shatter', 0.9, { rate: 0.75 }), clip('moan', 0.7, { rate: 0.8, start: 0.2 }), clip('tinkle', 0.7, { rate: 0.6, start: 0.6 })),
+  moonImpact: record(0.51, 0.45, clip('clash', 0.8), clip('slash'), clip('body', 0.6)),
+};
+
+const TERENCE = {
+  frostGather: record(1.47, 0.6, clip('iceCrack', 0.8)),
+  frostDraw: record(0.87, 0.55, clip('iceFreeze', 0.9, { rate: 1.1, length: 1.1 })),
+  iceStab: record(1.21, 0.4, clip('bladeDraw', 0.6), clip('iceBurst', 1, { rate: 1.2, start: 0.12, length: 0.5 })),
+  iceShards: record(1.04, 0.45, clip('shatter'), clip('swing', 0.7, { rate: 1.2 })),
+  iceBreath: record(0.95, 0.45, clip('gust', 1, { rate: 0.8 }), clip('iceFreeze', 0.6, { rate: 1.2, length: 1.1 })),
+  icicleCall: record(0.78, 0.6, clip('glacierCracks', 0.8, { from: 3.5, rate: 1.3, length: 1 })),
+  iceCrash: record(1.42, 0.4, clip('iceBurst', 0.9), clip('shatter', 0.8, { rate: 0.8 })),
+  glacierShot: record(0.79, 0.4, clip('glacierBreak', 1, { length: 1.2 }), clip('airSweep', 0.8, { rate: 0.7 })),
+  iceChip: record(2.47, 0.4, clip('iceCrack', 0.9, { rate: 1.3, length: 0.25 })),
+  pillarRise: record(0.44, 0.4, clip('glacierGroan', 0.8, { from: 3.2, rate: 1.4, length: 0.8, attack: 0.1 }), clip('stoneGrind', 0.7, { length: 0.8 }), clip('iceCrack', 0.7)),
+  pillarShatter: record(0.88, 0.4, clip('glacierBreak', 1, { length: 1.4 }), clip('shatter', 0.9, { rate: 0.75 }), clip('rockFall', 0.6, { start: 0.12 })),
+  freezeGather: record(1.78, 0.65, clip('coldWind', 0.8, { length: 3, attack: 1.4 }), clip('glacierGroan', 0.5, { from: 3.2, length: 2.4, attack: 0.8 })),
+  freezeBlast: record(1.35, 0.4, clip('boom', 0.9), clip('iceBurst', 1, { rate: 0.8 }), clip('glacierBreak', 0.7, { length: 1.6 })),
+  frostRoar: record(1.1, 0.45, clip('beastRoar', 1, { rate: 0.95, length: 2 }), clip('gust', 0.6, { rate: 0.8 })),
+  frostDeath: record(1.31, 0.4, clip('glacierGroan', 0.8, { from: 3.2, length: 1 }), clip('glacierBreak', 1, { start: 0.7, length: 1.8 }), clip('shatter', 0.8, { rate: 0.65, start: 0.7 }), clip('tinkle', 0.6, { rate: 0.6, start: 1 })),
+  frostImpact: record(0.92, 0.4, clip('iceBurst', 0.9, { length: 0.5 }), clip('slam', 0.9)),
+};
+
+const FRANK = {
+  sunGather: record(0.37, 0.5, clip('flare', 0.9)),
+  sunDraw: record(0.59, 0.45, clip('fireSurge', 1, { rate: 0.9 })),
+  sunCleave: record(0.54, 0.4, clip('bladeSweep', 0.9, { rate: 0.8 }), clip('fireBurst', 0.9)),
+  sunRoll: record(0.76, 0.45, clip('airSweep', 0.9, { rate: 0.9 }), clip('flare', 0.8)),
+  sunBlades: record(0.93, 0.4, clip('fireRoar', 0.9, { rate: 1.1 }), clip('bladeSweep', 0.8, { rate: 0.8 }), clip('bladeSweep', 0.6, { rate: 0.9, start: 0.3 })),
+  sunFlares: record(0.77, 0.4, clip('fireBurst'), clip('pop', 0.5)),
+  sunLance: record(1.22, 0.4, clip('fireBurst', 1, { rate: 0.8 }), clip('blast', 0.7)),
+  sunChip: record(0.47, 0.45, clip('ember', 0.9, { rate: 1.3, length: 0.3 })),
+  sunDive: record(1.04, 0.4, clip('rockFall', 1, { rate: 0.8 }), clip('gust', 0.5, { rate: 0.7 })),
+  sunRumble: record(0.97, 0.45, clip('rockslide', 0.9, { from: 3.15, length: 1.1, attack: 0.6 }), clip('fireSurge', 0.6)),
+  sunErupt: record(1.51, 0.4, clip('boom', 0.9, { rate: 1.1 }), clip('fireBurst'), clip('rockFall', 0.5, { start: 0.1 })),
+  sunCharge: record(1.03, 0.55, clip('fireSurge', 0.8, { rate: 0.55, attack: 0.5 }), clip('magicRise', 0.6, { rate: 0.55 })),
+  sunIgnite: record(1.52, 0.4, clip('boom', 0.9), clip('fireRoar')),
+  sunTurn: record(0.46, 0.6, clip('bladeRing', 0.8, { rate: 0.7 }), clip('flare', 0.5)),
+  sunRoar: record(1.29, 0.4, clip('beastRoar', 1, { rate: 1.05, length: 1.9 }), clip('fireRoar', 0.7)),
+  sunDeath: record(1.73, 0.4, clip('fireSurge', 0.8), clip('boom', 0.9, { start: 0.72 }), clip('fireRoar', 0.8, { rate: 0.7, start: 0.72 })),
+  sunImpact: record(0.68, 0.4, clip('slam', 0.9), clip('fireBurst', 0.8, { length: 0.5 })),
+};
+
+export const BOSS_RECORDINGS = { ...MATT, ...QYRIE, ...TERENCE, ...FRANK };

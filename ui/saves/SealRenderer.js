@@ -1,8 +1,28 @@
 import { CONFIG } from '../../data/config.js';
+import { CompanionRenderer } from '../../render/CompanionRenderer.js';
 
 const TAU = Math.PI * 2;
 
 export class SealRenderer {
+  static snow(ctx, x, y, radius) {
+    const { fill, edge, mark } = CONFIG.menus.seal.snow;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = mark;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    CompanionRenderer.flake(ctx, radius * 0.66);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   static render(ctx, x, y, radius, index, won) {
     const { idle, idleOpacity, dash, colors, ink, mark } = CONFIG.menus.seal;
     ctx.save();
