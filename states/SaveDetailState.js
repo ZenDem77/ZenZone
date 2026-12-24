@@ -8,6 +8,7 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { Button } from '../ui/Button.js';
 import { NamePrompt } from '../ui/NamePrompt.js';
+import { DeletePrompt } from '../ui/saves/DeletePrompt.js';
 import { SaveBook } from '../ui/saves/SaveBook.js';
 import { SaveLabel } from '../ui/saves/SaveLabel.js';
 import { SavePreview } from '../ui/saves/SavePreview.js';
@@ -18,8 +19,8 @@ export class SaveDetailState extends State {
     super(game);
     this.book = new SaveBook();
     this.prompt = new NamePrompt();
+    this.deletePrompt = new DeletePrompt();
     this.preview = null;
-    this.sure = false;
     this.copiedTo = null;
     this.copiedAge = 0;
     const { buttons } = CONFIG.menus.saveBook;
@@ -62,9 +63,9 @@ export class SaveDetailState extends State {
 
   enter({ slot }) {
     this.slot = slot;
-    this.sure = false;
     this.copiedTo = null;
     this.prompt.close();
+    this.deletePrompt.close();
     this.load();
     const { data } = this.preview;
     Backdrop.scene.setHero(getClass(data.classId), data.classPath, data);
@@ -87,14 +88,17 @@ export class SaveDetailState extends State {
       this.updatePrompt(input);
       return;
     }
+    if (this.deletePrompt.active) {
+      this.updateDelete(input);
+      return;
+    }
     if (this.book.phase === 'closing') return;
     const clicked = this.buttons.find((button) => button.isClicked(input));
-    if (clicked !== this.deleteButton && input.wasPressed('Mouse0')) this.sure = false;
     this.game.setPointer(this.buttons.some((button) => button.isHovered(input.mouse)) || this.book.isHovering(input.mouse));
     if (clicked === this.backButton) this.book.close();
     if (clicked === this.renameButton) this.prompt.open({ title: NAME_TEXT.renameTitle, confirm: NAME_TEXT.keep, value: this.saveName });
     if (clicked === this.copyButton) this.copy();
-    if (clicked === this.deleteButton) this.remove();
+    if (clicked === this.deleteButton) this.deletePrompt.open({ slot: this.slot, data: this.preview.data });
     if (clicked === this.enterButton) this.game.enterWorld(() => this.game.continueRun(this.slot));
     if (clicked === this.watchButton) this.game.changeState('Ending', { slot: this.slot, run: this.preview.run });
     if (!clicked) this.book.update(this.game.step, input, this.context);
@@ -123,17 +127,16 @@ export class SaveDetailState extends State {
     this.copyButton.enabled = SaveSystem.emptySlot() !== null;
   }
 
-  remove() {
-    if (!this.sure) {
-      this.sure = true;
-      UiSounds.emit('uiWarn');
-      return;
-    }
-    if (UiSounds.result(SaveSystem.deleteSlot(this.slot), 'uiDelete')) this.leave();
+  updateDelete(input) {
+    this.game.setPointer(this.deletePrompt.isHovering(input.mouse));
+    const action = this.deletePrompt.update(this.game.step, input);
+    if (!action) return;
+    this.deletePrompt.close();
+    if (action === 'delete' && UiSounds.result(SaveSystem.deleteSlot(this.slot, this.game.now()), 'uiDelete')) this.leave();
   }
 
   leave() {
-    if (SaveSystem.latestSlot()) this.game.changeState('SlotSelect', { mode: 'load' });
+    if (SaveSystem.latestSlot() || SaveSystem.deletedSaves().length > 0) this.game.changeState('SlotSelect', { mode: 'load' });
     else this.game.changeState('Menu');
   }
 
@@ -152,12 +155,12 @@ export class SaveDetailState extends State {
   render(ctx) {
     const { mouse } = this.game.input;
     const pick = (entry) => TutorialText.pick(entry, this.simple);
-    const pointer = this.prompt.active ? { x: -1, y: -1 } : mouse;
+    const pointer = this.prompt.active || this.deletePrompt.active ? { x: -1, y: -1 } : mouse;
     this.book.render(ctx, this.context);
     this.backButton.label = pick(MENU_TEXT.back);
     this.renameButton.label = pick(SAVE_TEXT.rename);
     this.copyButton.label = this.copyLabel();
-    this.deleteButton.label = pick(this.sure ? SAVE_TEXT.sure : SAVE_TEXT.remove);
+    this.deleteButton.label = pick(SAVE_TEXT.remove);
     this.enterButton.label = pick(SAVE_TEXT.enter);
     this.watchButton.label = pick(ENDING_TEXT.watch);
     ctx.save();
@@ -165,5 +168,6 @@ export class SaveDetailState extends State {
     this.buttons.forEach((button) => button.render(ctx, pointer));
     ctx.restore();
     this.prompt.render(ctx, mouse, this.simple);
+    this.deletePrompt.render(ctx, mouse, this.simple);
   }
 }

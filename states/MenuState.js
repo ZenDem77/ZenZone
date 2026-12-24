@@ -44,7 +44,7 @@ export class MenuState extends State {
     const list = [
       latest && { text: 'resume', tall: true, sound: 'uiConfirm', action: () => game.enterWorld(() => game.continueRun(latest.slot)) },
       { text: 'newGame', quiet: Boolean(latest), sound: 'uiConfirm', action: () => game.changeState('ClassSelect') },
-      latest && { text: 'saves', quiet: true, sound: 'uiOpen', action: () => game.changeState('SlotSelect', { mode: 'load' }) },
+      (latest || SaveSystem.deletedSaves().length > 0) && { text: 'saves', quiet: true, sound: 'uiOpen', action: () => game.changeState('SlotSelect', { mode: 'load' }) },
       { text: 'tutorial', quiet: true, sound: 'uiOpen', action: () => game.startTutorial() },
       { text: 'settings', quiet: true, sound: 'uiOpen', action: () => this.settingsPanel.open() },
     ].filter(Boolean);

@@ -19,7 +19,6 @@ export class SaveSlotCard {
   constructor(slot, x, y, width, height) {
     Object.assign(this, { slot, x, y, width, height });
     this.data = null;
-    this.warned = false;
     this.hover = 0;
     this.time = 0;
   }
@@ -43,7 +42,6 @@ export class SaveSlotCard {
   }
 
   render(ctx, mouse, { simple, now }) {
-    const { theme } = CONFIG;
     const { seeds, lift } = this.settings;
     if (this.contains(mouse)) UiSounds.hover(`slot-${this.slot}`);
     ctx.save();
@@ -56,11 +54,6 @@ export class SaveSlotCard {
     ctx.textBaseline = 'middle';
     if (this.data) this.renderSave(ctx, simple, now);
     else this.renderEmpty(ctx, simple);
-    if (this.warned) {
-      ctx.textAlign = 'center';
-      ctx.fillStyle = theme.danger;
-      TextFit.fillLine(ctx, TutorialText.pick(SAVE_TEXT.overwrite, simple), this.width / 2, this.settings.notice.y, this.width - this.settings.padding * 2, this.settings.notice.size, { bold: true });
-    }
     ctx.restore();
   }
 
@@ -130,7 +123,6 @@ export class SaveSlotCard {
       TextFit.fillLine(ctx, line, textX, detail.rows[index], textWidth, detail.size);
     });
     this.renderKeepsakes(ctx);
-    if (this.warned) return;
     CONFIG.difficulty.levels.forEach((_, index) => {
       SealRenderer.render(ctx, padding + seals.radius + index * (seals.radius * 2 + seals.gap), seals.y, seals.radius, index, (data.bossesDefeated ?? []).includes(index + 1));
     });
