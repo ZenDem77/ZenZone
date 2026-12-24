@@ -13,6 +13,15 @@ const click = (game, target) => {
   game.input.mouse.buttons.clear();
 };
 
+const hold = (game, target, seconds = 1.6) => {
+  Object.assign(game.input.mouse, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
+  press(game, 'Mouse0');
+  run(game, seconds);
+  game.render();
+  game.input.mouse.buttons.clear();
+  game.update();
+};
+
 const type = (game, text) => {
   game.input.typed.push(...text);
   game.update();
@@ -71,13 +80,14 @@ test('a new game goes from the menu to a class, a slot and a name, then through 
   assert.deepEqual([game.run.slot, game.run.classId, game.run.name], [5, 'ranged', 'Moon and star that n']);
 });
 
-test('replacing a save needs a second click, and backing out of naming keeps the old save', () => {
+test('replacing a save needs a held button, and backing out of naming keeps the old save', () => {
   const game = saved();
   game.changeState('SlotSelect', { mode: 'new', classId: 'ranged' });
   const [card] = game.currentState.cards;
   click(game, card);
-  assert.equal(game.currentStateName, 'SlotSelect');
   click(game, card);
+  assert.equal(game.currentStateName, 'SlotSelect');
+  hold(game, game.currentState.deletePrompt.holdButton);
   assert.equal(game.currentStateName, 'NameJourney');
   press(game, 'Escape');
   game.update();
@@ -131,8 +141,9 @@ test('renaming, copying and deleting work from the save book', () => {
   assert.deepEqual([copy.name, copy.level], ['Second Dawn II', 12]);
   assert.equal(storage.get('zenzone.save.2.checkpoint.1'), storage.get('zenzone.save.1.checkpoint.1'));
   click(game, state.deleteButton);
-  assert.ok(SaveSystem.load(1));
   click(game, state.deleteButton);
+  assert.ok(SaveSystem.load(1));
+  hold(game, state.deletePrompt.holdButton);
   assert.equal(SaveSystem.load(1), null);
   assert.ok(SaveSystem.load(2));
   assert.equal(game.currentStateName, 'SlotSelect');
@@ -193,4 +204,84 @@ test('the end screen works while a guide tip from the fight is still waiting', (
   const [{ button }] = game.currentState.buttons;
   assert.ok(button.enabled);
   game.render();
+});
+
+test('a short press, letting go, sliding off or Esc never deletes a save', () => {
+  const game = saved();
+  const state = openSave(game, 1);
+  const { deletePrompt } = state;
+  click(game, state.deleteButton);
+  hold(game, deletePrompt.holdButton, 1.2);
+  hold(game, deletePrompt.holdButton, 1.2);
+  assert.equal(deletePrompt.active, true);
+  Object.assign(game.input.mouse, { x: deletePrompt.holdButton.x + 5, y: deletePrompt.holdButton.y + 5 });
+  press(game, 'Mouse0');
+  run(game, 1);
+  Object.assign(game.input.mouse, { x: 5, y: 5 });
+  run(game, 2);
+  game.input.mouse.buttons.clear();
+  press(game, 'Enter');
+  press(game, 'Escape');
+  game.update();
+  assert.equal(deletePrompt.active, false);
+  click(game, state.deleteButton);
+  click(game, deletePrompt.keepButton);
+  assert.equal(game.currentStateName, 'SaveDetail');
+  assert.equal(SaveSystem.load(1).name, 'First Light');
+  assert.equal(SaveSystem.deletedSaves().length, 0);
+});
+
+test('a deleted save comes back whole, even when it was the only one', () => {
+  const game = saved();
+  const before = [storage.get('zenzone.save.1'), storage.get('zenzone.save.1.checkpoint.1')];
+  const state = openSave(game, 1);
+  click(game, state.deleteButton);
+  hold(game, state.deletePrompt.holdButton);
+  assert.equal(SaveSystem.hasAnySave(), false);
+  assert.equal(game.currentStateName, 'SlotSelect');
+  game.changeState('Menu');
+  click(game, game.currentState.entry('saves').button);
+  const slots = game.currentState;
+  click(game, slots.deletedButton);
+  assert.equal(slots.deletedPanel.active, true);
+  click(game, slots.deletedPanel.restoreButtons[0]);
+  assert.equal(slots.deletedPanel.active, false);
+  assert.deepEqual([JSON.parse(storage.get('zenzone.save.1')), storage.get('zenzone.save.1.checkpoint.1')], [JSON.parse(before[0]), before[1]]);
+  assert.equal(slots.cards[0].data.name, 'First Light');
+  assert.equal(slots.showsDeleted, false);
+});
+
+test('a replaced save can be restored to another slot, and only the last three are kept', () => {
+  const game = saved();
+  game.changeState('NameJourney', { classId: 'ranged', slot: 1 });
+  press(game, 'Enter');
+  game.update();
+  dive(game);
+  game.exitRun(true);
+  assert.equal(SaveSystem.load(1).classId, 'ranged');
+  assert.equal(SaveSystem.restoreDeleted(0), 2);
+  assert.deepEqual([SaveSystem.load(2).name, SaveSystem.load(2).level], ['First Light', 12]);
+  for (let index = 0; index < 5; index++) {
+    SaveSystem.copy(2, `Copy ${index}`);
+    SaveSystem.deleteSlot(3, index);
+  }
+  assert.deepEqual(SaveSystem.deletedSaves().map(({ save }) => save.name), ['Copy 4', 'Copy 3', 'Copy 2']);
+  while (SaveSystem.emptySlot()) SaveSystem.copy(2, 'Full');
+  assert.equal(SaveSystem.restoreDeleted(0), null);
+  assert.equal(SaveSystem.deletedSaves().length, 3);
+});
+
+test('a save that cannot be kept for later is not deleted', () => {
+  saved();
+  const before = storage.get('zenzone.save.1');
+  const { setItem } = localStorage;
+  localStorage.setItem = (key, value) => {
+    if (key === CONFIG.save.deletedKey) throw new Error('storage is full');
+    setItem(key, value);
+  };
+  assert.equal(SaveSystem.deleteSlot(1), false);
+  localStorage.setItem = setItem;
+  assert.deepEqual(JSON.parse(storage.get('zenzone.save.1')), JSON.parse(before));
+  storage.set(CONFIG.save.deletedKey, '[null,{"save":{}},7]');
+  assert.deepEqual(SaveSystem.deletedSaves(), []);
 });

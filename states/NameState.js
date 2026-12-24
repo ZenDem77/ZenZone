@@ -41,8 +41,8 @@ export class NameState extends State {
   begin(name) {
     const { classId, slot, game } = this;
     game.enterWorld(() => {
-      SaveSystem.deleteSlot(slot);
-      game.startRun(classId, slot, name);
+      if (SaveSystem.deleteSlot(slot, game.now())) game.startRun(classId, slot, name);
+      else game.changeState('SlotSelect', { mode: 'new', classId });
     });
   }
 

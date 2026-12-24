@@ -44,7 +44,6 @@ export const SAVE_TEXT = {
   unnamed: { standard: 'Journey {slot}', simple: 'Journey {slot}' },
   empty: { standard: 'Empty slot', simple: 'Empty' },
   begin: { standard: 'Begin a new journey', simple: 'Start a new game' },
-  overwrite: { standard: 'Click again to replace this save', simple: 'Click again to replace it' },
   copyName: { standard: '{name} II', simple: '{name} II' },
   enter: { standard: 'Enter the world', simple: 'Play' },
   rename: { standard: 'Rename', simple: 'Rename' },
@@ -52,7 +51,17 @@ export const SAVE_TEXT = {
   copied: { standard: 'Copied to slot {slot}', simple: 'Copied to slot {slot}' },
   noRoom: { standard: 'No empty slot', simple: 'No empty slot' },
   remove: { standard: 'Delete', simple: 'Delete' },
-  sure: { standard: 'Really delete?', simple: 'Really delete?' },
+  deleteTitle: { standard: 'Delete this journey?', simple: 'Delete this save?' },
+  replaceTitle: { standard: 'Replace this journey?', simple: 'Replace this save?' },
+  deleteNote: { standard: 'Your last {deletedLimit} deleted saves can be brought back from the Saves screen.', simple: 'You can bring it back from the Saves screen.' },
+  holdDelete: { standard: 'Hold to delete', simple: 'Hold to delete' },
+  holdReplace: { standard: 'Hold to replace', simple: 'Hold to replace' },
+  keepIt: { standard: 'Keep it', simple: 'Keep it' },
+  deleted: { standard: 'Deleted saves ({count})', simple: 'Deleted saves ({count})' },
+  deletedTitle: { standard: 'Deleted journeys', simple: 'Deleted saves' },
+  deletedHint: { standard: 'Only the last {deletedLimit} are kept. Restoring one needs an empty slot.', simple: 'Only the last {deletedLimit} are kept. You need an empty slot.' },
+  deletedAgo: { standard: 'Deleted: {ago}', simple: 'Deleted: {ago}' },
+  restore: { standard: 'Restore', simple: 'Bring back' },
 };
 
 export const NAME_TEXT = {

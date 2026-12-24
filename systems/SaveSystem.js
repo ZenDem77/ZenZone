@@ -254,14 +254,58 @@ export class SaveSystem {
     return SaveSystem.slots.some((slot) => SaveSystem.load(slot) !== null);
   }
 
-  static deleteSlot(slot) {
+  static deleteSlot(slot, deletedAt = 0) {
+    const save = SaveSystem.load(slot) && SaveSystem.parse(SaveSystem.slotKey(slot));
+    const checkpoints = CONFIG.difficulty.levels.map((_, index) => SaveSystem.parse(SaveSystem.checkpointKey(slot, index + 1)));
+    const kept = [{ slot, deletedAt, save, checkpoints }, ...SaveSystem.deletedSaves()].slice(0, CONFIG.save.deletedLimit);
     try {
-      localStorage.removeItem(SaveSystem.slotKey(slot));
-      CONFIG.difficulty.levels.forEach((_, index) => localStorage.removeItem(SaveSystem.checkpointKey(slot, index + 1)));
+      SaveSystem.clearSlot(slot);
+      if (save) localStorage.setItem(CONFIG.save.deletedKey, JSON.stringify(kept));
       return true;
     } catch {
+      if (save) SaveSystem.putBack(slot, { save, checkpoints });
       return false;
     }
+  }
+
+  static clearSlot(slot) {
+    localStorage.removeItem(SaveSystem.slotKey(slot));
+    CONFIG.difficulty.levels.forEach((_, index) => localStorage.removeItem(SaveSystem.checkpointKey(slot, index + 1)));
+  }
+
+  static putBack(slot, { save, checkpoints }) {
+    if (!SaveSystem.write(slot, save)) return false;
+    checkpoints.forEach((checkpoint, index) => SaveSystem.writeCheckpoint(slot, index + 1, checkpoint));
+    return true;
+  }
+
+  static deletedSaves() {
+    const stored = SaveSystem.parse(CONFIG.save.deletedKey);
+    if (!Array.isArray(stored)) return [];
+    return stored.filter((entry) => SaveSystem.isValid(entry?.save)).slice(0, CONFIG.save.deletedLimit).map(({ slot, deletedAt, save, checkpoints }) => ({
+      slot: SaveSystem.slots.includes(slot) ? slot : 1,
+      deletedAt: SaveSystem.isWholeNumber(deletedAt, 0) ? deletedAt : 0,
+      save: { ...save, name: SaveSystem.cleanName(save.name), classPath: ClassSystem.cleanPath(getClass(save.classId), save.classPath) },
+      checkpoints: Array.isArray(checkpoints) ? checkpoints.slice(0, CONFIG.difficulty.levels.length) : [],
+    }));
+  }
+
+  static restoreDeleted(index) {
+    const saves = SaveSystem.deletedSaves();
+    const entry = saves[index];
+    if (!entry) return null;
+    const isFree = SaveSystem.parse(SaveSystem.slotKey(entry.slot)) === null;
+    const target = isFree ? entry.slot : SaveSystem.emptySlot();
+    if (!target) return null;
+    const store = (list) => localStorage.setItem(CONFIG.save.deletedKey, JSON.stringify(list));
+    try {
+      store(saves.filter((other) => other !== entry));
+      if (SaveSystem.putBack(target, entry)) return target;
+      store(saves);
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   static migrateLegacySave() {
