@@ -156,7 +156,7 @@ test('leaving keeps cleared rooms and ends the blessings, and coming back contin
   assert.equal(Object.values(gate.progress.held).reduce((sum, count) => sum + count, 0), 1);
   takeDoor(visit);
   assert.equal(gate.progress.floor, 1);
-  assert.equal(gate.progress.cleared, false);
+  assert.equal(gate.progress.cleared, state.room.enemies.length === 0);
   useExit(visit);
   assert.equal(game.currentStateName, 'Map');
   assert.equal(player.blessings, null);

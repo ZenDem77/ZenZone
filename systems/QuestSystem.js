@@ -1,7 +1,8 @@
 import { ENEMY_TIERS } from '../data/enemies.js';
-import { TOTEM, UPGRADE_CRYSTAL } from '../data/items.js';
+import { getItem, TOTEM, UPGRADE_CRYSTAL } from '../data/items.js';
 import { QUESTS, QUEST_RULES, QUEST_TYPES, QUEST_VIEW, TRUST } from '../data/quests.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
+import { ITEM_DROPS } from '../data/usableItems.js';
 import { CAMP_RULES } from '../data/camps.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 import { DefendQuest } from '../quests/DefendQuest.js';
@@ -86,6 +87,8 @@ export class QuestSystem {
     const { crystals = 0, totem = false } = QUESTS[id];
     world.drops.scatter(this.exp(quest, world), resident, this.run.difficulty, CAMP_RULES.chest.maxPieces);
     for (let index = 0; index < crystals; index++) world.drops.add(new ItemDrop(UPGRADE_CRYSTAL, resident.x, resident.y));
+    const gift = getItem(ITEM_DROPS.quests[QUESTS[id].type]);
+    if (gift) world.drops.add(new ItemDrop(gift, resident.x, resident.y));
     if (totem) world.drops.add(new ItemDrop(TOTEM, resident.x, resident.y));
     world.effects.ring(resident.x, resident.y, ring.color, ring);
     const { place, rankedUp } = this.log.finish(id);
@@ -93,6 +96,7 @@ export class QuestSystem {
     const extra = { trust: QuestText.trustName(rank, world.game.tutorialProgress.simpleMode), bonusPct: Math.round(TRUST.ranks[rank].bonus * 100) };
     this.announce(quest, rankedUp ? QUEST_TEXT.rankUp : QUEST_TEXT.paid, world, extra);
     world.sound('questDone');
+    world.strengthenBond('quest');
     if (QUESTS[id].title) world.awardTitle(QUESTS[id].title);
     world.game.saveRun();
   }

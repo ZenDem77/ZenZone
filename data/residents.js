@@ -94,6 +94,15 @@ export const RESIDENTS = [
     route: [[165, 95], [285, 45], [165, 95], [60, 200], [-75, 160]],
   },
   {
+    id: 'ebba', home: 'frosthollow', name: 'Ebba', hat: 'hood', tool: 'none', color: '#8a7a9c', skin: 1, x: 30, y: 84, facing: -1.57, activity: 'chat', after: 'witness', size: 0.92,
+    role: { standard: 'The last witness', simple: 'Grandmother' },
+    lines: [
+      { standard: 'You’re the one who opened the cage. Sit, sit. These old bones remember every kindness.', simple: 'You saved me! Thank you, dear.' },
+      { standard: 'I still lay flowers where the gate stood. Four for the ones who stayed. One for the one who didn’t.', simple: 'I still bring flowers to the old gate. Five of them.' },
+    ],
+    again: { standard: 'Listen to the snow for a while. It’s quieter than people think, and kinder.', simple: 'Sit with me. The snow is quiet today.' },
+  },
+  {
     id: 'liv', home: 'frosthollow', name: 'Liv', hat: 'cap', tool: 'none', color: '#6f7fc0', skin: 3, x: -105, y: -55, facing: 1.2, activity: 'dance', size: 0.78,
     role: { standard: 'Snowball champion', simple: 'Snowball champion' },
     lines: [

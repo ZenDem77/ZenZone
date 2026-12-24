@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
-import { materialsFor, UPGRADE_CRYSTAL } from '../data/items.js';
+import { getItem, materialsFor, UPGRADE_CRYSTAL } from '../data/items.js';
 import { PICKUP_COMBO } from '../data/sounds.js';
+import { ITEM_DROPS } from '../data/usableItems.js';
+import { BondSystem } from './BondSystem.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 
 export class DropSystem {
@@ -46,6 +48,16 @@ export class DropSystem {
     run.legendsSinceCrystal = 0;
     this.add(new ItemDrop(UPGRADE_CRYSTAL, enemy.x, enemy.y));
     return true;
+  }
+
+  rollItems(source, point) {
+    ITEM_DROPS[source].filter(({ chance }) => Math.random() < chance).forEach(({ item }) => this.add(new ItemDrop(getItem(item), point.x, point.y)));
+  }
+
+  rollKill(enemy, difficulty) {
+    ITEM_DROPS.kills
+      .filter(({ tier, difficulties, chance }) => tier === enemy.tierId && difficulties.includes(difficulty) && Math.random() < chance)
+      .forEach(({ item }) => this.add(new ItemDrop(getItem(item), enemy.x, enemy.y)));
   }
 
   permanentSpots() {
@@ -132,7 +144,8 @@ export class DropSystem {
   }
 
   collect(dt, player, world) {
-    const { magnetRadius, pickupPadding } = CONFIG.itemDrops;
+    const { pickupPadding } = CONFIG.itemDrops;
+    const range = BondSystem.pickupRange(world.game.run);
     let best = null;
     for (const drop of this.drops) {
       if (drop.popping || !drop.alive) continue;
@@ -141,7 +154,7 @@ export class DropSystem {
         drop.magnetized = false;
         continue;
       }
-      if (Math.hypot(player.x - drop.x, player.y - drop.y) <= magnetRadius) drop.magnetized = true;
+      if (Math.hypot(player.x - drop.x, player.y - drop.y) <= range) drop.magnetized = true;
       if (!drop.magnetized) continue;
       drop.pullToward(player, dt);
       if (Math.hypot(player.x - drop.x, player.y - drop.y) > player.radius + pickupPadding) continue;

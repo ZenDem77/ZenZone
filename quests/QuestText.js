@@ -1,6 +1,8 @@
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { QUESTS, QUEST_RULES, QUEST_TYPES, TRUST } from '../data/quests.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
+import { getItem } from '../data/items.js';
+import { ITEM_DROPS } from '../data/usableItems.js';
 import { RESIDENTS } from '../data/residents.js';
 import { SETTLEMENTS } from '../data/settlements.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
@@ -54,10 +56,11 @@ export class QuestText {
   }
 
   static reward(quest, exp, simple) {
-    const { crystals, points, title, totem } = QUESTS[quest.id];
+    const { crystals, points, title, totem, type } = QUESTS[quest.id];
+    const gift = getItem(ITEM_DROPS.quests[type]);
     const pay = QuestText.format(crystals ? QUEST_TEXT.rewardCrystal : QUEST_TEXT.reward, quest, simple, { exp: exp.toLocaleString('en-US'), crystals, points });
-    const extras = [totem && QUEST_TEXT.rewardTotem, title && QUEST_TEXT.rewardTitle].filter(Boolean);
-    return pay + extras.map((entry) => TutorialText.pick(entry, simple)).join('');
+    const extras = [gift && QUEST_TEXT.rewardItem, totem && QUEST_TEXT.rewardTotem, title && QUEST_TEXT.rewardTitle].filter(Boolean);
+    return pay + extras.map((entry) => TutorialText.pick(entry, simple, { itemName: gift?.name })).join('');
   }
 
   static trustName(rank, simple) {

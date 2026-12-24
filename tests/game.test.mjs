@@ -282,7 +282,8 @@ const assertBattleReady = (room, spawn) => {
 test('the boss intro walks the player in and starts the battle at the spawn point', () => {
   const { game, room, spawn } = enterBossRoom();
   assert.ok(room.player.y > spawn.y && room.intro.presence() === 0);
-  for (let i = 0; i < (CONFIG.bossIntro.duration + CONFIG.bossIntro.form.hold) * 60 + 2; i++) {
+  const longest = CONFIG.bossIntro.duration + 6;
+  for (let i = 0; i < longest * 60 && room.intro.playing; i++) {
     game.update();
     game.render();
   }

@@ -5,6 +5,7 @@ export const QUEST_TEXT = {
   waiting: { standard: 'Any luck yet? {goal}', simple: 'Not done yet. {goal}' },
   reward: { standard: '{exp} exp · +{points} trust', simple: '{exp} exp · +{points} trust' },
   rewardTotem: { standard: ' · 1 Totem', simple: ' · 1 Totem' },
+  rewardItem: { standard: ' · 1 {itemName}', simple: ' · 1 {itemName}' },
   rewardTitle: { standard: ' · a title', simple: ' · a title' },
   rewardCrystal: { standard: '{exp} exp · {crystals} Penta · +{points} trust', simple: '{exp} exp · {crystals} Penta · +{points} trust' },
   accepted: { standard: '{quest}: {goal}', simple: '{goal}' },

@@ -4,6 +4,7 @@ import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { SETTLEMENT_TEXT } from '../data/settlements.js';
 import { QuestText } from '../quests/QuestText.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
+import { ITEM_TEXT } from '../data/usableItems.js';
 import { WORLD_MAP_TEXT } from '../data/worldmap.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
@@ -110,7 +111,7 @@ export class WorldMap {
   }
 
   get hasAction() {
-    return this.selected?.type === 'pin' || (this.selected?.type === 'waypoint' && this.selected.unlocked);
+    return ['pin', 'waystone'].includes(this.selected?.type) || (this.selected?.type === 'waypoint' && this.selected.unlocked);
   }
 
   update(realDt, input) {
@@ -296,6 +297,7 @@ export class WorldMap {
       ...(this.markers.some(({ type }) => type === 'settlement') ? [['settlement', this.text(SETTLEMENT_TEXT.legend), {}]] : []),
       ...(this.markers.some(({ type }) => type === 'gate') ? [['gate', this.text(DUNGEON_TEXT.gate.legend), {}]] : []),
       ...(this.markers.some(({ type }) => type === 'quest') ? [['quest', this.text(QUEST_TEXT.mapLegend), {}]] : []),
+      ...(this.markers.some(({ type }) => type === 'waystone') ? [['waystone', this.text(ITEM_TEXT.waystone.name), {}]] : []),
       ['pin', this.text(WORLD_MAP_TEXT.pin.name), {}],
     ];
     const height = legend.padding * 2 + rows.length * legend.row;
@@ -351,6 +353,7 @@ export class WorldMap {
     const { entrance, waypoint, camp, pin } = WORLD_MAP_TEXT;
     if (selected.type === 'entrance') return { name: this.text(entrance.name), label: '', text: this.text(entrance.text) };
     if (selected.type === 'waypoint') return { name: selected.name, label: this.text(waypoint.label), text: this.text(selected.unlocked ? waypoint.unlocked : waypoint.locked) };
+    if (selected.type === 'waystone') return { name: this.text(ITEM_TEXT.waystone.name), label: '', text: this.text(ITEM_TEXT.waystone.text) };
     if (selected.type === 'settlement') return { name: selected.name, label: selected.known ? `${this.text(SETTLEMENT_TEXT[selected.kind])} · ${QuestText.trustName(selected.trust, this.view.simple)}` : this.text(SETTLEMENT_TEXT[selected.kind]), text: this.text(this.townText(selected), { count: selected.asking }) };
     if (selected.type === 'quest') return this.questDetails(selected.quest);
     if (selected.type === 'camp') return { name: selected.name, label: this.text(camp.label), text: this.text(camp[selected.status]) };

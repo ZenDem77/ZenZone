@@ -1,0 +1,26 @@
+const FOLDER = 'assets/audio/combat';
+
+const one = (name) => [`${FOLDER}/${name}.wav`];
+const many = (name, count) => Array.from({ length: count }, (_, index) => `${FOLDER}/${name}-${index + 1}.wav`);
+
+export const CLIPS = {
+  slash: many('blade/slash', 4), bladeSweep: many('blade/sweep', 2), clash: many('blade/clash', 4), bladeDraw: many('blade/draw', 2), slice: many('blade/slice', 2), bladeRing: one('blade/ring'),
+  swing: many('air/swing', 4), airSweep: many('air/sweep', 3), gust: one('air/gust'), airRise: one('air/rise'),
+  bowShot: one('bow/shot'), bowString: one('bow/string'), arrowStick: many('bow/stick', 2),
+  body: many('impact/body', 4), slam: many('impact/slam', 2),
+  block: many('metal/block', 3), metalBreak: many('metal/break', 2), chain: many('metal/chain', 3),
+  woodCrack: many('wood/crack', 3), woodCreak: many('wood/creak', 2), woodFall: many('wood/fall', 2), woodKnock: many('wood/knock', 2),
+  rockBreak: many('stone/break', 3), rockFall: many('stone/fall', 2), stoneGrind: one('stone/grind'), sandLoop: one('stone/sand-loop'),
+  iceBurst: one('ice/burst'), iceCrack: one('ice/crack'), iceFreeze: one('ice/freeze'), shatter: many('ice/shatter', 3), tinkle: many('ice/tinkle', 2),
+  flare: many('fire/flare', 2), fireBurst: many('fire/burst', 2), fireRoar: one('fire/roar'), fireSurge: one('fire/surge'), ember: one('fire/ember'), fireLoop: one('fire/loop'),
+  blast: many('blast/blast', 2), boom: one('blast/boom'), pop: one('blast/pop'),
+  magicRise: one('magic/rise'), magicSwell: one('magic/swell'), shimmer: one('magic/shimmer'), magicDeep: many('magic/deep', 2), magicPulse: one('magic/pulse'), cast: one('magic/cast'), glint: one('magic/glint'), warp: one('magic/warp'), moan: many('magic/moan', 2),
+  spark: many('storm/spark', 2), crackle: one('storm/crackle'),
+  growl: many('beast/growl', 3), snarl: many('beast/snarl', 2), giant: one('beast/giant'), beastRoar: one('beast/roar'), troll: one('beast/troll'), beastDie: many('beast/die', 2),
+  thunderCrack: ['assets/audio/worldEnd/thunder-crack.wav'], thunderRoll: ['assets/audio/worldEnd/thunder-roll.wav'],
+  rockslide: ['assets/audio/worldEnd/rockslide.wav'], glacierBreak: ['assets/audio/worldEnd/ice-break.wav'], glacierCracks: ['assets/audio/worldEnd/ice-cracks.wav'], glacierGroan: ['assets/audio/worldEnd/ice-groan.wav'],
+  coldWind: ['assets/audio/ending/wind.wav'],
+};
+
+export const clip = (name, gain = 1, shape = {}) => ({ clip: name, gain, ...shape });
+export const record = (level, synth, ...clips) => ({ level, synth, clips });

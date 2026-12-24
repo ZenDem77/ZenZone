@@ -65,5 +65,5 @@ export const APEX_AI = {
 };
 
 export const ZEN_TEXT = {
-  sameSide: { standard: 'Same side again?', simple: 'Same side again?' },
+  sameSide: { standard: 'That side. Again.', simple: 'That side. Again.' },
 };

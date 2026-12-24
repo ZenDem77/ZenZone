@@ -31,7 +31,7 @@ test('only Apex has settlements, and every one has residents', () => {
   assert.equal(game.currentState.settlements, null);
   const { state } = onApex();
   assert.deepEqual(state.settlements.settlements.map(({ id }) => id), Object.keys(SETTLEMENTS));
-  assert.equal(state.settlements.residents.length, RESIDENTS.length);
+  assert.equal(state.settlements.residents.length, RESIDENTS.filter(({ after }) => !after).length);
   for (const { id, biome } of [{ id: 'evermoor' }, { id: 'frosthollow', biome: 'snow' }, { id: 'sandrest', biome: 'desert' }]) {
     const place = state.settlements.settlements.find((entry) => entry.id === id);
     assert.equal(state.map.biomeAt(place)?.id, biome);

@@ -44,6 +44,14 @@ import { GuideTarget } from '../guide/GuideTarget.js';
 import { PlayerSoulDeath } from '../effects/PlayerSoulDeath.js';
 import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { UltimateCinematic } from '../cinematics/ultimates/UltimateCinematic.js';
+import { Companion } from '../entities/Companion.js';
+import { MemoryScene } from '../cinematics/MemoryScene.js';
+import { MEMORY, MEMORY_DELAY } from '../data/storyScenes.js';
+import { COMPANION_TEXT } from '../data/companionText.js';
+import { BOND } from '../data/companion.js';
+import { BondSystem } from '../systems/BondSystem.js';
+import { ItemUseSystem } from '../systems/ItemUseSystem.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
 
 export class CombatState extends State {
@@ -95,10 +103,96 @@ export class CombatState extends State {
     this.drops = new DropSystem();
     this.skillCast = null;
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
+    this.companion = new Companion();
+    this.showsCompanion = true;
+    this.storyScene = null;
+    this.queuedItem = null;
+    this.bondNews = null;
+    this.memoryWait = MEMORY_DELAY;
   }
 
   get cinematic() {
-    return this.ultimateScene !== null;
+    return this.storyScene !== null || this.ultimateScene !== null;
+  }
+
+  get itemPlace() {
+    return 'none';
+  }
+
+  isFighting() {
+    return this.enemies.some((enemy) => enemy.alive);
+  }
+
+  tell() {}
+
+  playScene(scene) {
+    this.holdFight();
+    this.stopStunLoop();
+    this.storyScene = scene;
+    scene.start();
+  }
+
+  updateStoryScene(realDt) {
+    const scene = this.storyScene;
+    if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) scene.skip();
+    scene.update(realDt);
+    if (!scene.finished) return;
+    this.storyScene = null;
+    this.companion.puppet = null;
+    this.camera.baseZoom = 1;
+    this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
+    this.game.input.suppressHeld();
+    scene.finish();
+  }
+
+  playMemories(dt) {
+    const { companion, story, keepsakes } = this.game.run;
+    const held = keepsakes.filter((id) => id !== 'zen').length;
+    if (!companion.found || story.memories >= Math.min(held, MEMORY.sounds.length) || this.isFighting()) {
+      this.memoryWait = MEMORY_DELAY;
+      return;
+    }
+    this.memoryWait -= dt;
+    if (this.memoryWait <= 0) this.playScene(new MemoryScene(this, story.memories));
+  }
+
+  strengthenBond(kind, key = null) {
+    const { companion } = this.game.run;
+    const before = companion.rank;
+    if (companion.add(kind, key)) this.noteBond(before);
+  }
+
+  noteBond(before) {
+    const { companion } = this.game.run;
+    if (companion.found && companion.rank > before) this.bondNews = { wait: BOND.newsDelay };
+  }
+
+  updateBondNews(realDt) {
+    if (this.cinematic || !this.showsCompanion) return;
+    const { companion, titles } = this.game.run;
+    if (!this.bondNews && companion.soulbound && !titles.has('twoWalkedOut')) this.noteBond(-1);
+    if (!this.bondNews) return;
+    this.bondNews.wait -= realDt;
+    if (this.bondNews.wait > 0) return;
+    this.bondNews = null;
+    const { run, tutorialProgress } = this.game;
+    const { rank, soulbound } = run.companion;
+    const { simpleMode } = tutorialProgress;
+    this.tell(COMPANION_TEXT.rankUp, { friend: BondSystem.nameOf(run, simpleMode), bond: TutorialText.pick(COMPANION_TEXT.ranks[BOND.ranks[rank].id], simpleMode) });
+    this.companion.spin();
+    this.sound(soulbound ? 'snowFinal' : 'bondUp');
+    if (soulbound) this.awardTitle('twoWalkedOut');
+  }
+
+  updateCompanion(realDt) {
+    if (!this.showsCompanion || !this.player || !Companion.isHere(this)) return;
+    if (Companion.isShown(this) || this.companion.puppet) this.companion.update(realDt, this);
+  }
+
+  renderCompanion(ctx, under) {
+    if (!this.showsCompanion || this.ultimateScene || !Companion.isHere(this)) return;
+    if (!Companion.isShown(this) && !this.companion.puppet) return;
+    if (this.companion.inCombat === under) this.companion.render(ctx, this);
   }
 
   startSkillCast(skill) {
@@ -124,6 +218,10 @@ export class CombatState extends State {
   }
 
   updateCinematic(realDt) {
+    if (this.storyScene) {
+      this.updateStoryScene(realDt);
+      return;
+    }
     const scene = this.ultimateScene;
     if (!scene) return;
     scene.update(realDt);
@@ -169,6 +267,10 @@ export class CombatState extends State {
     this.fadingProjectiles = [];
     this.dying = null;
     this.ultimateScene = null;
+    this.storyScene = null;
+    this.queuedItem = null;
+    this.memoryWait = MEMORY_DELAY;
+    this.companion.reset();
     this.skillCast = null;
     this.ultimateHint.reset();
     this.slow = { startedAt: -Infinity, until: -Infinity, factor: 1, focus: null };
@@ -510,6 +612,14 @@ export class CombatState extends State {
     this.game.setPointer(false);
     if (this.characterScreen.levelsGained(this.player) > 0) this.player.startHealGlow();
     if (this.player.isStaggered(clock)) this.startStunLoop(this.player.staggeredUntil - clock);
+    const item = this.queuedItem;
+    this.queuedItem = null;
+    if (item) ItemUseSystem.use(item, this);
+  }
+
+  queueItem(item) {
+    this.queuedItem = item;
+    this.characterScreen.close();
   }
 
   characterContext() {
@@ -562,6 +672,8 @@ export class CombatState extends State {
     this.skillCluster.update(realDt, this.player, this.game.clock, (slot) => this.sound(SKILL_READY_SOUNDS[slot]));
     if (!this.dying) this.player?.updateRealtime(realDt, this.game.clock, this);
     if (this.showsGuide) this.game.guide.updateRealtime(realDt);
+    this.updateCompanion(realDt);
+    this.updateBondNews(realDt);
     if (this.dying) this.updateDyingRealtime(realDt);
   }
 
@@ -758,6 +870,7 @@ export class CombatState extends State {
     const enemies = this.nearEnemies();
     this.map.render(ctx, this.camera, [this.player, ...enemies]);
     this.renderArea(ctx, clock);
+    this.renderCompanion(ctx, true);
     const dim = this.dimAmount(clock);
     const backdropDim = Math.max(0, this.cueFocus.opacity - dim);
     if (backdropDim > 0) this.renderDim(ctx, backdropDim);
@@ -783,6 +896,7 @@ export class CombatState extends State {
     this.skillCast?.renderInk(ctx, this.camera.visibleBounds());
     if (this.dying) this.dying.effect.render(ctx);
     else this.renderPlayer(ctx, clock);
+    this.renderCompanion(ctx, false);
     enemies.forEach((enemy) => enemy.renderOver(ctx, clock));
     scene?.renderOver(ctx);
     this.skillCast?.renderOver(ctx);
@@ -792,7 +906,8 @@ export class CombatState extends State {
       this.renderSkyLife(ctx);
     }
     this.effects.renderOver(ctx);
-    if (!this.dying && !scene && !this.skillCast?.inking) {
+    this.storyScene?.renderWorld(ctx);
+    if (!this.dying && !scene && !this.storyScene && !this.skillCast?.inking) {
       this.renderLabels(ctx);
       enemies.filter(({ surge }) => surge).forEach((enemy) => SurgeRing.renderMarks(ctx, enemy, this.camera));
     }
@@ -804,6 +919,7 @@ export class CombatState extends State {
     this.skillCast?.renderScreen(ctx);
     this.renderFadingHud(ctx, clock);
     this.effects.renderScreen(ctx);
+    this.storyScene?.renderScreen(ctx);
     this.renderUnderPause(ctx);
     if (this.showsGuide) this.game.guide.renderHud(ctx);
     if (this.paused) this.renderPaused(ctx);
@@ -900,7 +1016,7 @@ export class CombatState extends State {
   }
 
   hudAlpha() {
-    return this.ultimateScene?.hudAlpha() ?? 1;
+    return this.storyScene?.hudAlpha() ?? this.ultimateScene?.hudAlpha() ?? 1;
   }
 
   renderSkyLife() {}

@@ -400,6 +400,30 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
+    id: 'usable item',
+    term: { standard: 'Usable item', simple: 'Usable item' },
+    definition: {
+      standard: 'An item with a job of its own: Waystone Shard, Campfire Kit, Hunter’s Whistle and Fate Coin. Click it in the [[inventory]] and press Use. A Fate Coin is tossed while you choose a [[blessing]].',
+      simple: 'Click it in your bag and press Use.',
+    },
+  },
+  {
+    id: 'keepsake',
+    term: { standard: 'Keepsake', simple: 'Keepsake' },
+    definition: {
+      standard: 'Something small a dungeon boss leaves behind the first time you beat it. Keepsakes sit on the shelf of your Companion page.',
+      simple: 'A small gift from a boss. You get each one once.',
+    },
+  },
+  {
+    id: 'bond',
+    term: { standard: 'Bond', simple: 'Bond' },
+    definition: {
+      standard: 'How close you and your companion are. It grows as you explore, help people and win, and it never drops. She never fights, but she pulls in drops, makes campfires heal more and leans toward hidden places.',
+      simple: 'How much your little friend likes you. It never goes down.',
+    },
+  },
+  {
     id: 'minor upgrade',
     term: { standard: 'Minor upgrade', simple: 'Small upgrade' },
     definition: {

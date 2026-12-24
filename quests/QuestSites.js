@@ -10,7 +10,7 @@ export class QuestSites {
   static isOpen(world, point, radius) {
     const { map, settlements } = world;
     if (point.x < radius || point.y < radius || point.x > map.width - radius || point.y > map.height - radius) return false;
-    if (settlements.at(point) || map.ponds.some((pond) => pond.contains(point, pond.shoreWidth + radius))) return false;
+    if (settlements?.at(point) || map.ponds.some((pond) => pond.contains(point, pond.shoreWidth + radius))) return false;
     return !map.blocksCircle({ ...point, radius });
   }
 

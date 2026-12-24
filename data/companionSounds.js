@@ -1,0 +1,25 @@
+const BELL = { kind: 'bell', ratio: 3.5, index: 1.2, attack: 0.002, decay: 0.5, peak: 0.1 };
+const TINY = { kind: 'bell', ratio: 2.76, index: 0.7, attack: 0.002, decay: 0.22, peak: 0.07 };
+
+export const LAUGH = { notes: [2093, 1760, 1864.66, 1567.98, 1396.91], gap: 0.085 };
+
+export const COMPANION_SOUNDS = {
+  snowChirp: { reverb: 0.3, vary: { pitch: 0.06, gain: 0.15 }, tones: [{ from: 1567.98, to: 2093, attack: 0.01, decay: 0.12, peak: 0.05 }, { from: 1864.66, to: 2349, start: 0.11, attack: 0.01, decay: 0.14, peak: 0.045 }] },
+  snowYawn: { reverb: 0.35, tones: [{ from: 880, to: 1174.66, attack: 0.16, decay: 0.2, peak: 0.05 }, { from: 1174.66, to: 587.33, start: 0.3, attack: 0.06, decay: 0.55, peak: 0.05 }], noises: [{ filter: 'bandpass', from: 1800, to: 900, q: 1.2, attack: 0.2, decay: 0.6, peak: 0.02 }] },
+  snowHum: { reverb: 0.4, tones: [{ from: 587.33, attack: 0.2, decay: 0.6, peak: 0.04, wobble: { rate: 4, depth: 5 } }, { from: 698.46, start: 0.6, attack: 0.2, decay: 0.7, peak: 0.04, wobble: { rate: 4, depth: 5 } }, { from: 523.25, start: 1.2, attack: 0.2, decay: 1, peak: 0.035, wobble: { rate: 4, depth: 5 } }] },
+  snowWhimper: { reverb: 0.3, tones: [{ from: 1318.5, to: 987.77, attack: 0.04, decay: 0.2, peak: 0.045, wobble: { rate: 13, depth: 24 } }, { from: 1174.66, to: 830.6, start: 0.24, attack: 0.04, decay: 0.3, peak: 0.04, wobble: { rate: 13, depth: 24 } }] },
+  snowTrill: { reverb: 0.35, runs: [{ notes: [1396.91, 1760, 2093, 1760, 2349], gap: 0.055, voice: { ...TINY, decay: 0.16 }, lastDecay: 0.4 }] },
+  snowLaugh: { priority: true, reverb: 0.45, runs: [{ notes: LAUGH.notes, gap: LAUGH.gap, voice: { ...TINY, peak: 0.1 }, lastDecay: 0.6 }] },
+  charmChime: { reverb: 0.7, vary: { pitch: 0.02, gain: 0.2 }, runs: [{ notes: [1396.91, 2093], gap: 0.22, voice: { ...TINY, decay: 0.9, peak: 0.05 }, lastDecay: 1.4 }] },
+  charmLift: { priority: true, reverb: 0.7, tones: [{ from: 293.66, to: 587.33, attack: 0.3, decay: 0.7, peak: 0.08 }], runs: [{ notes: [698.46, 1046.5, 1396.91], gap: 0.2, start: 0.1, voice: BELL, lastDecay: 1.2 }] },
+  charmOpen: { priority: true, reverb: 0.8, noises: [{ filter: 'highpass', from: 4200, decay: 0.05, peak: 0.12 }, { filter: 'bandpass', from: 2400, to: 5200, q: 0.8, start: 0.03, attack: 0.06, decay: 0.8, peak: 0.07 }], bells: [{ ...BELL, from: 2093, decay: 1.4 }, { ...BELL, from: 1396.91, start: 0.04, decay: 1.5 }] },
+  bondUp: { priority: true, reverb: 0.7, runs: [{ notes: [698.46, 880, 1046.5, 1396.91, 1760], gap: 0.12, voice: { ...BELL, decay: 0.8 }, lastDecay: 1.6 }], tones: [{ type: 'triangle', from: 349.23, attack: 0.2, decay: 1.2, peak: 0.07 }] },
+  charmViolet: { priority: true, reverb: 0.85, tones: [{ from: 77.78, attack: 0.7, decay: 1.8, peak: 0.24 }, { type: 'triangle', from: 233.08, to: 311.13, attack: 0.8, decay: 1.5, peak: 0.07 }], runs: [{ notes: [622.25, 830.6, 622.25], gap: 0.5, start: 0.5, voice: { ...BELL, decay: 1, peak: 0.06 }, lastDecay: 1.2 }] },
+  charmMend: { priority: true, reverb: 0.75, noises: [{ filter: 'bandpass', from: 5200, to: 1600, q: 1, attack: 0.3, decay: 0.3, peak: 0.08 }], bells: [{ ...BELL, from: 1046.5, start: 0.45, decay: 1.6, peak: 0.13 }, { ...BELL, from: 1567.98, start: 0.5, decay: 1.8 }], tones: [{ type: 'triangle', from: 261.63, start: 0.45, attack: 0.1, decay: 1.5, peak: 0.08 }] },
+  snowFinal: { priority: true, reverb: 0.85, runs: [{ notes: [523.25, 698.46, 1046.5, 1396.91, 2093, 2793.83], gap: 0.14, voice: { ...BELL, decay: 1, peak: 0.09 }, lastDecay: 2 }], tones: [{ from: 174.61, attack: 0.5, decay: 1.8, peak: 0.12 }], noises: [{ filter: 'highpass', from: 3000, to: 6000, start: 0.5, attack: 0.3, decay: 0.8, peak: 0.04 }] },
+  nameWritten: { priority: true, reverb: 0.85, noises: [{ filter: 'highpass', from: 2400, to: 3600, attack: 0.3, decay: 0.5, peak: 0.04, flicker: { rate: 9, depth: 0.7 } }], runs: [{ notes: [698.46, 1046.5, 1396.91], gap: 0.3, start: 0.5, voice: { ...BELL, decay: 1.3 }, lastDecay: 1.8 }], tones: [{ from: 174.61, start: 0.4, attack: 0.5, decay: 1.6, peak: 0.1 }] },
+  memoryWalk: { priority: true, reverb: 0.8, tones: [{ type: 'triangle', from: 174.61, attack: 0.6, decay: 2.4, peak: 0.06 }], runs: [{ notes: [1046.5, 1318.5, 1174.66, 1567.98, 1396.91], gap: 0.42, start: 0.5, voice: { ...TINY, decay: 0.6, peak: 0.07 }, lastDecay: 0.9 }] },
+  memoryFall: { priority: true, reverb: 0.85, tones: [{ from: 130.81, to: 98, attack: 0.3, decay: 2.2, peak: 0.16 }], bells: [{ ...BELL, from: 1174.66, to: 587.33, decay: 1.8, peak: 0.08 }], runs: [{ notes: [523.25, 622.25, 698.46, 783.99], gap: 0.36, start: 1.5, voice: { ...TINY, decay: 0.7, peak: 0.06 }, lastDecay: 0.8 }] },
+  memoryAlone: { priority: true, reverb: 0.9, noises: [{ filter: 'bandpass', from: 420, to: 700, q: 1.2, attack: 1, decay: 1.8, peak: 0.07 }], runs: [{ notes: [523.25, 466.16, 392], gap: 0.8, start: 0.6, voice: { ...BELL, decay: 1.2, peak: 0.06 }, lastDecay: 1.4 }] },
+  memorySpark: { priority: true, reverb: 0.9, runs: [{ notes: LAUGH.notes, gap: 0.2, start: 0.1, voice: { ...TINY, decay: 0.8, peak: 0.07 }, lastDecay: 1.8 }], tones: [{ from: 174.61, attack: 0.4, decay: 2.2, peak: 0.08 }] },
+};

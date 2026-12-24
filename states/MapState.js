@@ -38,6 +38,16 @@ import { Minimap } from '../ui/Minimap.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { WorldMap } from '../ui/WorldMap.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
+import { CharmWake } from '../cinematics/CharmWake.js';
+import { NamingScene } from '../cinematics/NamingScene.js';
+import { VioletCharm } from '../cinematics/VioletCharm.js';
+import { NAMING_TEXT, SNOW_LINES, YSOLDE_AFTER } from '../data/companionText.js';
+import { ITEM_TEXT, WAYSTONE } from '../data/usableItems.js';
+import { Charm } from '../entities/Charm.js';
+import { WaystoneRenderer } from '../render/WaystoneRenderer.js';
+import { BondSystem } from '../systems/BondSystem.js';
+import { WhistleSystem } from '../systems/WhistleSystem.js';
+import { Discoveries } from '../world/Discoveries.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class MapState extends CombatState {
@@ -50,6 +60,10 @@ export class MapState extends CombatState {
     this.talk = new TalkCard();
     this.quests = null;
     this.errand = null;
+    this.whistle = new WhistleSystem();
+    this.campfire = null;
+    this.charm = null;
+    this.naming = null;
     this.areaNotice = new NoticeBanner(CONFIG.worldMap.notice);
     this.worldReady = false;
     this.autosaves = true;
@@ -96,7 +110,37 @@ export class MapState extends CombatState {
       .map(({ id, x, y, status, settings }) => ({ type: 'camp', id, x, y, status, name: settings.name }));
     const gates = this.game.run.gates.open.map(({ id, x, y, rank, level, theme, story }) => ({ type: 'gate', id, x, y, rank, level, story, name: story ? TutorialText.pick(DUNGEON_TEXT.gate.story, this.game.tutorialProgress.simpleMode) : DUNGEON_THEMES[theme].name }));
     const settlements = (this.settlements?.settlements ?? []).map(({ id, mark, name, kind }) => ({ type: 'settlement', id, ...mark, name, kind, known: discoveries.has('settlements', this.area.id, id), ...this.townNews(id) }));
-    return [...settlements, ...camps, ...waypoints, ...gates, ...(this.quests?.markers(this) ?? []), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+    const { waystone } = this;
+    const own = waystone ? [{ type: 'waystone', id: WAYSTONE.id, x: waystone.x, y: waystone.y, name: TutorialText.pick(ITEM_TEXT.waystone.name, this.game.tutorialProgress.simpleMode) }] : [];
+    return [...settlements, ...camps, ...waypoints, ...own, ...gates, ...(this.quests?.markers(this) ?? []), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+  }
+
+  get waystone() {
+    const { waystone } = this.game.run;
+    return waystone?.area === this.area.id ? waystone : null;
+  }
+
+  get itemPlace() {
+    return 'map';
+  }
+
+  tell(entry, values) {
+    this.announce(entry, '', values);
+  }
+
+  frightening() {
+    const { run } = this.game;
+    return run.story.violet ? [] : [this.entrance, ...run.gates.open];
+  }
+
+  curiosities() {
+    return [...this.drops.drops, ...this.landmarks.waypoints, ...(this.wildlife?.grounded ?? [])];
+  }
+
+  hiddenPlaces() {
+    const { discoveries } = this.game.run;
+    const unknown = (kind) => (this.landmarks[kind] ?? []).filter(({ id }) => !discoveries.has(kind, this.area.id, id));
+    return [...unknown('waypoints'), ...unknown('camps')];
   }
 
   townNews(place) {
@@ -162,15 +206,35 @@ export class MapState extends CombatState {
     input.suppressHeld();
     run.quests.countTalk(resident.id);
     const errand = this.quests.conversation(resident, this);
-    const pages = errand ? [...(first ? lines : []), ...errand.pages] : first ? lines : [again];
+    const words = this.snowWords(resident.id, first, errand);
+    const pages = words ?? (errand ? [...(first ? lines : []), ...errand.pages] : first ? lines : [again]);
     this.errand = errand;
     this.talk.open(resident, pages, tutorialProgress.simpleMode, { values: errand?.values, note: errand?.offer ? this.quests.offerNote(errand.offer, tutorialProgress.simpleMode) : null });
     this.sound('mumble', { at: resident });
     this.game.setPointer(false);
   }
 
+  snowWords(id, first, errand) {
+    const { companion, story } = this.game.run;
+    this.naming = id === 'ebba' && companion.found && !companion.named ? { laughed: false } : null;
+    if (this.naming) return [NAMING_TEXT.interrupted, ...NAMING_TEXT.pages];
+    if (first || errand || !companion.found) return null;
+    if (id === 'ysolde' && story.ended && story.tell('twoWalkedOut')) return [YSOLDE_AFTER];
+    return SNOW_LINES[id] && story.tell(id) ? [SNOW_LINES[id]] : null;
+  }
+
+  laughMidSentence() {
+    const { naming, talk } = this;
+    if (!naming || naming.laughed || talk.page !== 0 || talk.inked < talk.text.length) return;
+    naming.laughed = true;
+    this.companion.laugh();
+    this.sound('snowLaugh');
+  }
+
   updateTalk() {
     const { input, step } = this.game;
+    this.updateCompanion(step);
+    if (this.talk.active) this.laughMidSentence();
     this.talk.update(step, input);
     this.game.setPointer(this.talk.active && this.talk.isHovering(input.mouse));
     if (this.talk.active) return;
@@ -180,7 +244,12 @@ export class MapState extends CombatState {
   }
 
   settleErrand() {
-    const { errand } = this;
+    const { errand, naming } = this;
+    this.naming = null;
+    if (naming) {
+      this.playScene(new NamingScene(this));
+      return;
+    }
     const { resident, accepted } = this.talk.last;
     this.errand = null;
     if (errand?.finish) this.quests.finish(errand.finish, resident, this);
@@ -241,18 +310,32 @@ export class MapState extends CombatState {
   }
 
   travelTo(id) {
-    const waypoint = this.landmarks.waypoints.find((entry) => entry.id === id);
+    const { simpleMode } = this.game.tutorialProgress;
+    const own = id === WAYSTONE.id;
+    const waypoint = own ? { ...this.waystone, name: TutorialText.pick(ITEM_TEXT.waystone.name, simpleMode) } : this.landmarks.waypoints.find((entry) => entry.id === id);
     this.player.resetMotion();
     this.player.x = waypoint.x;
-    this.player.y = waypoint.y + CONFIG.landscape.waypoint.arrive;
+    this.player.y = waypoint.y + (own ? 0 : CONFIG.landscape.waypoint.arrive);
     this.map.resolveCircle(this.player);
     this.resetCombat();
-    this.sound('waypointTravel');
+    this.campfire = null;
+    this.whistle.reset();
+    if (own) this.crumbleWaystone();
+    else this.sound('waypointTravel');
     const { visuals } = this.map;
     const { ground } = CONFIG.mapVisuals;
     const steps = Array.from({ length: ground.chunksOnScreen }, (_, index) => () => visuals.ground.prepare(this.camera.visibleBounds(), index));
-    const subtitle = TutorialText.pick(LOADING_TEXT.travel, this.game.tutorialProgress.simpleMode);
+    const subtitle = TutorialText.pick(LOADING_TEXT.travel, simpleMode);
     this.game.showLoading([...steps, () => this.render(this.game.ctx)], { title: waypoint.name, subtitle, minTime: CONFIG.loading.shortTime });
+  }
+
+  crumbleWaystone() {
+    const { x, y } = this.waystone;
+    this.game.run.waystone = null;
+    this.sound('waystoneCrumble');
+    this.effects.ring(x, y, WAYSTONE.ring.color, WAYSTONE.ring);
+    this.tell(ITEM_TEXT.waystone.crumbled);
+    this.game.saveRun();
   }
 
   onCampFound(camp) {
@@ -264,6 +347,7 @@ export class MapState extends CombatState {
     this.sound('campCleared');
     this.announce(WORLD_MAP_TEXT.camp.done, camp.settings.name);
     this.player.title.count('camps');
+    this.strengthenBond('camp', Discoveries.key(this.area.id, camp.id));
     if (camp.type === 'sleepy' && !camp.noticed) this.awardTitle('nightThief');
     this.effects.ring(chest.x, chest.y, ring.color, ring);
   }
@@ -273,6 +357,7 @@ export class MapState extends CombatState {
     this.sound('chestOpen', { at: chest });
     this.effects.ring(chest.x, chest.y, ring.color, ring);
     this.drops.scatter(exp, chest, this.game.run.difficulty, CAMP_RULES.chest.maxPieces);
+    this.drops.rollItems('camp', chest);
     this.game.saveRun();
   }
 
@@ -299,7 +384,7 @@ export class MapState extends CombatState {
     return {
       rivers: landscape.rivers.map((river) => river.nearest(player)),
       falls: landscape.falls.map(({ baseX, baseY }) => ({ x: baseX, y: baseY })),
-      fires: [...this.camps.camps.filter(({ status }) => status === 'held'), ...landscape.settlements.flatMap(({ fires }) => fires)],
+      fires: [...(this.campfire?.lit ? [this.campfire] : []), ...this.camps.camps.filter(({ status }) => status === 'held'), ...landscape.settlements.flatMap(({ fires }) => fires)],
     };
   }
 
@@ -310,6 +395,7 @@ export class MapState extends CombatState {
       if (!discoveries.add('waypoints', this.area.id, waypoint.id)) continue;
       this.announce(WORLD_MAP_TEXT.waypoint.woken, waypoint.name);
       this.sound('waypointWake', { at: waypoint });
+      this.strengthenBond('waypoint', Discoveries.key(this.area.id, waypoint.id));
       this.effects.ring(waypoint.x, waypoint.y, CONFIG.landscape.waypoint.awake.face, CONFIG.landscape.waypoint.ring);
       this.game.saveRun();
     }
@@ -347,6 +433,11 @@ export class MapState extends CombatState {
     this.lod.update(dt, clock, this);
   }
 
+  forgetNews() {
+    [this.areaNotice, this.notice, this.titleCard].forEach((card) => card.clear());
+    this.bondNews = null;
+  }
+
   enter(params) {
     this.worldMap.active = false;
     this.talk.close();
@@ -358,7 +449,11 @@ export class MapState extends CombatState {
     this.quests = this.settlements ? new QuestSystem(this.game.run) : null;
     this.quests?.reset();
     this.errand = null;
-    this.settlements?.reset();
+    this.settlements?.reset(this.game.run.quests);
+    this.campfire = null;
+    this.whistle.reset();
+    this.naming = null;
+    if (!params.resume) this.forgetNews();
     if (params.resume) {
       this.player = params.player;
       const start = params.at ?? (params.rescale ? this.map.center : this.entrance.exitPoint);
@@ -391,6 +486,7 @@ export class MapState extends CombatState {
     else if (!params.resume || params.rescale || !this.worldReady) this.spawnWorld();
     if (snapshot?.area === 'map') SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.clearSettledGround();
+    this.charm = this.game.run.companion.found ? null : new Charm(Charm.find(this));
     this.resetCombat();
     this.autosaveTimer = 0;
     if (params.message) this.announce(params.message);
@@ -458,16 +554,41 @@ export class MapState extends CombatState {
   onEnemyDefeated(enemy) {
     if (enemy.quest) this.quests?.onFallen(enemy);
     else if (enemy.camp) this.camps.onDefeated(enemy);
-    else this.spawner.queueRespawn(enemy);
+    else if (!enemy.called) this.spawner.queueRespawn(enemy);
     super.onEnemyDefeated(enemy);
   }
 
   rewardKill(enemy) {
     super.rewardKill(enemy);
+    this.drops.rollKill(enemy, this.game.run.difficulty);
+    if (enemy.tierId === 'legend' && ![enemy.roaming, enemy.called, enemy.quest, enemy.camp].some(Boolean)) this.strengthenBond('legend', this.cornerOf(enemy.home));
     this.quests?.onKill(enemy, this);
   }
 
+  cornerOf({ x, y }) {
+    const { center } = this.map;
+    return Discoveries.key(this.area.id, `${y < center.y ? 'north' : 'south'}${x < center.x ? 'west' : 'east'}`);
+  }
+
+  updateStory(dt) {
+    const { run } = this.game;
+    if (this.charm) {
+      if (!this.charm.update(dt, this)) return;
+      const { charm } = this;
+      this.charm = null;
+      this.playScene(new CharmWake(this, charm));
+      return;
+    }
+    if (!run.story.violet && BondSystem.trueEndingReady(run) && !this.isFighting()) this.playScene(new VioletCharm(this, this.entrance));
+    else this.playMemories(dt);
+  }
+
   updateArea(dt) {
+    this.whistle.update(dt, this);
+    this.campfire?.update(dt, this);
+    if (this.campfire?.gone) this.campfire = null;
+    this.updateStory(dt);
+    if (this.storyScene) return;
     this.spawner.update(dt, this.player, this.enemies);
     this.updateBiome();
     this.updateWaypoints();
@@ -553,6 +674,7 @@ export class MapState extends CombatState {
     const { run, tutorialProgress } = this.game;
     const near = GateSystem.nearest(run.gates, this.player);
     this.entrance.renderLabel(ctx);
+    this.campfire?.renderBar(ctx);
     if (this.quests) QuestRenderer.renderLabels(ctx, this, tutorialProgress.simpleMode);
     if (!this.talk.active) this.renderTalkLabel(ctx, tutorialProgress.simpleMode);
     this.visibleGates().forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
@@ -586,6 +708,13 @@ export class MapState extends CombatState {
     this.settlements.residents.filter(seen).sort((a, b) => a.y - b.y).forEach((resident) => ResidentRenderer.render(ctx, resident));
   }
 
+  renderPlayer(ctx, clock) {
+    ctx.save();
+    this.campfire?.pose(ctx, this.player);
+    super.renderPlayer(ctx, clock);
+    ctx.restore();
+  }
+
   renderArea(ctx, clock) {
     if (this.camps) {
       const { visuals } = this.map;
@@ -598,5 +727,9 @@ export class MapState extends CombatState {
     if (this.quests) QuestRenderer.render(ctx, this, this.map.visuals.time);
     this.entrance.render(ctx, clock);
     this.renderGates(ctx);
+    const { time } = this.map.visuals;
+    if (this.waystone && this.isOnScreen(this.waystone)) WaystoneRenderer.render(ctx, this.waystone, time);
+    this.campfire?.render(ctx, time);
+    this.charm?.render(ctx, time);
   }
 }

@@ -65,6 +65,8 @@ export class Enemy {
     this.slow = { amount: 0, until: -Infinity };
     this.vulnerable = { bonus: 0, until: -Infinity };
     this.knockback = null;
+    this.called = false;
+    this.pursuit = null;
     this.squash = null;
     this.regenGlow = 0;
     this.regenerating = false;
@@ -331,8 +333,12 @@ export class Enemy {
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.behavior.returnHealPerSecond * dt);
   }
 
+  get leash() {
+    return this.pursuit ?? this.tier.detectionRange * this.behavior.leashMultiplier;
+  }
+
   updateChase(dt, player, distance, world) {
-    if (!player.alive || distance > this.tier.detectionRange * this.behavior.leashMultiplier) {
+    if (!player.alive || distance > this.leash) {
       this.state = 'returning';
       return;
     }

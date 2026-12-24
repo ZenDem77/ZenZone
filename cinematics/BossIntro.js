@@ -2,6 +2,9 @@ import { CONFIG } from '../data/config.js';
 import { Comfort } from '../systems/Comfort.js';
 import { BossShatter } from '../effects/BossShatter.js';
 import { DimensionalRift } from '../effects/DimensionalRift.js';
+import { ZEN_LINES, ZEN_SPEECH } from '../data/zenLines.js';
+import { Companion } from '../entities/Companion.js';
+import { SpokenLine } from './SpokenLine.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { FaceRenderer } from '../render/FaceRenderer.js';
 import { BossNameCard } from './BossNameCard.js';
@@ -23,6 +26,53 @@ export class BossIntro {
     this.shatter = null;
     this.boss = null;
     this.playerHome = null;
+    this.speech = null;
+    this.glance = null;
+    this.talkTime = 0;
+    this.hushed = false;
+  }
+
+  static linesFor(run) {
+    const { story, difficulty } = run;
+    if (story.ended) return ZEN_LINES.rematch[story.rematches++ % ZEN_LINES.rematch.length];
+    return story.hear(difficulty) ? ZEN_LINES.intro[difficulty] : null;
+  }
+
+  prepareTalk(lines) {
+    const { state } = this;
+    const { run, tutorialProgress } = state.game;
+    this.talkTime = 0;
+    this.hushed = false;
+    this.speech = lines && new SpokenLine(lines, { simple: tutorialProgress.simpleMode, onWord: () => state.sound('zenWord'), onHush: () => this.hush() });
+    this.glance = lines && !run.story.ended && Companion.isHere(state) ? ZEN_SPEECH.glance[run.difficulty] ?? null : null;
+    this.hasGuest = Boolean(lines) && Companion.isHere(state);
+  }
+
+  hush() {
+    this.hushed = true;
+    this.state.game.audio.duck(0, ZEN_SPEECH.hush.fade);
+  }
+
+  talk(realDt) {
+    const { zoomOut } = this.settings;
+    if (!this.speech || this.speech.finished || this.time < zoomOut.start) return;
+    this.time = zoomOut.start - CONFIG.loop.timeEpsilon;
+    this.talkTime += realDt;
+    if (this.talkTime >= (this.glance?.time ?? 0)) this.speech.update(realDt);
+  }
+
+  get glancing() {
+    return this.glance !== null && this.talkTime > 0 && (this.glance.keeps || this.talkTime < this.glance.time);
+  }
+
+  bringGuest() {
+    if (!this.hasGuest || this.time < ZEN_SPEECH.guestFrom) return;
+    const { companion, game } = this.state;
+    const { x, y } = ZEN_SPEECH.guest;
+    const spot = { x: this.boss.x + x, y: this.boss.y + y };
+    if (!companion.puppet) companion.place({ x: spot.x + 30, y: spot.y + 170 });
+    const afraid = !game.run.story.violet && !game.run.story.ended;
+    companion.puppet = { mood: 'scene', ...spot, ease: 2.4, look: this.boss, face: afraid ? 'wide' : 'open', shake: afraid ? 1 : 0 };
   }
 
   get playing() {
@@ -41,9 +91,10 @@ export class BossIntro {
     return Easing.clamp01((this.time - start) / duration);
   }
 
-  start(boss) {
+  start(boss, lines = null) {
     const { player } = this.state;
     this.boss = boss;
+    this.prepareTalk(lines);
     boss.angle = (this.settings.boss.angle * Math.PI) / 180;
     this.finished = false;
     this.time = 0;
@@ -108,6 +159,8 @@ export class BossIntro {
     const held = Math.min(this.hold, realDt);
     this.hold -= held;
     this.time += realDt - held;
+    this.talk(realDt);
+    this.bringGuest();
     if (this.skipAge !== null) {
       this.skipAge += realDt;
       if (this.skipAge >= this.settings.skip.fadeOut) {
@@ -132,6 +185,8 @@ export class BossIntro {
   finish(skipped) {
     const { player, camera, room } = this.state;
     this.finished = true;
+    if (this.hushed) this.state.game.audio.duck(1, ZEN_SPEECH.hush.back);
+    this.state.companion.puppet = null;
     this.time = this.settings.duration;
     this.events.filter((event) => event.always && !event.fired).forEach((event) => event.action());
     player.x = this.playerHome.x;
@@ -248,9 +303,11 @@ export class BossIntro {
   }
 
   renderFace(ctx) {
-    const { boss, time } = this;
+    const { boss, time, glancing } = this;
     const { faceAt } = this.settings.boss;
-    FaceRenderer.render(ctx, time < faceAt ? 'lurking' : boss.expression.id, boss.x, boss.y, boss.radius * CONFIG.enemyView.face.combatScale, { time, age: time < faceAt ? Infinity : time - faceAt, look: boss.tier.face });
+    const { x = 0, y = 0 } = (glancing && this.glance.look) || {};
+    const face = glancing ? this.glance.face : boss.expression.id;
+    FaceRenderer.render(ctx, time < faceAt ? 'lurking' : face, boss.x, boss.y, boss.radius * CONFIG.enemyView.face.combatScale, { time: time + this.talkTime, gaze: { x: x * boss.radius * 0.2, y: y * boss.radius * 0.2 }, age: time < faceAt ? Infinity : time - faceAt, look: boss.tier.face });
   }
 
   renderScreen(ctx) {
@@ -260,6 +317,7 @@ export class BossIntro {
       CinematicOverlay.renderFill(ctx, CONFIG.dimensionalRift.flash.color, this.time < form.at ? this.rift.flash() : 0);
       CinematicOverlay.renderBars(ctx, bars, 1 - Easing.out(this.ramp(bars.retractStart, bars.retract)));
       this.nameCard.render(ctx, this.time);
+      this.speech?.render(ctx, CONFIG.canvas.width / 2, ZEN_SPEECH.screen.y, ZEN_SPEECH.screen.size);
       if (this.canSkip) CinematicOverlay.renderSkipHint(ctx, skip, bars.height);
       if (this.time >= form.at) CinematicOverlay.renderFill(ctx, form.flash.color, Comfort.flash(form.flash.opacity) * (1 - this.ramp(form.at, form.flash.duration)));
       CinematicOverlay.renderFill(ctx, skip.fadeColor, 1 - this.ramp(0, enter.fadeIn));

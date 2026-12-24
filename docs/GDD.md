@@ -8,7 +8,7 @@ Game Design Document · Draft 5 · December 23, 2026
 
 A simple single-player web game with class-based action combat and a level system fed by the exp materials enemies drop. The game uses no sprites: every entity is a geometric shape on an HTML5 Canvas. diep.io is a reference for the shape-based look only; the combat is different.
 
-The title comes from the story: Zen is the boss. The player is locked in a room with him (hence “Zone”) and can only leave after defeating him, so only one walks out.
+The title comes from the story: Zen is the boss. The player is locked in a room with him (hence “Zone”) and can only leave after defeating him, so only one walks out. The true ending (§9.4) answers it: two walked out.
 
 **Pillars**
 
@@ -36,7 +36,8 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Menu | Continue (the save played last), New Game, Saves, Tutorial and Settings |
 | Class Select | Choose Swordsman, Archer, or a future class |
 | Slot Select | Six save slots as parchment cards. For a new game: pick a slot (a filled one needs a second click to replace it). From Saves: a save opens its Save Book, an empty slot starts a new game there |
-| Save Book | Shows one save without entering it, with Back, Rename, Copy, Delete (second click confirms) and Enter the world |
+| Save Book | Shows one save without entering it, with Back, Rename, Copy, Delete (second click confirms), Watch the ending (once the true ending has played) and Enter the world |
+| Ending | Plays the true ending again from the Save Book and returns there; Esc leaves, Enter skips one scene |
 | Name Journey | Names a new game before it starts; the old save in a replaced slot is only removed here, on confirm |
 | Map | Main play area with enemies and obstacles |
 | Boss Room | Locked arena with the boss |
@@ -278,7 +279,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - Defeating enemies drops exp materials. Materials stay in the inventory until they are spent on levels in one step on the Level page of the character book.
 - Materials: each difficulty has its own three materials, Shard (common), Crystal (rare) and Core (epic), worth 10 / 50 / 250 exp on Casual, 50 / 250 / 1,250 on Challenger and 250 / 1,250 / 6,250 on Apex (data/items.js). A stack holds up to 9,999.
 - **Drops: a kill is worth the tier exp × (1 + 0.1 × (enemy level − 1)) × the difficulty's exp multiplier (Casual ×2, Challenger ×2, Apex ×1.5; expMultiplier in difficulty.levels), with common 10, elite 35 and legend 150, so an elite is worth 3.5 commons and a legend about 4 elites. The value splits into the difficulty's materials, largest first; any leftover drops one more smallest material with a chance of leftover / its value, so the average matches the exp exactly. Drops pop out of the body over 0.4s, merge with matching drops within 40 px after 2s, are pulled to the player within 250 px (magnetRadius), and vanish after 60s, blinking for the last 5s. At most 100 drops exist at once; the oldest merges into its nearest match. Legends drop at their explosion, and enemies killed by an explosion drop too.**
-- Inventory: picked-up materials go to the inventory, shown as a satchel grid on the Inventory page of the character book. Materials are not converted there; they are only spent from the Level page.
+- Inventory: picked-up materials go to the inventory, shown as a satchel grid on the Inventory page of the character book. Materials are not converted there; they are only spent from the Level page. Clicking a usable item opens a panel with a Use button, which gives the reason when it cannot be used (§10.5).
 
 **Starting values**
 
@@ -305,7 +306,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - Map enemies have a detection range; entering it starts the fight. It is first alerted for 0.6s (alertDuration): it turns to the player, does a short startle squash, and shows a white double exclamation mark above it, then starts chasing. An enemy gives up when the player is 1.5× its detection range away and searches the last place it saw the player for 2.0s, then walks back to its spawn point. While walking back and while standing at its spawn point, it heals 20% of its max HP per second until full (returnHealPerSecond), so damage dealt from outside its reach does not stick; healing stops as soon as it chases again. While it heals, the heal effect loops around it, fading in and out over 0.2s. Heal effect (player heal, level-up, and enemy healing): an 11-frame loop at 0.08s per frame (0.88s) in lime #b8ff00, leaf green #82d259 and a dark teal outline #385655. A ground ring at the feet draws in from left to right, lime light streaks rise from it, and lime plus signs and small rings float upward above; then the streaks lift off and shrink, the particles thin out, and the ring erases from left to right. Each heal starts from the first frame with a fresh random seed, and every loop gets a new layout: 5–8 streaks at jittered spots with random heights and leans, 9–14 particles at random spots rising at different speeds, the ring sweeping left-to-right or right-to-left, and the ring 10% wider or narrower. Each loop starts with a soft sparkle sound: 2–4 quick ascending sine plinks from a random base note with slight detune and uneven spacing, over a faint high shimmer. It plays for the player at volume 0.07, and for enemies on screen at half that. Chasing enemies path around obstacles: when an obstacle blocks the straight line to the player (or to their spawn point when returning), they follow a grid path (40 px cells, recomputed every 0.4–0.55s or when the player moves more than 60 px) and walk straight again once the line is clear. Enemies only start an attack when nothing blocks the line to the player.
 - Four legend enemies spawn in the corners of the map. A roaming legend (one on Casual, four on Challenger, five on Apex; roamingLegends in data/areas.js) also spawns at a random open spot, at least 800 px from every other legend and its corner, at level (difficulty level cap − 1): 19 on Casual, 49 on Challenger and 99 on Apex. After it is defeated it respawns 60s later at a new random spot at least 800 px from the player (roamingLegend in data/enemies.js).
 - Common and elite enemies spawn across the map: 25 commons and 12 elites on Casual, 50 and 24 on Challenger, and 125 and 60 on Apex (the area's population multiplier), camp members included, never within 600 px of the player's start or of the boss entrance, and never near the corners. A defeated enemy respawns after 20s at least 800 px from the player; legends respawn in their own corner.
-- **Faces:** every enemy, Zen included, has a face that follows what it is doing (data/expressions.js; chosen by ai/EnemyExpression.js, drawn by render/FaceRenderer.js). Calm when idle, wide-eyed when it notices the player, determined when chasing, sly when circling, worried when backing off, puzzled when it has lost the player and relieved on the way home. Winding up: gritted teeth for a normal attack, a red-eyed roar for a red one and a gold-eyed grin for a gold one, growing until the hit. Then a short attack face and tired panting; also hurt when hit, dizzy when staggered, frightened at 25% HP or less, smug after a feint or a dodge, and laughing when the player falls. A feint shows the same face as a real attack until it is cancelled. The face looks where the enemy is facing, a change pops in over 0.14s, and it never affects gameplay.
+- **Faces:** every enemy has a face that follows what it is doing (data/expressions.js; chosen by ai/EnemyExpression.js, drawn by render/FaceRenderer.js). Calm when idle, wide-eyed when it notices the player, determined when chasing, sly when circling, worried when backing off, puzzled when it has lost the player and relieved on the way home. Winding up: gritted teeth for a normal attack, a red-eyed roar for a red one and a gold-eyed grin for a gold one, growing until the hit. Then a short attack face and tired panting; also hurt when hit, dizzy when staggered, frightened at 25% HP or less, smug after a feint or a dodge, and laughing when the player falls. A feint shows the same face as a real attack until it is cancelled. The face looks where the enemy is facing, a change pops in over 0.14s, and it never affects gameplay. Zen has a set of his own (§9.3).
 - **Death: the moment an enemy's HP reaches 0 it leaves combat: it has no hitbox, makes no attacks, takes no more damage, and its exp materials drop immediately (legends drop theirs at the explosion). Death animations never block or slow the player. Zen has his own defeat cinematic instead (see §12).**
 - **Common death (wisp, 1.15s):** the body squashes and pops in a burst of light with a quick ring, and 7 violet wisps curl upward and fade, with a soft pop and airy chime.
 - **Elite death (shatter, 1.45s):** cracks of light spread while the body shakes for 0.26s, then it flashes and breaks into shards that fly 26–74 px, spin, settle and fade, with a glassy break. At most 30 enemy remains show at once.
@@ -393,10 +394,23 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Combos (Challenger and Apex):** up to 4 attacks, 0.28s apart (0.24s in the triple slash), then an opening of 1.5s on Challenger and 1.3s on Apex. He chooses by distance, corners and the player's habits (§9.2), never uses the same combo twice in a row, and holds back while the player is stunned. If the player is out of reach, he swaps the next attack for one that reaches farther. Below half HP he adds two longer combos on Challenger and four on Apex.
 - **Fair warnings:** windups are never shorter than on Casual, and some combos hold an attack 0.3–0.4s longer. He has no break bar, so a parry is what stops him: it ends the whole combo. On Apex, answering a skill the right way stuns him too.
 - **Apex stats:** he is level 105 with the stats of level 90, 10% less HP and 20% less damage; his defense stays the same. The level gap weakens hits on him by 70% at most (zen.maxLevelLoss), the same limit as every other enemy, and it raises his own damage as usual (§7.2).
-- **Dash memory (Apex, ai/DashMemory.js):** he watches which way the player dashes during his attacks. After two dashes to the same side he aims there: lunges lean 50 px, gold shots 84 px, and his 3 shots by their spread. Dodging the last attack of a combo to that side again draws one extra lunge, the note “Same side again?” and an opening half as long. One dash to the other side makes him start over.
+- **Dash memory (Apex, ai/DashMemory.js):** he watches which way the player dashes during his attacks. After two dashes to the same side he aims there: lunges lean 50 px, gold shots 84 px, and his 3 shots by their spread. Dodging the last attack of a combo to that side again draws one extra lunge, the note “That side. Again.” and an opening half as long. One dash to the other side makes him start over.
 - **Greed (Apex, ai/GreedWatch.js):** healing for 0.35s, or holding a charged heavy for 0.8s, draws a quick combo, at most every 6s: Rift Chain against a heal, Swap against a heavy, or lunges and slashes while those rest. It never cuts an opening short.
 - **Changed combos (Apex, ai/ComboBook.js):** a combo that misses the player twice in a row comes back with different attacks. One hit restarts the count.
 - **Fakes (Apex):** he feints 40% of the time instead of 15% against players who often dash too early.
+- **Who he is:** quiet, not angry. He lost his laughter in the first gate, and nothing in his face smiles until the true ending.
+- **Faces (ai/ZenExpression.js, data/zenFaces.js):** calm half-closed eyes and a flat mouth. Eyes narrow for normal and blue attacks and turn red or gold for colored ones, growing as before; lowered while he recovers, shut tight when stunned, a 0.12s blink when hit, tired at 25% HP, closed while an Old Friends echo appears. He does not react to feints or dodges. When the player falls he closes his eyes and turns away. On Apex, grief shows from half HP. After the true ending he is calm, with the faintest smile. Faces never change an attack or its timing.
+- **Lines (data/zenLines.js, cinematics/SpokenLine.js):** words appear 0.28s apart, each with one low tone, and paired lines are 0.9s apart. Difficulty lines play after the name card on the first visit only; the intro waits for them and Enter still skips.
+
+  | When | First | Then |
+  |---|---|---|
+  | Casual, intro | “Go home.” | |
+  | Challenger, intro | “You came back.” | “They never could.” |
+  | Apex, intro | “I once… counted five.” | “Once.” (every sound stops) |
+  | Apex, half HP, once per fight | “…Don’t let her watch.” | |
+  | Every rematch after the ending, in turn | “Did she laugh today?” | “Again? …All right.” |
+
+- **Seeing Snow:** in the intro he freezes for 1s on Casual, and looks away with one brow slipping on Challenger.
 - **Skills (Apex, data/zenSkills.js, entities/zen/, drawn in render/zen/):** six attacks the player can answer. Each has a windup of its own and rests before it comes back, and combos with a skill not seen yet in this fight are four times as likely.
 
   | Skill | What happens | Answer | Rests |
@@ -427,6 +441,23 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Grace period:** when the battle starts, Zen flashes white for 0.1s, then stands still and does not attack for 1.0s (bossStartGraceTime). The player can still attack him. His HP bar (400 × 12 px, top center, labelled ZEN) fills from 0% to 100% over that second.
 - **Gold attack focus:** when Zen starts a gold windup and the player is inside its danger area (within the slash's own reach, 375 px in the 180° arc in front of Zen, for the gold slash, or inside the 360 px wide path for the gold projectile), the game slows to 0.85x over 0.15s of real time with ease-out, affecting everything. The camera zooms over 0.35s (ease-out-cubic) to min(1.5, 1280 / (|dx| + 240), 720 / (|dy| + 240)), at least 1.0, where dx and dy are the distances between Zen and the player. Its center moves halfway toward the point between them and stays inside the room. Total zoom, including other zoom punches, is capped at 1.69. The screen edges darken to 25% over 0.2s, and a sine sweep from 300 to 150 Hz plays through an 800 Hz lowpass at volume 0.3. The parry/evade window (0.35s) and dash invincibility (0.25s) are measured in real time during the slow-mo, so the difficulty does not change. At the hit frame (for the projectile, when it reaches the player), the speed returns to 1.0x instantly and the vignette fades out over 0.2s. The zoom out (0.4s, ease-in-out) starts when that outcome's hit-stop ends: 0.2s after a parry or evade, 0.25s after a gold hit, 0.1s after a dash dodge, or at once if nothing connected. A new gold attack during the zoom out reverses smoothly into the zoom in. If the gold attack is cancelled, the slow-mo ends and the zoom out starts at once. It never applies to red or normal attacks, legends, the boss intro or the grace period. Values: boss.goldFocus in data/config.js.
 - Movement (Casual): Zen picks its attack with the weights and guarantees above, then moves toward that attack's range (lunge within 160 px, slash within 200 px, projectile beyond 350 px, backing off when closer) for at most 1.2s before attacking anyway. Reaction delay 0.1s, turn rate 360°/s, aim lead 1.0. Zen also uses windup variation, feints, and the heavy dodge, which it can use even mid-attack (§9).
+
+### 9.4 The true ending
+
+- **When:** Zen beaten on Apex, Snow named by Ebba, and Only One Walked Out finished. A sooner win counts fully, plays the normal defeat, and the end screen hints at what is missing (Ebba first, then Ysolde).
+- **Saved first:** the win, the Hexa Crystal, Zen’s keepsake and the unlocked ending are saved before the first scene, so closing the game loses nothing.
+
+| Scene | Length | What happens |
+|---|---|---|
+| fall | 7s | Zen kneels instead of shattering. Only wind is left. Snow floats to him |
+| laugh | 7s | “…Snow.” She laughs; one heartbeat; he laughs back, her melody two octaves lower and slower. His first smile |
+| lettingGo | 6s | “Two, then.” “Go.” Snow returns, he dissolves into snow, and the crystal and keepsake appear |
+| walkOut | 5s | The player and Snow leave through the portal |
+| title | 20s | On black, each fading slowly in and out: Only One Walks Out, But this time…, Two Walked Out (larger, with a soft glow and thicker snow) |
+
+- **Room for new scenes:** data/ending.js lists the scenes, each with its versions, best first: `{ id: 'walkOut', versions: ['walkOut3d', 'walkOut2d'] }`. The planned 3D walk out needs one class with the methods of cinematics/ending/EndingScene.js, registered as `walkOut3d` in EndingDirector.js. Versions that are missing, unsupported, not ready or that throw are skipped, down to the next scene if none work.
+- Scenes get the hero, Snow and Zen’s look from EndingStage.js, not from the boss room, so they also play from the Save Book (states/EndingState.js).
+- **Afterwards:** rematches use the normal defeat scene with his calm face and end on Two Walked Out. The save card and Save Book show a snowflake seal, and Ysolde has a new line.
 
 ## 10. Map and Boss Room
 
@@ -559,6 +590,7 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 | Untouchable | Beat a dungeon boss without losing HP in that room (hits a shield absorbs are fine) | The first hit of a fight deals no damage; ready again after 5s without fighting |
 | Last One Standing | Beat a dungeon boss with less than 10% HP left | Once per dungeon, a deadly hit leaves the player at 15% HP with 1.2s of safety |
 | The One Who Remembers | Finish the story quest | +8% damage against dungeon bosses and Zen |
+| Two Walked Out | Reach Soulbound with Snow (§10.6) | Her pickup and pointing range grow by 20% |
 | Night Thief (hidden) | Clear a sleepy camp before anyone in it starts an attack | Sneak attacks deal 30% more |
 | Fastest in Evermoor (hidden) | 12 laps around Evermoor’s fountain without stopping for 2.5s | +5% movement speed |
 | Still Water (hidden) | Stand still beside Eskil for 24s | Heal restores 40% more |
@@ -569,12 +601,45 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 - **Status icons** above the HP bar show when Untouchable or Last One Standing is ready.
 - **Files:** world/TitleBook.js (saved with the run; older saves start empty), systems/TitleEffect.js, ui/character/TitlesTab.js, ui/TitleCard.js, quests/FountainRace.js, quests/StillWater.js, quests/TrialQuest.js.
 
+### 10.5 Usable items
+
+Data, texts and chances are in data/usableItems.js; systems/ItemUseSystem.js decides when they work. A blocked item is never spent. All survive death.
+
+| Item | What it does | From | Carry |
+|---|---|---|---|
+| Waystone Shard | Sets one waypoint where the player stands. Travel back to it once from the map, then it crumbles | Camp chests 25%, gather and rescue quests | 5 |
+| Campfire Kit | Burns 60s. Standing still beside it sits the player down and heals 5% per second, up to 50% (60–65% with Snow). An enemy that notices the player puts it out | Camp chests 40%, Casual Legends 25% | 5 |
+| Fate Coin | Changes all three blessing choices (R), once per dungeon visit | Treasure rooms 25%, boss chests 50% | 3 |
+| Hunter’s Whistle | A Legend arrives after 2s, already hunting. It never respawns and leaves if it loses the player | Elites 2%, hunt quests | 3 |
+
+### 10.6 Snow
+
+A small spirit who follows the player: Zen’s lost laughter. She is “???” until Ebba names her on Apex.
+
+- **Finding her:** a cracked charm chimes near the start of the first map (data/companion.js). It drifts to the player at Zen’s entrance, so it cannot be missed. Older saves find it the same way, with credit for waypoints, quests and Zen wins.
+- **She never fights:** no damage, healing or targeting, and her own random numbers, so fights run the same with or without her. She fades to 35% behind the player in combat. The Companion button in the pause menu and Settings hides her; her help stays.
+- **Behavior (ai/CompanionBrain.js):** explores nearby things, naps after 6s of standing still, hides from Legends, trembles at gates and Zen’s entrance until the story is finished, droops at 30% HP, hops after a good defense, rests at campfires, is sad near dungeon bosses, and stays with the player when they fall.
+- **Bond (systems/BondSystem.js):** never drops. New waypoint, camp or corner Legend 1, dungeon or quest 2, keepsake 3, Zen 8 once per difficulty.
+
+| Rank | Points | Drops fly from | Campfire heals to | Points out places within |
+|---|---|---|---|---|
+| Stranger | 0 | 325 px | 60% | 1500 px |
+| Friend | 10 (can wear a keepsake) | 325 px | 60% | 1500 px |
+| Partner | 30 | 400 px | 65% | 2000 px |
+| Soulbound | 70 and a mended charm | 400 px | 65% | 2000 px |
+
+- **Keepsakes (data/keepsakes.js):** Amber Acorn (Matt), Half-Moon Clasp (Qyrie), Frozen Scarf Pin (Terence), Sunbaked Straw (Frank), each on the first win over that boss, and Folded Paper Smile (Zen) from the true ending. Each of the first four also brings back a 6s wordless memory.
+- **Her name:** Ebba lives in Frosthollow after her rescue quest. Talking to her with Snow plays the naming scene. Hroald, Sunniva, Zahra and Ysolde each have one line about her.
+- **Violet charm:** after Only One Walked Out and the naming, her charm glows violet once, and she is no longer afraid.
+- **Mending (systems/MendingSystem.js):** after the true ending, the Companion page mends the charm for 1 Hexa Crystal. It stays disabled while a class upgrade still needs that crystal. Soulbound gives her small wings, a longer trail and the title Two Walked Out.
+
 ## 11. Difficulty and End Screen
 
 - Difficulty starts at 1 and increases by 1 when the player defeats the boss and chooses to continue, up to difficulty 3 for now.
 - Higher difficulty raises enemy levels and stats (on Apex, enemy levels also follow the player's level; see §9.1), switches drops to that difficulty's more valuable materials, and raises the level cap (20, 50, 100).
 - The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger and Apex a fall costs 1 level (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 48, then 47, and never below 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. A Totem prevents the level loss (§8). Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
 - **Hexa Crystal:** the first victory on each difficulty adds a line to the Victory screen saying a Hexa Crystal was gained (§4.1).
+- **Layout:** the panel grows with its rows and buttons and always sits in the middle of the screen.
 - **Defeat timing:** the death is recorded when HP reaches 0, so closing the game during the animation still counts it. The End Screen opens 1s (deathEffects.player.endDelay) after the soul has risen, with the defeat sound.
 
 ## 12. Visuals and UI
@@ -596,7 +661,7 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 - **Saves:** each card shows the save's name, character, class, level, difficulty, area, playtime, a wax seal per difficulty where Zen was beaten, and when it was last played. The Save Book is the character book in read-only form: a Journey page (class path, level progress, place, seals, deeds) plus Stats, Skills, Titles and Inventory.
 - **Names:** up to 24 characters (save.nameLength), typed or picked at random from JOURNEY_NAMES. A save without a name shows as Journey and its slot number.
 - **Loading screen:** whenever a map or the boss room has to be drawn first, or the player travels, a loading screen covers the pause: a sky in the area's colors, rising stars, a turning magic circle with runes, the place's name, a gameplay tip and a progress line. From Challenger on, the tip on the way into Zen's room is about Zen. It lasts at least 1.5s for maps and 0.9s for the boss room and travel, and the game clock waits (CONFIG.loading, data/loading.js).
-- **World map (M or click the minimap):** pauses the game and shows the whole area painted in its own colors with place names, waypoints, discovered camps, Zen's entrance, the player and one pin. Drag moves it, the wheel zooms, clicking a mark shows its details (with Travel on awake waypoints) and clicking empty ground sets a pin, which the minimap also shows. M, Esc or × closes it. A camp appears after the player comes within 620 px of it. Awake waypoints, found camps and pins are saved with the run and survive death.
+- **World map (M or click the minimap):** pauses the game and shows the whole area painted in its own colors with place names, waypoints, discovered camps, Zen's entrance, the player and one pin. Drag moves it, the wheel zooms, clicking a mark shows its details (with Travel on awake waypoints and the player’s own waystone) and clicking empty ground sets a pin, which the minimap also shows. M, Esc or × closes it. A camp appears after the player comes within 620 px of it. Awake waypoints, found camps and pins are saved with the run and survive death.
 - **Area looks:** data/looks.js holds each area's colors. Amberfall Valley has muted amber grass, maples and birches; Moonreach Highlands has blue-violet grass, pines, moonwoods and crystals under a night grade; its snowfield is pale blue and its desert a muted dusk tan, both kept mid-tone so attack colors, white effects and text stand out. Campfires are a soft, dim orange so they never read as a red or gold attack.
 - **Map look (Casual; the other areas use the same layers in their own colors):** a fresh fantasy meadow, drawn procedurally with canvas shapes (no image files) from the mapSeed setting, so it looks the same every run. Decoration is render-only, drawn below all entities, and never changes hitboxes or gameplay. Ground: muted grass (#86b37a) with 220 soft patches in light green, dark green and teal shadow (120–320 px, 12–18% opacity), pre-drawn in 1000 × 1000 px chunks and drawn only on screen. Cliffs: each obstacle is a stone formation inside its hitbox: an uneven top (8–10 points), a darker 28 px front face with 3–4 cracks, moss on top, grass tufts at the base and a shadow to the bottom-right. Obstacles 300 px wide or more get a smaller second level raised 16 px. Border: a 220 px cliff wall outside the playable edge with boulders, moss and about 150 round trees on top, three layers of hazy snow-capped mountains beyond it moving at 0.9× camera speed, and a sky gradient (#bfe6ff to #e9f7ff) behind everything. Sunlight is a faint white gradient from the top-left, and shadows fall to the bottom-right. Life: 1500 grass tufts of 3 blades, spread evenly with Poisson-disk sampling (at least 60 px apart, the grassMinSpacing setting), sway 8° at 0.4 Hz as a wave across the map; tufts within 40 px of the player or an enemy bend 18° away and spring back over 0.35s. There are 400 small flower clusters (pale white, blue, lilac and teal), 40 pinwheel flowers turning 60° per second, and 200 small stones. Five soft cloud shadows drift across the map at 20 px/s, and 40 dandelion seeds and 20 leaves drift across the screen, fading near its edges. Counts scale with the area, so the boss room and tutorial arena get fewer. Ponds are drawn above the ground and below entities (see "Water look and feel" below), and no grass, flowers, pinwheels or stones grow inside them. Detail: mapDetailLevel (high, medium, low) sets 1500, 720 or 300 tufts and scales the drifting particles to match.
 - **Water look and feel:** ponds go from pale shallows to a deep blue center, with a wet sand rim, pebbles, a white foam line that follows the shore, foam that laps toward it, a slowly moving web of light in the shallows, and small glints. Lily pads bob, some with a flower, and drift away from anyone near; reeds sway and bend. Everything here is visual and never changes movement or hitboxes.
@@ -626,7 +691,7 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 - **Skill cast (E):** 0.42s of build-up while the fight holds still, then a 0.3s release over live play (cinematics/casts/). The world dims, the camera pushes in to 1.16x, and a slanted banner in the skill's color slides across the top with a close-up of the class and the skill's name, leaving before the fight resumes. Aegis: six shield plates fly in and lock around the player. Earthsplitter: the player leaps while the ground cracks and embers are pulled in, then slams. Starfall: a star circle opens, sparks gather into the bow, and a beam shoots up. Gale Step: wind ribbons tighten, then streak along the blink. The last 0.07s is a single dark impact frame with spikes of light, drawn dark so it also suits Reduced Flashes.
 - **Ultimate icon:** above the E icon, 76 px. It fills from the bottom as it charges and shimmers when full.
 - **Penta Crystal look:** a faceted pink pentagon with a soft glow on the ground.
-- **Boss defeat:** every win over Zen, rematches included, plays a 7.4s cinematic on real time that mirrors the intro (bossOutro in data/config.js). The win is recorded and saved on the final blow, so closing the game during the scene keeps it. The game clock is paused and input is off. 0–0.6s: a white flash at 35% opacity for 0.3s, a 6 px shake, the HUD fades out and the 80 px bars slide in. 0.6–2.0s: the camera pushes in on Zen to 1.5x, the room dims, and nine seeded violet cracks spread across him. 2.0–2.6s: he breaks into 18 dark shards that hang in the air, with an 8 px shake and a violet ring. The scene holds still for 0.1s on the break. 2.15s: lightning strikes the same spot, and at 2.35s the rift rips open behind the shards. 2.6–3.7s: they spiral back into it while bolts jump from its edges. 3.5–3.9s: it snaps shut with a last strike. 3.9–4.5s: the empty room, with fading embers and a slow zoom out to 1.3x. 4.5–6.25s: a cut to the sealed circle, which opens into a portal in pale sea green, the light of the outside world; the player walks onto it, sinks into its center while shrinking, and it closes behind them. The screen fades to black from 6.1s, and at 6.4s Only One Walks Out (44 px, white) appears and the victory tune starts. At 7.4s the Victory screen fades in from black over 0.4s. Enter skips from 0.5s until the fade to black starts, leading to the same Victory screen. If the player dies in the same instant as Zen, the defeat screen shows instead.
+- **Boss defeat:** every win over Zen except the true ending (§9.4) plays a 7.4s cinematic on real time that mirrors the intro (bossOutro in data/config.js). The win is recorded and saved on the final blow, so closing the game during the scene keeps it. The game clock is paused and input is off. 0–0.6s: a white flash at 35% opacity for 0.3s, a 6 px shake, the HUD fades out and the 80 px bars slide in. 0.6–2.0s: the camera pushes in on Zen to 1.5x, the room dims, and nine seeded violet cracks spread across him. 2.0–2.6s: he breaks into 18 dark shards that hang in the air, with an 8 px shake and a violet ring. The scene holds still for 0.1s on the break. 2.15s: lightning strikes the same spot, and at 2.35s the rift rips open behind the shards. 2.6–3.7s: they spiral back into it while bolts jump from its edges. 3.5–3.9s: it snaps shut with a last strike. 3.9–4.5s: the empty room, with fading embers and a slow zoom out to 1.3x. 4.5–6.25s: a cut to the sealed circle, which opens into a portal in pale sea green, the light of the outside world; the player walks onto it, sinks into its center while shrinking, and it closes behind them. The screen fades to black from 6.1s, and at 6.4s Only One Walks Out (44 px, white) appears and the victory tune starts. At 7.4s the Victory screen fades in from black over 0.4s. Enter skips from 0.5s until the fade to black starts, leading to the same Victory screen. If the player dies in the same instant as Zen, the defeat screen shows instead.
 - **Telegraphs:** red and gold attacks show a ring in the attack's color that shrinks onto the enemy (or the projectile) over 0.5s and closes at the hit frame, with an outline of the attack area for lunges and slashes. Blue attacks show a closing hexagon with marks instead (§6.1). The rings, the area outlines, and the red and gold body outlines have a 3 px dark outline (#2b1d2b) so they stay visible on the grass.
 - **Parry and evade success:** hit-stop, camera zoom from 1.00 to 1.08 over 0.1s then back over 0.2s, a shockwave ring growing from 20 px to 140 px over 0.25s, 12 shape-based sparks lasting 0.3s each, a white screen flash for 0.1s at 40% opacity, and camera shake for 0.15s at 6 px.
 - **Dodge effects:** a normal dodge shows plain afterimages that fade over 0.4s. A perfect dodge shows a high-contrast, rim-lit afterimage trail in the attack's color (0.45s), a burst of 14 particles at the dash origin, and a small camera zoom to 1.04 with no shake.
@@ -636,9 +701,11 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 
 ### 12.1 Audio
 
-Most sounds are synthesized with the Web Audio API. A few are recorded clips in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). The clips in worldEnd/ are mixed into Zen's ultimate. A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
+Combat and cutscene sounds layer short real recordings over a synthesized recipe (see Recorded layers below); the interface, rewards and ambience are synthesized with the Web Audio API. A few sounds are a single recorded clip in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). The clips in worldEnd/ are mixed into Zen's ultimate. A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
 
-Every synthesized sound is a recipe in data/sounds.js, built from six layer types: tones, filtered noise, FM bells, electric crackle, a synthesized choir and runs of notes. Tones and noise can also buzz (30–80 Hz on/off), which makes them sound electric. Noise can flicker at random (fire, rumble), a recipe can be driven into soft distortion for weight, slow layers can swell so they are heard from the start, and runs can scatter small debris across left and right. Mixing settings live in the audio block of data/config.js. The recorded clips play as they are, at an unchanged level.
+Every synthesized sound is a recipe in data/sounds.js, built from six layer types: tones, filtered noise, FM bells, electric crackle, a synthesized choir and runs of notes. Tones and noise can also buzz (30–80 Hz on/off), which makes them sound electric. Noise can flicker at random (fire, rumble), a recipe can be driven into soft distortion for weight, slow layers can swell so they are heard from the start, and runs can scatter small debris across left and right. Mixing settings live in the audio block of data/config.js. The single recorded clips play as they are, at an unchanged level.
+
+**Recorded layers:** 202 combat and cutscene sounds, and three loops, mix up to four short recordings with their recipe. The 102 clips are in assets/audio/combat/ (all CC0, sources in CREDITS.md) and listed in data/clips.js; the rockfall, thunder, ice and wind recordings of the two endings are reused. Each sound's mix is in data/recordings.js, data/bossRecordings.js or data/zenRecordings.js: how loud the recipe stays, how loud the clips are, and each clip's speed, start, fade and length. A clip with several takes never plays the same take twice in a row (systems/ClipBank.js). Clips follow the same position, pitch by enemy tier, variation, reverb and voice limit as the recipe, and each mix is leveled to within about 3 dB of the purely synthesized version. If a clip does not load, the full synthesized sound plays instead. Red, gold and blue cues keep their synthesized tone in front, so warnings stay easy to recognize. tools/sounds/index.html plays every sound in its old and new version.
 
 - **Palette:** the player, menus and rewards use bright harp, bell, wood and paper sounds, mostly in D major pentatonic (D, E, F#, A, B). Enemies, Zen and the portal use low, detuned, darker tones around Eb, Ab and Bb. Hits, attacks and scenes are built from materials (steel, stone, wood, bowstring, water, glass, choir and electric crackle), never from drum-like layers (a low tone that drops in pitch with an instant start). Only the heartbeat keeps one, and a test enforces this. A short shared reverb ties both sides together.
 - **Interface:** each action has its own sound: hover (a very quiet tick, once each time the pointer enters something clickable), press, confirm, back, open (rising harp), close (falling harp), toggle, value tick, warning before something risky, success (rising bells) and failure (two low knocks). Clicking a disabled button plays failure. Starting or loading a run, reviving, deleting a save, and opening, turning and closing the character book have their own sounds.
@@ -654,6 +721,8 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - Frank: flickering flames, embers and sand. Digging and the sun beams sound for as long as they last, and two bells ring when the beams change direction.
 - **Zen's skills (Apex):** 22 recipes in data/zenSounds.js, a windup and a release for each skill. Grasp creaks like knuckles under a cold choir, Rift Chain rattles and snaps like glass, and the golden orb rings higher with every return. Swap is two sweeps crossing each other, Old Friends plays one note per friend, and Collapse rises for its whole charge, goes silent, then bursts.
 - **Zen's ultimate:** its own soundtrack, 24.5s in 3D and 15s in 2D, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds until the worlds close in, falls silent for the heartbeat, then ends in one deep boom; in 3D the worlds touch in near silence first. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
+- **Snow and items:** data/companionSounds.js and data/itemSounds.js. Snow has six small voices, all bright and high; her laugh is the melody Zen answers.
+- **True ending:** data/endingSounds.js, layered over free recordings of wind and footsteps in snow (assets/audio/ending/, sources in CREDITS.md). The wind stops after “Go.”
 - **Living map:** wind with occasional birds (only while no enemy is fighting) and leaf gusts in the meadow; a low drone and distant chimes in the boss room. Water laps near ponds, the boss entrance hums and whispers within 640 px, and Legends and Zen give off a low pulse when near. Footsteps differ on grass, in the arena and in water, plants sometimes rustle, and pinwheels tinkle when passed. Water sounds are described under "Water look and feel" in section 12.
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
 - **Loot:** drops pop out and land; Shard, Crystal and Core pickups sound richer by rarity, and quick pickups in a row climb in pitch.
@@ -670,7 +739,7 @@ The standard for ultimates, boss skills and cutscenes, set by Zen's ultimate:
 2. **Shape:** build up, go silent just before the hit, one deep boom, then a long fade.
 3. **Reuse:** slow down, speed up, reverse or chop the clips to get new sounds from the same file.
 4. **Timing:** long scenes follow the soundtrack's clock, so picture and sound never drift apart.
-5. **Size:** normal attacks stay small and synthesized, so big moments stand out and loading stays fast.
+5. **Size:** normal attacks use one or two short clips at a low level, so big moments stand out; clips are mono, short and shared between sounds, so loading stays fast.
 6. **Check:** the user listens before a sound is final; measurements alone are not enough.
 
 ### 12.2 First-run guide
@@ -750,6 +819,8 @@ ai/
   AiDebugView.js
   AttackSelector.js
   EnemyBrain.js
+  CompanionBrain.js
+  ZenExpression.js
   behaviors/
     ApproachBehavior.js
     FeintBehavior.js
@@ -767,6 +838,21 @@ cinematics/
   CinematicOverlay.js
   DungeonBossIntro.js
   Easing.js
+  CharmWake.js
+  MemoryScene.js
+  NamingScene.js
+  SpokenLine.js
+  StoryScene.js
+  VioletCharm.js
+  ending/
+    EndingDirector.js
+    EndingScene.js
+    EndingStage.js
+    FallScene.js
+    LaughScene.js
+    LettingGoScene.js
+    TitleScene.js
+    WalkOutScene.js
   casts/
     AegisCast.js
     CastArt.js
@@ -904,7 +990,22 @@ data/
   zen.js
   zenSkills.js
   zenSounds.js
+  clips.js
+  recordings.js
+  bossRecordings.js
+  zenRecordings.js
   zenUltimate.js
+  companion.js
+  companionSounds.js
+  companionText.js
+  ending.js
+  endingSounds.js
+  itemSounds.js
+  keepsakes.js
+  storyScenes.js
+  usableItems.js
+  zenFaces.js
+  zenLines.js
   worldEnd/
     fallShot.js
     flat.js
@@ -963,8 +1064,12 @@ effects/
   WaterRipple.js
   WaterWake.js
   WetMark.js
+  KeepsakeReveal.js
 entities/
   Bird.js
+  Campfire.js
+  Charm.js
+  Companion.js
   dungeon/
     Bomber.js
     BreakGauge.js
@@ -1049,6 +1154,9 @@ quests/
   StillWater.js
   TrialQuest.js
 render/
+  CompanionRenderer.js
+  KeepsakeRenderer.js
+  WaystoneRenderer.js
   bosses/
     BossBody.js
     FrostArt.js
@@ -1123,6 +1231,7 @@ states/
   State.js
   TutorialHubState.js
   TutorialState.js
+  EndingState.js
 systems/
   CampSystem.js
   BlessingSystem.js
@@ -1156,6 +1265,7 @@ systems/
   SaveSystem.js
   SnapshotSystem.js
   SoundLibrary.js
+  ClipBank.js
   SoundSpace.js
   SpawnSystem.js
   StatSystem.js
@@ -1164,6 +1274,10 @@ systems/
   VoiceLimiter.js
   WaterSystem.js
   WaterInteraction.js
+  BondSystem.js
+  ItemUseSystem.js
+  MendingSystem.js
+  WhistleSystem.js
 tutorial/
   BossPreview.js
   CheckpointTrack.js
@@ -1257,6 +1371,7 @@ ui/
     TitlesTab.js
     SkillsTab.js
     StatsTab.js
+    CompanionTab.js
 world/
   Biome.js
   Discoveries.js
@@ -1275,6 +1390,8 @@ world/
   Settlement.js
   TerrainLayout.js
   Run.js
+  CompanionLog.js
+  StoryLog.js
 ```
 
 ## 14. Build Order
@@ -1296,13 +1413,16 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 15. Open Items
 
-- The third Hexa Crystal has no use
+- The 3D walk out for the true ending (§9.4); the 2D one plays until then
+- The sounds of the items, Snow, Zen’s lines and the true ending have not been heard yet
+- Drop chances, bond points and scene timings are first values **(proposed)**
+- The recorded combat and cutscene sounds were matched to the old ones by measurement only and have not been heard yet; tools/sounds/index.html compares them
 - The new menu sounds (portal dive, quill, menu wind) have not been heard yet
 - Zen's ultimate on other computers: the 3D scene holds 180 frames per second on the development PC, but has not been tried on weaker ones
 - tools/ultimates/index.html plays both versions outside the fight; keep it as a viewer or remove it
 - Zen's ultimate in real play: how often the meter fills before 25% HP, whether the parry is clear the first time, and how the scene sounds
 - Zen's six skills in real play: whether each answer is clear the first time, how hard Collapse is to break as an Archer, and how the 22 new sounds feel
-- Zen's new brains in real play: how hard he is for each class, and whether players understand “Same side again?”
+- Zen's new brains in real play: how hard he is for each class, and whether players understand “That side. Again.”
 - Dungeon bosses in real play: difficulty, fight length, motion and sounds
 - Titles and the story gate in real play: title strength, echo difficulty, and whether the hidden hints are clear enough
 - Quests in real play: rewards, raid difficulty, how often twists come, and the new sounds

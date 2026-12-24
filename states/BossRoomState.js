@@ -12,6 +12,13 @@ import { BossIntro } from '../cinematics/BossIntro.js';
 import { BossOutro } from '../cinematics/BossOutro.js';
 import { Backstage } from '../cinematics/worldEnd/Backstage.js';
 import { WorldEnd } from '../cinematics/worldEnd/WorldEnd.js';
+import { EndingDirector } from '../cinematics/ending/EndingDirector.js';
+import { EndingStage } from '../cinematics/ending/EndingStage.js';
+import { SpokenLine } from '../cinematics/SpokenLine.js';
+import { BOSS_PHASE } from '../data/dungeonBosses.js';
+import { ZEN_LINES, ZEN_SPEECH } from '../data/zenLines.js';
+import { Companion } from '../entities/Companion.js';
+import { BondSystem } from '../systems/BondSystem.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
@@ -32,6 +39,9 @@ export class BossRoomState extends CombatState {
     this.barFillStart = Infinity;
     this.boss = null;
     this.crystalGained = false;
+    this.ending = null;
+    this.plea = null;
+    this.pleaded = false;
     this.locked = true;
     this.autosaves = true;
     this.showsGuide = true;
@@ -46,6 +56,11 @@ export class BossRoomState extends CombatState {
     if (snapshot) SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.difficulty);
     if (snapshot) SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
+    this.boss.peaceful = this.game.run.story.ended;
+    this.boss.expression.snap(this.player);
+    this.ending = null;
+    this.plea = null;
+    this.pleaded = this.boss.hp <= this.boss.maxHp * BOSS_PHASE.at;
     this.enemies = [this.boss];
     this.floor = null;
     this.meter.reset();
@@ -55,7 +70,7 @@ export class BossRoomState extends CombatState {
     this.focus.reset();
     this.resetCombat();
     this.autosaveTimer = 0;
-    this.intro.start(this.boss);
+    this.intro.start(this.boss, snapshot ? null : BossIntro.linesFor(this.game.run));
     if (snapshot) this.intro.finish(true);
   }
 
@@ -123,7 +138,16 @@ export class BossRoomState extends CombatState {
   }
 
   get staged() {
-    return this.intro.playing || this.outro.playing;
+    return this.intro.playing || this.outro.playing || this.ending !== null;
+  }
+
+  get soundscape() {
+    return this.ending ? null : super.soundscape;
+  }
+
+  exit() {
+    this.ending?.dispose();
+    this.ending = null;
   }
 
   get cinematic() {
@@ -136,6 +160,10 @@ export class BossRoomState extends CombatState {
       else super.updateCinematic(realDt);
       return;
     }
+    if (this.ending) {
+      if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.ending.skip();
+      return;
+    }
     if (this.outro.playing) {
       if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.outro.skip();
       return;
@@ -145,6 +173,10 @@ export class BossRoomState extends CombatState {
   }
 
   updateRealtime(realDt) {
+    if (this.ending) {
+      this.updateEnding(realDt);
+      return;
+    }
     if (this.boss.ultimate) this.backstage.tend(this);
     this.intro.update(realDt);
     this.focus.updateRealtime(realDt, this.game.time, this.camera, this.room);
@@ -152,6 +184,67 @@ export class BossRoomState extends CombatState {
     this.floor?.update(realDt);
     this.meter.update(realDt, this.boss.ultimate);
     this.outro.update(realDt);
+  }
+
+  updateEnding(realDt) {
+    this.ending.update(realDt);
+    if (!this.ending.finished) return;
+    this.game.changeState('End', { result: 'win', player: this.player, fadesIn: true, crystalGained: this.crystalGained, trueEnding: true });
+  }
+
+  startEnding() {
+    const { run, tutorialProgress } = this.game;
+    run.story.ended = true;
+    const keepsake = BondSystem.keep(run, 'zen');
+    this.game.saveRun();
+    this.clearTimeEffects();
+    this.ending = new EndingDirector(new EndingStage({
+      classId: run.classId,
+      path: this.player.path,
+      run,
+      simple: tutorialProgress.simpleMode,
+      crystal: this.crystalGained,
+      keepsake,
+      sound: (name) => this.sound(name),
+      startSound: (name) => this.startSound(name),
+      stopSound: (name) => this.stopSound(name),
+    }));
+  }
+
+  get endsTruly() {
+    const { run } = this.game;
+    return run.difficulty >= run.maxDifficulty && !run.story.ended && BondSystem.trueEndingReady(run);
+  }
+
+  updateDyingRealtime(realDt) {
+    if (this.boss.alive) this.boss.mourn(this.player, realDt);
+    super.updateDyingRealtime(realDt);
+  }
+
+  updatePlea(dt) {
+    const { boss, player } = this;
+    if (!this.pleaded && boss.alive && player.alive && boss.grieving && !boss.ultimate?.casting && !this.ultimateScene && boss.state !== 'windup') {
+      this.pleaded = true;
+      this.plea = new SpokenLine(ZEN_LINES.plea, { simple: this.game.tutorialProgress.simpleMode, onWord: () => this.sound('zenWord') });
+    }
+    this.plea?.update(dt);
+    if (this.plea?.finished) this.plea = null;
+  }
+
+  renderPlea(ctx) {
+    if (!this.plea || !this.boss.alive) return;
+    const { size, offset, top } = ZEN_SPEECH.near;
+    const { x, y, radius } = this.boss;
+    const above = y - radius - offset;
+    this.plea.render(ctx, x, above > top ? above : y + radius + offset, size);
+  }
+
+  renderGuest(ctx) {
+    if (!Companion.isHere(this) || (!Companion.isShown(this) && !this.companion.puppet)) return;
+    ctx.save();
+    ctx.globalAlpha = this.gateScene.presence();
+    this.companion.render(ctx, this);
+    ctx.restore();
   }
 
   startBattle() {
@@ -173,6 +266,7 @@ export class BossRoomState extends CombatState {
     this.renderArea(ctx);
     this.renderTraveler(ctx, clock);
     this.outro.renderWorld(ctx);
+    this.renderGuest(ctx);
     this.effects.renderWorld(ctx);
     this.damageNumbers.render(ctx);
     ctx.restore();
@@ -184,6 +278,10 @@ export class BossRoomState extends CombatState {
   }
 
   render(ctx) {
+    if (this.ending) {
+      this.ending.render(ctx);
+      return;
+    }
     if (this.outro.playing) {
       this.renderOutro(ctx);
       return;
@@ -199,6 +297,7 @@ export class BossRoomState extends CombatState {
     this.renderArea(ctx);
     this.renderTraveler(ctx, clock);
     this.intro.renderWorld(ctx);
+    this.renderGuest(ctx);
     this.effects.renderWorld(ctx);
     ctx.restore();
     ctx.save();
@@ -224,7 +323,9 @@ export class BossRoomState extends CombatState {
     super.onEnemyDefeated(enemy);
     if (enemy !== this.boss) return;
     this.game.run.markBossDefeated();
+    this.strengthenBond('zen', this.game.run.difficulty);
     this.crystalGained = ClassSystem.claimCrystals(this.game.run, this.player) > 0;
+    const { endsTruly } = this;
     this.game.saveRun();
     this.projectiles = [];
     if (!this.player.alive) return;
@@ -233,7 +334,8 @@ export class BossRoomState extends CombatState {
     this.stopSound('charge');
     this.player.resetMotion();
     this.game.setPointer(false);
-    this.outro.start(enemy, this.crystalGained);
+    if (endsTruly) this.startEnding();
+    else this.outro.start(enemy, this.crystalGained);
   }
 
   openGate() {
@@ -246,7 +348,9 @@ export class BossRoomState extends CombatState {
   }
 
   updateArea(dt, clock) {
-    if (!this.outro.playing) this.focus.update(this, clock);
+    if (this.staged) return;
+    this.updatePlea(dt);
+    this.focus.update(this, clock);
   }
 
   get gateScene() {
@@ -261,6 +365,7 @@ export class BossRoomState extends CombatState {
     this.floor?.render(ctx);
     WorldPortal.render(ctx, spot, gateScene.gateOpening(), time, gateScene.gateTheme);
     if (this.locked) WorldPortal.renderSeal(ctx, spot, time, gateScene.sealOpacity());
+    this.renderPlea(ctx);
     if (!this.locked || this.staged) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';

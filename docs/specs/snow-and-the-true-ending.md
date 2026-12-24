@@ -330,7 +330,7 @@ The true ending then plays on your next Apex win after both are done.
 
 ### 9.2 Scenes
 
-About 28s in total. Enter skips one scene at a time, not the whole ending.
+About 45s in total. Enter skips one scene at a time, not the whole ending.
 
 | # | Scene | Length *(proposed)* | What happens |
 |---|---|---|---|
@@ -338,7 +338,7 @@ About 28s in total. Enter skips one scene at a time, not the whole ending.
 | 2 | The laugh | 7s | "…Snow." She laughs. A pause. He laughs back: her melody, lower and slower. It is his first smile in the game. |
 | 3 | Letting go | 6s | "Two, then." He turns her gently toward you. "Go." She returns to you, and he dissolves into falling snow. |
 | 4 | The walk out | 5s | You and Snow walk through the portal. **This is the slot for the 3D cutscene.** |
-| 5 | The title | 3s | "Only One Walks Out" appears. "Only One" fades and it becomes **"Two Walked Out"**. |
+| 5 | The title | 20s | Three texts fade slowly in and out: "Only One Walks Out", "But this time…", **"Two Walked Out"**. |
 
 - On a first Apex win, the Hexa Crystal appears in scene 3, where he was kneeling.
 - Zen's keepsake is given during scene 3.

@@ -3,17 +3,48 @@ import { BLESSINGS, BLESSING_VIEW } from '../data/blessings.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { BlessingSystem } from '../systems/BlessingSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
+import { FATE_COIN, FATE_TOSS, ITEM_TEXT } from '../data/usableItems.js';
+import { Button } from './Button.js';
 import { GlyphRenderer } from './GlyphRenderer.js';
+import { ItemIcon } from './ItemIcon.js';
 import { OutlinedText } from './OutlinedText.js';
 import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
 
 export class BlessingPicker {
+  static TOSS = 'toss';
+
   constructor() {
+    const { width, height, y, fontSize } = FATE_TOSS.button;
+    this.button = new Button({ x: (CONFIG.canvas.width - width) / 2, y, width, height, label: '', fontSize, quiet: true, sound: null });
     this.close();
   }
 
-  open(offers, blessings) {
+  toss(offers) {
+    this.coins = 0;
+    this.tossing = { age: 0, next: offers, swapped: false };
+  }
+
+  isHovering(point) {
+    if (this.tossing) return false;
+    return this.indexAt(point) >= 0 || (this.coins > 0 && this.button.contains(point));
+  }
+
+  updateToss(realDt) {
+    const { tossing } = this;
+    tossing.age += realDt;
+    if (!tossing.swapped && tossing.age >= FATE_TOSS.swap) {
+      tossing.swapped = true;
+      this.offers = tossing.next;
+      this.cardAge = 0;
+    }
+    if (tossing.age >= FATE_TOSS.duration) this.tossing = null;
+  }
+
+  open(offers, blessings, coins = 0) {
+    this.coins = coins;
+    this.tossing = null;
+    this.cardAge = 0;
     this.offers = offers;
     this.blessings = blessings;
     this.active = true;
@@ -25,6 +56,9 @@ export class BlessingPicker {
     this.blessings = null;
     this.active = false;
     this.age = 0;
+    this.cardAge = 0;
+    this.coins = 0;
+    this.tossing = null;
   }
 
   cardRect(index) {
@@ -42,7 +76,13 @@ export class BlessingPicker {
 
   update(realDt, input) {
     this.age += realDt;
-    if (this.age < BLESSING_VIEW.grace) return null;
+    this.cardAge += realDt;
+    if (this.tossing) {
+      this.updateToss(realDt);
+      return null;
+    }
+    if (this.cardAge < BLESSING_VIEW.grace) return null;
+    if (this.coins > 0 && (input.wasPressed(FATE_TOSS.key) || this.button.isClicked(input))) return BlessingPicker.TOSS;
     const byKey = BLESSING_VIEW.keys.findIndex((key) => input.wasPressed(key));
     const index = byKey >= 0 ? byKey : input.wasPressed('Mouse0') ? this.indexAt(input.mouse) : -1;
     const chosen = this.offers[index] ?? null;
@@ -64,16 +104,35 @@ export class BlessingPicker {
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.title), width / 2, titleY, titleSize);
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.subtitle), width / 2, titleY + titleSize, subtitleSize);
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.keys), width / 2, hintY, subtitleSize);
-    const hovered = this.indexAt(mouse);
+    const hovered = this.tossing ? -1 : this.indexAt(mouse);
     if (hovered >= 0) UiSounds.hover(`blessing${hovered}`);
     this.offers.forEach((id, index) => {
-      const shown = Math.min(1, Math.max(0, (this.age - index * stagger) / fadeIn));
+      const shown = Math.min(1, Math.max(0, (this.cardAge - index * stagger) / fadeIn));
+      const gone = this.tossing && !this.tossing.swapped ? Math.min(1, this.tossing.age / FATE_TOSS.leave) : 0;
       ctx.save();
-      ctx.globalAlpha = shown;
-      ctx.translate(0, rise * (1 - shown) ** 2 - (hovered === index ? 8 : 0));
+      ctx.globalAlpha = shown * (1 - gone);
+      ctx.translate(0, -rise * gone + rise * (1 - shown) ** 2 - (hovered === index ? 8 : 0));
       this.renderCard(ctx, id, this.cardRect(index), hovered === index, simple);
       ctx.restore();
     });
+    this.renderCoin(ctx);
+    if (this.coins > 0) {
+      this.button.label = TutorialText.pick(ITEM_TEXT.toss, simple, { tossKey: FATE_TOSS.key.replace('Key', ''), count: this.coins });
+      this.button.render(ctx, mouse);
+    }
+    ctx.restore();
+  }
+
+  renderCoin(ctx) {
+    if (!this.tossing) return;
+    const { duration, height, spins, radius, button } = FATE_TOSS;
+    const share = this.tossing.age / duration;
+    const fade = Math.min(1, (1 - share) * 5);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.translate(CONFIG.canvas.width / 2, button.y - Math.sin(Math.min(1, share / 0.76) * Math.PI) * height);
+    ctx.scale(1, Math.max(0.12, Math.abs(Math.cos(share * spins * Math.PI))));
+    ItemIcon.draw(ctx, FATE_COIN, 0, 0, radius);
     ctx.restore();
   }
 

@@ -130,6 +130,23 @@ export class FaceRenderer {
     ctx.stroke();
   }
 
+  static loweredEye(ctx, side, { size }) {
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.27, size * 0.04);
+    ctx.quadraticCurveTo(0, size * 0.13, size * 0.27, size * 0.04);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, size * 0.1, size * 0.12, 0, Math.PI);
+    ctx.fill();
+  }
+
+  static faintMouth(ctx, { size }) {
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.24, -size * 0.03);
+    ctx.quadraticCurveTo(0, size * 0.13, size * 0.24, -size * 0.03);
+    ctx.stroke();
+  }
+
   static hiddenMouth() {}
 
   static flatMouth(ctx, { size }) {

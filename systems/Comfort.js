@@ -5,11 +5,14 @@ export class Comfort {
 
   static reduceFlashes = false;
 
+  static hideCompanion = false;
+
   static get settings() {
-    return { shake: Comfort.shake, reduceFlashes: Comfort.reduceFlashes };
+    return { shake: Comfort.shake, reduceFlashes: Comfort.reduceFlashes, hideCompanion: Comfort.hideCompanion };
   }
 
-  static apply({ shake, reduceFlashes }) {
+  static apply({ shake, reduceFlashes, hideCompanion = false }) {
+    Comfort.hideCompanion = hideCompanion;
     Comfort.shake = shake;
     Comfort.reduceFlashes = reduceFlashes;
   }
@@ -21,6 +24,10 @@ export class Comfort {
 
   static toggleFlashes() {
     Comfort.reduceFlashes = !Comfort.reduceFlashes;
+  }
+
+  static toggleCompanion() {
+    Comfort.hideCompanion = !Comfort.hideCompanion;
   }
 
   static flash(opacity) {

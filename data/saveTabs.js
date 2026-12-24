@@ -17,5 +17,6 @@ export const SAVE_TABS = [
   fromBook('stats'),
   fromBook('skills'),
   fromBook('titles'),
+  fromBook('companion'),
   fromBook('inventory'),
 ];

@@ -22,6 +22,9 @@ import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { StatusBar } from '../ui/StatusBar.js';
 import { DungeonMap } from '../world/DungeonMap.js';
 import { DungeonPlan } from '../world/DungeonPlan.js';
+import { KeepsakeReveal } from '../effects/KeepsakeReveal.js';
+import { FATE_COIN } from '../data/usableItems.js';
+import { BondSystem } from '../systems/BondSystem.js';
 import { GateBoard } from '../world/GateBoard.js';
 
 export class DungeonState extends CombatState {
@@ -43,6 +46,28 @@ export class DungeonState extends CombatState {
     this.pickWait = 0;
     this.fadeAge = Infinity;
     this.freedAge = null;
+    this.reveal = null;
+  }
+
+  get itemPlace() {
+    return 'dungeon';
+  }
+
+  tell(entry, values) {
+    this.banner.show(TutorialText.pick(entry, this.simple, { ...TutorialText.values(), ...values }));
+  }
+
+  mourned() {
+    if (this.intro) return this.boss;
+    return this.reveal ? DUNGEON_ROOM.prize : null;
+  }
+
+  curiosities() {
+    return this.doorsOpen ? [...this.drops.drops, ...this.doors] : this.drops.drops;
+  }
+
+  isFighting() {
+    return super.isFighting() || this.reveal !== null || this.progress.pending > 0;
   }
 
   createMap(map) {
@@ -120,7 +145,7 @@ export class DungeonState extends CombatState {
     this.banner.show('');
     this.titleCard.clear();
     if (!snapshot) {
-      Object.assign(this.progress, { held: {}, pending: 0 });
+      Object.assign(this.progress, { held: {}, pending: 0, tossed: null });
       player.resetMotion();
     }
     this.blessings = new BlessingSystem(player, this.progress);
@@ -169,6 +194,7 @@ export class DungeonState extends CombatState {
     this.drops.clear();
     (saved?.drops ?? []).map(SnapshotSystem.restoreDrop).filter(Boolean).forEach((drop) => this.drops.add(drop));
     this.picker.close();
+    this.reveal = null;
     this.exitTime = 0;
     this.pickWait = 0;
     this.fadeAge = 0;
@@ -236,12 +262,26 @@ export class DungeonState extends CombatState {
   onEnemyDefeated(enemy) {
     super.onEnemyDefeated(enemy);
     if (enemy.spawnIndex === undefined) return;
-    if (enemy instanceof DungeonBoss) this.bossName = enemy.tier.name;
+    if (enemy instanceof DungeonBoss) {
+      this.bossName = enemy.tier.name;
+      if (this.player.alive) this.gainKeepsake(enemy.tierId);
+    }
     this.progress.fallen.push(enemy.spawnIndex);
     if (this.player.alive) this.blessings.onKill();
   }
 
+  gainKeepsake(id) {
+    const { run } = this.game;
+    const before = run.companion.rank;
+    if (!BondSystem.keep(run, id)) return;
+    this.reveal = new KeepsakeReveal(id, DUNGEON_ROOM.prize);
+    this.sound('keepsakeGain');
+    this.noteBond(before);
+  }
+
   updateArea(dt) {
+    this.playMemories(dt);
+    if (this.storyScene) return;
     this.updateLook(dt);
     this.grantTitles();
     const { progress } = this;
@@ -309,6 +349,7 @@ export class DungeonState extends CombatState {
     this.sound('chestOpen', { at: point });
     this.effects.ring(point.x, point.y, ring.color, ring);
     this.drops.scatter(this.chestExp(), point, this.game.run.difficulty, DUNGEON_RULES.chestPieces);
+    this.drops.rollItems(this.room.type === 'boss' ? 'bossChest' : 'treasure', point);
     if (this.room.type === 'boss' && this.rank.crystal) this.drops.add(new ItemDrop(getItem(this.rank.crystal), point.x, point.y));
   }
 
@@ -337,7 +378,7 @@ export class DungeonState extends CombatState {
     }
     this.paused = true;
     this.stopStunLoop();
-    this.picker.open(offers, this.blessings);
+    this.picker.open(offers, this.blessings, this.coinsLeft);
     this.game.input.suppressHeld();
     this.player.heavy.cancel();
     this.sound('uiOpen');
@@ -350,9 +391,13 @@ export class DungeonState extends CombatState {
       return;
     }
     const { input } = this.game;
-    this.game.setPointer(this.picker.indexAt(input.mouse) >= 0);
+    this.game.setPointer(this.picker.isHovering(input.mouse));
     const chosen = this.picker.update(this.game.step, input);
     if (!chosen) return;
+    if (chosen === BlessingPicker.TOSS) {
+      this.tossCoin();
+      return;
+    }
     this.blessings.add(chosen);
     this.progress.pending -= 1;
     this.progress.offers += 1;
@@ -361,6 +406,18 @@ export class DungeonState extends CombatState {
     this.game.setPointer(false);
     input.suppressHeld();
     this.sound('blessingGain');
+    this.game.saveRun();
+  }
+
+  get coinsLeft() {
+    return this.progress.tossed === null ? this.player.inventory.count(FATE_COIN.id) : 0;
+  }
+
+  tossCoin() {
+    this.player.inventory.remove(FATE_COIN.id);
+    this.progress.tossed = this.progress.offers;
+    this.picker.toss(this.blessings.offer(this.gate.seed));
+    this.sound('fateCoin');
     this.game.saveRun();
   }
 
@@ -402,8 +459,9 @@ export class DungeonState extends CombatState {
     if (beaten && !this.progress.looted) this.openChest(DUNGEON_ROOM.prize);
     this.drops.collectAll(player);
     this.blessings.detach();
-    Object.assign(this.progress, { held: {}, pending: 0 });
+    Object.assign(this.progress, { held: {}, pending: 0, tossed: null });
     if (beaten) {
+      this.strengthenBond('dungeon');
       this.game.run.titles.count('gates');
       this.game.run.quests.gateBeaten({ rank: gate.rank, story: gate.story, ...MapState.besideGate(gate) });
       this.game.run.gates.clear(gate.id);
@@ -421,6 +479,8 @@ export class DungeonState extends CombatState {
 
   updateRealtime(realDt) {
     this.banner.update(realDt);
+    this.reveal?.update(realDt);
+    if (this.reveal?.finished) this.reveal = null;
     this.fadeAge += realDt;
     if (this.freedAge !== null && !this.paused) this.freedAge += realDt;
     this.blessingBar.update(realDt, this.blessings.statuses());
@@ -454,7 +514,8 @@ export class DungeonState extends CombatState {
     const prompts = { rest: DUNGEON_TEXT.drink, captive: cleared ? DUNGEON_TEXT.free : DUNGEON_TEXT.guarded };
     this.boss?.renderLabels(ctx, this.simple, this.camera);
     const prompt = chest ? DUNGEON_TEXT.open : prompts[type];
-    if (prompt && !looted) DungeonProps.prompt(ctx, prompt, this.simple);
+    if (this.reveal) this.reveal.render(ctx, this.simple);
+    else if (prompt && !looted) DungeonProps.prompt(ctx, prompt, this.simple);
   }
 
   renderPaused(ctx) {

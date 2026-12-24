@@ -7,16 +7,22 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export class SettlementSystem {
   constructor(settlements) {
     this.settlements = settlements;
-    this.residents = settlements.flatMap((settlement) => RESIDENTS.filter(({ home }) => home === settlement.id).map((spec) => new Resident(spec, settlement)));
+    this.quests = null;
+    this.everyone = settlements.flatMap((settlement) => RESIDENTS.filter(({ home }) => home === settlement.id).map((spec) => new Resident(spec, settlement)));
     this.current = null;
     this.listener = null;
+  }
+
+  get residents() {
+    return this.everyone.filter(({ spec }) => !spec.after || this.quests?.finished.includes(spec.after));
   }
 
   at(point) {
     return this.settlements.find((settlement) => settlement.contains(point)) ?? null;
   }
 
-  reset() {
+  reset(quests = null) {
+    this.quests = quests;
     this.current = null;
     this.listener = null;
   }

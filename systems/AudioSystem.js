@@ -1,5 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { SOUNDS, LOOPS } from '../data/sounds.js';
+import { CLIPS } from '../data/clips.js';
+import { RECORDINGS, LOOP_RECORDINGS } from '../data/recordings.js';
+import { ClipBank } from './ClipBank.js';
 import { SoundLibrary } from './SoundLibrary.js';
 import { SoundSpace } from './SoundSpace.js';
 import { VoiceLimiter } from './VoiceLimiter.js';
@@ -19,6 +22,7 @@ export class AudioSystem {
     this.lastUiAt = -Infinity;
     this.samples = new Map();
     this.sampleTurns = new Map();
+    this.clips = null;
     this.loops = new Map();
     this.beds = new Map();
   }
@@ -33,6 +37,7 @@ export class AudioSystem {
       if (!AudioContextClass) return;
       this.connect(new AudioContextClass());
       this.loadSamples();
+      this.clips = new ClipBank(CLIPS, (path) => this.loadSample(path));
     }
     if (this.context.state === 'suspended') this.context.resume();
   }
@@ -155,7 +160,7 @@ export class AudioSystem {
   startLoop(name, duration) {
     this.stopLoop(name);
     if (!this.canPlay || !LOOPS[name]) return;
-    const { stop } = this.library.loop(LOOPS[name], this.channel(LOOPS[name]).input);
+    const { stop } = this.library.loop(LOOPS[name], this.channel(LOOPS[name]).input, this.recording(LOOP_RECORDINGS, name));
     const safety = setTimeout(() => this.stopLoop(name), duration * 1000);
     this.loops.set(name, () => {
       clearTimeout(safety);
@@ -187,7 +192,7 @@ export class AudioSystem {
 
   startBed(name, level) {
     const channel = this.channel(LOOPS[name]);
-    const bed = { ...this.library.loop(LOOPS[name], channel.input), pan: channel.pan };
+    const bed = { ...this.library.loop(LOOPS[name], channel.input, this.recording(LOOP_RECORDINGS, name)), pan: channel.pan };
     bed.level.value = level;
     this.beds.set(name, bed);
     return bed;
@@ -217,6 +222,10 @@ export class AudioSystem {
     return { input, pan: panner?.pan ?? null };
   }
 
+  recording(table, name) {
+    return this.clips?.prepare(table[name]) ?? null;
+  }
+
   play(name, { at = null, pitch = 1, gain = 1 } = {}) {
     if (!this.canPlay) return false;
     const sampled = this.samples.has(name);
@@ -232,10 +241,12 @@ export class AudioSystem {
     if (now - this.lastUiAt < (recipe.yields ?? 0)) return false;
     const place = this.space.place(at, recipe.floor);
     if (place.gain <= 0) return false;
-    if (!this.voices.claim(name, recipe, now, SoundLibrary.duration(recipe))) return false;
+    const recording = this.recording(RECORDINGS, name);
+    const length = Math.max(SoundLibrary.duration(recipe), ...(recording?.clips ?? []).map(SoundLibrary.clipLength));
+    if (!this.voices.claim(name, recipe, now, length)) return false;
     this.lastPlayed.set(name, now);
     if (recipe.bus === 'ui' && !recipe.yields) this.lastUiAt = now;
-    this.library.play(recipe, this.channel(recipe, place.pan).input, { pitch, gain: gain * place.gain });
+    this.library.play(recipe, this.channel(recipe, place.pan).input, { pitch, gain: gain * place.gain, recording });
     return true;
   }
 }
