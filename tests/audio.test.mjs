@@ -35,6 +35,7 @@ const usedNames = () => {
   Object.values(CONFIG.water.interaction.splashes).forEach((entry) => names.add(entry.sound));
   Object.values(CONFIG.deathEffects.sounds).forEach((name) => names.add(name));
   CLASSES.forEach((entry) => names.add(entry.sounds.hit));
+  CLASSES.flatMap(({ paths }) => paths).forEach(({ final: { ultimate } }) => [`${ultimate.sound}Solid`, ...ultimate.solid.script.cues.map(({ name }) => name)].forEach((name) => names.add(name)));
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
   Object.values(AMBIENCE).forEach(({ step, details }) => [step, ...details.map((entry) => entry.sound)].forEach((name) => names.add(name)));
   Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));

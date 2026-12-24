@@ -1,0 +1,176 @@
+import { Vec } from '../../../worldEnd/solid/gl/Vec.js';
+import { Frame } from '../../../worldEnd/solid/gl/Frame.js';
+import { Track } from '../../../worldEnd/Track.js';
+import { SolidPlay } from '../SolidPlay.js';
+
+const TAU = Math.PI * 2;
+
+export class AstralPlay extends SolidPlay {
+  plan() {
+    const { gather, hum, flecks, trail, tip } = this.script;
+    this.tip = Vec.add(Vec.scale(this.aim, tip.ahead), [0, tip.high, 0]);
+    this.stars = this.many(gather.count, (random) => {
+      const lift = random.range(0.05, 1.25);
+      const angle = random.range(0, TAU);
+      return { angle, lift, far: random.range(...gather.reach), delay: random.range(0, gather.delay), size: random.range(...gather.size) };
+    });
+    this.hum = this.planBits(hum.count);
+    this.flecks = this.planBits(flecks.count);
+    this.trail = this.planBits(trail.count);
+    this.puffs = this.planBits(18);
+  }
+
+  isDrawn(time) {
+    const { drawn } = this.script;
+    return time >= drawn[0] && time < drawn[1];
+  }
+
+  charge(time) {
+    return Track.smooth(time, 0.5, 1) * (time < this.beats.land ? 1 : 1 - Track.smooth(time, this.beats.land, 3.15));
+  }
+
+  gust(time) {
+    return [this.tip[0], this.tip[2], this.at('gust', time), 0];
+  }
+
+  wave(time) {
+    const [, , reach, power] = super.wave(time);
+    return [this.tip[0], this.tip[2], reach, power];
+  }
+
+  foe(enemy, index, time) {
+    const age = this.after(time) - this.along(enemy) / this.script.hitStar.speed;
+    if (age <= 0 || !this.hits(enemy)) return { lift: 0, lean: 0 };
+    const flight = Track.ramp(age, 0, 0.3);
+    return { lift: 2.6 * flight * (1 - flight), lean: Math.sin(flight * Math.PI) * -0.45 * (this.aim[0] < 0 ? -1 : 1) };
+  }
+
+  along(enemy) {
+    return Math.max(0, Vec.dot(this.ground.place(enemy), this.aim));
+  }
+
+  lamps(time) {
+    const { tip, far, color } = this.script.lamp;
+    const power = Track.at(far, time);
+    return [
+      { at: time < this.beats.ink ? Vec.add(this.tip, [0, 1, 0]) : this.tip, power: Track.at(tip, time), color },
+      { at: Vec.add(this.tip, this.aim, 7), power, color },
+      { at: Vec.add(this.tip, this.aim, 17), power, color },
+    ];
+  }
+
+  sky(time) {
+    const { stars, band, tilt } = this.script.open;
+    return { ...super.sky(time), uOpen: [Track.at(stars, time), Track.at(band, time)], uTilt: tilt };
+  }
+
+  air(time) {
+    const { wide, power, charge, bound, length } = this.script.beam;
+    return { uHeart: this.tip, uShaft: [Track.at(wide, time), Track.at(power, time), length, time < this.beats.ink ? 0 : Track.at(charge, time)], uAim: this.aim, uBound: bound };
+  }
+
+  lens(time, eye) {
+    const spot = time < this.beats.strikes ? [0, 0.8, 0] : this.tip;
+    return { ...super.lens(time), ...this.aimed(eye, spot), ...this.ring(eye, this.tip, time, this.script.ring) };
+  }
+
+  glows(time, streaks, eye, hero) {
+    const { hum, flecks, star, beam } = this.script;
+    this.float(streaks, this.hum, time, { ...hum, at: [0, 0, 0], share: Track.smooth(time, 0.3, 0.8) * (1 - Track.smooth(time, 3.05, 3.28)) });
+    this.renderGather(time, streaks);
+    if (this.isDrawn(time)) this.renderArrow(time, streaks, hero);
+    const size = Track.at(star.size, time);
+    const spot = time < this.beats.ink ? SolidPlay.bowPoints(hero).high : this.tip;
+    if (size > 0.02) SolidPlay.star(streaks, eye, spot, size, star.color, time * 0.5, 8);
+    if (time < this.beats.land) return;
+    this.spray(streaks, this.flecks, time, { ...flecks, at: this.tip, from: this.beats.land, aim: this.aim, pull: 3 });
+    this.renderShaft(time, streaks, beam.length);
+    this.renderHoops(time, streaks);
+    this.renderHelix(time, streaks, beam.length);
+    this.renderHits(time, streaks, eye);
+  }
+
+  renderGather(time, streaks) {
+    const { life, turn, tail, color } = this.script.gather;
+    const share = this.progress(time);
+    if (share < 0 || share > 1) return;
+    this.stars.forEach(({ angle, lift, far, delay, size }) => {
+      const at = (t) => {
+        const twist = angle + t * turn;
+        const reach = far * (1 - Track.ease('in', t));
+        return Vec.add(this.tip, [Math.cos(twist) * reach * Math.cos(lift), Math.sin(lift) * reach, Math.sin(twist) * reach * Math.cos(lift)]);
+      };
+      const t = (share - delay) / life;
+      if (t <= 0 || t >= 1) return;
+      const points = Array.from({ length: 7 }, (_, step) => at(Math.max(0, t - tail * (1 - step / 6))));
+      points.slice(1).forEach((point, step) => streaks.add(points[step], point, (size * step) / 6, Vec.scale(color, ((step + 1) / 6) ** 2 * Math.min(1, t * 5)), 0.8, (size * (step + 1)) / 6));
+      streaks.add(points[6], Vec.add(points[6], [0, 0.01, 0]), size * 4, Vec.scale(color, 0.5), 1);
+    });
+  }
+
+  renderArrow(time, streaks, hero) {
+    const { string, arrow } = this.script;
+    const { high, low } = SolidPlay.bowPoints(hero);
+    const nock = Frame.carry(hero.model, this.hero(time, 0).grip.free);
+    const front = Vec.add(nock, this.aim, arrow.reach);
+    [high, low].forEach((end) => streaks.add(end, nock, string.width, string.color, 0.3));
+    streaks.add(nock, front, arrow.width, arrow.color, 0.4, arrow.width * 0.6);
+    [-1, 1].forEach((side) => streaks.add(front, Vec.add(Vec.add(front, this.aim, -0.34), [0, 0.13 * side, 0]), arrow.width * 0.8, arrow.color, 0.4, 0.004));
+  }
+
+  renderShaft(time, streaks, length) {
+    const { width, color, halo, glow } = this.script.shaft;
+    const wide = Track.at(width, time);
+    const front = Vec.add(this.tip, this.aim, length * Track.ramp(time, this.beats.land - 0.01, this.beats.land + 0.05));
+    streaks.add(this.tip, front, wide * halo, Vec.scale(color, glow), 1);
+    streaks.add(this.tip, front, wide, color, 0.6);
+  }
+
+  renderHoops(time, streaks) {
+    const { count, gap, delay, size, life, color } = this.script.hoops;
+    for (let index = 0; index < count; index++) {
+      const age = (this.after(time) - index * delay) / life;
+      if (age > 0 && age < 1) {
+        const reach = size[0] + (size[1] - size[0]) * Track.ease('out', age) * (1 - index * 0.08);
+        const heart = Vec.add(this.tip, this.aim, 1 + index * gap);
+        const points = Array.from({ length: 41 }, (_, step) => Vec.add(Vec.add(heart, this.right, Math.cos((step / 40) * TAU) * reach), [0, Math.sin((step / 40) * TAU) * reach, 0]));
+        streaks.path(points, 0.09 * (1 - age) + 0.012, Vec.scale(color, (1 - age) ** 1.6), 0.8);
+      }
+    }
+  }
+
+  renderHelix(time, streaks, length) {
+    const { turns, reach, steps, width, color } = this.script.helix;
+    const age = this.after(time) / 0.38;
+    if (age <= 0 || age >= 1) return;
+    [0, Math.PI].forEach((phase) => {
+      const points = Array.from({ length: steps + 1 }, (_, step) => {
+        const far = (step / steps) * length;
+        const angle = phase + far * turns - time * 30;
+        const wide = reach * (0.5 + age) * Math.min(1, far * 0.2);
+        return Vec.add(Vec.add(Vec.add(this.tip, this.aim, far), this.right, Math.cos(angle) * wide), [0, Math.sin(angle) * wide, 0]);
+      });
+      streaks.path(points, width * (1 - age), Vec.scale(color, (1 - age) ** 1.5), 0.8);
+    });
+  }
+
+  renderHits(time, streaks, eye) {
+    const { size, life, speed, color } = this.script.hitStar;
+    this.ultimate.targets.forEach((enemy, index) => {
+      const age = (this.after(time) - this.along(enemy) / speed) / life;
+      if (age > 0 && age < 1) SolidPlay.star(streaks, eye, this.ground.place(enemy, 0.9), size * (1 - age) ** 1.5, Vec.scale(color, 1 - age), index * 0.7, 8);
+    });
+  }
+
+  dust(time, dust) {
+    const { land } = this.beats;
+    const { size, strength, life } = this.script.trail;
+    const age = (time - land) / life;
+    this.blast(dust, this.puffs, time, { at: [0, 0, 0], from: land, life: 0.45, reach: 5, high: 1.4, size: 1, strength: 0.5 });
+    if (age <= 0 || age >= 1) return;
+    this.trail.forEach(({ speed, lift, wide, turn, seed, angle }) => {
+      const side = Math.cos(angle) * (0.6 + Track.ease('out', age) * 2.6 * lift + 0.4);
+      dust.add(Vec.add(Vec.add([0, 0.3 + age * lift, 0], this.aim, 2 + speed * 30), this.right, side), size * wide * (0.5 + age), this.script.colors.dust, strength * Math.min(1, age * 12) * (1 - age) ** 1.4, seed, { turn, stretch: 1.4 });
+    });
+  }
+}

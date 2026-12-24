@@ -237,6 +237,10 @@ export class CombatState extends State {
     this.ultimateScene = new UltimateCinematic(this, ultimate);
   }
 
+  ultimateSteps() {
+    return this.game.ultimates.steps(this);
+  }
+
   updateCinematic(realDt) {
     if (this.storyScene) {
       this.updateStoryScene(realDt);
@@ -250,6 +254,7 @@ export class CombatState extends State {
 
   endUltimate() {
     this.ultimateScene = null;
+    this.game.sharpen(1);
     this.camera.baseZoom = 1;
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
   }
@@ -286,6 +291,7 @@ export class CombatState extends State {
     this.projectiles = [];
     this.fadingProjectiles = [];
     this.dying = null;
+    if (this.ultimateScene) this.game.sharpen(1);
     this.ultimateScene = null;
     this.storyScene = null;
     this.queuedItem = null;
@@ -707,6 +713,7 @@ export class CombatState extends State {
     this.characterButton.update(realDt);
     this.notice.update(realDt);
     this.ultimateHint.update(realDt);
+    this.game.ultimates.tend(this);
     this.skillCluster.update(realDt, this.player, this.game.clock, (slot) => this.sound(SKILL_READY_SOUNDS[slot]));
     if (!this.dying) this.player?.updateRealtime(realDt, this.game.clock, this);
     if (this.showsGuide) this.game.guide.updateRealtime(realDt);

@@ -34,19 +34,21 @@ export class SwordModel {
     return profile ?? [[0, width / 2], [straightShare, width / 2], [1, 0]];
   }
 
-  hold(rise, guard, side) {
+  hold(rise, guard, side, grip = null) {
     const { flat, raised, guard: guarded } = HERO_MODEL.sword;
     const { right } = HERO_MODEL.hands;
     const angle = (flat.arc * side - 90) * DEGREES;
     const along = [Math.cos(angle), 0, Math.sin(angle)];
     const blend = (values) => Vec.mix(Vec.mix(values[0], values[1], rise), values[2], guard);
-    const hand = blend([[along[0] * this.distance, right[1], along[2] * this.distance], right, guarded.hand]);
-    return { hand, frame: Frame.along(hand, blend([along, raised.along, guarded.along]), blend([flat.facing, raised.facing, guarded.facing])) };
+    const held = { hand: blend([[along[0] * this.distance, right[1], along[2] * this.distance], right, guarded.hand]), along: blend([along, raised.along, guarded.along]), facing: blend([flat.facing, raised.facing, guarded.facing]) };
+    const { hand, along: up, facing } = grip ? Vec.mixed(held, grip, grip.share) : held;
+    return { hand, frame: Frame.along(hand, up, facing) };
   }
 
-  hands(hand, rise, guard) {
+  hands(hand, rise, guard, grip = null) {
     const { left, radius, rest, steady } = HERO_MODEL.hands;
-    const free = Vec.mix(Vec.mix(rest, left, rise), steady, guard);
+    const open = Vec.mix(Vec.mix(rest, left, rise), steady, guard);
+    const free = grip ? Vec.mix(open, grip.free, grip.share) : open;
     return [{ at: hand, radius }, { at: free, radius: radius * Math.min(1, rise * 1.4) }];
   }
 }

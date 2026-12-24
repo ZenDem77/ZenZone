@@ -49,21 +49,22 @@ export class HeroModel {
     return Frame.join(stand, Frame.of({ y: [0, Math.max(HERO_MODEL.leastRise, rise), 0] }));
   }
 
-  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, ...pose }) {
+  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ...pose }) {
     const { weapon } = this;
-    const { hand, frame } = weapon.hold(rise, guard, side);
-    const hands = armed ? weapon.hands(hand, rise, guard) : HeroModel.empty(swing);
+    const { hand, frame } = weapon.hold(rise, guard, side, grip);
+    const hands = armed ? weapon.hands(hand, rise, guard, grip) : HeroModel.empty(swing);
     const ball = (at, scale, color) => ({ mesh: this.ball, frame: Frame.of({ at, scale }), color, bold: true });
     const pieces = [
       { ...ball([0, HERO_MODEL.center, 0], 1, this.skin), skin: true },
       ...hands.filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
       ...this.gear.pieces(this.ball, rise, time),
       ...this.aura.pieces(rise, time),
-      ...(armed ? weapon.parts : []).map((part) => ({ ...part, frame })),
+      ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame })),
     ];
     this.cape?.update(time, wind);
     this.armed = armed;
     this.pose = { rise, time };
+    this.held = frame;
     this.model = this.frameFor(pose, rise);
     this.pieces = pieces.map((piece) => ({ ...piece, frame: Frame.join(this.model, piece.frame) }));
     this.shell = Frame.join(this.model, frame);

@@ -27,6 +27,7 @@ import { AmbienceSystem } from './systems/AmbienceSystem.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
+import { UltimateSet } from './cinematics/ultimates/solid/UltimateSet.js';
 import { FirstRunGuide } from './guide/FirstRunGuide.js';
 import { GuideRecord } from './guide/GuideRecord.js';
 
@@ -54,6 +55,7 @@ export class Game {
 
     this.input = new InputSystem(canvas, () => this.clock);
     this.time = new TimeSystem();
+    this.ultimates = new UltimateSet();
     this.run = null;
     SaveSystem.migrateLegacySave();
     if (CONFIG.statDebug) StatSystem.printDebug();

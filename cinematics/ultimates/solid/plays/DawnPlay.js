@@ -1,0 +1,103 @@
+import { Vec } from '../../../worldEnd/solid/gl/Vec.js';
+import { Frame } from '../../../worldEnd/solid/gl/Frame.js';
+import { Track } from '../../../worldEnd/Track.js';
+import { SOLID_ULTIMATE } from '../../../../data/ultimates/solid.js';
+import { SolidPlay } from '../SolidPlay.js';
+
+export class DawnPlay extends SolidPlay {
+  plan() {
+    const { swords, arcs, motes, flecks } = this.script;
+    const { count = this.settings.art.swords, last, spread, lean, scale } = swords;
+    const reach = this.settings.radius / SOLID_ULTIMATE.unit;
+    this.swords = this.many(count, (random, index) => {
+      const angle = index * 2.4;
+      const out = [Math.cos(angle), 0, Math.sin(angle)];
+      return {
+        at: this.timeOf((index / count) * last), land: this.timeOf((index / count) * last + swords.fall),
+        spot: Vec.add(this.heart, [out[0] * reach * spread[0], 0, out[2] * reach * spread[1]]),
+        yaw: random.range(0, 3), pitch: out[2] * lean + random.range(-0.05, 0.05), roll: -out[0] * lean, scale: scale * random.range(0.85, 1.2), bits: this.planBits(12),
+      };
+    });
+    this.arcList = this.planArcs(arcs);
+    this.motes = this.planBits(motes.count);
+    this.flecks = this.planBits(flecks.count);
+    this.puffs = this.planBits(34);
+  }
+
+  static planted(spot, { yaw, pitch, roll }, scale, away, sink) {
+    const frame = Frame.turned({ at: [0, 0, 0], yaw, pitch, roll });
+    const up = [frame[4], frame[5], frame[6]];
+    return Frame.turned({ at: Vec.add(spot, up, away - sink * scale), yaw, pitch, roll, scale });
+  }
+
+  relics(time) {
+    const { swords, giant } = this.script;
+    const small = this.swords.filter(({ at }) => time > at).map(({ at, land, spot, scale, ...turn }) => ({
+      frame: DawnPlay.planted(spot, turn, scale, swords.high * (1 - Track.ease('in', Track.ramp(time, at, land))), swords.sink),
+      power: swords.power * (1 + 1.4 * Math.exp(-Math.max(0, time - land) * 9) * (time > land ? 1 : 0)),
+      fade: 1 - Track.ramp(time, ...swords.fade),
+    }));
+    const from = this.timeOf(giant.from);
+    if (time <= from) return small;
+    const drop = 1 - Track.ease(giant.ease, Track.ramp(time, from, this.beats.land));
+    return [...small, { frame: DawnPlay.planted(this.heart, { yaw: giant.yaw, pitch: 0, roll: 0 }, giant.scale, giant.high * drop, giant.sink), power: Track.at(giant.power, time), fade: 1 - Track.ramp(time, ...giant.fade) }].filter(({ fade }) => fade > 0);
+  }
+
+  charge(time) {
+    return Track.smooth(time, 0.55, 1);
+  }
+
+  lamps(time, hero) {
+    const { lamp } = this.script;
+    const tip = SolidPlay.bladePoint(hero, 0.7);
+    const latest = this.swords.findLast(({ land }) => time > land);
+    return [
+      { at: Vec.add(this.heart, [0, Track.at(lamp.high, time), 0]), power: time < this.beats.ink ? 0 : Track.at(lamp.heart, time), color: lamp.color },
+      { at: tip, power: lamp.hand * this.charge(time) * (1 - Track.smooth(time, 2.9, 3.2)), color: lamp.color },
+      ...(latest ? [{ at: Vec.add(latest.spot, [0, 1, 0]), power: 60 * Math.exp(-(time - latest.land) * 8), color: lamp.color }] : []),
+    ];
+  }
+
+  sky(time) {
+    const { reach, power } = this.script.open;
+    return { ...super.sky(time), uOpen: [Track.at(reach, time), Track.at(power, time)] };
+  }
+
+  floor(time) {
+    const { reach, wide, glow } = this.script.crack;
+    const open = time > this.beats.land ? reach * Track.ease('out', Track.ramp(time, this.beats.land, this.beats.land + 0.08)) : 0;
+    return { ...super.floor(time), uCrack: [this.heart[0], this.heart[2], open, Track.at(glow, time)], uRift: [wide, 0, 0, 0] };
+  }
+
+  air(time) {
+    const { wide, power, mist, bound } = this.script.shaft;
+    return { uHeart: this.heart, uShaft: [Track.at(wide, time), Track.at(power, time), Track.at(mist, time), 0], uAim: this.aim, uBound: bound };
+  }
+
+  slashes(time) {
+    return this.arcs(time, this.arcList, this.script.arcs);
+  }
+
+  lens(time, eye) {
+    return { ...super.lens(time), ...this.aimed(eye, time < this.beats.strikes ? [0, 0.8, 0] : this.heart), ...this.ring(eye, this.heart, time, this.script.ring) };
+  }
+
+  glows(time, streaks, eye, hero) {
+    const { motes, flecks } = this.script;
+    const close = time < this.beats.strikes;
+    this.float(streaks, this.motes, time, { ...motes, at: close ? [0, 0, 0] : this.heart, reach: close ? 4 : motes.reach, high: close ? 3.4 : motes.high, share: Track.smooth(time, 0.3, 0.8) * (1 - Track.smooth(time, 3.05, 3.28)) });
+    this.spray(streaks, this.flecks, time, { ...flecks, at: Vec.add(this.heart, [0, 0.2, 0]), from: this.beats.land });
+    this.swords.forEach(({ spot, land, bits }) => {
+      this.spray(streaks, bits, time, { ...flecks, speed: [4, 12], life: 0.32, at: Vec.add(spot, [0, 0.1, 0]), from: land });
+      const age = (time - land) / 0.14;
+      if (age > 0 && age < 1) SolidPlay.star(streaks, eye, Vec.add(spot, [0, 0.3, 0]), 2.4 * (1 - age), [3, 1.7, 0.9]);
+    });
+    const shine = Track.pulse(time, 0.72, 0.9, 1.3);
+    if (shine > 0) SolidPlay.star(streaks, eye, SolidPlay.bladePoint(hero, 0.92), 0.95 * shine, [3.4, 2.2, 1.3], 0.2);
+  }
+
+  dust(time, dust) {
+    this.swords.forEach(({ spot, land, bits }) => this.blast(dust, bits, time, { at: spot, from: land, life: 0.5, reach: 2.4, high: 1.6, size: 0.75, strength: 0.55 }));
+    this.blast(dust, this.puffs, time, { at: this.heart, from: this.beats.land, life: 0.5, reach: 14, high: 2.2, size: 1.7, strength: 0.5 });
+  }
+}

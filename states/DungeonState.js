@@ -169,7 +169,7 @@ export class DungeonState extends CombatState {
   }
 
   loadSteps() {
-    return [...this.map.buildSteps(), () => this.render(this.game.ctx)];
+    return [...this.map.buildSteps(), () => this.render(this.game.ctx), ...this.ultimateSteps()];
   }
 
   loadInfo() {
