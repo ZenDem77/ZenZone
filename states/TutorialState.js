@@ -197,6 +197,8 @@ export class TutorialState extends CombatState {
     else this.game.changeState('TutorialHub', hubParams ?? { returnTo: 'menu', classId });
   }
 
+  loseFocus() {}
+
   pause() {
     if (this.glossaryCard.open) {
       this.glossaryCard.close();

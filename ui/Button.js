@@ -42,12 +42,12 @@ export class Button {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const maxWidth = this.width - CONFIG.textFit.buttonPadding * 2;
-    const { detailSize, detailGap } = CONFIG.menus.plaque;
+    const { detailSize, detailMin, detailGap } = CONFIG.menus.plaque;
     const middle = this.y + this.height / 2 - (this.detail ? detailGap : 0) + 1;
     TextFit.fillLine(ctx, this.label, this.x + this.width / 2, middle, maxWidth, this.fontSize, { bold: true, family: this.font ?? theme.font });
     if (!this.detail) return;
     ctx.fillStyle = theme.buttonTrim;
-    TextFit.fillLine(ctx, this.detail, this.x + this.width / 2, middle + detailGap * 2, maxWidth - detailGap * 2, detailSize);
+    TextFit.fillLine(ctx, this.detail, this.x + this.width / 2, middle + detailGap * 2, maxWidth - detailGap * 2, detailSize, { minSize: detailMin });
   }
 
   renderPlaque(ctx, mouse) {

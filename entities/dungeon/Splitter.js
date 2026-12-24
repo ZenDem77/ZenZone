@@ -8,7 +8,7 @@ export class Splitter extends Enemy {
   render(ctx, clock) {
     super.render(ctx, clock);
     const { color, width } = this.tier.seam;
-    const hurt = 1 - this.hp / this.maxHp;
+    const hurt = 1 - Math.max(0, this.hp) / this.maxHp;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.strokeStyle = color;

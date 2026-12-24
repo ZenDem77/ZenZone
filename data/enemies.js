@@ -57,7 +57,7 @@ export const DUNGEON_TIERS = {
   shieldbearer: {
     ...ALL_ROOM, name: 'Shieldbearer', sides: 6, radius: 29, color: '#5a78c9', mapDot: { color: '#5a78c9', radius: 3 }, moveSpeed: 95,
     windups: { normal: 0.6, red: 0.95, gold: null }, recovery: 1.1, exp: 45, attackTypeWeights: { normal: 0.65, red: 0.35 },
-    shield: { arcDegrees: 150, offset: 9, width: 9, face: '#dfe8ff', edge: '#26304f', broken: 5, flash: 0.14, sparks: { count: 7, duration: 0.22, speed: 260, size: 5 }, shatter: { count: 18, duration: 0.4, speed: 420, size: 8 } },
+    shield: { arcDegrees: 150, offset: 9, width: 9, face: '#dfe8ff', edge: '#26304f', broken: 5, flash: 0.14, sparks: { count: 7, duration: 0.22, speed: 260, size: 5, fanDegrees: 120 }, shatter: { count: 18, duration: 0.4, speed: 420, size: 8 } },
   },
   bomber: {
     ...ALL_ROOM, name: 'Bomber', sides: 9, radius: 21, color: '#c65fd6', mapDot: { color: '#c65fd6', radius: 3 }, moveSpeed: 165,

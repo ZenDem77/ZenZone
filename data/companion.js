@@ -12,7 +12,7 @@ export const COMPANION = {
   curious: { every: [7, 13], stay: 1.8, reach: 260, speed: 3.4, spot: [70, 150] },
   hide: { legend: 700, back: 27, lift: 6 },
   gate: { near: 250, shake: 1.3 },
-  hop: { gap: 4, time: 0.45, height: 20, sparks: { count: 7, minSpeed: 50, maxSpeed: 120, size: 2.4, lifetime: 0.45 } },
+  hop: { gap: 4, time: 0.45, height: 20, sparks: { count: 7, speed: 85, size: 2.4, duration: 0.45 } },
   spin: { time: 1.4, radius: 40, turns: 2 },
   droop: { below: 0.3, back: 24, lift: 22 },
   rest: { x: 34, y: 14 },

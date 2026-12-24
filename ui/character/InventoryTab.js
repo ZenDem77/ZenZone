@@ -221,7 +221,7 @@ export class InventoryTab extends CharacterTab {
     if (!entry) return;
     ItemIcon.draw(ctx, entry.item, slot.x + slot.size / 2, slot.y + slot.size / 2 - 2, CONFIG.itemDrops.size[entry.item.kind] * iconScale);
     this.text(ctx, `${entry.count}`, slot.x + slot.size - 6, slot.y + slot.size - 6, { size: countSize, bold: true, align: 'right' });
-    if (entry.item.type === 'material') this.text(ctx, `D${entry.item.difficulty}`, slot.x + 6, slot.y + 15, { size: countSize - 2, color: text.muted });
+    if (entry.item.type === 'material') this.text(ctx, `D${entry.item.difficulty}`, slot.x + 6, slot.y + 15, { size: countSize, color: text.muted });
   }
 
   sketchSquare(ctx, slot, random) {

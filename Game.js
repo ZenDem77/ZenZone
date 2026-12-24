@@ -38,6 +38,9 @@ export class Game {
     this.canvas.height = CONFIG.canvas.height;
 
     this.step = 1 / CONFIG.loop.updatesPerSecond;
+    this.focused = true;
+    this.saveFailed = false;
+    this.leavesUnsaved = false;
     this.clock = 0;
     this.accumulator = 0;
     this.lastFrameTime = 0;
@@ -84,6 +87,8 @@ export class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('pagehide', () => this.saveRun());
+    window.addEventListener('blur', () => { this.focused = false; });
+    window.addEventListener('focus', () => { this.focused = true; });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.saveRun();
@@ -190,7 +195,15 @@ export class Game {
     this.stampRun();
     const saved = SaveSystem.save(this.run, state?.snapshot?.() ?? null);
     this.clock = clock;
+    this.noteSave(saved);
     return saved;
+  }
+
+  noteSave(saved) {
+    const failed = !saved && Boolean(this.run?.slot);
+    if (failed && !this.saveFailed) this.currentState.warnUnsaved?.();
+    this.saveFailed = failed;
+    if (!failed) this.leavesUnsaved = false;
   }
 
   now() {
@@ -222,10 +235,16 @@ export class Game {
   }
 
   exitRun(save) {
-    if (save) UiSounds.result(this.saveRun(), 'uiSuccess');
+    if (save && !UiSounds.result(this.saveRun(), 'uiSuccess') && !this.leavesUnsaved) {
+      this.leavesUnsaved = true;
+      return false;
+    }
+    this.saveFailed = false;
+    this.leavesUnsaved = false;
     this.run = null;
     this.guide.reset();
     this.changeState('Menu');
+    return true;
   }
 
   frame(timeMs) {
@@ -275,6 +294,7 @@ export class Game {
   }
 
   runUpdate() {
+    if (!this.focused) this.currentState.loseFocus();
     if (this.currentState.paused) {
       this.currentState.updatePaused();
       this.input.endTick();

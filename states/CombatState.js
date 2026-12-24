@@ -51,6 +51,7 @@ import { COMPANION_TEXT } from '../data/companionText.js';
 import { BOND } from '../data/companion.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { ItemUseSystem } from '../systems/ItemUseSystem.js';
+import { PAUSE_TEXT } from '../data/menuText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Song } from '../systems/Song.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
@@ -464,6 +465,14 @@ export class CombatState extends State {
   pause() {
     UiSounds.emit('uiOpen');
     this.paused = true;
+  }
+
+  loseFocus() {
+    if (!this.paused && !this.cinematic && !this.dying && this.player?.alive) this.pause();
+  }
+
+  warnUnsaved() {
+    this.notice.show(TutorialText.pick(PAUSE_TEXT.notSaving, this.game.tutorialProgress.simpleMode));
   }
 
   openHub(source) {
@@ -1041,7 +1050,7 @@ export class CombatState extends State {
       this.hub.render(ctx, this.game.input.mouse);
       return;
     }
-    this.pauseMenu.render(ctx, this.game.run, this.game.audio, this.game.input.mouse, this.game.tutorialProgress.simpleMode);
+    this.pauseMenu.render(ctx, this.game, this.game.input.mouse);
   }
 
   hudAlpha() {

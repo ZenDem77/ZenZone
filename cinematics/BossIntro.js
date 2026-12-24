@@ -29,6 +29,7 @@ export class BossIntro {
     this.playerHome = null;
     this.speech = null;
     this.glance = null;
+    this.hasGuest = false;
     this.talkTime = 0;
     this.hushed = false;
   }
@@ -42,12 +43,16 @@ export class BossIntro {
 
   prepareTalk(lines) {
     const { state } = this;
-    const { run, tutorialProgress } = state.game;
     this.talkTime = 0;
     this.hushed = false;
-    this.speech = lines && new SpokenLine(lines, { simple: tutorialProgress.simpleMode, onWord: () => state.sound('zenWord'), onHush: () => this.hush() });
-    this.glance = lines && !run.story.ended && Companion.isHere(state) ? ZEN_SPEECH.glance[run.difficulty] ?? null : null;
-    this.hasGuest = Boolean(lines) && Companion.isHere(state);
+    this.speech = null;
+    this.glance = null;
+    this.hasGuest = false;
+    if (!lines) return;
+    const { run, tutorialProgress } = state.game;
+    this.speech = new SpokenLine(lines, { simple: tutorialProgress.simpleMode, onWord: () => state.sound('zenWord'), onHush: () => this.hush() });
+    this.glance = !run.story.ended && Companion.isHere(state) ? ZEN_SPEECH.glance[run.difficulty] ?? null : null;
+    this.hasGuest = Companion.isHere(state);
   }
 
   hush() {
@@ -188,7 +193,7 @@ export class BossIntro {
     const { player, camera, room } = this.state;
     this.finished = true;
     if (this.hushed) this.state.game.audio.duck(1, ZEN_SPEECH.hush.back);
-    this.state.companion.puppet = null;
+    if (this.hasGuest) this.state.companion.puppet = null;
     this.time = this.settings.duration;
     this.events.filter((event) => event.always && !event.fired).forEach((event) => event.action());
     player.x = this.playerHome.x;

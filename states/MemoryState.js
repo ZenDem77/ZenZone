@@ -54,8 +54,7 @@ export class MemoryState extends State {
   update() {
     const { input, step, audio } = this.game;
     if (input.wasPressed('Escape')) {
-      UiSounds.emit('uiOpen');
-      this.paused = true;
+      this.pause();
       return;
     }
     if (input.wasPressed(CONFIG.bossIntro.skip.key)) this.playing.skip();
@@ -63,6 +62,15 @@ export class MemoryState extends State {
     if (!this.playing.finished) return;
     audio.play('memoryClose');
     this.game.closeMemory();
+  }
+
+  pause() {
+    UiSounds.emit('uiOpen');
+    this.paused = true;
+  }
+
+  loseFocus() {
+    if (!this.paused) this.pause();
   }
 
   updatePaused() {

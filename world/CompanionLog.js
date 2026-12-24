@@ -7,7 +7,7 @@ export class CompanionLog {
     this.named = this.found && data?.named === true;
     this.points = Number.isInteger(data?.points) && data.points > 0 ? data.points : 0;
     this.counted = new Set((Array.isArray(data?.counted) ? data.counted : []).filter((key) => typeof key === 'string'));
-    this.worn = KEEPSAKES[data?.worn] ? data.worn : null;
+    this.worn = Object.hasOwn(KEEPSAKES, data?.worn) ? data.worn : null;
     this.mended = data?.mended === true;
   }
 
