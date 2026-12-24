@@ -9,7 +9,9 @@ import { SOUNDS } from '../data/sounds.js';
 import { SOLID_ULTIMATE } from '../data/ultimates/solid.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { Comfort } from '../systems/Comfort.js';
+import { RuinScar } from '../effects/RuinScar.js';
 import { InkFrames } from '../cinematics/ultimates/solid/InkFrames.js';
+import { RuinShape } from '../cinematics/ultimates/solid/RuinShape.js';
 import { LoadingScreen } from '../ui/LoadingScreen.js';
 
 const FINALS = CLASSES.flatMap((classDef) => classDef.paths.map((branch) => ({ classDef, branch })));
@@ -52,11 +54,11 @@ const arena = ({ classDef, branch }) => {
   });
   return { game, state, player, foes };
 };
-const cast = ({ game, state, player }) => {
+const cast = ({ game, state, player }, angle = 0) => {
   const heard = [];
   state.sound = (name) => { heard.push(name); };
-  player.aimPoint = { x: player.x + 200, y: player.y };
-  player.aimAngle = 0;
+  player.aimPoint = { x: player.x + Math.cos(angle) * 200, y: player.y + Math.sin(angle) * 200 };
+  player.aimAngle = angle;
   player.ultimate.resume({ charge: 1, readyAt: -Infinity });
   assert.equal(player.ultimate.use(game.clock, state), true);
   return heard;
@@ -132,7 +134,76 @@ FINALS.forEach((entry) => {
     starts.forEach((start) => assert.ok(inked.some(({ at }) => Math.abs(at - start) < 0.011), `${start}`));
     assert.equal(SOLID_ULTIMATE.ink.frames.length, ink.length);
   });
+
+  test(`${name} never repeats a sound so fast that the game drops it`, () => {
+    const { cues } = entry.branch.final.ultimate.solid.script;
+    const heardAt = (at) => Math.ceil(at * 60 - 1e-6) / 60;
+    cues.forEach(({ at, name: sound }) => {
+      const before = cues.filter((cue) => cue.name === sound && cue.at < at).map((cue) => heardAt(at) - heardAt(cue.at));
+      before.forEach((gap) => assert.ok(gap - 0.004 > (SOUNDS[sound].gap ?? CONFIG.audio.repeatGap), `${sound} at ${at}`));
+    });
+  });
+
+  test(`${name} breaks the ground the same way wherever it lands, and only after the impact frames`, () => withGl(() => {
+    const visit = arena(entry);
+    prepare(visit);
+    const { most } = SOLID_ULTIMATE.ruin;
+    const ruins = [[0, 0, 0], [900, -400, 2.4]].map(([x, y, angle]) => {
+      visit.game.clock += 100;
+      Object.assign(visit.player, { x: visit.player.x + x, y: visit.player.y + y });
+      visit.foes.forEach((foe, far) => Object.assign(foe, { x: visit.player.x + Math.cos(angle) * (150 + far * 50), y: visit.player.y + Math.sin(angle) * (150 + far * 50) }));
+      cast(visit, angle);
+      const { play: scene } = visit.game.ultimates.picture;
+      const { ruin, beats } = scene;
+      assert.ok(ruin.bowls.length <= most.bowls && ruin.cuts.length <= most.cuts);
+      assert.ok(ruin.wounds.every(({ from }) => from >= beats.strikes));
+      assert.equal(ruin.at(beats.strikes).uRuin[3], 0);
+      assert.equal(ruin.at(beats.end).uRuin[3], 1);
+      play(visit);
+      return RuinShape.build(ruin, SOLID_ULTIMATE.ruin.seed);
+    });
+    assert.ok(ruins[0].length > 0 && ruins[0].every(Number.isFinite));
+    assert.equal(ruins[0].length, ruins[1].length);
+    assert.ok(ruins[0].every((value, index) => Math.abs(value - ruins[1][index]) < 0.01));
+  }));
+
+  test(`${name} leaves a scar on the real ground in 3D only, and it fades`, () => {
+    const flat = arena(entry);
+    cast(flat);
+    play(flat);
+    assert.equal(flat.state.deathEffects.craters.length, 0);
+    withGl(() => {
+      const solid = arena(entry);
+      prepare(solid);
+      cast(solid);
+      play(solid);
+      assert.equal(solid.state.deathEffects.craters.length, 1);
+      const { hold, fade } = SOLID_ULTIMATE.ruin.scar;
+      for (let i = 0; i < (hold + fade + 0.5) * 60; i++) {
+        solid.game.update();
+        solid.game.render();
+      }
+      assert.equal(solid.state.deathEffects.craters.length, 0);
+    });
+  });
 });
+
+test('the debris made for the strikes never shows up in the impact frames', () => withGl(() => {
+  FINALS.forEach((final) => {
+    const visit = arena(final);
+    prepare(visit);
+    cast(visit);
+    const { picture } = visit.game.ultimates;
+    const { play: scene } = picture;
+    const { stones } = scene;
+    let asked = 0;
+    scene.stones = (...rest) => { asked++; stones.apply(scene, rest); };
+    const drawn = [];
+    play(visit, ({ time, view }) => { if (view && time > scene.beats.ink + 0.03 && time < scene.beats.strikes - 0.03) drawn.push([asked, picture.broken, picture.rocks === picture.pebbles]); });
+    assert.ok(drawn.length > 30);
+    assert.ok(drawn.every(([count, broken, plain]) => count === drawn[0][0] && !broken && plain));
+  });
+}));
 
 test('a rock next to the player never stands in front of an impact frame camera', () => withGl(() => {
   const visit = arena(FINALS[0]);
@@ -215,6 +286,46 @@ test('the 3D impact frames never change brightness more than 3 times back and fo
   Comfort.toggleFlashes();
   assert.equal(turns(), 0);
   Comfort.toggleFlashes();
+});
+
+test('leaving in the middle of a 3D ultimate brings the canvas back to its normal size', () => withGl(() => {
+  const visit = arena(FINALS[0]);
+  visit.game.canvas.style.width = `${CONFIG.canvas.width * 2}px`;
+  prepare(visit);
+  cast(visit);
+  for (let i = 0; i < 90; i++) visit.game.update();
+  assert.ok(visit.game.sharpness > 1);
+  visit.game.exitRun(false);
+  assert.equal(visit.game.sharpness, 1);
+  assert.equal(visit.game.canvas.width, CONFIG.canvas.width);
+}));
+
+test('flying rocks never fill the picture when they pass the camera', () => withGl(() => {
+  FINALS.forEach((final) => {
+    const visit = arena(final);
+    prepare(visit);
+    cast(visit);
+    const { picture } = visit.game.ultimates;
+    play(visit, ({ time, view }) => {
+      if (!view || time < picture.play.beats.land + 0.03 || time > SOLID_ULTIMATE.view.leave[0]) return;
+      const { data } = picture.rocks;
+      const { eye } = picture;
+      for (let index = 0; index < data.length; index += 8) {
+        const ahead = [0, 1, 2].reduce((sum, axis) => sum + (data[index + axis] - eye.at[axis]) * eye.forward[axis], 0);
+        assert.ok(data[index + 3] <= Math.max(0, ahead) * 0.12 + 0.17, `${final.branch.id} ${time}`);
+      }
+    });
+  });
+}));
+
+test('the scar of an ultimate stays off rocks, water and everything outside the map', () => {
+  const pond = { x: 300, y: 0, extent: 90, shoreWidth: 10, trace() {} };
+  const river = { x: Infinity, y: Infinity, extent: 0, flows: true, shoreWidth: 10, samples: [{ x: 0, y: 260, half: 20 }], trace() {} };
+  const near = { x: -80, y: -200, width: 300, height: 60 };
+  const far = { x: 900, y: 900, width: 50, height: 50 };
+  assert.equal(RuinScar.solids({ obstacles: [near, far], ponds: [pond, river] }, 0, 0, 250).length, 3);
+  assert.equal(RuinScar.solids({ obstacles: [near, far] }, 0, 0, 100).length, 0);
+  assert.equal(RuinScar.solids({ obstacles: [far], ponds: [pond, river] }, 900, 940, 100).length, 1);
 });
 
 test('a slow computer lowers the quality step by step and then keeps the 2D ultimate', () => withGl(() => {

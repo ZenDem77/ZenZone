@@ -121,6 +121,7 @@ export class Game {
     this.setPointer(false);
     this.currentState = next;
     this.currentStateName = name;
+    this.sharpen(1);
     this.currentState.enter(params);
     this.input.suppressHeld();
     if (this.currentState === next) this.showLoading(next.loadSteps());

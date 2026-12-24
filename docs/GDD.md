@@ -731,6 +731,11 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
     - **Order:** pale portrait, pale from the other side, pale close-up, the same close-up turned dark, dark extreme close-up of the emblem, dark with the mark, two frames in the class's full color, two pale frames where the mark fills the screen, and three dark frames where the beams grow behind the silhouettes.
     - **Motion:** each frame hits with a zoom punch that settles within 0.07s, and its ink is redrawn 30 times a second, so nothing stands still. The Screen Shake setting scales the shaking.
     - **Flashes:** measured frame by frame, never more than 3 full flashes in any second. Reduced Flashes draws all 13 in one dark, calm palette.
+  - **3D destruction:** after the impact frames the ground really breaks, in the shape of each class's finisher (ruin in data/ultimates/, Ruin.js, RuinShape.js, RubbleShape.js, shaders/ruin.js). Holes have depth and a glowing floor, the ground around them cracks into slabs that tilt or fly off, rocks burst out fast and then hang, and hot smoke cools and breaks apart.
+    - **Strikes (2.05–2.9s):** Dawnbringer's falling swords each leave a crater. Warbringer cracks the ground, leaps off it and dives back wrapped in fire. Astral Hunter pulls stones and enemies toward the star. Stormlord's tornado lifts boulders while each cut opens a gash.
+    - **Landing (2.9s):** the picture darkens just before, then breaks open: a cross of light with craters, a burning canyon with side cracks, a long trench with three bursts along it, or two crossing trenches. Hit enemies are thrown into the air and come back to where they stood.
+    - **Scar:** the same shape stays on the real ground for 2.2s, glowing and then cooling (effects/RuinScar.js). It is only for looks, and it stops at rocks, furniture, water and the edge of the map. The 2D version leaves none.
+    - **Limits:** none of this appears in the impact frames, and no flying rock can fill the picture when it passes the camera.
   - **3D light and air:** real shadows, light from the weapon on grass and enemies, bloom, dust, sparks, drifting haze and filmic colors (AgX).
   - **Labels:** damage numbers are spread out so they do not cover each other, then move to their usual places as the fight returns.
   - **Which one plays:** the loading screen builds the 3D scene once the player has a final class and tries five quality levels (data/ultimates/solid.js) until frames are fast enough. After a class change in play, it is built bit by bit between frames. It also draws two impact frames and the HUD (with the buff the ultimate gives) once in advance, so nothing stutters on the first hit or when the damage lands. The 2D version plays while it is not ready, without WebGL 2, or when even the lowest level is too slow. If the 3D fails halfway, the 2D version carries on from the same moment.
@@ -771,7 +776,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Confirmed results only:** success and reward sounds play after the action worked: a material sounds when it enters the bag, saving sounds successful only if the save was written, and materials only when they were added.
 - **Telegraphs:** a low warning tone for red, a bright chime for gold, a rising swell for blue. They never drop below 75% loudness with distance and ignore the voice limit.
 - **Player:** charging a heavy attack uses the recorded clip; at full charge a bell rings once, then a soft hum holds until release or cancel. Heavy releases have their own slash and shot, stronger with more charge. Each enemy a heavy arrow pierces rings one note higher. Raising a guard, a whiff, a near miss, a skill on cooldown, a skill becoming ready again, and a heal finishing or being broken all have sounds. Below 30% HP a heartbeat plays, faster as HP drops.
-- **Class upgrades:** each passive and class skill has its own sound (holy choir and glass for Aegis, cracking stone for Earthsplitter, whistling arrows for Starfall, wind for Gale Step), and so do upgrading, learning a minor upgrade, and gaining a Hexa or Penta Crystal. A Penta Crystal also chimes when it drops. Ultimates have sounds for being ready, the freeze, the close-up, the impact frames and the slashes, and one finisher per class. The 3D versions have 27 sounds of their own (data/ultimateSounds.js), timed to the key moments of each scene and layered with recordings the game already had (data/ultimateRecordings.js). Every impact frame that hits has one: a heavy opening, brush strokes, an inhale when the picture turns dark, a glint on the emblem, a surge through the color frames, a tearing blast for the beams, and the class's own sound on two of them (data/ultimates/inkCues.js).
+- **Class upgrades:** each passive and class skill has its own sound (holy choir and glass for Aegis, cracking stone for Earthsplitter, whistling arrows for Starfall, wind for Gale Step), and so do upgrading, learning a minor upgrade, and gaining a Hexa or Penta Crystal. A Penta Crystal also chimes when it drops. Ultimates have sounds for being ready, the freeze, the close-up, the impact frames and the slashes, and one finisher per class. The 3D versions have 37 sounds of their own (data/ultimateSounds.js), timed to the key moments of each scene and layered with recordings the game already had (data/ultimateRecordings.js). Every impact frame that hits has one: a heavy opening, brush strokes, an inhale when the picture turns dark, a glint on the emblem, a surge through the color frames, a tearing blast for the beams, and the class's own sound on two of them (data/ultimates/inkCues.js). The destruction has ten: a short pull of air before the landing, breaking ground and falling stones, plus the cross of light, the fiery dive, the opening canyon, the pull of the star, its three bursts, the scouring wind and the two tearing cuts.
 - **Enemies:** noticing the player, each windup (lunge, slash, projectile), feints, sidesteps, strikes (normal, red and gold versions), shots breaking on walls, and deaths. Pitch follows the tier: commons are high, Legends low, Zen lowest. A dying Legend's charge-up and explosion have their own sounds.
 - **Dungeon bosses:** recipes, loops and the sound of every move are in data/bossSounds.js. Each attack has three stages: a windup that grows until the hit, a release, and an extra hit sound in the boss's element when it lands. A release layers a sharp start, a body, low weight and a tail of debris. Signatures are the loudest, then red and gold releases, then normal ones, then windups. Boss sounds never drop below 70% loudness with distance. Each boss also has its own presence loop, roar (entrance and second phase), wall-hit sound and death.
   - Matt: creaking and splintering wood, stones and leaves. Roots groan underground before they erupt; bark knocks when it blocks and splinters when it breaks.
@@ -950,6 +955,9 @@ cinematics/
       Dust.js
       InkFrames.js
       RelicShape.js
+      RubbleShape.js
+      Ruin.js
+      RuinShape.js
       Slashes.js
       SolidPlay.js
       UltimateSet.js
@@ -968,6 +976,7 @@ cinematics/
         ink.js
         light.js
         power.js
+        ruin.js
         sky.js
   worldEnd/
     Backstage.js
@@ -1206,6 +1215,7 @@ effects/
   HeavyChargeVisual.js
   LegendExplosion.js
   PuddleDeathEffect.js
+  RuinScar.js
   RimAfterimageEffect.js
   ScreenFlashEffect.js
   ShockwaveEffect.js
@@ -1589,7 +1599,7 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 15. Open Items
 
-- The 3D class ultimates: the scenes are approved, but the new impact frames and their nine sounds have not been judged in play yet, and nothing has been tried on weaker computers
+- The 3D class ultimates: the scenes and impact frames are approved, but the destruction after them, its scars and its ten sounds have not been judged in play yet, and nothing has been tried on weaker computers
 - Morning in real play: its sounds have not been heard yet, its pacing has not been judged, and its quality levels have not been tried on weaker computers (on the development PC it runs at 78 to 109 frames per second)
 - The sounds of the items, Snow, Zen’s lines and the true ending have not been heard yet, and neither have the song, the story voices and the memories
 - The story in real play: how the last fight feels, whether players find F without help, and whether the memories are the right length

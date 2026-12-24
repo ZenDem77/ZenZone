@@ -27,12 +27,15 @@ import { Streaks } from '../../worldEnd/solid/shapes/Streaks.js';
 import { BattleGround } from './BattleGround.js';
 import { Dust } from './Dust.js';
 import { RelicShape } from './RelicShape.js';
+import { RubbleShape } from './RubbleShape.js';
+import { RuinShape } from './RuinShape.js';
 import { Slashes } from './Slashes.js';
 import { FOE_FRAGMENT, HERO_FRAGMENT } from './shaders/actors.js';
 import { airOf } from './shaders/air.js';
 import { BLOCK_FRAGMENT, BLOCK_VERTEX, GRASS_FRAGMENT, GRASS_VERTEX, GROUND_FRAGMENT, GROUND_VERTEX, STONE_FRAGMENT } from './shaders/field.js';
 import { BLEND, FINISH } from './shaders/finish.js';
 import { INK } from './shaders/ink.js';
+import { SLAB_CAST_VERTEX, SLAB_FRAGMENT, SLAB_VERTEX } from './shaders/ruin.js';
 import { DUST_FRAGMENT, DUST_VERTEX, RELIC_FRAGMENT, SLASH_FRAGMENT, SLASH_VERTEX } from './shaders/power.js';
 import { skyOf } from './shaders/sky.js';
 
@@ -62,6 +65,7 @@ export class UltimateSolid {
       grass: [GRASS_VERTEX, GRASS_FRAGMENT],
       block: [BLOCK_VERTEX, BLOCK_FRAGMENT],
       stone: [SOLID_VERTEX, STONE_FRAGMENT],
+      slab: [SLAB_VERTEX, SLAB_FRAGMENT],
       relic: [SOLID_VERTEX, RELIC_FRAGMENT],
       hero: [SOLID_VERTEX, HERO_FRAGMENT],
       foe: [CARD_VERTEX, FOE_FRAGMENT],
@@ -71,6 +75,7 @@ export class UltimateSolid {
       castSolid: [SOLID_VERTEX, CAST_FRAGMENT],
       castBlock: [BLOCK_VERTEX, CAST_FRAGMENT],
       castFoe: [CARD_VERTEX, CAST_CARD_FRAGMENT],
+      castSlab: [SLAB_CAST_VERTEX, CAST_FRAGMENT],
       air: [SCREEN_VERTEX, airOf(kind)],
       soften: [SCREEN_VERTEX, SOFTEN],
       blend: [SCREEN_VERTEX, BLEND],
@@ -116,7 +121,11 @@ export class UltimateSolid {
     this.card = shelf.mesh([-1, -1, 1, -1, -1, 1, 1, 1], { parts: [2], mode: gl.TRIANGLE_STRIP, places: null });
     this.blocks = shelf.mesh([0, 0, 0, 0, 1, 0], { places: null });
     this.relic = shelf.mesh(RelicShape.build());
-    this.rocks = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
+    this.pebbles = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
+    this.rubble = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
+    this.rubble.mesh.fill(RubbleShape.build(new SeededRandom(SOLID_ULTIMATE.ruin.rubble)));
+    this.rocks = this.rubble;
+    this.slabs = null;
     this.streaks = new Streaks(gl);
     this.slashes = new Slashes(gl);
     this.dust = new Dust(gl);
@@ -156,6 +165,7 @@ export class UltimateSolid {
     this.textures.foes.fill(ground.paintFoes(), { premultiplied: true });
     const { play: Play, script } = this.settings.solid;
     this.play = new Play(script, ultimate, ground);
+    this.slabs ??= this.shelf.mesh(RuinShape.build(this.play.ruin, SOLID_ULTIMATE.ruin.seed), { parts: [3, 3, 4, 4, 4], places: null });
     this.palette = { uHotColor: script.colors.hot, uGlowColor: script.colors.glow, uDeepColor: script.colors.deep, uSkyHigh: script.colors.high, uSkyLow: script.colors.low };
     this.raise(ground);
     return this.play;
@@ -217,12 +227,16 @@ export class UltimateSolid {
     const heart = Vec.add(ink?.shot.look ?? play.shot(time).look, light.uKey, 0);
     const uShadeNear = ShadowMap.straight(light.uKey, [heart[0], 0, heart[2]], shade, this.level.shade);
     this.relics = play.relics(time);
+    this.rocks = ink ? this.pebbles : this.rubble;
     this.rocks.begin();
-    play.stones(time, this.rocks);
+    if (ink) play.inkStones(time, this.rocks);
+    else play.stones(time, this.rocks, eye);
+    this.broken = !ink && time > play.beats.strikes;
     this.renderShadows(uShadeNear, light.uKey, 1 - top);
     const spread = [play.heart[0] * 0.5, play.heart[2] * 0.5, SOLID_ULTIMATE.spread];
     this.settingsNow = {
       ...eye.uniforms, ...this.palette, ...light, ...play.floor(time), ...this.lampsOf(ink ? [] : play.lamps(time, hero)), ...this.foeSpots(), uTime: time, uPlain: plain, uPatch: this.ground.patch, uSpread: spread,
+      ...play.ruin.at(ink ? 0 : time), ...play.rubble(time), uStand: play.ruin.stand, uSteps: this.level.rich ? SOLID_ULTIMATE.ruin.steps.rich : SOLID_ULTIMATE.ruin.steps.plain,
       uShadeNear, uNearSize: [shade.half * 2, shade.range, shade.spread, shade.least], uTall: 1 - top, uBold: ink ? bold : 0,
     };
     canvas.begin();
@@ -286,6 +300,10 @@ export class UltimateSolid {
         rocks.mesh.draw();
       }
       this.placeRelics(relics, programs.castSolid);
+      if (this.broken) {
+        programs.castSlab.use({ uMatrix, uTime: this.time, uStand: this.play.ruin.stand, ...this.play.rubble(this.time) });
+        this.slabs.draw();
+      }
       programs.castBlock.use({ uMatrix, uTall: tall });
       this.blocks.draw();
       programs.castFoe.use({ uMatrix, uLeast: 0.5 });
@@ -312,6 +330,11 @@ export class UltimateSolid {
     this.renderFoes(settings);
     if (rocks.data.length) rocks.render(programs.stone, { ...settings, uModel: STILL, uGrow: 0, uBase: play.script.colors.stone ?? play.script.colors.deep, uHeat: play.heat(time) });
     if (this.relics.length) this.placeRelics(this.relics, programs.relic.use({ ...settings, uGrow: 0 }));
+    if (this.broken) {
+      gl.disable(gl.CULL_FACE);
+      programs.slab.use(settings);
+      this.slabs.draw();
+    }
     programs.block.use(settings);
     this.blocks.draw();
     if (this.ground.grassy && settings.uTall > 0.02) {
@@ -366,7 +389,7 @@ export class UltimateSolid {
 
   free() {
     const { gl } = this;
-    [this.hero, this.rocks?.mesh, this.streaks?.mesh, this.slashes, this.dust, this.grass, this.shelf, this.shadows, ...Object.values(this.textures), ...Object.values(this.programs)].filter(Boolean).forEach((thing) => thing.free());
+    [this.hero, this.pebbles?.mesh, this.rubble?.mesh, this.streaks?.mesh, this.slashes, this.dust, this.grass, this.shelf, this.shadows, ...Object.values(this.textures), ...Object.values(this.programs)].filter(Boolean).forEach((thing) => thing.free());
     this.canvas.drop();
     gl.getExtension('WEBGL_lose_context')?.loseContext?.();
   }

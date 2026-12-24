@@ -21,7 +21,21 @@ export class DawnPlay extends SolidPlay {
     this.arcList = this.planArcs(arcs);
     this.motes = this.planBits(motes.count);
     this.flecks = this.planBits(flecks.count);
-    this.puffs = this.planBits(34);
+    this.puffs = this.planBits(46);
+    this.column = this.planBits(22);
+    this.comets = this.planBits(this.script.comet.count);
+  }
+
+  wounds() {
+    const { ruin } = this.script;
+    const { sword } = ruin;
+    return { ...ruin, bowls: [...this.swords.map(({ spot, land }) => ({ ...sword, at: [spot[0] - this.heart[0], spot[2] - this.heart[2]], from: land })), ...ruin.bowls] };
+  }
+
+  foe(enemy, index, time) {
+    const hop = this.swords.reduce((sum, { land }) => sum + (time > land ? Math.exp(-(time - land) * 16) * Math.sin(Math.min(1, (time - land) * 14) * Math.PI) : 0), 0);
+    const { lift, lean } = this.toss(enemy, index, time, this.script.ruin.toss);
+    return { lift: lift + (time < this.beats.land ? hop * 0.22 : 0), lean: lean + (time < this.beats.land ? hop * 0.12 * (index % 2 ? 1 : -1) : 0) };
   }
 
   static planted(spot, { yaw, pitch, roll }, scale, away, sink) {
@@ -70,8 +84,8 @@ export class DawnPlay extends SolidPlay {
   }
 
   air(time) {
-    const { wide, power, mist, bound } = this.script.shaft;
-    return { uHeart: this.heart, uShaft: [Track.at(wide, time), Track.at(power, time), Track.at(mist, time), 0], uAim: this.aim, uBound: bound };
+    const { shaft: { wide, power, mist, bound }, walls, giant } = this.script;
+    return { uHeart: this.heart, uShaft: [Track.at(wide, time), Track.at(power, time), Track.at(mist, time), Track.at(walls.power, time)], uAim: [Math.cos(giant.yaw), walls.long, -Math.sin(giant.yaw)], uBound: bound };
   }
 
   slashes(time) {
@@ -89,6 +103,9 @@ export class DawnPlay extends SolidPlay {
     this.spray(streaks, this.flecks, time, { ...flecks, at: Vec.add(this.heart, [0, 0.2, 0]), from: this.beats.land });
     this.swords.forEach(({ spot, land, bits }) => {
       this.spray(streaks, bits, time, { ...flecks, speed: [4, 12], life: 0.32, at: Vec.add(spot, [0, 0.1, 0]), from: land });
+      const { life, high, wide, color } = this.script.pillar;
+      const lit = 1 - (time - land) / life;
+      if (lit > 0 && lit < 1) streaks.add(spot, Vec.add(spot, [0, high * (0.5 + 0.5 * lit), 0]), wide * lit, Vec.scale(color, lit * lit), 0.9, wide * lit * 0.25);
       const age = (time - land) / 0.14;
       if (age > 0 && age < 1) SolidPlay.star(streaks, eye, Vec.add(spot, [0, 0.3, 0]), 2.4 * (1 - age), [3, 1.7, 0.9]);
     });
@@ -97,7 +114,11 @@ export class DawnPlay extends SolidPlay {
   }
 
   dust(time, dust) {
-    this.swords.forEach(({ spot, land, bits }) => this.blast(dust, bits, time, { at: spot, from: land, life: 0.5, reach: 2.4, high: 1.6, size: 0.75, strength: 0.55 }));
-    this.blast(dust, this.puffs, time, { at: this.heart, from: this.beats.land, life: 0.5, reach: 14, high: 2.2, size: 1.7, strength: 0.5 });
+    this.swords.forEach(({ spot, land, bits }) => this.blast(dust, bits, time, { at: spot, from: land, life: 0.5, reach: 2.6, high: 3.4, size: 0.85, strength: 0.8, heat: 1.3, cool: 5 }));
+    this.surge(dust, time, this.script.ruin.surge);
+    const from = this.timeOf(this.script.giant.from);
+    this.comet(dust, this.comets, time, (moment) => Vec.add(this.heart, [0, this.script.giant.high * (1 - Track.ease(this.script.giant.ease, Track.ramp(moment, from, this.beats.land))), 0]), this.script.comet);
+    this.blast(dust, this.puffs, time, { at: this.heart, from: this.beats.land, life: 0.46, reach: 15, high: 2.6, size: 1.9, strength: 0.85, shell: 0.7, heat: 1.2, cool: 4, fade: 1 });
+    this.blast(dust, this.column, time, { at: this.heart, from: this.beats.land, life: 0.42, reach: 5.5, high: 9, size: 1.6, strength: 0.8, heat: 1.5, cool: 3, fade: 1.1 });
   }
 }

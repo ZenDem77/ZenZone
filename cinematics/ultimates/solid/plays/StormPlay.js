@@ -14,6 +14,10 @@ export class StormPlay extends SolidPlay {
     const swept = ({ count, reach, high, rate, size = [1, 1] }) => this.many(count, (random) => ({ reach: random.range(...reach), high: random.next() * high, rate: random.range(...rate), angle: random.range(0, Math.PI * 2), size: random.range(...size), axis: [random.range(-1, 1), 1, random.range(-1, 1)] }));
     this.grit = swept(grit);
     this.leaves = swept({ ...leaves, size: [1, 1] });
+    const { boulders, gash, ruin } = this.script;
+    this.puffs.push(...this.planBits(14));
+    this.boulders = swept(boulders).map((boulder) => ({ ...boulder, from: this.random.range(...boulders.from) }));
+    this.gashes = ruin.cuts.map(({ line: [from, to], from: at, grow }, index) => ({ line: [from, to].map(([x, z]) => Vec.add(this.heart, [x, 0, z])), at, grow, bits: this.planBits(gash.count * (index > 3 ? 3 : 1)), big: index > 3 }));
     this.bolts = bolts.map((entry, index) => ({ ...entry, points: StormPlay.fork(new SeededRandom(this.settings.art.seed + index), Vec.add(this.heart, [entry.x, 0, entry.z]), this.script.cloudHigh, bolt) }));
   }
 
@@ -52,10 +56,12 @@ export class StormPlay extends SolidPlay {
   }
 
   foe(enemy, index, time) {
-    if (!this.hits(enemy) || enemy.controlShare < 1) return { lift: 0, lean: 0 };
+    if (!this.hits(enemy)) return { lift: 0, lean: 0 };
     const { lift, lean, rate } = this.script.carry;
-    const held = Track.smooth(time, 2.15, 2.6) * (1 - Track.ease('in', Track.ramp(time, 2.92, 3.1)));
-    return { lift: held * lift * (0.7 + 0.3 * Math.sin(time * rate + index * 2)), lean: held * lean * Math.sin(time * rate * 0.8 + index) };
+    const free = enemy.controlShare < 1 ? 0 : 1;
+    const held = free * Track.smooth(time, 2.15, 2.6) * (1 - Track.ease('in', Track.ramp(time, 2.94, 3.14)));
+    const thrown = this.toss(enemy, index, time, this.script.ruin.toss);
+    return { lift: Math.max(thrown.lift, held * lift * (0.7 + 0.3 * Math.sin(time * rate + index * 2))), lean: thrown.lean + held * lean * Math.sin(time * rate * 0.8 + index) };
   }
 
   lamps(time, hero) {
@@ -83,8 +89,23 @@ export class StormPlay extends SolidPlay {
     return { uHeart: time < this.beats.ink ? Vec.add(this.heart, [0, 0, -4]) : this.heart, uShaft: [Track.at(wide, time), Track.at(thick, time), 0, Track.at(core, time)], uAim: this.aim, uBound: bound, uBolt: this.bolt(time) };
   }
 
-  stones(time, rocks) {
+  stones(time, rocks, eye) {
     if (time < this.beats.ink) return;
+    if (time < this.beats.land) {
+      this.boulders.forEach(({ reach, high, rate, angle, size, axis, from }) => {
+        const rise = Track.ease('soft', Track.ramp(time, from, from + 0.45));
+        if (rise <= 0) return;
+        const up = high * rise;
+        const turn = angle + time * rate;
+        const far = this.wide(time, up) * 0.95 + reach * 0.3;
+        rocks.add([this.heart[0] + Math.cos(turn) * far, up - size * 0.4, this.heart[2] + Math.sin(turn) * far], size, axis, time * rate * 1.3);
+      });
+    }
+    super.stones(time, rocks, eye);
+    this.inkStones(time, rocks);
+  }
+
+  inkStones(time, rocks) {
     const { land } = this.beats;
     this.grit.forEach(({ reach, high, rate, angle, size, axis }) => {
       const loose = Math.max(0, time - land);
@@ -144,7 +165,15 @@ export class StormPlay extends SolidPlay {
 
   dust(time, dust) {
     const { land } = this.beats;
-    this.blast(dust, this.puffs, time, { at: this.heart, from: land, life: 0.5, reach: 15, high: 3, size: 1.9, strength: 0.55 });
+    this.blast(dust, this.puffs, time, { at: this.heart, from: land, life: 0.44, reach: 18, high: 3.4, size: 2, strength: 0.85, shell: 0.72, heat: 0.5, cool: 5, fade: 1 });
+    this.surge(dust, time, this.script.ruin.surge);
+    const { life, reach, high, size, strength } = this.script.gash;
+    if (time > this.beats.strikes) this.gashes.forEach(({ line: [from, to], at, grow, bits, big }) => bits.forEach(({ angle, speed, lift, wide, turn, seed }) => {
+      const age = (time - at - speed * grow) / life;
+      if (age <= 0 || age >= 1) return;
+      const out = Track.ease('out', age) * (big ? 1.7 : 1);
+      dust.add(Vec.add(Vec.mix(from, to, speed), [Math.cos(angle) * reach * out * 0.6, 0.2 + high * lift * out, Math.sin(angle) * reach * out * 0.6]), size * wide * (0.4 + out), big ? this.script.colors.smoke : this.script.colors.dust, strength * Math.min(1, age * 14) * (1 - age), seed, { turn: turn + age, stretch: 1.2, heat: big ? 1.1 * (1 - age) ** 4 : 0 });
+    }));
     if (time < this.beats.ink || time > land) return;
     this.skirt.forEach(({ angle, speed, lift, wide, seed }) => {
       const turn = angle + time * (4 + speed * 3);

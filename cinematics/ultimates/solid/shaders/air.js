@@ -11,7 +11,16 @@ vec4 medium(vec3 p) {
   float curtain = exp(-r * r / 190.) * pow(noise(vec3(cos(angle) * 3.2, sin(angle) * 3.2, uTime * .3 + 4.)), 3.) * smoothstep(0., 16., p.y);
   float mist = exp(-max(p.y, 0.) * .9) * layered(vec3(p.xz * .22, uTime * .3), 3);
   vec3 light = uGlowColor * (body * pow(strand * 1.5, 2.) * 1.5 + curtain * .7 * uShaft.z) + uHotColor * core * 2.6;
-  return vec4(light * uShaft.y + uGlowColor * mist * .05 * uShaft.z, .012 + mist * .03);
+  vec3 wall = vec3(0);
+  if (uShaft.w > 0.) {
+    vec2 arm = abs(vec2(dot(q.xz, uAim.xz), dot(q.xz, vec2(-uAim.z, uAim.x))));
+    float side = min(arm.x, arm.y), along = max(arm.x, arm.y), far = arm.x > arm.y ? uAim.y : uAim.y * .73;
+    float high = (3.4 + 5. * pow(noise(vec3(q.xz * .55, uTime * 3.)), 2.)) * smoothstep(far, far * .35, along);
+    float tongues = noise(vec3(q.xz * 1.3, p.y * .4 - uTime * 7.));
+    float sheet = smoothstep(high, 0., p.y) * (.25 + 1.5 * tongues * tongues);
+    wall = (uGlowColor * exp(-side * side * 1.1) * 1.6 + uHotColor * exp(-side * side * 9.) * 3.) * sheet * uShaft.w;
+  }
+  return vec4(light * uShaft.y + wall + uGlowColor * mist * .05 * uShaft.z, .012 + mist * .03);
 }
 `;
 

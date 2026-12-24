@@ -17,7 +17,39 @@ export class AstralPlay extends SolidPlay {
     this.hum = this.planBits(hum.count);
     this.flecks = this.planBits(flecks.count);
     this.trail = this.planBits(trail.count);
-    this.puffs = this.planBits(18);
+    this.puffs = this.planBits(24);
+    const { chain, drawnIn, ruin: { plough } } = this.script;
+    this.bursts = chain.spots.map((ahead, index) => ({ at: Vec.scale(this.aim, ahead), from: chain.first + index * chain.gap, bits: this.planBits(chain.puffs) }));
+    this.pulled = this.many(drawnIn.count, (random) => ({ angle: random.range(0, TAU), far: random.range(...drawnIn.reach), from: random.range(...drawnIn.from), size: random.range(...drawnIn.size), axis: [random.range(-1, 1), 1, random.range(-1, 1)], turn: random.range(0, 6) }));
+    this.ploughed = this.many(plough.count, (random) => {
+      const side = random.next() > 0.5 ? 1 : -1;
+      const share = random.next();
+      return { way: Vec.scale(this.right, side), far: random.range(0.2, 1.6), share, ahead: plough.long[0] + (plough.long[1] - plough.long[0]) * share, size: plough.size[0] + (plough.size[1] - plough.size[0]) * random.next() ** 3, up: random.range(...plough.up), out: random.range(...plough.out), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], turn: random.range(0, 6), spin: random.range(-plough.spin, plough.spin) };
+    });
+  }
+
+  get base() {
+    return [0, 0, 0];
+  }
+
+  stones(time, rocks, eye) {
+    const { land } = this.beats;
+    const { life, high } = this.script.drawnIn;
+    const { fall, plough } = this.script.ruin;
+    if (time < this.beats.strikes) return;
+    if (time < land) {
+      this.pulled.forEach(({ angle, far, from, size, axis, turn }) => {
+        const t = Track.ramp(time, from, from + life);
+        if (t <= 0 || t >= 1) return;
+        const pull = t ** 2.6;
+        const twist = angle + pull * 2.2;
+        const flat = [this.tip[0] + Math.cos(twist) * far, high * Math.sin(Math.min(1, t * 2.4) * Math.PI / 2), this.tip[2] + Math.sin(twist) * far];
+        rocks.add(Vec.mix(flat, this.tip, pull), size * (1 - pull * 0.8), axis, turn + t * 7);
+      });
+      return;
+    }
+    this.ploughed.forEach((stone) => this.hurl(rocks, [stone], { at: Vec.scale(this.aim, stone.ahead), from: land + stone.share * plough.speed, ...fall }, time, eye));
+    this.pass(rocks, eye, time);
   }
 
   isDrawn(time) {
@@ -39,10 +71,11 @@ export class AstralPlay extends SolidPlay {
   }
 
   foe(enemy, index, time) {
-    const age = this.after(time) - this.along(enemy) / this.script.hitStar.speed;
-    if (age <= 0 || !this.hits(enemy)) return { lift: 0, lean: 0 };
-    const flight = Track.ramp(age, 0, 0.3);
-    return { lift: 2.6 * flight * (1 - flight), lean: Math.sin(flight * Math.PI) * -0.45 * (this.aim[0] < 0 ? -1 : 1) };
+    if (time < this.beats.land) {
+      const drawn = Track.smooth(time, 2.3, 2.84) * (this.hits(enemy) ? 1 : 0);
+      return { lift: drawn * (0.25 + 0.1 * Math.sin(time * 21 + index * 2)), lean: drawn * 0.3 * (this.aim[0] < 0 ? -1 : 1) };
+    }
+    return this.toss(enemy, index, time, { ...this.script.ruin.toss, late: this.along(enemy) / this.script.hitStar.speed });
   }
 
   along(enemy) {
@@ -88,6 +121,13 @@ export class AstralPlay extends SolidPlay {
     this.renderHoops(time, streaks);
     this.renderHelix(time, streaks, beam.length);
     this.renderHits(time, streaks, eye);
+    this.bursts.forEach(({ at, from, bits }, index) => {
+      const { life, size: reach, color } = this.script.chain;
+      const age = (time - from) / life;
+      if (age <= 0 || age >= 1) return;
+      SolidPlay.star(streaks, eye, Vec.add(at, [0, 1.2, 0]), reach * (1 - age) ** 1.6, color, index * 0.6, 8);
+      this.spray(streaks, bits, time, { ...flecks, at: Vec.add(at, [0, 0.4, 0]), from, speed: [10, 34], life: 0.4 });
+    });
   }
 
   renderGather(time, streaks) {
@@ -164,13 +204,16 @@ export class AstralPlay extends SolidPlay {
 
   dust(time, dust) {
     const { land } = this.beats;
-    const { size, strength, life } = this.script.trail;
+    const { size, strength, life, heat } = this.script.trail;
     const age = (time - land) / life;
-    this.blast(dust, this.puffs, time, { at: [0, 0, 0], from: land, life: 0.45, reach: 5, high: 1.4, size: 1, strength: 0.5 });
+    this.blast(dust, this.puffs, time, { at: this.tip, from: land, life: 0.5, reach: 6, high: 1.6, size: 1.2, strength: 0.7, shell: 0.6 });
+    this.surge(dust, time, this.script.ruin.surge);
+    const { reach, high: tall } = this.script.chain;
+    this.bursts.forEach(({ at, from, bits }) => this.blast(dust, bits, time, { at, from, life: 0.36, reach, high: tall, size: 1.6, strength: 0.85, shell: 0.6, heat: 2, cool: 3.4, fade: 1 }));
     if (age <= 0 || age >= 1) return;
     this.trail.forEach(({ speed, lift, wide, turn, seed, angle }) => {
       const side = Math.cos(angle) * (0.6 + Track.ease('out', age) * 2.6 * lift + 0.4);
-      dust.add(Vec.add(Vec.add([0, 0.3 + age * lift, 0], this.aim, 2 + speed * 30), this.right, side), size * wide * (0.5 + age), this.script.colors.dust, strength * Math.min(1, age * 12) * (1 - age) ** 1.4, seed, { turn, stretch: 1.4 });
+      dust.add(Vec.add(Vec.add([0, 0.3 + Track.ease('out', age) * lift * 3, 0], this.aim, 2 + speed * 30), this.right, side), size * wide * (0.5 + age), this.script.colors.smoke, strength * Math.min(1, age * 12) * (1 - age), seed, { turn, stretch: 1.4, heat: heat * (1 - age) ** 4 });
     });
   }
 }

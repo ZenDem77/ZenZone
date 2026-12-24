@@ -2,6 +2,7 @@ import { CONFIG } from '../../data/config.js';
 import { Comfort } from '../../systems/Comfort.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
+import { RuinScar } from '../../effects/RuinScar.js';
 import { CloseUp } from './CloseUp.js';
 import { ImpactFrames } from './ImpactFrames.js';
 import { InkFrames } from './solid/InkFrames.js';
@@ -106,6 +107,7 @@ export class UltimateCinematic {
     ultimate.land(state.game.clock, state);
     state.camera.shake(shake);
     state.camera.zoomPunch(kick);
+    if (this.isSolid) state.deathEffects.addScar(new RuinScar(this.view.picture.play.ruin, ultimate.origin, ultimate.settings.solid.script.scar, state.map));
   }
 
   update(realDt) {

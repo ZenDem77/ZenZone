@@ -5,14 +5,12 @@ import { SolidPlay } from '../SolidPlay.js';
 
 export class WarPlay extends SolidPlay {
   plan() {
-    const { pebbles, slabs, chips, flecks, embers, arcs } = this.script;
-    const thrown = ({ count, reach, size, up, out, spin }) => this.many(count, (random) => {
+    const { pebbles, flecks, embers, arcs, fountain, spurts, inkSlabs, inkChips } = this.script;
+    this.thrown = [inkSlabs, inkChips].map(({ count, reach, size, up, out, spin, pull }) => ({ pull, list: this.many(count, (random) => {
       const angle = random.range(0, Math.PI * 2);
       const far = random.range(...reach);
       return { way: [Math.cos(angle), 0, Math.sin(angle)], far, size: random.range(...size), up: random.range(...up), out: random.range(...out), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], turn: random.range(0, 6), spin: random.range(-spin, spin), late: far * 0.004 };
-    });
-    this.slabs = thrown(slabs);
-    this.chips = thrown(chips);
+    }) }));
     this.pebbles = this.many(pebbles.count, (random) => {
       const angle = random.range(0, Math.PI * 2);
       const far = random.range(...pebbles.reach);
@@ -20,8 +18,11 @@ export class WarPlay extends SolidPlay {
     });
     this.flecks = this.planBits(flecks.count);
     this.embers = this.planBits(embers.count);
-    this.puffs = this.planBits(40);
-    this.kick = this.planBits(16);
+    this.puffs = this.planBits(44);
+    this.kick = this.planBits(24);
+    this.fountain = this.planBits(fountain.count);
+    this.comets = this.planBits(this.script.comet.count);
+    this.spurts = this.planBits(spurts.count);
     this.arcList = this.planArcs(arcs);
   }
 
@@ -29,23 +30,36 @@ export class WarPlay extends SolidPlay {
     return Track.at(this.script.hero.high, time);
   }
 
-  stones(time, rocks) {
+  stones(time, rocks, eye) {
+    if (time < this.beats.land) this.hover(time, rocks);
+    else super.stones(time, rocks, eye);
+  }
+
+  hover(time, rocks) {
+    this.pebbles.forEach(({ spot, size, high, from, axis, turn }) => {
+      const rise = Track.ease('rest', Track.ramp(time, from, from + this.script.pebbles.rise));
+      if (rise > 0) rocks.add(Vec.add(Vec.add(this.heart, spot), [0, high * rise + 0.05 * Math.sin(time * 6 + turn) - size, 0]), size, axis, turn + time * 1.6);
+    });
+  }
+
+  inkStones(time, rocks) {
     const { land } = this.beats;
-    const { heart } = this;
     if (time < land) {
-      this.pebbles.forEach(({ spot, size, high, from, axis, turn }) => {
-        const rise = Track.ease('rest', Track.ramp(time, from, from + this.script.pebbles.rise));
-        if (rise > 0) rocks.add(Vec.add(Vec.add(heart, spot), [0, high * rise + 0.05 * Math.sin(time * 6 + turn) - size, 0]), size, axis, turn + time * 1.6);
-      });
+      this.hover(time, rocks);
       return;
     }
-    [[this.slabs, this.script.slabs], [this.chips, this.script.chips]].forEach(([list, { pull }]) => list.forEach(({ way, far, size, up, out, axis, turn, spin, late }) => {
+    this.thrown.forEach(({ list, pull }) => list.forEach(({ way, far, size, up, out, axis, turn, spin, late }) => {
       const age = time - land - late;
       if (age <= 0) return;
       const flight = Math.min(age, (2 * up) / pull);
-      const at = Vec.add(heart, way, far + out * flight);
+      const at = Vec.add(this.heart, way, far + out * flight);
       rocks.add([at[0], Math.max(-size * 0.35, up * flight - 0.5 * pull * flight * flight - size * 0.3), at[2]], size, axis, turn + spin * flight);
     }));
+  }
+
+  line(share) {
+    const [from, to] = this.script.fountain.long;
+    return Vec.add(this.heart, this.aim, from + (to - from) * share);
   }
 
   heat(time) {
@@ -57,13 +71,11 @@ export class WarPlay extends SolidPlay {
   }
 
   foe(enemy, index, time) {
-    const age = this.after(time) - 0.02;
-    if (age <= 0 || !this.hits(enemy)) {
+    if (time < this.beats.land) {
       const shake = Track.smooth(time, 2.1, 2.3) * 0.05 * Comfort.shake;
       return { lift: shake * Math.abs(Math.sin(time * 40 + index * 2)), lean: 0 };
     }
-    const flight = Track.ramp(age, 0, 0.36);
-    return { lift: 4 * 2.1 * flight * (1 - flight), lean: Math.sin(flight * Math.PI) * (index % 2 ? 0.7 : -0.7) };
+    return this.toss(enemy, index, time, this.script.ruin.toss);
   }
 
   lamps(time) {
@@ -111,6 +123,7 @@ export class WarPlay extends SolidPlay {
     const { embers, flecks } = this.script;
     this.float(streaks, this.embers, time, { ...embers, at: this.heart, rise: 1.6, share: Track.smooth(time, 0.3, 0.8) * (1 - Track.smooth(time, 3.05, 3.28)) });
     this.spray(streaks, this.flecks, time, { ...flecks, at: Vec.add(this.heart, [0, 0.2, 0]), from: this.beats.land });
+    this.renderSpurts(time, streaks);
     if (time > 2.36 && time < 2.9) {
       const high = this.high(time);
       const before = this.high(time - 0.05);
@@ -123,8 +136,31 @@ export class WarPlay extends SolidPlay {
     if (age >= 0 && age < 1) SolidPlay.star(streaks, eye, Vec.add(this.heart, [0, 0.7, 0]), 6 * (1 - age), [4, 1.9, 0.7], 0.3);
   }
 
+  renderSpurts(time, streaks) {
+    const { life, speed, size, color } = this.script.spurts;
+    this.spurts.forEach(({ angle, speed: share, lift, wide, late }) => {
+      const age = time - this.beats.land - 0.02 - share * 0.09;
+      const own = life * (0.5 + 0.5 * late);
+      if (age <= 0 || age >= own) return;
+      const rate = speed[0] + (speed[1] - speed[0]) * lift;
+      const lean = [Math.cos(angle) * 0.28, 1, Math.sin(angle) * 0.28];
+      const spot = (moment) => Vec.add(Vec.add(this.line(share), lean, (rate * (1 - Math.exp(-4 * moment))) / 4), [0, -9 * moment * moment, 0]);
+      streaks.add(spot(Math.max(0, age - 0.03)), spot(age), size * wide * 0.3, Vec.scale(color, (1 - age / own) ** 1.2), 0.8, size * wide);
+    });
+  }
+
   dust(time, dust) {
-    this.blast(dust, this.kick, time, { at: this.heart, from: 2.35, life: 0.5, reach: 4, high: 1.2, size: 0.9, strength: 0.6 });
-    this.blast(dust, this.puffs, time, { at: this.heart, from: this.beats.land, life: 0.55, reach: 14, high: 4.6, size: 2.2, strength: 0.8 });
+    const { land } = this.beats;
+    this.blast(dust, this.kick, time, { at: this.heart, from: 2.36, life: 0.5, reach: 6.5, high: 2, size: 1.2, strength: 0.85, shell: 0.6, heat: 1.2, cool: 4 });
+    this.blast(dust, this.puffs, time, { at: this.heart, from: land, life: 0.44, reach: 17, high: 4, size: 2, strength: 0.9, shell: 0.72, heat: 1.1, cool: 4, fade: 1 });
+    this.surge(dust, time, this.script.ruin.surge);
+    this.comet(dust, this.comets, time, (moment) => [0, this.high(moment) + 1, 0], this.script.comet);
+    const { life, high, size, strength, heat } = this.script.fountain;
+    this.fountain.forEach(({ angle, speed, lift, wide, turn, seed }) => {
+      const age = (time - land - 0.02 - speed * 0.09) / life;
+      if (age <= 0 || age >= 1) return;
+      const out = Track.ease('out', age);
+      dust.add(Vec.add(Vec.add(this.line(speed), this.right, Math.cos(angle) * (0.4 + out * 1.7)), [0, high * lift * out + 0.4, 0]), size * wide * (0.45 + out), this.script.colors.smoke, strength * Math.min(1, age * 14) * (1 - age), seed, { turn: turn + age, stretch: 1.1, heat: heat * (1 - age) ** 2.4 });
+    });
   }
 }

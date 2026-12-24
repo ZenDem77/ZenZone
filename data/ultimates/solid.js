@@ -11,8 +11,8 @@ export const SOLID_ULTIMATE = {
   ],
   speed: { times: [0.8, 2.45, 2.8, 3], inks: [3, 12], tries: 8 },
   view: {
-    fadeIn: [0.05, 0.12], dive: [0.06, 0.42], leave: [3.1, 3.32], fadeOut: [3.31, 3.44],
-    plainIn: [0.08, 0.3], plainOut: [3.16, 3.31], topFov: 34, near: 0.12, far: 4000,
+    fadeIn: [0.05, 0.12], dive: [0.06, 0.42], leave: [3.12, 3.34], fadeOut: [3.33, 3.44],
+    plainIn: [0.08, 0.3], plainOut: [3.24, 3.38], topFov: 34, near: 0.12, far: 4000,
     numberHigh: 1.9, numberSize: 1, numberGap: 1.05, numberEdge: 30, numberTop: 130,
   },
   picture: { width: 1664, height: 1152 },
@@ -29,6 +29,11 @@ export const SOLID_ULTIMATE = {
   base: {
     uExposure: 1.15, uBloom: 0.34, uEdge: 0.75, uGrain: 0.016, uSplit: 0.012, uSharp: 0.3, uPunch: 1.36, uColor: 1.32, uShadows: [0.97, 0.98, 1.06], uLights: [1.02, 1, 0.98],
     uRush: 0, uCenter: [0.5, 0.5], uRing: [0, 1, 0, 0], uTear: [0, 0, 0, 0], uTearColor: [1, 1, 1],
+  },
+  ruin: {
+    seed: 4111, rubble: 77, margin: 7, loom: 0.11, most: { bowls: 12, cuts: 8 }, taper: [0.12, 0.45], steps: { rich: 16, plain: 6 },
+    scar: { seed: 219, hold: 0.9, fade: 1.3, hot: 0.3, cool: 0.8, rim: 0.6, core: 0.5, jag: 0.14, stones: 1.1, size: [3, 11], opacity: 0.5, rimOpacity: 0.4, glowOpacity: 0.55, stoneOpacity: 0.85, dark: '#1d1512', edge: 1.5 },
+    slab: { rows: 2, same: 0.12, close: 0.27, reach: 1.05, gap: 0.965, loose: 0.3, tilt: [0.45, 1.15], push: 0.55, rise: [0.18, 0.6], speed: [5, 17], throw: [16, 46], spin: [7, 26], shrink: [0.45, 1], thick: [0.35, 0.85] },
   },
   ink: {
     exposure: 1.15, cut: 0.42, bold: 0, drift: 0.55, beat: 0.0334, settle: 0.07, surge: 0.2, swell: 0.45, zoom: 0.075, kick: 9, margin: 0.02, line: 0.0032, print: [0.0045, -0.003],

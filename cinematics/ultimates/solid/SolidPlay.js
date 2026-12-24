@@ -5,6 +5,7 @@ import { SeededRandom } from '../../../render/SeededRandom.js';
 import { Track } from '../../worldEnd/Track.js';
 import { Vec } from '../../worldEnd/solid/gl/Vec.js';
 import { Frame } from '../../worldEnd/solid/gl/Frame.js';
+import { Ruin } from './Ruin.js';
 
 const TAU = Math.PI * 2;
 
@@ -20,6 +21,8 @@ export class SolidPlay {
     this.beats = SolidPlay.beats();
     this.random = new SeededRandom(this.settings.art.seed + 31);
     this.plan();
+    this.planRubble();
+    this.ruin = new Ruin(this.wounds(), this.base, this.aim);
   }
 
   static beats() {
@@ -30,6 +33,57 @@ export class SolidPlay {
   }
 
   plan() {}
+
+  get base() {
+    return this.heart;
+  }
+
+  wounds() {
+    return this.script.ruin;
+  }
+
+  planRubble() {
+    const { chunks, passing, surge } = this.script.ruin;
+    this.front = this.many(surge.count, (random, index) => ({ angle: ((index + random.range(-0.3, 0.3)) / surge.count) * TAU, speed: random.next(), lift: random.next(), wide: random.range(0.7, 1.4), turn: random.range(0, TAU), seed: random.range(0, 40) }));
+    this.chunks = chunks.map(({ count, reach, size, up, out, spin }) => this.many(count, (random) => {
+      const angle = random.range(0, TAU);
+      return { way: [Math.cos(angle), 0, Math.sin(angle)], far: random.range(...reach), size: random.range(...size), up: random.range(...up), out: random.range(...out), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], turn: random.range(0, 6), spin: random.range(-spin, spin) };
+    }));
+    this.passing = this.many(passing.count, (random) => ({ side: random.range(0.45, 1) * (random.next() > 0.5 ? 1 : -1), lift: random.range(-0.6, 0.9), late: random.range(0, passing.late), size: random.range(...passing.size), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], turn: random.range(0, 6), spin: random.range(-9, 9) }));
+  }
+
+  rubble(time) {
+    const { melt, fling, soil } = this.script.ruin;
+    return { uMelt: Track.at(melt, time), uFling: fling, uSoil: soil };
+  }
+
+  static slim(eye, spot, size) {
+    const ahead = Vec.dot(Vec.add(spot, eye.at, -1), eye.forward);
+    return Math.min(size, Math.max(0, ahead) * SOLID_ULTIMATE.ruin.loom);
+  }
+
+  hurl(rocks, list, { at, from, pull, drag }, time, eye) {
+    const age = time - from;
+    if (age <= 0) return;
+    const eased = (1 - Math.exp(-drag * age)) / drag;
+    list.forEach(({ way, far, size, up, out, axis, turn, spin }) => {
+      const flat = Vec.add(at, way, far + out * eased);
+      const spot = [flat[0], Math.max(-size * 0.3, at[1] + up * eased - 0.5 * pull * age * age), flat[2]];
+      rocks.add(spot, SolidPlay.slim(eye, spot, size), axis, turn + (spin * (1 - Math.exp(-4 * age))) / 4);
+    });
+  }
+
+  pass(rocks, eye, time) {
+    const { from, life, wide, high } = this.script.ruin.passing;
+    this.passing.forEach(({ side, lift, late, size, axis, turn, spin }) => {
+      const age = (time - from - late) / life;
+      if (age <= 0 || age >= 1) return;
+      const goal = Vec.add(Vec.add(Vec.add(eye.at, eye.right, side * wide), eye.up, lift * high), eye.forward, -2);
+      const start = Vec.add(this.heart, [side * 2, 0.5, 0]);
+      const spot = Vec.add(Vec.mix(start, goal, Track.ease('rest', age)), [0, Math.sin(age * Math.PI) * 1.4, 0]);
+      rocks.add(spot, SolidPlay.slim(eye, spot, size), axis, turn + spin * age);
+    });
+  }
 
   at(name, time) {
     return Track.at(this.script[name], time);
@@ -132,7 +186,11 @@ export class SolidPlay {
   }
 
   shake(time) {
-    return this.at('shake', time);
+    return this.at('shake', time) + this.jolts().reduce((sum, [at, power]) => sum + (time >= at ? power * Math.exp(-(time - at) * 15) : 0), 0);
+  }
+
+  jolts() {
+    return this.script.ruin.jolts;
   }
 
   sky() {
@@ -176,7 +234,35 @@ export class SolidPlay {
     return [];
   }
 
-  stones() {}
+  stones(time, rocks, eye) {
+    const { fall } = this.script.ruin;
+    this.chunks.forEach((list) => this.hurl(rocks, list, { at: this.heart, from: this.beats.land, ...fall }, time, eye));
+    this.pass(rocks, eye, time);
+  }
+
+  inkStones() {}
+
+  comet(dust, bits, time, spotAt, { from, to, gap, reach, size, strength, heat, high = 0 }) {
+    if (time <= from || time >= to) return;
+    const fresh = Math.min(1, (time - from) / 0.05);
+    bits.forEach(({ angle, speed, wide, turn, seed }) => {
+      const late = speed * gap;
+      const far = reach * (0.35 + speed * 0.9);
+      const at = Vec.add(spotAt(Math.max(from, time - late)), [Math.cos(angle) * far, high + speed * reach * 1.6, Math.sin(angle) * far]);
+      dust.add(at, size * wide * (0.6 + speed * 0.9), this.script.colors.smoke, strength * fresh * (1 - speed * 0.65), seed + time * 3, { turn: turn + time * 5, stretch: 1.1, heat: heat * (1 - speed) ** 1.3 + 0.001 });
+    });
+  }
+
+  surge(dust, time, { from, life, reach, size, strength }) {
+    this.blast(dust, this.front, time, { at: this.heart, from, life, reach, high: 0.9, size, strength, shell: 0.88, fade: 0.8 });
+  }
+
+  toss(enemy, index, time, { high, lean, life, late = 0 }) {
+    const age = Track.ramp(time, this.beats.land + late, this.beats.land + late + life);
+    if (age <= 0 || age >= 1 || !this.hits(enemy)) return { lift: 0, lean: 0 };
+    const rise = Track.ease('out', Math.min(1, age * 1.7)) * (1 - Track.ease('in', Track.ramp(age, 0.45, 1)));
+    return { lift: high * rise * (0.75 + 0.25 * Math.sin(index * 2.3)), lean: lean * rise * (index % 2 ? 1 : -1) * (0.7 + 0.3 * Math.cos(index * 1.7)) };
+  }
 
   slashes() {
     return [];
@@ -204,14 +290,14 @@ export class SolidPlay {
     return this.many(count, (random) => ({ angle: random.range(0, TAU), speed: random.next(), lift: random.next(), wide: random.range(0.6, 1.4), turn: random.range(0, TAU), seed: random.range(0, 40), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], late: random.next() }));
   }
 
-  blast(dust, bits, time, { at, from, life, reach, high, size, strength, color = this.script.colors.dust }) {
+  blast(dust, bits, time, { at, from, life, reach, high, size, strength, shell = 0.2, heat = 0, color = heat ? this.script.colors.smoke : this.script.colors.dust, cool = 3, fade = 1.4 }) {
     const age = (time - from) / life;
     if (age <= 0 || age >= 1) return;
     const out = Track.ease('out', age);
     bits.forEach(({ angle, speed, lift, wide, turn, seed }) => {
-      const far = reach * (0.2 + 0.8 * speed) * out;
+      const far = reach * (shell + (1 - shell) * speed) * out;
       const up = high * lift * lift * out;
-      dust.add([at[0] + Math.cos(angle) * far, at[1] + up + size * 0.3, at[2] + Math.sin(angle) * far], size * wide * (0.4 + out), color, strength * Math.min(1, age * 14) * (1 - age) ** 1.4, seed, { turn: turn + age, stretch: 1.2 });
+      dust.add([at[0] + Math.cos(angle) * far, at[1] + up + size * 0.3, at[2] + Math.sin(angle) * far], size * wide * (0.4 + out), color, strength * Math.min(1, age * 14) * (1 - age) ** fade, seed, { turn: turn + age, stretch: 1.2, heat: 0.001 + heat * (1 - age) ** cool });
     });
   }
 

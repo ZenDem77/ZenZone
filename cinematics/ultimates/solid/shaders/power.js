@@ -64,7 +64,7 @@ uniform vec4 uLamp[3];
 uniform vec3 uLampColor[3];
 out vec2 vSpot;
 out vec4 vColor;
-out float vSeed, vDepth, vSize;
+out float vSeed, vDepth, vSize, vHeat;
 void main() {
   float cos_ = cos(iShape.z), sin_ = sin(iShape.z);
   vec2 corner = vec2(aCorner.x * cos_ - aCorner.y * sin_, aCorner.x * sin_ + aCorner.y * cos_) * iPlace.w * vec2(iShape.y, 1.);
@@ -78,6 +78,7 @@ void main() {
   vSpot = aCorner;
   vSeed = iShape.x;
   vSize = iPlace.w;
+  vHeat = iShape.w;
   vDepth = dot(p - uEye, uForward);
   gl_Position = uMatrix * vec4(p, 1.);
 }`;
@@ -85,9 +86,10 @@ void main() {
 export const DUST_FRAGMENT = `${HEAD}
 in vec2 vSpot;
 in vec4 vColor;
-in float vSeed, vDepth, vSize;
+in float vSeed, vDepth, vSize, vHeat;
 out vec4 oColor;
 uniform float uTime;
+uniform vec3 uGlowColor, uHotColor;
 ${DEPTH}${NOISE}
 void main() {
   float wall = awayAt(gl_FragCoord.xy / vec2(textureSize(uDepth, 0)));
@@ -97,5 +99,12 @@ void main() {
   vec3 q = vec3(vSpot * 1.5 + vSeed * 7., vSeed + uTime * .35);
   float cloud = layered(q, 4), lump = layered(q + vec3(.12, .22, 0.), 4);
   float a = smoothstep(.95, .28, l + (.47 - cloud) * 1.7) * soft * vColor.a;
-  oColor = vec4(vColor.rgb * (.62 + cloud * .5 + clamp((cloud - lump) * 4.5, -.3, .6)) * a, a);
+  vec3 c = vColor.rgb * (.62 + cloud * .5 + clamp((cloud - lump) * 4.5, -.3, .6));
+  if (vHeat > 0.) {
+    a = smoothstep(.0, .22, .78 - l - (.5 - cloud) * 1.9 - (1. - vColor.a) * .85) * soft * min(vColor.a * 2.2, 1.);
+    c *= .55 + .75 * smoothstep(-.9, .8, vSpot.y + (cloud - .47) * 2.);
+    float fire = smoothstep(.2, .75, cloud + vHeat * .22 - l * .4);
+    c = mix(c, c * .35, min(vHeat, 1.) * .6) + mix(uGlowColor, uHotColor, smoothstep(.45, 1., fire)) * fire * fire * vHeat * 2.4;
+  }
+  oColor = vec4(c * a, a);
 }`;
