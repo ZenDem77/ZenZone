@@ -1644,7 +1644,7 @@ export const CONFIG = {
       divider: { gem: 5, gap: 12, lineWidth: 1.5 },
       heading: { size: 42, subtitleSize: 18, subtitleGap: 36, dividerGap: 34, dividerWidth: 300, color: '#fbe9b8', muted: '#e4dcff', outline: '#140f30', outlineWidth: 5 },
     },
-    plaque: { cut: 9, inset: 4.5, outline: 2.5, trimWidth: 1.4, sheen: 0.14, gem: 4, gemInset: 17, gemFrom: 40, glow: 14, idleTrim: 0.35, detailSize: 14, detailGap: 13 },
+    plaque: { cut: 9, inset: 4.5, outline: 2.5, trimWidth: 1.4, sheen: 0.14, gem: 4, gemInset: 17, gemFrom: 40, glow: 14, idleTrim: 0.35, detailSize: 14, detailMin: 12, detailGap: 13 },
     backButton: { x: 40, y: 38, width: 130, height: 46, fontSize: 19 },
     main: {
       left: 96,
@@ -1714,6 +1714,7 @@ export const CONFIG = {
       volume: { right: 70, y: 202, musicY: 240, labelGap: 14, labelSize: 18 },
       comfort: { width: 162, height: 38, gap: 12, rowGap: 8, y: 284, fontSize: 15 },
       button: { width: 336, height: 54, y: 390, spacing: 64 },
+      unsaved: { y: 590, size: 15 },
     },
     backdrops: {
       combat: { fill: '#17142a' },
@@ -1833,6 +1834,7 @@ export const CONFIG = {
         levelRanges: { common: [40, 60], elite: [60, 80], legend: [80, 100] },
         levelFloors: { common: -10, elite: 0, legend: 0 },
         levelCeilings: { common: 80, elite: 90 },
+        easing: { below: 65, lead: { common: 3 }, tops: { elite: 65 }, statScale: { common: { hp: 0.85, damage: 0.85 }, elite: { hp: 0.85, damage: 0.85 } } },
       },
     ],
   },

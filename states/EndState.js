@@ -1,6 +1,7 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
 import { ENDING_TEXT } from '../data/ending.js';
+import { APEX_WARNING, PAUSE_TEXT } from '../data/menuText.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { CLASS_CRYSTAL, TOTEM } from '../data/items.js';
@@ -46,6 +47,7 @@ export class EndState extends State {
 
   get hint() {
     const { run } = this.game;
+    if (this.game.leavesUnsaved) return PAUSE_TEXT.unsaved;
     if (this.result !== 'win' || run.difficulty < run.maxDifficulty || run.story.ended || BondSystem.trueEndingReady(run)) return null;
     return run.companion.named ? ENDING_TEXT.hintYsolde : ENDING_TEXT.hintEbba;
   }
@@ -79,8 +81,12 @@ export class EndState extends State {
       entries.push({ label: `Continue to ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'uiWarn', action: () => this.showWarning() });
     }
     entries.push({ label: `Fight ${CONFIG.boss.name} again`, sound: 'uiConfirm', action: () => this.fightAgain() });
-    entries.push({ label: 'End', sound: null, action: () => this.game.exitRun(true) });
+    entries.push({ label: this.game.leavesUnsaved ? this.pick(PAUSE_TEXT.leave) : 'End', sound: null, action: () => this.leave() });
     return this.layout(entries);
+  }
+
+  leave() {
+    if (!this.game.exitRun(true)) this.buttons = this.winButtons();
   }
 
   warningButtons() {
@@ -215,6 +221,21 @@ export class EndState extends State {
     [-1, 1].forEach((side) => ItemIcon.draw(ctx, item, CONFIG.canvas.width / 2 + side * (half + iconGap), y, iconSize));
   }
 
+  apexWarning() {
+    const { run } = this.game;
+    if (run.difficulty + 1 < run.maxDifficulty) return null;
+    const { levelRanges, easing } = CONFIG.difficulty.levels[run.maxDifficulty - 1];
+    const values = {
+      ...TutorialText.values(),
+      fromLevel: run.settings.levelCap,
+      eliteLevel: levelRanges.elite[0],
+      legendLevel: levelRanges.legend[0],
+      easedLevel: easing.below,
+    };
+    const pick = (entry) => TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, values);
+    return { lines: APEX_WARNING.lines.map(pick), ready: pick(APEX_WARNING.ready) };
+  }
+
   warningRows() {
     const { theme, endScreen } = CONFIG;
     const { title, line, advice, lines } = endScreen.warning;
@@ -222,13 +243,14 @@ export class EndState extends State {
     const cap = run.settings.levelCap;
     const level = this.player?.level ?? 1;
     const ready = level >= cap;
+    const apex = this.apexWarning();
     const text = ready
-      ? `You are at the ${run.difficultyName} level cap (${cap}). You are ready.`
+      ? apex?.ready ?? `You are at the ${run.difficultyName} level cap (${cap}). You are ready.`
       : `Recommended: reach the ${run.difficultyName} level cap (${cap}) first. You are level ${level}.`;
     return [
       this.textRow(title, () => `Entering ${Run.difficultyName(run.difficulty + 1)}`, theme.danger),
-      ...lines.map((entry) => this.textRow(line, () => entry, theme.textMuted)),
-      this.textRow(advice, () => text, ready ? theme.accent : theme.text),
+      ...(apex?.lines ?? lines).map((entry) => this.textRow(line, () => entry, theme.textMuted)),
+      this.textRow(advice, () => text, apex ? theme.danger : ready ? theme.accent : theme.text),
     ];
   }
 }

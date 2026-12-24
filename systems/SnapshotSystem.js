@@ -66,6 +66,7 @@ export class SnapshotSystem {
       hp: enemy.hp,
       roaming: Boolean(enemy.roaming),
       ...(enemy.called ? { called: true } : {}),
+      ...(enemy.eased ? { eased: true } : {}),
       aggro: !CALM_STATES.includes(enemy.state),
       ...(enemy.camp ? { camp: enemy.camp } : {}),
       ...(enemy.activity ? { activity: { id: enemy.activity.id, facing: enemy.activity.facing } } : {}),

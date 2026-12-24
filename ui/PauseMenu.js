@@ -52,9 +52,10 @@ export class PauseMenu {
     return null;
   }
 
-  render(ctx, run, audio, mouse, simple) {
+  render(ctx, { run, audio, saveFailed, leavesUnsaved, tutorialProgress }, mouse) {
+    const simple = tutorialProgress.simpleMode;
     const { theme } = CONFIG;
-    const { title, dividerY } = this.settings;
+    const { title, dividerY, unsaved } = this.settings;
     const { x, y, width, height } = this.panel;
     const centerX = x + width / 2;
     const pick = (entry) => TutorialText.pick(entry, simple);
@@ -74,8 +75,14 @@ export class PauseMenu {
     this.comfortControl.render(ctx, mouse);
     this.resumeButton.label = pick(PAUSE_TEXT.resume);
     this.tutorialButton.label = pick(MENU_TEXT.tutorial);
-    this.saveButton.label = pick(PAUSE_TEXT.saveExit);
+    this.saveButton.label = pick(leavesUnsaved ? PAUSE_TEXT.leave : PAUSE_TEXT.saveExit);
     this.buttons.forEach((button) => button.render(ctx, mouse));
+    if (saveFailed) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = theme.danger;
+      TextFit.fillLine(ctx, pick(PAUSE_TEXT.unsaved), centerX, y + unsaved.y, width - 60, unsaved.size, { bold: true });
+    }
     ctx.restore();
   }
 

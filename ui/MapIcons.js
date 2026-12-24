@@ -112,7 +112,7 @@ export class MapIcons {
       return [Math.cos((index / 8) * TAU) * reach, Math.sin((index / 8) * TAU) * reach];
     }));
     ctx.fillStyle = MapIcons.colors.gateInk;
-    ctx.font = `bold 1.35px ${CONFIG.theme.font}`;
+    ctx.font = `bold 1.75px ${CONFIG.theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(name, 0, 0.08);

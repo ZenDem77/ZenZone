@@ -17,6 +17,8 @@ export class State {
 
   updateRealtime() {}
 
+  loseFocus() {}
+
   render() {}
 
   get score() {

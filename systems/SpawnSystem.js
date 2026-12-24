@@ -59,12 +59,12 @@ export class SpawnSystem {
 
   restore(player, saved) {
     this.playerLevel = player.level;
-    this.pending = saved.pending.filter(SnapshotSystem.isPendingData).filter((entry) => ENEMY_TIERS[entry.tierId]).map(SnapshotSystem.capturePending);
+    this.pending = saved.pending.filter(SnapshotSystem.isPendingData).filter((entry) => Object.hasOwn(ENEMY_TIERS, entry.tierId)).map(SnapshotSystem.capturePending);
     const enemies = saved.enemies
-      .filter((data) => ENEMY_TIERS[data?.tierId] && SnapshotSystem.isEnemyData(data))
+      .filter((data) => Object.hasOwn(ENEMY_TIERS, data?.tierId) && SnapshotSystem.isEnemyData(data))
       .map((data) => {
         const level = Math.min(data.level, this.levelCap);
-        return SnapshotSystem.restoreEnemy(this.createEnemy(data.tierId, data, level), data);
+        return SnapshotSystem.restoreEnemy(this.createEnemy(data.tierId, data, level, data.eased === true), data);
       });
     const roaming = [...enemies, ...this.pending].filter((entry) => entry.roaming).length;
     for (let i = roaming; i < this.roamingLegends; i++) this.pending.push({ tierId: 'legend', roaming: true, remaining: 0 });
@@ -121,10 +121,19 @@ export class SpawnSystem {
     return Math.hypot(player.x - x, player.y - y) >= minDistance ? entry.fixedPosition : null;
   }
 
-  createEnemy(tierId, position, fixedLevel = null) {
+  get easing() {
+    const { easing } = this.settings;
+    return easing && this.playerLevel < easing.below ? easing : null;
+  }
+
+  createEnemy(tierId, position, fixedLevel = null, eased = this.easing !== null) {
     const tier = ENEMY_TIERS[tierId];
     const level = fixedLevel ?? this.randomLevel(tierId, tier);
-    const enemy = new Enemy(tierId, StatSystem.enemyTier(tierId, tier, level, this.difficulty), level, position.x, position.y);
+    const stats = StatSystem.enemyTier(tierId, tier, level, this.difficulty);
+    const scale = eased ? this.settings.easing?.statScale[tierId] : null;
+    if (scale) Object.assign(stats, { hp: Math.round(stats.hp * scale.hp), damage: stats.damage * scale.damage });
+    const enemy = new Enemy(tierId, stats, level, position.x, position.y);
+    enemy.eased = Boolean(scale);
     enemy.exp = this.expFor(tier, level);
     return enemy;
   }
@@ -141,7 +150,9 @@ export class SpawnSystem {
     const floor = floorOffset === undefined ? rangeMin : this.playerLevel + floorOffset;
     const ceiling = Math.min(this.settings.levelCeilings?.[tierId] ?? this.levelCap, this.levelCap);
     const minLevel = Math.min(Math.max(1, rangeMin, floor), ceiling);
-    const maxLevel = Math.min(Math.max(rangeMax, minLevel), ceiling);
+    const lead = this.easing?.lead[tierId];
+    const top = Math.min(rangeMax, this.easing?.tops[tierId] ?? rangeMax, lead === undefined ? rangeMax : this.playerLevel + lead);
+    const maxLevel = Math.min(Math.max(top, minLevel), ceiling);
     return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
   }
 

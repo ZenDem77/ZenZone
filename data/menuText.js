@@ -15,6 +15,18 @@ export const PAUSE_TEXT = {
   title: { standard: 'Paused', simple: 'Paused' },
   resume: { standard: 'Resume', simple: 'Resume' },
   saveExit: { standard: 'Save & Exit', simple: 'Save & Exit' },
+  leave: { standard: 'Leave without saving', simple: 'Leave, do not save' },
+  unsaved: { standard: 'Not saved: browser storage is full or blocked.', simple: 'Not saved: the browser has no room.' },
+  notSaving: { standard: 'The game can’t save: your browser’s storage is full or blocked. Free some space or allow storage for this page, and it will try again.', simple: 'The game can’t save. The browser has no room, or saving is blocked.' },
+};
+
+export const APEX_WARNING = {
+  lines: [
+    { standard: 'Apex is a big jump, even at level {fromLevel}. Expect to fall more often at first.', simple: 'Apex is very hard, even at level {fromLevel}.' },
+    { standard: 'Elites start at level {eliteLevel} and Legends at level {legendLevel}. Fight Commons first.', simple: 'Fight Commons first. Elites and Legends are much stronger.' },
+    { standard: 'Each fall costs {apexLoss} level, but never takes you below your last checkpoint.', simple: 'If you fall, you lose {apexLoss} level.' },
+  ],
+  ready: { standard: 'Level {fromLevel} is only the starting point here. Stay careful until level {easedLevel}.', simple: 'Be careful until level {easedLevel}.' },
 };
 
 export const CLASS_SELECT_TEXT = {

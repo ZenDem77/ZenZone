@@ -16,6 +16,13 @@
       align-items: center;
       justify-content: center;
     }
+    p {
+      max-width: 560px;
+      padding: 24px;
+      color: #e9e0ff;
+      font: 22px/1.5 Georgia, serif;
+      text-align: center;
+    }
     canvas {
       display: block;
       background: #0b0918;
@@ -24,6 +31,13 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <p id="offline" hidden>ZenZone needs a local server to run. In VS Code, right-click index.html and choose Open with Live Server.</p>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('game').remove();
+      document.getElementById('offline').hidden = false;
+    }
+  </script>
   <script type="module" src="main.js"></script>
 </body>
 </html>
