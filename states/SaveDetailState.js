@@ -66,7 +66,7 @@ export class SaveDetailState extends State {
     this.copiedTo = null;
     this.prompt.close();
     this.deletePrompt.close();
-    this.load();
+    if (!this.load()) return;
     const { data } = this.preview;
     Backdrop.scene.setHero(getClass(data.classId), data.classPath, data);
     this.book.phase = 'closed';
@@ -74,8 +74,14 @@ export class SaveDetailState extends State {
   }
 
   load() {
-    this.preview = new SavePreview(this.slot, SaveSystem.load(this.slot), this.game.tutorialProgress, this.game.now());
+    const data = SaveSystem.load(this.slot);
+    if (!data) {
+      this.leave();
+      return false;
+    }
+    this.preview = new SavePreview(this.slot, data, this.game.tutorialProgress, this.game.now());
     this.copyButton.enabled = SaveSystem.emptySlot() !== null;
+    return true;
   }
 
   get saveName() {

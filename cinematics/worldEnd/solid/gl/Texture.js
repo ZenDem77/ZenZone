@@ -15,6 +15,10 @@ export class Texture {
     return this;
   }
 
+  free() {
+    this.gl.deleteTexture(this.handle);
+  }
+
   fill(source, { wrap, smooth = true, blended = true, premultiplied = false } = {}) {
     const { gl } = this;
     this.bind();

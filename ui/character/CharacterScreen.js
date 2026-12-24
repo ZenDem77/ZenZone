@@ -9,7 +9,7 @@ import { CloseButton } from './CloseButton.js';
 import { UiSounds } from '../UiSounds.js';
 
 export class CharacterScreen {
-  static lastIndex = 0;
+  static lastId = null;
 
   constructor(tabs = CHARACTER_TABS) {
     this.tabs = tabs.map((definition) => new definition.tab(definition));
@@ -19,7 +19,7 @@ export class CharacterScreen {
     this.hoveredRibbon = null;
     this.turn = null;
     this.book = new BookRenderer();
-    this.portrait = new CharacterPortrait();
+    this.portrait = new CharacterPortrait({ showsTitles: tabs.some(({ id }) => id === 'titles') });
     this.closeButton = new CloseButton(this.book.rect);
     this.seenPath = null;
     this.openedAtLevel = 0;
@@ -75,17 +75,21 @@ export class CharacterScreen {
     return player.level - this.openedAtLevel;
   }
 
+  indexOf(id) {
+    return this.tabs.findIndex((tab) => tab.definition.id === id);
+  }
+
   startingIndex({ player, state }) {
-    const classIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.classTabId);
-    if (ClassSystem.hasUpgrade(player) && !LevelSystem.battleLock(player, state, state.game.clock)) return classIndex;
-    const levelIndex = this.tabs.findIndex((tab) => tab.definition.id === this.settings.levelTabId);
+    const classIndex = this.indexOf(this.settings.classTabId);
+    if (classIndex !== -1 && ClassSystem.hasUpgrade(player) && !LevelSystem.battleLock(player, state, state.game.clock)) return classIndex;
+    const levelIndex = this.indexOf(this.settings.levelTabId);
     const ready = LevelSystem.canAffordLevel(player) && !LevelSystem.levelLock(player, state, state.game.clock);
-    return ready && levelIndex !== -1 ? levelIndex : Math.min(CharacterScreen.lastIndex, this.tabs.length - 1);
+    return ready && levelIndex !== -1 ? levelIndex : Math.max(0, this.indexOf(CharacterScreen.lastId));
   }
 
   selectTab(index) {
     this.activeIndex = index;
-    CharacterScreen.lastIndex = index;
+    CharacterScreen.lastId = this.activeTab.definition.id;
   }
 
   close() {
@@ -160,7 +164,7 @@ export class CharacterScreen {
       this.startTurn(this.hoveredRibbon);
       return;
     }
-    const wanted = this.portrait.hoveredTab ? this.tabs.findIndex((tab) => tab.definition.id === this.portrait.hoveredTab) : this.activeIndex;
+    const wanted = this.portrait.hoveredTab ? this.indexOf(this.portrait.hoveredTab) : this.activeIndex;
     if (wanted !== this.activeIndex && input.wasPressed('Mouse0')) {
       this.startTurn(wanted);
       return;

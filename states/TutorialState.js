@@ -1,5 +1,6 @@
 import { CombatState } from './CombatState.js';
 import { CONFIG } from '../data/config.js';
+import { PRACTICE_TABS } from '../data/characterTabs.js';
 import { getClass } from '../data/classes.js';
 import { TUTORIAL_LESSONS, TUTORIAL_UI, TUTORIAL_KEY_CODES, TUTORIAL_EXHIBITS } from '../data/tutorial.js';
 import { PracticeRoom } from '../tutorial/PracticeRoom.js';
@@ -16,6 +17,7 @@ import { MapPreview } from '../tutorial/MapPreview.js';
 import { BossPreview } from '../tutorial/BossPreview.js';
 import { CheckpointTrack } from '../tutorial/CheckpointTrack.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
+import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { PathText } from '../ui/character/PathText.js';
 import { UiSounds } from '../ui/UiSounds.js';
 
@@ -26,6 +28,7 @@ export class TutorialState extends CombatState {
     this.showsHelpButton = false;
     this.showsCompanion = false;
     this.allowsCharacterScreen = false;
+    this.characterScreen = new CharacterScreen(PRACTICE_TABS);
     this.room = new PracticeRoom();
     this.options = new PracticeOptions();
     this.panel = new InstructionPanel();

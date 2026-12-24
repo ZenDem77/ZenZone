@@ -2,7 +2,6 @@ import { CONFIG } from '../data/config.js';
 import { Comfort } from '../systems/Comfort.js';
 import { BossShatter } from '../effects/BossShatter.js';
 import { DimensionalRift } from '../effects/DimensionalRift.js';
-import { TITLES_AFTER } from '../data/ending.js';
 import { ZEN_FACES } from '../data/zenFaces.js';
 import { FaceRenderer } from '../render/FaceRenderer.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
@@ -19,6 +18,7 @@ export class BossOutro {
 
   reset() {
     this.playing = false;
+    this.leadsOn = false;
     this.time = 0;
     this.hold = 0;
     this.skipAge = null;
@@ -41,10 +41,11 @@ export class BossOutro {
     return Easing.clamp01((this.time - start) / duration);
   }
 
-  start(boss, dropsCrystal = false) {
+  start(boss, dropsCrystal = false, leadsOn = false) {
     const { camera } = this.state;
     this.reset();
     this.playing = true;
+    this.leadsOn = leadsOn;
     this.boss = boss;
     this.shatter = new BossShatter(boss, this.settings.shatter);
     this.rift = new DimensionalRift(boss.x, boss.y, this.settings.rift, boss.radius);
@@ -80,7 +81,7 @@ export class BossOutro {
       { at: gate.openStart, action: () => state.openGate() },
       { at: gate.leaveStart, action: () => state.sound('portalPass') },
       ...steps,
-      { at: title.start, action: () => state.sound('victory') },
+      ...(this.leadsOn ? [] : [{ at: title.start, action: () => state.sound('victory') }]),
     ].map((event) => ({ ...event, fired: false }));
   }
 
@@ -115,7 +116,7 @@ export class BossOutro {
         return;
       }
     }
-    if (this.time >= this.settings.duration) {
+    if (this.time >= (this.leadsOn ? this.settings.title.start + this.settings.title.fadeIn : this.settings.duration)) {
       this.finish();
       return;
     }
@@ -132,7 +133,7 @@ export class BossOutro {
   finish() {
     const tunePlayed = this.time >= this.settings.title.start;
     this.playing = false;
-    if (!tunePlayed) this.state.sound('victory');
+    if (!tunePlayed && !this.leadsOn) this.state.sound('victory');
     this.state.onOutroFinished();
   }
 
@@ -233,7 +234,7 @@ export class BossOutro {
   renderTitle(ctx) {
     const { start, fadeIn, text, size, color } = this.settings.title;
     const alpha = this.ramp(start, fadeIn);
-    if (alpha <= 0) return;
+    if (alpha <= 0 || this.leadsOn) return;
     const { canvas, theme } = CONFIG;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -241,7 +242,7 @@ export class BossOutro {
     ctx.font = `bold ${size}px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(this.state.game.run.story.ended ? TITLES_AFTER.after : text, canvas.width / 2, canvas.height / 2);
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
     ctx.restore();
   }
 }

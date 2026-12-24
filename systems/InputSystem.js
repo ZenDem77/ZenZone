@@ -1,3 +1,5 @@
+import { CONFIG } from '../data/config.js';
+
 export class InputSystem {
   constructor(canvas, getClock) {
     this.canvas = canvas;
@@ -46,8 +48,8 @@ export class InputSystem {
 
   updateMouse(event) {
     const rect = this.canvas.getBoundingClientRect();
-    this.mouse.x = ((event.clientX - rect.left) / rect.width) * this.canvas.width;
-    this.mouse.y = ((event.clientY - rect.top) / rect.height) * this.canvas.height;
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * CONFIG.canvas.width;
+    this.mouse.y = ((event.clientY - rect.top) / rect.height) * CONFIG.canvas.height;
   }
 
   isDown(code) {

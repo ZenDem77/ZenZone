@@ -36,6 +36,7 @@ export class Game {
     this.ctx = canvas.getContext('2d');
     this.canvas.width = CONFIG.canvas.width;
     this.canvas.height = CONFIG.canvas.height;
+    this.sharpness = 1;
 
     this.step = 1 / CONFIG.loop.updatesPerSecond;
     this.focused = true;
@@ -112,7 +113,8 @@ export class Game {
   changeState(name, params = {}) {
     const next = this.states[name];
     if (!next) throw new Error(`Unknown state: ${name}`);
-    this.currentState?.exit();
+    if (this.currentState && this.currentState === this.suspended?.state) this.currentState.stepAway();
+    else this.currentState?.exit();
     this.time.clear();
     this.setPointer(false);
     this.currentState = next;
@@ -165,6 +167,7 @@ export class Game {
     this.currentState = suspended.state;
     this.currentStateName = suspended.name;
     this.input.suppressHeld();
+    this.currentState.comeBack();
   }
 
   openMemory(id, { run = this.run, onClose = null } = {}) {
@@ -360,6 +363,19 @@ export class Game {
 
   setPointer(active) {
     this.canvas.style.cursor = active ? 'pointer' : 'default';
+  }
+
+  get screenScale() {
+    return ((Number.parseFloat(this.canvas.style.width) || CONFIG.canvas.width) / CONFIG.canvas.width) * (window.devicePixelRatio || 1);
+  }
+
+  sharpen(amount) {
+    if (amount === this.sharpness) return;
+    const { width, height } = CONFIG.canvas;
+    this.sharpness = amount;
+    this.canvas.width = Math.round(width * amount);
+    this.canvas.height = Math.round(height * amount);
+    this.ctx.scale(amount, amount);
   }
 
   resize() {

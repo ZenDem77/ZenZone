@@ -27,6 +27,7 @@ export class MusicSystem {
   }
 
   update(realDt, state) {
+    if (state.holdsScore) return;
     const wanted = state.score ?? null;
     const id = wanted?.id ?? null;
     if (id !== this.id) this.begin(id, wanted);

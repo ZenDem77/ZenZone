@@ -20,6 +20,7 @@ export const CLIPS = {
   thunderCrack: ['assets/audio/worldEnd/thunder-crack.wav'], thunderRoll: ['assets/audio/worldEnd/thunder-roll.wav'],
   rockslide: ['assets/audio/worldEnd/rockslide.wav'], glacierBreak: ['assets/audio/worldEnd/ice-break.wav'], glacierCracks: ['assets/audio/worldEnd/ice-cracks.wav'], glacierGroan: ['assets/audio/worldEnd/ice-groan.wav'],
   coldWind: ['assets/audio/ending/wind.wav'],
+  dawnBirds: ['assets/audio/ending/birds.wav'],
 };
 
 export const clip = (name, gain = 1, shape = {}) => ({ clip: name, gain, ...shape });

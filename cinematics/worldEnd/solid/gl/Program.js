@@ -25,6 +25,11 @@ export class Program {
     throw new Error(`${this.name}: ${notes || gl.getProgramInfoLog(this.handle)}`);
   }
 
+  free() {
+    this.shaders.forEach((shader) => this.gl.deleteShader(shader));
+    this.gl.deleteProgram(this.handle);
+  }
+
   place(name) {
     if (!this.places.has(name)) this.places.set(name, this.gl.getUniformLocation(this.handle, name));
     return this.places.get(name);

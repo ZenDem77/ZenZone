@@ -38,6 +38,11 @@ export class Canvas3D {
     this.held = { frames: [], buffers: [], textures: [] };
   }
 
+  drop() {
+    this.free();
+    this.gl.deleteVertexArray(this.empty);
+  }
+
   build() {
     const { gl, width, height, held } = this;
     const known = [...gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)];
@@ -117,13 +122,28 @@ export class Canvas3D {
     gl.viewport(0, 0, target?.width ?? this.width, target?.height ?? this.height);
   }
 
-  finish({ shrink, grow, lens }, settings) {
-    const { gl, scene, chain, width, height } = this;
+  finish(programs, settings) {
+    const { scene, chain } = this;
+    this.resolve();
+    this.bloom(scene, programs);
+    this.into(null);
+    this.show(scene.texture, 0);
+    this.show(chain[0].texture, 1);
+    programs.lens.use({ uTexture: { unit: 0 }, uGlow: { unit: 1 }, ...settings });
+    this.cover();
+  }
+
+  resolve() {
+    const { gl, scene, width, height } = this;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.smooth);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.frame);
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.disable(gl.DEPTH_TEST);
-    let from = scene;
+  }
+
+  bloom(source, { shrink, grow }) {
+    const { gl, chain } = this;
+    let from = source;
     shrink.use({ uTexture: { unit: 0 } });
     chain.forEach((to, index) => {
       this.into(to);
@@ -142,10 +162,5 @@ export class Canvas3D {
       this.cover();
     }
     gl.disable(gl.BLEND);
-    this.into(null);
-    this.show(scene.texture, 0);
-    this.show(chain[0].texture, 1);
-    lens.use({ uTexture: { unit: 0 }, uGlow: { unit: 1 }, ...settings });
-    this.cover();
   }
 }

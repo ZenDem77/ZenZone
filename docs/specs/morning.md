@@ -1,9 +1,9 @@
 # Spec: Morning
 
-Status: idea approved 2026-12-24, not built yet. This is the 3D scene that closes the true ending.
+Status: built 2026-12-24, playtest open. This is the 3D scene that closes the true ending.
 
 - *(proposed)* marks details that were not discussed yet, and numbers to tune while watching.
-- Until it is built, `docs/GDD.md` describes the current ending.
+- `docs/GDD.md` §9.4 describes the built version. One entry, `morning`, picks 3D or 2D itself, instead of the two versions planned in §8.
 
 ## 1. The idea
 
@@ -98,6 +98,7 @@ The text needs a dark, soft edge so it stays readable on a bright sky, checked o
 ```
 
 - Timings, colors, camera positions and texts go in `data/morning/`.
+- **Graphics upgrade (v0.3.0):** real shadows, light shafts, haze, soft focus, filmic colors and smoother motion, with the same shots, timing and story. `docs/GDD.md` §12 describes them.
 - It reuses Worldfall's 3D engine and hero model. New are: Zen's model, the portal from outside, snow with tracks, the highlands at sunrise, the campfire and its people.
 - **Loading:** it is prepared on the boss room's loading screen, only on Apex and only when it can play. From the Save Book it shows a short loading screen first.
 - **Saved:** one new value per save, telling whether Morning has been seen to the end.

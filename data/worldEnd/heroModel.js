@@ -4,7 +4,7 @@ export const HERO_MODEL = {
   outline: { color: '#141b2b', grow: 0.055, thin: 0.03, flat: 1.4 },
   paint: { size: 512, share: 0.262 },
   center: 1,
-  hands: { right: [1.08, 0.84, -0.34], left: [-1.04, 0.76, -0.26], rest: [-0.82, 0.76, -0.45], steady: [-0.5, 0.98, -1], draw: [0.5, 1.02, -0.92], radius: 0.27, least: 0.07 },
+  hands: { right: [1.08, 0.84, -0.34], left: [-1.04, 0.76, -0.26], rest: [-0.82, 0.76, -0.45], steady: [-0.5, 0.98, -1], draw: [0.5, 1.02, -0.92], radius: 0.27, least: 0.07, reach: 0.34 },
   sword: {
     ridge: 0.09,
     trim: 0.92,

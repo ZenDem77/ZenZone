@@ -34,6 +34,11 @@ export class HeroModel {
     return Frame.of({ at: Vec.add(heart, y, -size), x, y, z, scale: size });
   }
 
+  static empty(swing) {
+    const { right, rest, radius, reach } = HERO_MODEL.hands;
+    return [[right, 1], [rest, -1]].map(([at, side]) => ({ at: Vec.add(at, [0, 0, swing * side * reach]), radius }));
+  }
+
   free() {
     this.shelf.free();
   }
@@ -44,18 +49,20 @@ export class HeroModel {
     return Frame.join(stand, Frame.of({ y: [0, Math.max(HERO_MODEL.leastRise, rise), 0] }));
   }
 
-  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, ...pose }) {
+  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, ...pose }) {
     const { weapon } = this;
     const { hand, frame } = weapon.hold(rise, guard, side);
+    const hands = armed ? weapon.hands(hand, rise, guard) : HeroModel.empty(swing);
     const ball = (at, scale, color) => ({ mesh: this.ball, frame: Frame.of({ at, scale }), color, bold: true });
     const pieces = [
       { ...ball([0, HERO_MODEL.center, 0], 1, this.skin), skin: true },
-      ...weapon.hands(hand, rise, guard).filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
+      ...hands.filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
       ...this.gear.pieces(this.ball, rise, time),
       ...this.aura.pieces(rise, time),
-      ...weapon.parts.map((part) => ({ ...part, frame })),
+      ...(armed ? weapon.parts : []).map((part) => ({ ...part, frame })),
     ];
     this.cape?.update(time, wind);
+    this.armed = armed;
     this.pose = { rise, time };
     this.model = this.frameFor(pose, rise);
     this.pieces = pieces.map((piece) => ({ ...piece, frame: Frame.join(this.model, piece.frame) }));
@@ -76,6 +83,15 @@ export class HeroModel {
     });
   }
 
+  cast(program) {
+    program.set({ uModel: this.model, uGrow: 0 });
+    this.cape?.cloth.draw();
+    this.pieces.forEach(({ mesh, frame }) => {
+      program.set({ uModel: frame });
+      mesh.draw();
+    });
+  }
+
   renderOutline(program, light) {
     const { gl, outline, pieces, shell, weapon } = this;
     const { grow, thin, flat } = HERO_MODEL.outline;
@@ -84,7 +100,7 @@ export class HeroModel {
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.FRONT);
     program.set({ uModel: shell, uGrow: thin * extra });
-    weapon.shell.forEach((mesh) => mesh.draw());
+    if (this.armed) weapon.shell.forEach((mesh) => mesh.draw());
     pieces.filter(({ bold, edged }) => bold || edged).forEach(({ mesh, frame, bold }) => {
       const size = Math.hypot(frame[0], frame[1], frame[2]);
       program.set({ uModel: frame, uGrow: (bold ? (grow * this.size) / size : thin) * (1 + extra) });
