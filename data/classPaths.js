@@ -72,6 +72,13 @@ export const CLASS_PATHS = {
         { level: 70, after: 2, target: 'skill', name: 'Radiant Burst', text: { standard: 'Aegis burst x{burstMultiplierFrom} → x{burstMultiplier}', simple: 'Your shield bursts harder' }, changes: { burstMultiplier: 2 } },
       ],
       name: 'Knight',
+      focus: {
+        role: { standard: 'Defense and counterattacks', simple: 'The safe path' },
+        text: {
+          standard: 'Takes less damage and hits much harder after a parry. Later gains a shield.',
+          simple: 'You take less damage. Block, then hit hard. Later you get a shield.',
+        },
+      },
       glyph: SHIELD,
       passive: {
         type: Oathguard,
@@ -135,6 +142,13 @@ export const CLASS_PATHS = {
         { level: 70, after: 2, target: 'skill', name: 'Aftershock', text: { standard: 'Crack stun {stunFrom}s → {stun}s', simple: 'The crack stuns longer' }, changes: { stun: 1 } },
       ],
       name: 'Barbarian',
+      focus: {
+        role: { standard: 'Risk and raw damage', simple: 'The risky path' },
+        text: {
+          standard: 'Hits harder as your HP drops. Later splits the ground to stun groups.',
+          simple: 'The more hurt you are, the harder you hit. Later you crack the ground.',
+        },
+      },
       glyph: FLAME,
       passive: {
         type: Bloodrage,
@@ -201,6 +215,13 @@ export const CLASS_PATHS = {
         { level: 70, after: 2, target: 'skill', name: 'Pinning Rain', text: { standard: 'Starfall slow {slowFromPct}% → {slowPct}%', simple: 'Arrow rain slows enemies more' }, changes: { slow: 0.55 } },
       ],
       name: 'Marksman',
+      focus: {
+        role: { standard: 'Long-range damage', simple: 'The far-away path' },
+        text: {
+          standard: 'Hits harder from far away. Later rains arrows that slow enemies.',
+          simple: 'Far shots hurt more. Later you make arrows rain and slow enemies.',
+        },
+      },
       glyph: TARGET,
       passive: {
         type: LongShot,
@@ -260,6 +281,13 @@ export const CLASS_PATHS = {
         { level: 70, after: 2, target: 'skill', name: 'Tailwind', text: { standard: 'Gale Step speed {durationFrom}s → {duration}s', simple: 'You stay fast for longer' }, changes: { duration: 6 } },
       ],
       name: 'Windrunner',
+      focus: {
+        role: { standard: 'Speed and rapid fire', simple: 'The fast path' },
+        text: {
+          standard: 'Shoots much faster. Later blinks with the wind and shoots through enemies.',
+          simple: 'You shoot much faster. Later you jump far with the wind.',
+        },
+      },
       glyph: WIND,
       passive: {
         type: ZephyrDraw,

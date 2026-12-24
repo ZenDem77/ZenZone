@@ -173,7 +173,9 @@ export class UltimateSolid {
 
   raise(ground) {
     const stills = this.settings.solid.script.ink.map((_, index) => this.play.still(index).shot);
-    const paths = [...[0.45, 0.8, 1.1, 2.06, 2.45, 2.89, 3.08].map((time) => this.play.shot(time)), ...stills];
+    const { tempo } = this.play;
+    const slowly = SOLID_ULTIMATE.slow.looks.map((share) => tempo.at(tempo.length * share));
+    const paths = [...[0.45, 0.8, 1.1, 2.06, 2.45, 3.08, ...slowly].map((time) => this.play.shot(time)), ...stills];
     const found = ground.blocks(paths);
     this.blocks.fill(found.length ? found.flatMap(({ left, right, back, front }) => {
       const middle = (back + front) / 2;
@@ -217,6 +219,7 @@ export class UltimateSolid {
     const { canvas, programs, play, hero, gl } = this;
     const top = ink ? 0 : this.top(time);
     const plain = ink ? 0 : this.plain(time);
+    play.inking = ink !== null;
     const eye = this.see(time, framing, ink?.shot);
     this.time = time;
     this.eye = eye;
@@ -230,13 +233,16 @@ export class UltimateSolid {
     this.rocks = ink ? this.pebbles : this.rubble;
     this.rocks.begin();
     if (ink) play.inkStones(time, this.rocks);
-    else play.stones(time, this.rocks, eye);
+    else {
+      play.stones(time, this.rocks, eye);
+      play.hang(time, this.rocks, eye);
+    }
     this.broken = !ink && time > play.beats.strikes;
     this.renderShadows(uShadeNear, light.uKey, 1 - top);
     const spread = [play.heart[0] * 0.5, play.heart[2] * 0.5, SOLID_ULTIMATE.spread];
     this.settingsNow = {
       ...eye.uniforms, ...this.palette, ...light, ...play.floor(time), ...this.lampsOf(ink ? [] : play.lamps(time, hero)), ...this.foeSpots(), uTime: time, uPlain: plain, uPatch: this.ground.patch, uSpread: spread,
-      ...play.ruin.at(ink ? 0 : time), ...play.rubble(time), uStand: play.ruin.stand, uSteps: this.level.rich ? SOLID_ULTIMATE.ruin.steps.rich : SOLID_ULTIMATE.ruin.steps.plain,
+      ...play.ruin.at(ink ? 0 : time), ...play.rubble(time), uStand: play.ruin.stand, uVeil: play.veil(time), uSteps: this.level.rich ? SOLID_ULTIMATE.ruin.steps.rich : SOLID_ULTIMATE.ruin.steps.plain,
       uShadeNear, uNearSize: [shade.half * 2, shade.range, shade.spread, shade.least], uTall: 1 - top, uBold: ink ? bold : 0,
     };
     canvas.begin();
@@ -266,7 +272,7 @@ export class UltimateSolid {
   }
 
   standFoes(time, top, flashes) {
-    const { land } = this.play.beats;
+    const { beats: { land }, tempo: { snap } } = this.play;
     const { margin, gone, flash } = SOLID_ULTIMATE.foes;
     const share = Track.smooth(top, 0.3, 1);
     return this.ground.foes.map((enemy, index) => {
@@ -277,8 +283,9 @@ export class UltimateSolid {
       const at = this.ground.place(enemy, (size + 0.04) * (1 - share) + 0.12 * share + lift * (1 - share));
       return {
         at, size, cell: this.ground.cell(index),
+        thin: flashes ? SOLID_ULTIMATE.slow.thin * (1 - this.play.unveiled(this.eye, at, time, size * 0.6)) : 0,
         gone: !enemy.alive && time > land ? Track.ramp(time, land + 0.05, land + 0.05 + gone) : 0,
-        flash: flashes && this.play.hits(enemy) ? (time >= land ? Math.max(0, 1 - (time - land) / flash) : 0) * Comfort.flash(1) : 0,
+        flash: flashes && this.play.hits(enemy) ? (time >= snap ? Math.max(0, 1 - (time - snap) / flash) : 0) * Comfort.flash(1) : 0,
         across: Vec.scale(Vec.add(Vec.scale(right, cos), up, sin), size * margin), tall: Vec.scale(Vec.add(Vec.scale(up, cos), right, -sin), size * margin),
       };
     }).filter((foe) => foe.gone < 1);
@@ -301,7 +308,7 @@ export class UltimateSolid {
       }
       this.placeRelics(relics, programs.castSolid);
       if (this.broken) {
-        programs.castSlab.use({ uMatrix, uTime: this.time, uStand: this.play.ruin.stand, ...this.play.rubble(this.time) });
+        programs.castSlab.use({ uMatrix, uTime: this.time, uEye: this.eye.at, uVeil: this.play.veil(this.time), uStand: this.play.ruin.stand, ...this.play.rubble(this.time) });
         this.slabs.draw();
       }
       programs.castBlock.use({ uMatrix, uTall: tall });
@@ -357,6 +364,7 @@ export class UltimateSolid {
     streaks.begin();
     if (plain < 0.8) hero.glow(streaks);
     play.glows(time, streaks, eye, hero);
+    if (play.hush(time) > 0) play.gleam(time, streaks, eye, hero);
     streaks.render(canvas, programs.streak, eye);
     gl.colorMask(true, true, true, true);
   }
@@ -365,8 +373,8 @@ export class UltimateSolid {
     const { programs, foes, eye, gl } = this;
     gl.disable(gl.CULL_FACE);
     programs.foe.use({ ...settings, uTall: eye.up });
-    foes.forEach(({ at, across, tall, cell, flash, gone }) => {
-      programs.foe.set({ uAt: at, uAcross: across, uTall: tall, uCell: cell, uFlash: flash, uGone: gone });
+    foes.forEach(({ at, across, tall, cell, flash, gone, thin }) => {
+      programs.foe.set({ uAt: at, uAcross: across, uTall: tall, uCell: cell, uFlash: flash, uGone: gone, uThin: thin });
       this.card.draw();
     });
   }
@@ -377,7 +385,7 @@ export class UltimateSolid {
     const focus = level.rich && !ink ? play.focus(time) : null;
     dust.begin();
     if (!ink) play.dust(time, dust);
-    const lens = ink ? { uExposure: ink.exposure, uCut: ink.cut, ...ink.lens } : play.lens(time, eye);
+    const lens = ink ? { uExposure: ink.exposure, uCut: ink.cut, ...ink.lens } : play.quiet(time, eye, play.lens(time, eye));
     return {
       clip: [eye.near, view.far],
       air: air && { ...settings, uBolt: [0, 0, 0, 0], ...air },

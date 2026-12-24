@@ -2,6 +2,11 @@
 
 Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES modules). The full design is in `docs/GDD.md`. Read it before making changes and follow it. Its §15 lists the open questions.
 
+## Read first
+Read these before doing anything else in a new chat, so the user never has to repeat them:
+1. `docs/CLASS_BLUEPRINT.md`: everything a class needs (skills, looks, 2D and 3D ultimates, slow motion, sounds, texts, tests) and the only questions to ask. When the user describes a new class, ask those, then build the rest from the blueprint. Update it when the way classes work changes
+2. `docs/GDD.md` §16: the approved plan for a phone version. It is not built yet, but every new feature must follow its rules
+
 ## Run and check
 - Play: open `index.html` through a local server (VS Code Live Server); it doesn't work from `file://`
 - Check: `node tools/check.mjs` checks the rules below and runs the tests in `tests/`; run it after every change and before every commit

@@ -9,8 +9,11 @@ import { SOUNDS } from '../data/sounds.js';
 import { SOLID_ULTIMATE } from '../data/ultimates/solid.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { Comfort } from '../systems/Comfort.js';
+import { SoundLibrary } from '../systems/SoundLibrary.js';
+import { VoiceLimiter } from '../systems/VoiceLimiter.js';
 import { RuinScar } from '../effects/RuinScar.js';
 import { InkFrames } from '../cinematics/ultimates/solid/InkFrames.js';
+import { Tempo } from '../cinematics/ultimates/Tempo.js';
 import { RuinShape } from '../cinematics/ultimates/solid/RuinShape.js';
 import { LoadingScreen } from '../ui/LoadingScreen.js';
 
@@ -71,19 +74,21 @@ const play = ({ game, state }, watch = () => {}, draws = () => true) => {
     game.update();
     if (draws(frames)) game.render();
   }
-  assert.equal(state.ultimateScene, null);
+  assert.ok(state.ultimateScene === null);
   assert.equal(game.sharpness, 1);
   return frames;
 };
 const hurt = ({ foes }) => foes.map((foe) => 1e9 - foe.hp);
+
+const tempoOf = ({ branch }) => new Tempo(branch.final.ultimate.solid.script.slow, SOLID_ULTIMATE.slow.steps);
 const left = (gl) => [...gl.fake.living].filter(([, count]) => count !== 0);
 
 FINALS.forEach((entry) => {
   const { name } = entry.branch.final.ultimate;
-  test(`${name} in 3D lasts as long as in 2D, hits the same enemies and cleans up`, () => {
+  test(`${name} in 3D takes its slow motion, never twice the 2D time, hits the same enemies and cleans up`, () => {
     const flat = arena(entry);
     cast(flat);
-    assert.equal(flat.state.ultimateScene.view, null);
+    assert.ok(flat.state.ultimateScene.view === null);
     const flatFrames = play(flat);
     withGl(([...made]) => {
       const solid = arena(entry);
@@ -93,7 +98,8 @@ FINALS.forEach((entry) => {
       const scene = solid.state.ultimateScene;
       const beats = scene.view.picture.play.beats;
       assert.ok(Math.abs(beats.land - scene.landAt) < 1e-9 && Math.abs(beats.end - scene.duration) < 1e-9);
-      assert.equal(play(solid, ({ view }) => assert.ok(view)), flatFrames);
+      const frames = play(solid, ({ view }) => assert.ok(view));
+      assert.ok(frames > flatFrames + 60 && frames <= flatFrames * SOLID_ULTIMATE.slow.most, `${frames} frames against ${flatFrames}`);
       hurt(solid).forEach((amount, index) => assert.ok(amount > 0 && hurt(flat)[index] > 0));
       assert.ok(heard.includes(`${entry.branch.final.ultimate.sound}Solid`));
       heard.forEach((sound) => assert.ok(SOUNDS[sound], sound));
@@ -105,7 +111,7 @@ FINALS.forEach((entry) => {
   });
 
   test(`${name} carries on in 2D when the 3D breaks at any beat, and lands once`, () => {
-    [10, 40, 90, 150, 185].forEach((moment) => withGl(() => quietly(() => {
+    [10, 40, 90, 150, 185, 210, 260].forEach((moment) => withGl(() => quietly(() => {
       const visit = arena(entry);
       prepare(visit);
       cast(visit);
@@ -122,7 +128,7 @@ FINALS.forEach((entry) => {
       assert.equal(landed, 1);
       assert.ok(visit.game.ultimates.trouble);
       cast(visit);
-      assert.equal(visit.state.ultimateScene.view, null);
+      assert.ok(visit.state.ultimateScene.view === null);
     })));
   });
 
@@ -136,13 +142,59 @@ FINALS.forEach((entry) => {
   });
 
   test(`${name} never repeats a sound so fast that the game drops it`, () => {
-    const { cues } = entry.branch.final.ultimate.solid.script;
+    const tempo = tempoOf(entry);
+    const cues = entry.branch.final.ultimate.solid.script.cues.map(({ at, slow, ...cue }) => ({ ...cue, at: tempo.start + (slow ?? tempo.since(at)) }));
     const heardAt = (at) => Math.ceil(at * 60 - 1e-6) / 60;
     cues.forEach(({ at, name: sound }) => {
       const before = cues.filter((cue) => cue.name === sound && cue.at < at).map((cue) => heardAt(at) - heardAt(cue.at));
       before.forEach((gap) => assert.ok(gap - 0.004 > (SOUNDS[sound].gap ?? CONFIG.audio.repeatGap), `${sound} at ${at}`));
     });
   });
+
+  test(`${name} never asks for more copies of a sound than the game can play`, () => {
+    const tempo = tempoOf(entry);
+    const voices = new VoiceLimiter();
+    entry.branch.final.ultimate.solid.script.cues
+      .map(({ at, slow, name: sound }) => ({ sound, at: tempo.start + (slow ?? tempo.since(at)) }))
+      .sort((a, b) => a.at - b.at)
+      .forEach(({ sound, at }) => assert.ok(voices.claim(sound, SOUNDS[sound], at, SoundLibrary.duration(SOUNDS[sound])), `${sound} at ${at}`));
+  });
+
+  test(`${name} is clearly slow right before the hit and back to full speed during it`, () => {
+    const tempo = tempoOf(entry);
+    const beat = CONFIG.ultimate.timing;
+    const land = beat.freeze + beat.closeUp + ImpactFrames.duration + beat.slashes;
+    assert.ok(tempo.start < land && land < tempo.snap && tempo.snap < tempo.end);
+    let slow = 0;
+    for (let passed = 0; passed < tempo.since(land); passed += 0.01) if (tempo.rateAt(tempo.at(passed)) <= 0.15) slow += 0.01;
+    assert.ok(slow >= 1, `${slow}`);
+    assert.ok(tempo.since(tempo.end) - tempo.since(tempo.snap) < 0.1);
+    assert.ok(tempo.end - land < beat.release * 0.1);
+  });
+
+  test(`${name} hits when the time snaps back, not while it is slow`, () => withGl(() => {
+    const visit = arena(entry);
+    prepare(visit);
+    const heard = cast(visit);
+    const boom = `${entry.branch.final.ultimate.sound}Solid`;
+    const { snap } = tempoOf(entry);
+    play(visit, ({ time }) => {
+      assert.equal(heard.includes(boom), time >= snap);
+      hurt(visit).forEach((amount) => assert.equal(amount > 0, time >= snap));
+    });
+  }));
+
+  test(`${name} moves its camera without a jump when the time snaps back`, () => withGl(() => {
+    const visit = arena(entry);
+    prepare(visit);
+    cast(visit);
+    const { play: scene } = visit.game.ultimates.picture;
+    const { snap } = scene.tempo;
+    const [before, after] = [snap - 1e-6, snap].map((time) => scene.shot(time));
+    ['at', 'look'].forEach((part) => assert.ok(Math.hypot(...before[part].map((value, axis) => value - after[part][axis])) < 0.25, part));
+    assert.ok(Math.abs(before.fov - after.fov) < 0.5 && Math.abs(before.roll - after.roll) < 0.5);
+    play(visit);
+  }));
 
   test(`${name} breaks the ground the same way wherever it lands, and only after the impact frames`, () => withGl(() => {
     const visit = arena(entry);
@@ -187,6 +239,67 @@ FINALS.forEach((entry) => {
     });
   });
 });
+
+test('the slow motion runs the same at any frame rate, and time never goes back', () => {
+  FINALS.forEach((entry) => {
+    const tempo = tempoOf(entry);
+    const ends = [30, 60, 144].map((rate) => {
+      let time = 2.5;
+      for (let step = 0; step < rate * 2; step++) {
+        const next = tempo.advance(time, 1 / rate);
+        assert.ok(next > time);
+        time = next;
+      }
+      return time;
+    });
+    ends.forEach((end) => assert.ok(Math.abs(end - ends[0]) < 1e-6));
+    assert.ok(Math.abs(tempo.advance(1, 0.5) - 1.5) < 1e-9 && Math.abs(tempo.advance(3, 0.2) - 3.2) < 1e-9);
+    assert.ok(Math.abs(tempo.at(tempo.since(2.85)) - 2.85) < 1e-9);
+  });
+});
+
+test('the slow motion adds nothing to the impact frames', () => withGl(() => {
+  FINALS.forEach((final) => {
+    const visit = arena(final);
+    prepare(visit);
+    cast(visit);
+    const { picture } = visit.game.ultimates;
+    const { play: scene } = picture;
+    const asked = [];
+    ['hang', 'gleam', 'quiet'].forEach((layer) => {
+      const own = scene[layer];
+      scene[layer] = (...rest) => { asked.push(scene.inking); return own.apply(scene, rest); };
+    });
+    const hushes = [];
+    play(visit, ({ time }) => { if (time > scene.beats.ink + 0.03 && time < scene.beats.strikes - 0.03) hushes.push(scene.inking, scene.hush(2.85)); });
+    assert.ok(hushes.length > 60 && hushes.every((value) => value === true || value === 0));
+    assert.ok(asked.length > 30 && asked.every((inking) => !inking));
+  });
+}));
+
+test('an enemy in front of the camera turns see-through in the slow motion only', () => withGl(() => {
+  FINALS.forEach((final) => {
+    const visit = arena(final);
+    const { state, player } = visit;
+    prepare(visit);
+    cast(visit);
+    const { picture } = visit.game.ultimates;
+    const { play: scene, ground } = picture;
+    const { unit } = SOLID_ULTIMATE;
+    const middle = scene.shot(2.88).at;
+    const [blocker] = ground.foes;
+    scene.foe = () => ({ lift: 0, lean: 0 });
+    const seen = [];
+    play(visit, ({ time, view }) => {
+      if (!view) return;
+      Object.assign(blocker, { x: player.x + middle[0] * unit, y: player.y + middle[2] * unit });
+      if (picture.foes?.length && Math.abs(picture.time - time) < 0.2) seen.push([picture.time, scene.inking, picture.foes[0].thin]);
+    });
+    assert.ok(seen.some(([time, , thin]) => time > 2.85 && time < 2.9 && thin > 0.9), final.branch.id);
+    assert.ok(seen.every(([time, inking, thin]) => thin === 0 || (!inking && time > scene.tempo.start && time < scene.tempo.end)));
+    assert.ok(state.enemies.includes(blocker));
+  });
+}));
 
 test('the debris made for the strikes never shows up in the impact frames', () => withGl(() => {
   FINALS.forEach((final) => {
@@ -341,7 +454,7 @@ test('a slow computer lowers the quality step by step and then keeps the 2D ulti
   assert.ok(seen.size > 1);
   assert.match(visit.game.ultimates.trouble.message, /slowly/);
   cast(visit);
-  assert.equal(visit.state.ultimateScene.view, null);
+  assert.ok(visit.state.ultimateScene.view === null);
   play(visit);
 }));
 

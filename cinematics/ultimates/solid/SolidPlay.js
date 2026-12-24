@@ -3,6 +3,7 @@ import { SOLID_ULTIMATE } from '../../../data/ultimates/solid.js';
 import { Comfort } from '../../../systems/Comfort.js';
 import { SeededRandom } from '../../../render/SeededRandom.js';
 import { Track } from '../../worldEnd/Track.js';
+import { Tempo } from '../Tempo.js';
 import { Vec } from '../../worldEnd/solid/gl/Vec.js';
 import { Frame } from '../../worldEnd/solid/gl/Frame.js';
 import { Ruin } from './Ruin.js';
@@ -19,9 +20,12 @@ export class SolidPlay {
     this.aim = [Math.cos(ultimate.angle), 0, Math.sin(ultimate.angle)];
     this.aimYaw = Math.atan2(-this.aim[0], -this.aim[2]);
     this.beats = SolidPlay.beats();
+    this.tempo = new Tempo(script.slow, SOLID_ULTIMATE.slow.steps);
+    this.inking = false;
     this.random = new SeededRandom(this.settings.art.seed + 31);
     this.plan();
     this.planRubble();
+    this.hung = this.planHung(script.slow.stones);
     this.ruin = new Ruin(this.wounds(), this.base, this.aim);
   }
 
@@ -57,9 +61,9 @@ export class SolidPlay {
     return { uMelt: Track.at(melt, time), uFling: fling, uSoil: soil };
   }
 
-  static slim(eye, spot, size) {
+  static slim(eye, spot, size, loom = SOLID_ULTIMATE.ruin.loom) {
     const ahead = Vec.dot(Vec.add(spot, eye.at, -1), eye.forward);
-    return Math.min(size, Math.max(0, ahead) * SOLID_ULTIMATE.ruin.loom);
+    return Math.min(size, Math.max(0, ahead) * loom);
   }
 
   hurl(rocks, list, { at, from, pull, drag }, time, eye) {
@@ -112,10 +116,29 @@ export class SolidPlay {
   }
 
   shot(time, shots = this.script.shots) {
-    const { at, look, fov, roll = [[0, 0]], from = 'hero', turned = false } = shots.findLast((shot) => time >= shot.start) ?? shots[0];
-    const base = from === 'heart' ? this.heart : [0, 0, 0];
-    const place = (keys) => (turned ? this.local(Track.at(keys, time), base) : Vec.add(base, Track.at(keys, time)));
-    return { at: place(at), look: place(look), fov: Track.at(fov, time), roll: Track.at(roll, time) };
+    const { at, orbit, look, fov, roll = [[0, 0]], from = 'hero', turned = false, slow = false, rides = false } = shots.findLast((shot) => time >= shot.start) ?? shots[0];
+    const clock = slow ? this.tempo.since(time) : time;
+    const base = Vec.add(from === 'heart' ? this.heart : [0, 0, 0], [0, rides ? this.ride(time) : 0, 0]);
+    const place = (spot) => (turned ? this.local(spot, base) : Vec.add(base, spot));
+    return { at: place(orbit ? SolidPlay.circle(orbit, clock) : Track.at(at, clock)), look: place(Track.at(look, clock)), fov: Track.at(fov, clock), roll: Track.at(roll, clock) };
+  }
+
+  static circle({ pivot = [0, 0, 0], angle, far, high }, clock) {
+    const turn = (Track.at(angle, clock) * Math.PI) / 180;
+    const reach = Track.at(far, clock);
+    return Vec.add(pivot, [Math.sin(turn) * reach, Track.at(high, clock), Math.cos(turn) * reach]);
+  }
+
+  ride() {
+    return 0;
+  }
+
+  hush(time) {
+    return this.inking ? 0 : this.tempo.slowness(time);
+  }
+
+  loose(time) {
+    return Math.max(0, time - this.tempo.snap);
   }
 
   still(index, held = 0) {
@@ -218,8 +241,74 @@ export class SolidPlay {
   }
 
   focus(time) {
-    const { focus } = this.script.lens;
-    return time < this.beats.strikes ? Track.at(focus, time) : null;
+    if (time < this.beats.strikes) return Track.at(this.script.lens.focus, time);
+    const hush = this.hush(time);
+    if (hush < 0.05) return null;
+    const [strength, most] = this.script.slow.blur;
+    const { at, look } = this.shot(time);
+    const away = Vec.sub(this.subject(time), at);
+    return [Math.max(0.6, Vec.dot(away, Vec.unit(Vec.sub(look, at)))), strength * hush, most];
+  }
+
+  subject() {
+    return this.heart;
+  }
+
+  quiet(time, eye, lens) {
+    const hush = this.hush(time);
+    if (hush <= 0) return lens;
+    const { ripple } = SOLID_ULTIMATE.slow;
+    const { tint, bright } = this.script.slow;
+    const age = this.tempo.since(time) / ripple.life;
+    const spread = age < 1 ? this.ring(eye, this.subject(time), time, { ...ripple, from: time - age * ripple.life }) : {};
+    return { ...lens, ...spread, uRush: lens.uRush * (1 - hush), uExposure: lens.uExposure * (1 + (Track.at(bright, this.tempo.since(time)) - 1) * hush), uHush: hush, uHushTint: tint };
+  }
+
+  planHung({ count, reach, size, high, from, out, spin }) {
+    return this.many(count, (random) => {
+      const angle = random.range(0, TAU);
+      return { way: [Math.cos(angle), 0, Math.sin(angle)], far: reach[0] + (reach[1] - reach[0]) * Math.sqrt(random.next()), size: size[0] + (size[1] - size[0]) * random.next() ** 3, high: random.range(...high), from: random.range(...from), out: random.range(...out), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], turn: random.range(0, 6), spin: random.range(-spin, spin) };
+    });
+  }
+
+  hang(time, rocks, eye) {
+    const { rise, life } = this.script.slow.stones;
+    const passed = this.tempo.since(time);
+    const loose = this.loose(time);
+    if (passed <= 0 || loose >= life) return;
+    const blown = (1 - Math.exp(-7 * loose)) / 7;
+    this.hung.forEach(({ way, far, size, high, from, out, axis, turn, spin }) => {
+      const lift = Track.ease('rest', Track.ramp(passed, from, from + rise));
+      if (lift <= 0) return;
+      const flat = Vec.add(this.heart, way, far + out * blown);
+      const spot = [flat[0], (high + 0.08 * Math.sin(passed * 1.7 + turn)) * lift - size * (1 - lift) + out * 0.35 * blown - 12 * loose * loose, flat[2]];
+      rocks.add(spot, SolidPlay.slim(eye, spot, size, SOLID_ULTIMATE.slow.loom) * (1 - loose / life) * this.unveiled(eye, spot, time), axis, turn + spin * (passed + loose * 20));
+    });
+  }
+
+  veil(time) {
+    return [...this.subject(time), this.script.slow.veil * Math.min(1, this.hush(time) * 2)];
+  }
+
+  unveiled(eye, spot, time, room = 0) {
+    const [x, y, z, reach] = this.veil(time);
+    if (reach <= 0) return 1;
+    const goal = Vec.sub([x, y, z], eye.at);
+    const away = Vec.sub(spot, eye.at);
+    const share = Vec.dot(away, goal) / Vec.dot(goal, goal);
+    const wide = reach * Math.min(1, Math.max(0, share)) + room;
+    const aside = share > 0 && share < 1 ? Track.smooth(Math.hypot(...Vec.add(away, goal, -share)), wide * 0.75, wide + 0.01) : 1;
+    return aside * Track.smooth(Math.hypot(...away) - room, 1.4, 3.4);
+  }
+
+  gleam() {}
+
+  static hoop(streaks, { at, across, along, reach, wide, color, seed = 0, steps = 44 }) {
+    const point = (step) => Vec.add(Vec.add(at, across, Math.cos((step / steps) * TAU) * reach), along, Math.sin((step / steps) * TAU) * reach);
+    for (let step = 0; step < steps; step++) {
+      const shine = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin((step / steps) * TAU * 3 + seed)) * (0.5 + 0.5 * Math.sin((step / steps) * TAU * 2 - seed * 1.7));
+      streaks.add(point(step), point(step + 1), wide, Vec.scale(color, shine), 0.8);
+    }
   }
 
   charge() {
@@ -245,11 +334,12 @@ export class SolidPlay {
   comet(dust, bits, time, spotAt, { from, to, gap, reach, size, strength, heat, high = 0 }) {
     if (time <= from || time >= to) return;
     const fresh = Math.min(1, (time - from) / 0.05);
+    const calm = 1 - SOLID_ULTIMATE.slow.cool * this.hush(time);
     bits.forEach(({ angle, speed, wide, turn, seed }) => {
       const late = speed * gap;
       const far = reach * (0.35 + speed * 0.9);
       const at = Vec.add(spotAt(Math.max(from, time - late)), [Math.cos(angle) * far, high + speed * reach * 1.6, Math.sin(angle) * far]);
-      dust.add(at, size * wide * (0.6 + speed * 0.9), this.script.colors.smoke, strength * fresh * (1 - speed * 0.65), seed + time * 3, { turn: turn + time * 5, stretch: 1.1, heat: heat * (1 - speed) ** 1.3 + 0.001 });
+      dust.add(at, size * wide * (0.6 + speed * 0.9), this.script.colors.smoke, strength * fresh * (1 - speed * 0.65), seed + time * 3, { turn: turn + time * 5, stretch: 1.1, heat: heat * calm * (1 - speed) ** 1.3 + 0.001 });
     });
   }
 

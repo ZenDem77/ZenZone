@@ -54,6 +54,11 @@ export class Stage {
     return this.canvas.lost;
   }
 
+  free() {
+    this.canvas.drop();
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
   compile(name) {
     this.programs[name] = new Program(this.gl, name, ...SOURCES[name]);
   }

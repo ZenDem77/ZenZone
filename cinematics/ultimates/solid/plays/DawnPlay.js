@@ -44,6 +44,17 @@ export class DawnPlay extends SolidPlay {
     return Frame.turned({ at: Vec.add(spot, up, away - sink * scale), yaw, pitch, roll, scale });
   }
 
+  tipHigh(time) {
+    const { from, high, ease, sink, scale, plunge } = this.script.giant;
+    const { land } = this.beats;
+    if (time >= land) return -sink * scale * Track.ease('out', Track.ramp(time, land, land + plunge));
+    return (high - sink * scale) * (1 - Track.ease(ease, Track.ramp(time, this.timeOf(from), land)));
+  }
+
+  subject(time) {
+    return Vec.add(this.heart, [0, Math.max(0, this.tipHigh(time)) + 0.6, 0]);
+  }
+
   relics(time) {
     const { swords, giant } = this.script;
     const small = this.swords.filter(({ at }) => time > at).map(({ at, land, spot, scale, ...turn }) => ({
@@ -53,8 +64,8 @@ export class DawnPlay extends SolidPlay {
     }));
     const from = this.timeOf(giant.from);
     if (time <= from) return small;
-    const drop = 1 - Track.ease(giant.ease, Track.ramp(time, from, this.beats.land));
-    return [...small, { frame: DawnPlay.planted(this.heart, { yaw: giant.yaw, pitch: 0, roll: 0 }, giant.scale, giant.high * drop, giant.sink), power: Track.at(giant.power, time), fade: 1 - Track.ramp(time, ...giant.fade) }].filter(({ fade }) => fade > 0);
+    const away = this.inking ? giant.high * (1 - Track.ease(giant.ease, Track.ramp(time, from, this.beats.land))) : this.tipHigh(time) + giant.sink * giant.scale;
+    return [...small, { frame: DawnPlay.planted(this.heart, { yaw: giant.yaw, pitch: 0, roll: 0 }, giant.scale, away, giant.sink), power: Track.at(giant.power, time), fade: 1 - Track.ramp(time, ...giant.fade) }].filter(({ fade }) => fade > 0);
   }
 
   charge(time) {
@@ -78,8 +89,9 @@ export class DawnPlay extends SolidPlay {
   }
 
   floor(time) {
-    const { reach, wide, glow } = this.script.crack;
-    const open = time > this.beats.land ? reach * Track.ease('out', Track.ramp(time, this.beats.land, this.beats.land + 0.08)) : 0;
+    const { reach, wide, glow, before } = this.script.crack;
+    const early = this.inking ? 0 : Track.at(before, this.tempo.since(time));
+    const open = early + (time > this.beats.land ? (reach - early) * Track.ease('out', Track.ramp(time, this.beats.land, this.beats.land + 0.08)) : 0);
     return { ...super.floor(time), uCrack: [this.heart[0], this.heart[2], open, Track.at(glow, time)], uRift: [wide, 0, 0, 0] };
   }
 
@@ -113,11 +125,30 @@ export class DawnPlay extends SolidPlay {
     if (shine > 0) SolidPlay.star(streaks, eye, SolidPlay.bladePoint(hero, 0.92), 0.95 * shine, [3.4, 2.2, 1.3], 0.2);
   }
 
+  gleam(time, streaks, eye) {
+    const { hoops, sight } = this.script.slow;
+    const hush = this.hush(time);
+    const passed = this.tempo.since(time);
+    const tip = Math.max(0, this.tipHigh(time));
+    for (let index = 0; index < hoops.count; index++) {
+      const born = hoops.first + index * hoops.gap;
+      const age = (passed - born) / hoops.life;
+      if (age <= 0 || age >= 1) continue;
+      const high = this.tipHigh(this.tempo.at(born)) + 0.4;
+      SolidPlay.hoop(streaks, { at: Vec.add(this.heart, [0, high + age * 0.8, 0]), across: [1, 0, 0], along: [0, 0, 1], reach: hoops.reach[0] + (hoops.reach[1] - hoops.reach[0]) * Track.ease('out', age), wide: hoops.wide * (1 - age * 0.7), color: Vec.scale(hoops.color, hush * (1 - age) ** 1.4), seed: index * 2.1 });
+    }
+    if (tip > 0.2) {
+      const power = hush * Track.smooth(passed, ...sight.grow) * (0.8 + 0.2 * Math.sin(passed * 31));
+      streaks.add(this.heart, Vec.add(this.heart, [0, tip, 0]), sight.wide, Vec.scale(sight.color, power), 0.5);
+      SolidPlay.star(streaks, eye, Vec.add(this.heart, [0, 0.12, 0]), sight.star * power, sight.color, 0.3);
+    }
+    this.float(streaks, this.motes, passed, { ...this.script.motes, ...this.script.slow.motes, at: this.heart, share: hush });
+  }
+
   dust(time, dust) {
     this.swords.forEach(({ spot, land, bits }) => this.blast(dust, bits, time, { at: spot, from: land, life: 0.5, reach: 2.6, high: 3.4, size: 0.85, strength: 0.8, heat: 1.3, cool: 5 }));
     this.surge(dust, time, this.script.ruin.surge);
-    const from = this.timeOf(this.script.giant.from);
-    this.comet(dust, this.comets, time, (moment) => Vec.add(this.heart, [0, this.script.giant.high * (1 - Track.ease(this.script.giant.ease, Track.ramp(moment, from, this.beats.land))), 0]), this.script.comet);
+    this.comet(dust, this.comets, time, (moment) => Vec.add(this.heart, [0, this.tipHigh(moment) + this.script.giant.sink * this.script.giant.scale, 0]), this.script.comet);
     this.blast(dust, this.puffs, time, { at: this.heart, from: this.beats.land, life: 0.46, reach: 15, high: 2.6, size: 1.9, strength: 0.85, shell: 0.7, heat: 1.2, cool: 4, fade: 1 });
     this.blast(dust, this.column, time, { at: this.heart, from: this.beats.land, life: 0.42, reach: 5.5, high: 9, size: 1.6, strength: 0.8, heat: 1.5, cool: 3, fade: 1.1 });
   }

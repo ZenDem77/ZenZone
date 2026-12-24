@@ -1,4 +1,5 @@
 import { ZEN_ULTIMATE } from '../../data/zenUltimate.js';
+import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { FlatSet } from './FlatSet.js';
 import { RoomPicture } from './RoomPicture.js';
@@ -12,6 +13,16 @@ export class Backstage {
     this.queue = [];
     this.trouble = null;
     this.mending = false;
+    this.changes = SceneMode.changes;
+  }
+
+  followChoice() {
+    if (this.changes !== SceneMode.changes) this.trouble = null;
+    this.changes = SceneMode.changes;
+  }
+
+  get wanted() {
+    return SceneMode.flat || this.trouble ? 'flat' : 'solid';
   }
 
   get ready() {
@@ -20,18 +31,20 @@ export class Backstage {
 
   prepare(state) {
     this.set?.drop();
-    this.set = this.trouble ? new FlatSet(this.worlds) : new SolidSet(this.worlds);
+    this.set = this.wanted === 'flat' ? new FlatSet(this.worlds) : new SolidSet(this.worlds);
     this.queue = this.set.steps(state);
   }
 
   fallBack(state, trouble) {
     this.trouble = trouble;
+    SceneMode.report(trouble);
     this.prepare(state);
   }
 
   steps(state) {
+    this.followChoice();
     if (this.set?.broken) this.fallBack(state, new Error('The 3D picture was lost'));
-    if (this.set === null) this.prepare(state);
+    if (this.set?.version !== this.wanted) this.prepare(state);
     if (this.queue.length === 0) return [];
     return [...this.queue.map(() => () => this.work(state)), () => this.finish(state)];
   }
@@ -43,7 +56,7 @@ export class Backstage {
       if (this.queue[0]() === LoadingScreen.WAIT) return LoadingScreen.WAIT;
       this.queue.shift();
     } catch (error) {
-      if (this.trouble) throw error;
+      if (this.set.version === 'flat') throw error;
       this.fallBack(state, error);
     }
     return null;

@@ -44,12 +44,17 @@ export class AstralPlay extends SolidPlay {
         const pull = t ** 2.6;
         const twist = angle + pull * 2.2;
         const flat = [this.tip[0] + Math.cos(twist) * far, high * Math.sin(Math.min(1, t * 2.4) * Math.PI / 2), this.tip[2] + Math.sin(twist) * far];
-        rocks.add(Vec.mix(flat, this.tip, pull), size * (1 - pull * 0.8), axis, turn + t * 7);
+        const spot = Vec.mix(flat, this.tip, pull);
+        if (Math.hypot(spot[0], spot[2]) > this.script.drawnIn.clear) rocks.add(spot, SolidPlay.slim(eye, spot, size) * (1 - pull * 0.8) * this.unveiled(eye, spot, time), axis, turn + t * 7);
       });
       return;
     }
     this.ploughed.forEach((stone) => this.hurl(rocks, [stone], { at: Vec.scale(this.aim, stone.ahead), from: land + stone.share * plough.speed, ...fall }, time, eye));
     this.pass(rocks, eye, time);
+  }
+
+  subject() {
+    return this.tip;
   }
 
   isDrawn(time) {
@@ -112,7 +117,7 @@ export class AstralPlay extends SolidPlay {
     this.float(streaks, this.hum, time, { ...hum, at: [0, 0, 0], share: Track.smooth(time, 0.3, 0.8) * (1 - Track.smooth(time, 3.05, 3.28)) });
     this.renderGather(time, streaks);
     if (this.isDrawn(time)) this.renderArrow(time, streaks, hero);
-    const size = Track.at(star.size, time);
+    const size = Track.at(this.inking || time < this.beats.strikes ? star.size : this.script.slow.star, time);
     const spot = time < this.beats.ink ? SolidPlay.bowPoints(hero).high : this.tip;
     if (size > 0.02) SolidPlay.star(streaks, eye, spot, size, star.color, time * 0.5, 8);
     if (time < this.beats.land) return;
@@ -128,6 +133,28 @@ export class AstralPlay extends SolidPlay {
       SolidPlay.star(streaks, eye, Vec.add(at, [0, 1.2, 0]), reach * (1 - age) ** 1.6, color, index * 0.6, 8);
       this.spray(streaks, bits, time, { ...flecks, at: Vec.add(at, [0, 0.4, 0]), from, speed: [10, 34], life: 0.4 });
     });
+  }
+
+  gleam(time, streaks) {
+    const { rail, motes, drain } = this.script.slow;
+    const hush = this.hush(time);
+    const passed = this.tempo.since(time);
+    for (let index = 0; index < rail.count; index++) {
+      const age = (passed - rail.first - index * rail.gap) / rail.settle;
+      if (age <= 0) continue;
+      const fresh = 1 - Track.ease('out', Math.min(1, age));
+      const heart = Vec.add(this.tip, this.aim, rail.ahead + index * rail.apart);
+      SolidPlay.hoop(streaks, { at: heart, across: this.right, along: [0, 1, 0], reach: rail.reach * (1 + index * rail.widen) * (1 + fresh * 0.8), wide: rail.wide * (1 + fresh * 2), color: Vec.scale(rail.color, hush * (0.45 + fresh * 1.6)), seed: passed * 2.6 + index });
+    }
+    streaks.add(this.tip, Vec.add(this.tip, this.aim, rail.ahead + rail.apart * rail.count * Track.ramp(passed, rail.first, rail.first + rail.gap * rail.count)), rail.wide * 0.4, Vec.scale(rail.color, hush * 0.6), 0.7);
+    const pull = hush * Track.smooth(passed, ...drain.grow);
+    if (pull > 0) this.trail.concat(this.hum).forEach(({ angle, lift, speed, wide }) => {
+      const flow = (passed * drain.rate * (0.6 + speed * 0.8) + speed * 7.3) % 1;
+      const way = [Math.cos(angle) * Math.cos(lift * 1.4), Math.sin(lift * 1.4), Math.sin(angle) * Math.cos(lift * 1.4)];
+      const far = (share) => 0.25 + drain.reach * (0.5 + speed * 0.5) * (1 - share ** 2);
+      streaks.add(Vec.add(this.tip, way, far(Math.max(0, flow - drain.tail))), Vec.add(this.tip, way, far(flow)), 0.002, Vec.scale(drain.color, pull * Math.sin(flow * Math.PI)), 0.8, drain.wide * wide);
+    });
+    this.float(streaks, this.hum, passed, { ...this.script.hum, ...motes, at: Vec.scale(this.aim, 3), share: hush });
   }
 
   renderGather(time, streaks) {
@@ -160,7 +187,7 @@ export class AstralPlay extends SolidPlay {
 
   renderShaft(time, streaks, length) {
     const { width, color, halo, glow } = this.script.shaft;
-    const wide = Track.at(width, time);
+    const wide = Track.at(this.inking ? width : this.script.slow.shaft, time);
     const front = Vec.add(this.tip, this.aim, length * Track.ramp(time, this.beats.land - 0.01, this.beats.land + 0.05));
     streaks.add(this.tip, front, wide * halo, Vec.scale(color, glow), 1);
     streaks.add(this.tip, front, wide, color, 0.6);

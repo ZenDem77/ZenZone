@@ -18,7 +18,21 @@ export class StormPlay extends SolidPlay {
     this.puffs.push(...this.planBits(14));
     this.boulders = swept(boulders).map((boulder) => ({ ...boulder, from: this.random.range(...boulders.from) }));
     this.gashes = ruin.cuts.map(({ line: [from, to], from: at, grow }, index) => ({ line: [from, to].map(([x, z]) => Vec.add(this.heart, [x, 0, z])), at, grow, bits: this.planBits(gash.count * (index > 3 ? 3 : 1)), big: index > 3 }));
+    const { crawl } = this.script.slow;
+    this.leaders = crawl.turns.map((turn, index) => StormPlay.leader(new SeededRandom(this.settings.art.seed + 60 + index), turn, crawl));
     this.bolts = bolts.map((entry, index) => ({ ...entry, points: StormPlay.fork(new SeededRandom(this.settings.art.seed + index), Vec.add(this.heart, [entry.x, 0, entry.z]), this.script.cloudHigh, bolt) }));
+  }
+
+  static leader(random, turn, { steps, sway, twigs }) {
+    const main = Array.from({ length: steps + 1 }, (_, step) => ({ turn: turn + step * 0.11 + random.range(-sway, sway), share: step / steps, out: random.range(-0.25, 0.25) }));
+    const limbs = Array.from({ length: twigs }, () => {
+      const start = Math.floor(random.range(1, steps - 2));
+      const side = random.next() > 0.5 ? 1 : -1;
+      const limb = [{ ...main[start] }];
+      for (let step = 1; step <= 4; step++) limb.push({ turn: limb.at(-1).turn + side * random.range(0.03, 0.16), share: limb.at(-1).share + random.range(0.01, 0.05), out: random.range(-0.3, 0.5) });
+      return { start: start / steps, points: limb };
+    });
+    return { main, limbs };
   }
 
   static fork(random, foot, high, { steps, rough }) {
@@ -60,15 +74,21 @@ export class StormPlay extends SolidPlay {
     const { lift, lean, rate } = this.script.carry;
     const free = enemy.controlShare < 1 ? 0 : 1;
     const held = free * Track.smooth(time, 2.15, 2.6) * (1 - Track.ease('in', Track.ramp(time, 2.94, 3.14)));
+    const higher = this.inking ? 1 : 1 + this.script.slow.raise * Track.smooth(this.tempo.since(time), 0, 1.3);
     const thrown = this.toss(enemy, index, time, this.script.ruin.toss);
-    return { lift: Math.max(thrown.lift, held * lift * (0.7 + 0.3 * Math.sin(time * rate + index * 2))), lean: thrown.lean + held * lean * Math.sin(time * rate * 0.8 + index) };
+    return { lift: Math.max(thrown.lift, held * lift * higher * (0.7 + 0.3 * Math.sin(time * rate + index * 2))), lean: thrown.lean + held * lean * Math.sin(time * rate * 0.8 + index) };
+  }
+
+  build(time) {
+    const { crawl, glow } = this.script.slow;
+    return this.hush(time) * glow * Track.ease('soft', Track.ramp(this.tempo.since(time), ...crawl.grow));
   }
 
   lamps(time, hero) {
     const { heart, high, hand, bolt, color } = this.script.lamp;
     const { power, x, z } = this.flash(time);
     return [
-      { at: Vec.add(this.heart, [0, high, 0]), power: time < this.beats.ink ? 0 : Track.at(heart, time), color },
+      { at: Vec.add(this.heart, [0, high, 0]), power: time < this.beats.ink ? 0 : Track.at(heart, time) * (1 + this.build(time)), color },
       { at: SolidPlay.bowPoints(hero).high, power: hand * this.charge(time), color },
       { at: [x, 6, z], power: power * bolt, color },
     ];
@@ -86,7 +106,7 @@ export class StormPlay extends SolidPlay {
 
   air(time) {
     const { wide, thick, core, bound } = this.script.cyclone;
-    return { uHeart: time < this.beats.ink ? Vec.add(this.heart, [0, 0, -4]) : this.heart, uShaft: [Track.at(wide, time), Track.at(thick, time), 0, Track.at(core, time)], uAim: this.aim, uBound: bound, uBolt: this.bolt(time) };
+    return { uHeart: time < this.beats.ink ? Vec.add(this.heart, [0, 0, -4]) : this.heart, uShaft: [Track.at(wide, time), Track.at(thick, time), 0, Track.at(core, time) * (1 + this.build(time))], uAim: this.aim, uBound: bound, uBolt: this.bolt(time) };
   }
 
   stones(time, rocks, eye) {
@@ -98,7 +118,8 @@ export class StormPlay extends SolidPlay {
         const up = high * rise;
         const turn = angle + time * rate;
         const far = this.wide(time, up) * 0.95 + reach * 0.3;
-        rocks.add([this.heart[0] + Math.cos(turn) * far, up - size * 0.4, this.heart[2] + Math.sin(turn) * far], size, axis, time * rate * 1.3);
+        const spot = [this.heart[0] + Math.cos(turn) * far, up - size * 0.4, this.heart[2] + Math.sin(turn) * far];
+        rocks.add(spot, SolidPlay.slim(eye, spot, size) * this.unveiled(eye, spot, time), axis, time * rate * 1.3);
       });
     }
     super.stones(time, rocks, eye);
@@ -161,6 +182,45 @@ export class StormPlay extends SolidPlay {
     if (now) now.points.forEach((points, index) => streaks.path(points, bolt.width * (index ? 0.45 : 1), Vec.scale(bolt.color, power * (index ? 0.5 : 1)), 0.7));
     const age = this.after(time) / 0.16;
     if (age >= 0 && age < 1) SolidPlay.star(streaks, eye, Vec.add(this.heart, [0, 2.8, 0]), 5 * (1 - age), [2, 4, 4.4], 0.5);
+  }
+
+  subject() {
+    return Vec.add(this.heart, [0, 2, 0]);
+  }
+
+  gleam(time, streaks, eye) {
+    const { crawl, line, motes } = this.script.slow;
+    const hush = this.hush(time);
+    const passed = this.tempo.since(time);
+    const reach = Track.ease('soft', Track.ramp(passed, ...crawl.grow));
+    const spot = ({ turn, share, out }) => {
+      const high = crawl.high * (1 - share);
+      const far = this.wide(time, high) * 0.95 + out;
+      return [this.heart[0] + Math.sin(turn) * far, high + 0.05, this.heart[2] + Math.cos(turn) * far];
+    };
+    const trace = (points, power, wide) => {
+      const seen = points.filter(({ share }) => share <= reach);
+      streaks.path(seen.map(spot), wide, Vec.scale(crawl.color, power), 0.6);
+      return seen;
+    };
+    if (reach > 0) this.leaders.forEach(({ main, limbs }, index) => {
+      const power = hush * (0.75 + 0.25 * Math.sin(passed * 43 + index * 2));
+      const seen = trace(main, power, crawl.wide);
+      if (seen.length > 1) SolidPlay.star(streaks, eye, spot(seen.at(-1)), 0.7 * power, crawl.color, passed * 5);
+      limbs.filter(({ start }) => start < reach).forEach(({ points }) => trace(points, power * 0.5, crawl.wide * 0.45));
+    });
+    const { cross } = this.script;
+    [cross.turn, -cross.turn].forEach((turn, index) => {
+      const drawn = Track.ease('out', Track.ramp(passed, line.first + index * line.gap, line.first + index * line.gap + line.life));
+      if (drawn <= 0) return;
+      const { heart, across, along } = StormPlay.crossing(this.heart, eye, turn, cross);
+      const way = index ? -1 : 1;
+      const at = (share) => Vec.add(Vec.add(heart, across, -Math.cos(share * Math.PI) * way), along, Math.sin(share * Math.PI));
+      const points = Array.from({ length: 31 }, (_, step) => at((step / 30) * drawn));
+      streaks.path(points, line.wide * (1.6 - 0.6 * drawn), Vec.scale(line.color, hush), 0.4);
+      if (drawn < 1) SolidPlay.star(streaks, eye, points.at(-1), 1.2, line.color);
+    });
+    this.float(streaks, this.flecks, passed, { size: 0.014, color: crawl.color, ...motes, at: this.heart, share: hush });
   }
 
   dust(time, dust) {

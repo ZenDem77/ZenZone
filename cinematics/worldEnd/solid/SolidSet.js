@@ -1,6 +1,7 @@
 import { SOLID } from '../../../data/worldEnd/solid.js';
 import { SOLID_SCORE } from '../../../data/worldEnd/solidScore.js';
 import { LoadingScreen } from '../../../ui/LoadingScreen.js';
+import { SceneTrouble } from '../../SceneTrouble.js';
 import { Rehearsal } from '../Rehearsal.js';
 import { SceneSet } from '../SceneSet.js';
 import { Stage } from './Stage.js';
@@ -18,6 +19,11 @@ export class SolidSet extends SceneSet {
 
   get assets() {
     return { ...super.assets, stage: this.stage };
+  }
+
+  drop() {
+    super.drop();
+    this.stage?.free();
   }
 
   open(state, ultimate) {
@@ -49,7 +55,7 @@ export class SolidSet extends SceneSet {
     const best = Math.min(...Array.from({ length: tries }, () => game.timeOf(() => rehearsal.show(time))));
     if (best <= limit) return null;
     const smaller = sizes.find((size) => size < this.stage.canvas.size);
-    if (!smaller) throw new Error('This device draws the 3D version too slowly');
+    if (!smaller) throw new SceneTrouble('slow', 'This device draws the 3D version too slowly');
     this.stage.canvas.resize(smaller);
     return LoadingScreen.WAIT;
   }

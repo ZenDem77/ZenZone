@@ -48,7 +48,7 @@ const cast = (game, state, x = 200) => {
 
 const finish = (game, state) => {
   for (let i = 0; i < 600 && state.ultimateScene; i++) { game.update(); game.render(); }
-  assert.equal(state.ultimateScene, null);
+  assert.ok(state.ultimateScene === null);
 };
 
 const withFinal = (final, action) => {
@@ -91,13 +91,13 @@ test('Q needs a full charge and the cooldown, and spends the charge', () => {
   dummy(state, 200);
   press(game, 'KeyQ');
   game.update();
-  assert.equal(state.ultimateScene, null);
+  assert.ok(state.ultimateScene === null);
   cast(game, state);
   assert.ok(state.ultimateScene);
   assert.equal(player.ultimate.charge, 0);
   finish(game, state);
   cast(game, state);
-  assert.equal(state.ultimateScene, null);
+  assert.ok(state.ultimateScene === null);
   run(game, player.ultimate.settings.cooldown);
   cast(game, state);
   assert.ok(state.ultimateScene);
@@ -313,7 +313,7 @@ test('asking for a locked ultimate says whether charge, cooldown or both are mis
   assert.deepEqual(ask(0.5, 0, 'Mouse0'), ['Charge']);
   assert.deepEqual(ask(1, 0), ['No enemy in range']);
   assert.equal(ultimate.charge, 1);
-  assert.equal(state.ultimateScene, null);
+  assert.ok(state.ultimateScene === null);
   dummy(state, 200);
   Object.assign(game.input.mouse, state.camera.worldToScreen({ x: player.x + 200, y: player.y }));
   assert.deepEqual(ask(1, 0), []);

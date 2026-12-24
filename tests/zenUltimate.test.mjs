@@ -69,7 +69,7 @@ test('only Zen on Apex has an ultimate, and only he needs its stage', async () =
     assert.equal(boss.ultimate, null);
     boss.hp = boss.maxHp * 0.1;
     run(state.game, 4);
-    assert.equal(state.ultimateScene, null);
+    assert.ok(state.ultimateScene === null);
     state.map.buildSteps().forEach((step) => step());
     assert.equal(state.loadSteps().length, 0);
   }
@@ -176,7 +176,7 @@ test('your own ultimate can answer the warning, and his waits for it to end', as
   const { hp } = boss;
   press(game, 'KeyQ');
   until(game, () => state.ultimateScene, 1);
-  assert.equal(state.worldEnd, null);
+  assert.ok(state.worldEnd === null);
   until(game, () => state.worldEnd, 10);
   assert.ok(boss.hp < hp);
 });
@@ -243,7 +243,7 @@ each('above half HP it leaves you at 1, below half it can end you, and a parry n
   const low = await drop(0.4, false);
   assert.equal(low.player.alive, false);
   assert.notEqual(low.state.dying, null);
-  assert.equal(low.state.ultimateScene, null);
+  assert.ok(low.state.ultimateScene === null);
   low.game.render();
   run(low.game, 1);
   low.game.render();

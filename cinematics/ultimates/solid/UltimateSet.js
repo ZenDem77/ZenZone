@@ -1,7 +1,9 @@
 import { CONFIG } from '../../../data/config.js';
 import { SOLID_ULTIMATE } from '../../../data/ultimates/solid.js';
+import { SceneMode } from '../../../systems/SceneMode.js';
 import { LoadingScreen } from '../../../ui/LoadingScreen.js';
 import { ShieldOutline } from '../../../ui/ShieldOutline.js';
+import { SceneTrouble } from '../../SceneTrouble.js';
 import { BattleGround } from './BattleGround.js';
 import { InkFrames } from './InkFrames.js';
 import { UltimateSolid } from './UltimateSolid.js';
@@ -18,6 +20,17 @@ export class UltimateSet {
     this.scale = 1;
     this.queue = [];
     this.queueLook = null;
+    this.changes = SceneMode.changes;
+  }
+
+  followChoice() {
+    if (this.changes !== SceneMode.changes) this.trouble = null;
+    this.changes = SceneMode.changes;
+    if (SceneMode.flat && (this.picture || this.queue.length > 0)) this.free();
+  }
+
+  get isWanted() {
+    return !SceneMode.flat && !this.trouble;
   }
 
   static lookOf({ player }) {
@@ -29,7 +42,7 @@ export class UltimateSet {
   }
 
   isReady(state) {
-    return this.picture !== null && this.waiting === 0 && !this.picture.lost && this.look === UltimateSet.lookOf(state);
+    return !SceneMode.flat && this.picture !== null && this.waiting === 0 && !this.picture.lost && this.look === UltimateSet.lookOf(state);
   }
 
   get sharpness() {
@@ -37,8 +50,9 @@ export class UltimateSet {
   }
 
   steps(state) {
+    this.followChoice();
     const look = UltimateSet.lookOf(state);
-    if (!look || this.trouble || this.isReady(state)) return [];
+    if (!this.isWanted || !look || this.isReady(state)) return [];
     const { settings } = state.player.ultimate;
     const work = [
       () => { this.picture = new UltimateSolid(UltimateSet.firstLevel(this.scale), settings); },
@@ -65,7 +79,9 @@ export class UltimateSet {
   }
 
   tend(state) {
-    if (state.cinematic || this.trouble) return;
+    if (state.cinematic) return;
+    this.followChoice();
+    if (!this.isWanted) return;
     const look = UltimateSet.lookOf(state);
     if (!look) return;
     if (this.isReady(state)) return;
@@ -111,13 +127,14 @@ export class UltimateSet {
   fail(error) {
     this.free();
     this.trouble = error;
+    SceneMode.report(error);
   }
 
   keepUp(game, render) {
     const { picture } = this;
     for (let index = 0; index < speed.tries; index++) if (game.timeOf(() => this.draw(render)) <= picture.level.limit) return null;
     const next = levels[levels.indexOf(picture.level) + 1];
-    if (!next) throw new Error('This device draws the 3D ultimate too slowly');
+    if (!next) throw new SceneTrouble('slow', 'This device draws the 3D ultimate too slowly');
     picture.tune(next);
     return LoadingScreen.WAIT;
   }

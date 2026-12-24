@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, press, run, storage } from './helpers/headless.mjs';
+import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
 import { PORTAL_DIVE } from '../data/menuScene.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -192,6 +193,12 @@ test('menu settings change volume, comfort and Simple Mode and are saved', () =>
   click(game, settingsPanel.comfortControl.flashButton);
   click(game, settingsPanel.doneButton);
   assert.equal(settingsPanel.active, false);
+});
+
+test('every class and path says what it focuses on, in both text versions', () => {
+  CLASSES.flatMap((entry) => [entry, ...entry.paths]).forEach(({ id, focus }) => {
+    ['role', 'text'].forEach((part) => assert.ok(focus?.[part]?.standard && focus[part].simple, `${id} ${part}`));
+  });
 });
 
 test('the end screen works while a guide tip from the fight is still waiting', () => {

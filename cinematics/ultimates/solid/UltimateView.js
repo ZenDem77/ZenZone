@@ -6,7 +6,7 @@ import { Easing } from '../../Easing.js';
 import { Track } from '../../worldEnd/Track.js';
 import { InkFrames } from './InkFrames.js';
 
-const { view, bars, flash, unit } = SOLID_ULTIMATE;
+const { view, bars, flash, slow, unit } = SOLID_ULTIMATE;
 
 export class UltimateView {
   constructor(cinematic, picture) {
@@ -38,15 +38,22 @@ export class UltimateView {
     ctx.globalAlpha = opacity;
     ctx.drawImage(this.picture.render(time, cinematic.shown), 0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
     ctx.restore();
-    const { closeUpAt, impactAt, landAt } = cinematic;
+    const { closeUpAt, impactAt, strikeAt } = cinematic;
     if (time >= closeUpAt && time < impactAt) cinematic.closeUp.renderTitle(ctx, (time - closeUpAt) / (impactAt - closeUpAt));
-    if (time < landAt) return;
+    if (time < strikeAt) return;
     this.renderNumbers(ctx, opacity);
-    CinematicOverlay.renderFill(ctx, cinematic.art.colors.core, Comfort.flash(flash.opacity) * Easing.clamp01(1 - (time - landAt) / flash.duration));
+    CinematicOverlay.renderFill(ctx, cinematic.art.colors.core, Comfort.flash(flash.opacity) * Easing.clamp01(1 - (time - strikeAt) / flash.duration));
+  }
+
+  get numberEye() {
+    const { cinematic: { shown }, picture } = this;
+    const steady = picture.play.tempo.snap + view.numberWait;
+    return this.time < steady ? picture.see(steady, shown) : picture.eye;
   }
 
   spreadNumbers() {
-    const { ground, eye } = this.picture;
+    const { ground } = this.picture;
+    const eye = this.numberEye;
     const placed = [];
     return this.cinematic.state.damageNumbers.numbers.map((number) => {
       const { x, y, depth, scale } = eye.project(ground.place(number, view.numberHigh));
@@ -71,7 +78,8 @@ export class UltimateView {
   }
 
   renderNumbers(ctx, opacity) {
-    const { ground, eye } = this.picture;
+    const { ground } = this.picture;
+    const eye = this.numberEye;
     const settled = Track.smooth(this.picture.top(this.time), 0.6, 1);
     ctx.save();
     ctx.globalAlpha = opacity;
@@ -90,6 +98,7 @@ export class UltimateView {
 
   renderBars(ctx) {
     const { settings } = this.cinematic;
-    CinematicOverlay.renderBars(ctx, settings.bars, Track.smooth(this.time, 0, bars.from) * (1 - Track.smooth(this.time, bars.to, this.cinematic.duration)));
+    const squeeze = 1 + slow.bars * this.picture.play.hush(this.time);
+    CinematicOverlay.renderBars(ctx, settings.bars, squeeze * Track.smooth(this.time, 0, bars.from) * (1 - Track.smooth(this.time, bars.to, this.cinematic.duration)));
   }
 }

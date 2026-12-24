@@ -1,5 +1,6 @@
 import { CLASSES } from '../../data/classes.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
+import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
 import { FieldState } from './FieldState.js';
@@ -67,6 +68,8 @@ export class UltimatePage {
     const { game, field } = this;
     const { ultimates } = game;
     this.busy = true;
+    SceneMode.flat = !solid;
+    SceneMode.tell();
     this.arrange();
     ultimates.tend = () => {};
     if (solid) {

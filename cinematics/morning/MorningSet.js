@@ -1,5 +1,7 @@
 import { SOLID_MORNING } from '../../data/morning/solid.js';
+import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
+import { SceneTrouble } from '../SceneTrouble.js';
 import { EndingStage } from '../ending/EndingStage.js';
 import { MorningCast } from './MorningCast.js';
 import { MorningSolid } from './solid/MorningSolid.js';
@@ -13,6 +15,17 @@ export class MorningSet {
     this.look = null;
     this.waiting = 0;
     this.scale = 1;
+    this.changes = SceneMode.changes;
+  }
+
+  followChoice() {
+    if (this.changes !== SceneMode.changes) this.trouble = null;
+    this.changes = SceneMode.changes;
+    if (SceneMode.flat) this.free();
+  }
+
+  get isWanted() {
+    return !SceneMode.flat && !this.trouble;
   }
 
   get ready() {
@@ -29,7 +42,8 @@ export class MorningSet {
 
   steps(game, run) {
     const look = [run.classId, ...run.player.path].join('-');
-    if (this.trouble) return [];
+    this.followChoice();
+    if (!this.isWanted) return [];
     if (this.ready && this.look === look) return [() => this.greet(run)];
     this.free();
     this.look = look;
@@ -62,6 +76,7 @@ export class MorningSet {
     } catch (error) {
       this.free();
       this.trouble = error;
+      SceneMode.report(error);
     }
     return null;
   }
@@ -71,7 +86,7 @@ export class MorningSet {
     const best = Math.min(...Array.from({ length: speed.tries }, () => game.timeOf(() => this.draw(time))));
     if (best <= picture.level.limit) return null;
     const next = levels[levels.indexOf(picture.level) + 1];
-    if (!next) throw new Error('This device draws the 3D morning too slowly');
+    if (!next) throw new SceneTrouble('slow', 'This device draws the 3D morning too slowly');
     picture.tune(next);
     return LoadingScreen.WAIT;
   }

@@ -15,7 +15,7 @@ import { ThemePanel } from '../ui/ThemePanel.js';
 export class MenuState extends State {
   constructor(game) {
     super(game);
-    this.settingsPanel = new SettingsPanel(game.audio, game.tutorialProgress);
+    this.settingsPanel = new SettingsPanel(game);
     this.latest = null;
     this.entries = [];
     this.age = 0;

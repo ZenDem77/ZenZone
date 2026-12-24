@@ -22,12 +22,14 @@ import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
 import { Comfort } from './systems/Comfort.js';
+import { SceneMode } from './systems/SceneMode.js';
 import { MusicSystem } from './systems/MusicSystem.js';
 import { AmbienceSystem } from './systems/AmbienceSystem.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
 import { UltimateSet } from './cinematics/ultimates/solid/UltimateSet.js';
+import { Canvas3D } from './cinematics/worldEnd/solid/gl/Canvas3D.js';
 import { FirstRunGuide } from './guide/FirstRunGuide.js';
 import { GuideRecord } from './guide/GuideRecord.js';
 
@@ -61,6 +63,7 @@ export class Game {
     if (CONFIG.statDebug) StatSystem.printDebug();
     const settings = SaveSystem.loadSettings();
     Comfort.apply(settings);
+    SceneMode.apply(settings);
     this.audio = new AudioSystem(settings);
     this.music = new MusicSystem(this.audio);
     this.ambience = new AmbienceSystem(this.audio);
@@ -104,7 +107,12 @@ export class Game {
     window.addEventListener('keydown', () => this.audio.unlock());
   }
 
+  saveSettings() {
+    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings });
+  }
+
   start() {
+    SceneMode.check(Canvas3D.probe);
     this.changeState('Menu');
     this.running = true;
     this.lastFrameTime = performance.now() / 1000;

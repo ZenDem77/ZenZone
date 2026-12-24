@@ -30,6 +30,14 @@ export class WarPlay extends SolidPlay {
     return Track.at(this.script.hero.high, time);
   }
 
+  ride(time) {
+    return this.high(time);
+  }
+
+  subject(time) {
+    return [0, this.high(time) + 1, 0];
+  }
+
   stones(time, rocks, eye) {
     if (time < this.beats.land) this.hover(time, rocks);
     else super.stones(time, rocks, eye);
@@ -134,6 +142,19 @@ export class WarPlay extends SolidPlay {
     }
     const age = (time - this.beats.land) / 0.16;
     if (age >= 0 && age < 1) SolidPlay.star(streaks, eye, Vec.add(this.heart, [0, 0.7, 0]), 6 * (1 - age), [4, 1.9, 0.7], 0.3);
+  }
+
+  gleam(time, streaks) {
+    const { hoops, motes } = this.script.slow;
+    const hush = this.hush(time);
+    const passed = this.tempo.since(time);
+    for (let index = 0; index < hoops.count; index++) {
+      const born = hoops.first + index * hoops.gap;
+      const age = (passed - born) / hoops.life;
+      if (age <= 0 || age >= 1) continue;
+      SolidPlay.hoop(streaks, { at: [0, this.high(this.tempo.at(born)) + 0.3 + age * 1.6, 0], across: [1, 0, 0], along: [0, 0, 1], reach: hoops.reach[0] + (hoops.reach[1] - hoops.reach[0]) * Track.ease('out', age), wide: hoops.wide * (1 - age * 0.7), color: Vec.scale(hoops.color, hush * (1 - age) ** 1.4), seed: index * 2.1 });
+    }
+    this.float(streaks, this.embers, passed, { ...this.script.embers, ...motes, at: [0, this.high(time) - motes.high * 0.5, 0], share: hush });
   }
 
   renderSpurts(time, streaks) {

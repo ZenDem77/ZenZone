@@ -13,8 +13,7 @@ import { ClassSystem } from '../systems/ClassSystem.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
-import { SaveSystem } from '../systems/SaveSystem.js';
-import { Comfort } from '../systems/Comfort.js';
+import { SceneMode } from '../systems/SceneMode.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
 import { CalloutText } from '../effects/CalloutText.js';
 import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
@@ -52,6 +51,7 @@ import { BOND } from '../data/companion.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { ItemUseSystem } from '../systems/ItemUseSystem.js';
 import { PAUSE_TEXT } from '../data/menuText.js';
+import { SCENE_TEXT } from '../data/sceneText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Song } from '../systems/Song.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
@@ -237,6 +237,26 @@ export class CombatState extends State {
     this.ultimateScene = new UltimateCinematic(this, ultimate);
   }
 
+  sceneSteps() {
+    return this.ultimateSteps();
+  }
+
+  refreshScenes() {
+    if (this.sceneChanges === SceneMode.changes || this.cinematic) return false;
+    this.sceneChanges = SceneMode.changes;
+    const steps = this.sceneSteps();
+    this.game.showLoading(steps, { subtitle: TutorialText.pick(SCENE_TEXT.loading, this.game.tutorialProgress.simpleMode), minTime: CONFIG.loading.shortTime });
+    return steps.length > 0;
+  }
+
+  tellSceneTrouble() {
+    if (!SceneMode.news || this.cinematic || this.notice.text) return;
+    this.notice.show(TutorialText.pick(SCENE_TEXT.notices[SceneMode.trouble], this.game.tutorialProgress.simpleMode));
+    UiSounds.emit('uiWarn');
+    SceneMode.tell();
+    this.game.saveSettings();
+  }
+
   ultimateSteps() {
     return this.game.ultimates.steps(this);
   }
@@ -287,6 +307,7 @@ export class CombatState extends State {
   }
 
   resetCombat() {
+    this.sceneChanges = SceneMode.changes;
     this.paused = false;
     this.projectiles = [];
     this.fadingProjectiles = [];
@@ -525,7 +546,7 @@ export class CombatState extends State {
     const volumeChanged = this.pauseMenu.volumeControl.handleInput(input, this.game.audio);
     const musicChanged = this.pauseMenu.musicControl.handleInput(input, this.game.audio);
     const comfortChanged = this.pauseMenu.comfortControl.handleInput(input);
-    if (volumeChanged || musicChanged || comfortChanged) SaveSystem.saveSettings({ ...this.game.audio.settings, ...Comfort.settings });
+    if (volumeChanged || musicChanged || comfortChanged) this.game.saveSettings();
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
@@ -713,7 +734,8 @@ export class CombatState extends State {
     this.characterButton.update(realDt);
     this.notice.update(realDt);
     this.ultimateHint.update(realDt);
-    this.game.ultimates.tend(this);
+    if (!this.refreshScenes()) this.game.ultimates.tend(this);
+    this.tellSceneTrouble();
     this.skillCluster.update(realDt, this.player, this.game.clock, (slot) => this.sound(SKILL_READY_SOUNDS[slot]));
     if (!this.dying) this.player?.updateRealtime(realDt, this.game.clock, this);
     if (this.showsGuide) this.game.guide.updateRealtime(realDt);

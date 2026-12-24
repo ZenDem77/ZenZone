@@ -81,19 +81,28 @@ layout(location = 2) in vec4 aHome;
 layout(location = 3) in vec4 aMove;
 layout(location = 4) in vec4 aTurn;
 uniform mat4 uMatrix;
-uniform vec4 uStand, uFling;
+uniform vec4 uStand, uFling, uVeil;
+uniform vec3 uEye;
 uniform float uTime;
 vec2 stood(vec2 q) { return uStand.xy + vec2(q.x * uStand.z + q.y * uStand.w, q.y * uStand.z - q.x * uStand.w); }
 vec3 spun(vec3 v, vec3 axis, float angle) { return v * cos(angle) + cross(axis, v) * sin(angle) + axis * dot(axis, v) * (1. - cos(angle)); }
+float unveiled(vec3 at) {
+  if (uVeil.w <= 0.) return 1.;
+  vec3 goal = uVeil.xyz - uEye, away = at - uEye;
+  float share = dot(away, goal) / dot(goal, goal), wide = uVeil.w * clamp(share, 0., 1.);
+  float aside = share > 0. && share < 1. ? smoothstep(wide * .75, wide + .01, length(away - goal * share)) : 1.;
+  return aside * smoothstep(1.4, 3.4, length(away));
+}
 vec3 flung(out vec3 normal) {
   float age = uTime - aHome.z, share = 1. - exp(-age * 17.) * cos(age * 19.), far = (1. - exp(-uFling.x * age)) / uFling.x;
   vec3 axis = normalize(aTurn.xyz + 1e-4), shift = vec3(aMove.x, aMove.z, aMove.y) * mix(far, share, aHome.w);
   shift.y -= (1. - aHome.w) * uFling.y * .5 * age * age;
   float angle = aTurn.w * mix((1. - exp(-uFling.z * age)) / uFling.z, share, aHome.w);
-  vec3 p = spun(aPoint + vec3(0., .2, 0.), axis, angle) - vec3(0., .2, 0.) + vec3(aHome.x, 0., aHome.y) + shift;
+  vec3 middle = vec3(aHome.x, 0., aHome.y) + shift, p = spun(aPoint + vec3(0., .2, 0.), axis, angle) - vec3(0., .2, 0.);
   normal = spun(aNormal, axis, angle);
-  float swirl = uFling.w * age * (1. - aHome.w) / (.6 + length(p.xz) * .12);
+  float swirl = uFling.w * age * (1. - aHome.w) / (.6 + length(middle.xz + p.xz) * .12);
   mat2 round_ = mat2(cos(swirl), sin(swirl), -sin(swirl), cos(swirl));
+  p = middle + p * mix(unveiled(vec3(stood(round_ * middle.xz), middle.y).xzy), 1., aHome.w);
   p.xz = round_ * p.xz;
   normal.xz = round_ * normal.xz;
   p.xz = stood(p.xz);

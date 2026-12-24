@@ -70,8 +70,15 @@ export const CLASSES = [
     name: 'Swordsman',
     color: '#00b2e1',
     weapon: 'Sword',
-    range: 'Limited',
+    range: 'Short',
     spaceSkill: { name: 'Parry', description: 'Deals damage on success' },
+    focus: {
+      role: { standard: 'Sturdy close-range fighter', simple: 'Strong up close' },
+      text: {
+        standard: 'Stays near the enemy, blocks at the right moment and strikes back. High HP and defense forgive mistakes.',
+        simple: 'Fight up close. Block in time, then hit back. You can take a lot of hits.',
+      },
+    },
     stats: CONFIG.classStats.melee,
     statMultipliers: { damage: 0.95, maxHp: 1.2, defense: 1.2 },
     attack: CONFIG.classAttacks.melee,
@@ -87,8 +94,15 @@ export const CLASSES = [
     name: 'Archer',
     color: '#00e16e',
     weapon: 'Bow',
-    range: 'Longer',
+    range: 'Long',
     spaceSkill: { name: 'Evade', description: 'Slows time on success' },
+    focus: {
+      role: { standard: 'Quick long-range shooter', simple: 'Strong from far away' },
+      text: {
+        standard: 'Keeps a distance, stays on the move and shoots. High damage and speed, but low HP and defense.',
+        simple: 'Shoot from far away and keep moving. You hit hard, but get hurt easily.',
+      },
+    },
     stats: CONFIG.classStats.ranged,
     statMultipliers: { damage: 1.1, maxHp: 0.85, defense: 0.8 },
     attack: CONFIG.classAttacks.ranged,

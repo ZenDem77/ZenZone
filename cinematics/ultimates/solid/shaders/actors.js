@@ -43,12 +43,12 @@ out vec4 oColor;
 uniform sampler2D uPicture;
 uniform vec4 uCell;
 uniform vec3 uEye, uAcross, uTall, uRimColor, uHotColor;
-uniform float uFlash, uGone;
+uniform float uFlash, uGone, uThin;
 ${NOISE}${FLAT_SHARE}${LIGHT}
 void main() {
   vec2 at = vSpot * vec2(.5, -.5) + .5;
   vec4 paint = texture(uPicture, uCell.xy + at * uCell.zw);
-  if (paint.a < .5) discard;
+  if (paint.a < .5 || (uThin > 0. && speckle(gl_FragCoord.xy + 5.) < uThin)) discard;
   vec3 flat_ = paint.rgb / max(paint.a, .01);
   float grain = noise(vec3(vSpot * 5., 3.)) * .75 + noise(vec3(vSpot * 13., 6.)) * .25;
   if (uGone > 0. && grain < uGone * 1.1 - .05) discard;

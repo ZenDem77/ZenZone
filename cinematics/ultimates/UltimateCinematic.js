@@ -26,6 +26,7 @@ export class UltimateCinematic {
     this.from = { x: camera.viewX + camera.viewWidth / 2, y: camera.viewY + camera.viewHeight / 2 };
     const picture = state.game.ultimates.begin(state, ultimate);
     this.view = picture ? new UltimateView(this, picture) : null;
+    this.strikeAt = picture ? picture.play.tempo.snap : this.landAt;
     this.frame = this.createFrame(picture ? state.game.ultimates.sharpness : 1);
     this.events = this.timeline();
     this.applyCamera();
@@ -62,6 +63,7 @@ export class UltimateCinematic {
     this.state.game.sharpen(1);
     this.view = null;
     this.frame.index = null;
+    this.events = this.events.filter(({ slow }) => !slow);
   }
 
   attempt(draw) {
@@ -94,9 +96,10 @@ export class UltimateCinematic {
   solidTimeline() {
     const { state, ultimate } = this;
     const { sound, solid } = ultimate.settings;
+    const { tempo } = this.view.picture.play;
     return [
-      ...solid.script.cues.map(({ at, name, pitch }) => ({ at, action: () => state.sound(name, pitch ? { pitch } : undefined) })),
-      { at: this.landAt, action: () => { state.sound(`${sound}Solid`); this.land(); } },
+      ...solid.script.cues.map(({ at, slow, name, pitch }) => ({ at: at ?? tempo.at(slow), slow: slow !== undefined, action: () => state.sound(name, pitch ? { pitch } : undefined) })),
+      { at: this.strikeAt, action: () => { state.sound(`${sound}Solid`); this.land(); } },
     ].sort((a, b) => a.at - b.at);
   }
 
@@ -111,7 +114,7 @@ export class UltimateCinematic {
   }
 
   update(realDt) {
-    this.time += realDt;
+    this.time = this.isSolid ? this.view.picture.play.tempo.advance(this.time, realDt) : this.time + realDt;
     if (this.time >= this.slashesAt && this.time < this.landAt) this.ultimate.progress(Easing.inOut(this.slashShare), this.state);
     while (this.events.length > 0 && this.time >= this.events[0].at) this.events.shift().action();
     this.applyCamera();
@@ -144,7 +147,7 @@ export class UltimateCinematic {
   }
 
   hudAlpha() {
-    return Easing.clamp01((this.time - this.landAt) / this.settings.timing.release);
+    return Easing.clamp01((this.time - this.strikeAt) / (this.duration - this.strikeAt));
   }
 
   dimAmount() {
