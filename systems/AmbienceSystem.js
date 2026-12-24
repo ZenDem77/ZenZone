@@ -16,7 +16,7 @@ export class AmbienceSystem {
     const player = area ? state.player : null;
     this.audio.space.listen(player);
     if (!this.audio.canPlay || !player) {
-      this.audio.syncBeds({});
+      this.audio.syncBeds(this.audio.canPlay ? state.beds ?? {} : {});
       return;
     }
     const wanted = { [area.bed]: { level: state.paused ? this.settings.pausedLevel : 1 } };

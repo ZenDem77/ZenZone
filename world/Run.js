@@ -9,6 +9,8 @@ export class Run {
   constructor(classId, slot) {
     this.classId = classId;
     this.slot = slot;
+    this.name = '';
+    this.savedAt = 0;
     this.difficulty = 1;
     this.playtime = 0;
     this.player = null;
@@ -21,6 +23,23 @@ export class Run {
     this.quests = new QuestLog();
     this.titles = new TitleBook();
     this.totemLevel = null;
+  }
+
+  static restore(data, slot) {
+    const run = new Run(data.classId, slot);
+    run.name = data.name;
+    run.savedAt = data.savedAt;
+    run.difficulty = data.difficulty;
+    run.playtime = data.playtime;
+    run.bossesDefeated = [...(data.bossesDefeated ?? [])];
+    run.crystalsClaimed = [...data.crystalsClaimed];
+    run.legendsSinceCrystal = data.legendsSinceCrystal;
+    run.guide = new GuideRecord(data.guide);
+    run.discoveries = new Discoveries(data.discoveries);
+    run.gates = new GateBoard(data.gates);
+    run.quests = new QuestLog(data.quests);
+    run.titles = new TitleBook(data.titles);
+    return run;
   }
 
   get bossDefeated() {

@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { KeyCap } from './KeyCap.js';
 import { RichText } from './RichText.js';
 import { LessonControls } from './LessonControls.js';
@@ -55,20 +56,14 @@ export class InstructionPanel {
   }
 
   render(ctx, content, mouse) {
-    const { width, y, padding, radius } = this.settings;
+    const { width, y, padding, seed } = this.settings;
     const { theme } = CONFIG;
     const { text, lines, lineHeight, height } = this.layout(ctx, content);
     const left = (CONFIG.canvas.width - width) / 2;
     const top = y - (height + y) * (1 - this.slideOffset());
     const centerX = CONFIG.canvas.width / 2;
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(left, top, width, height, radius);
-    ctx.fillStyle = theme.panel;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.outline;
-    ctx.stroke();
+    ThemePanel.parchment(ctx, left, top, width, Math.round(height), seed);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = theme.textMuted;

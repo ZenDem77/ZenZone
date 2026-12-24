@@ -9,13 +9,11 @@ import { BossRoomState } from './states/BossRoomState.js';
 import { DungeonState } from './states/DungeonState.js';
 import { EndState } from './states/EndState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
+import { SaveDetailState } from './states/SaveDetailState.js';
+import { NameState } from './states/NameState.js';
 import { TutorialState } from './states/TutorialState.js';
 import { TutorialHubState } from './states/TutorialHubState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
-import { Discoveries } from './world/Discoveries.js';
-import { GateBoard } from './world/GateBoard.js';
-import { TitleBook } from './world/TitleBook.js';
-import { QuestLog } from './world/QuestLog.js';
 import { Run } from './world/Run.js';
 import { CheckpointSystem } from './systems/CheckpointSystem.js';
 import { SaveSystem } from './systems/SaveSystem.js';
@@ -24,6 +22,7 @@ import { AudioSystem } from './systems/AudioSystem.js';
 import { Comfort } from './systems/Comfort.js';
 import { AmbienceSystem } from './systems/AmbienceSystem.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
+import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
 import { FirstRunGuide } from './guide/FirstRunGuide.js';
 import { GuideRecord } from './guide/GuideRecord.js';
@@ -59,10 +58,13 @@ export class Game {
     this.guide = new FirstRunGuide(this);
     this.suspended = null;
     this.loading = new LoadingScreen();
+    this.dive = new PortalDive();
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
       SlotSelect: new SlotSelectState(this),
+      SaveDetail: new SaveDetailState(this),
+      NameJourney: new NameState(this),
       Map: new MapState(this),
       BossRoom: new BossRoomState(this),
       Dungeon: new DungeonState(this),
@@ -113,8 +115,9 @@ export class Game {
     if (steps.length > 0) this.loading.begin({ ...this.currentState.loadInfo(), ...info }, steps);
   }
 
-  startRun(classId, slot) {
+  startRun(classId, slot, name = '') {
     this.run = new Run(classId, slot);
+    this.run.name = name;
     this.run.guide = GuideRecord.fresh(this.tutorialProgress.guideStarted);
     this.guide.reset();
     this.guide.request('welcome');
@@ -151,17 +154,7 @@ export class Game {
   continueRun(slot, { revive = false } = {}) {
     const data = SaveSystem.load(slot);
     if (!data) return false;
-    this.run = new Run(data.classId, slot);
-    this.run.difficulty = data.difficulty;
-    this.run.playtime = data.playtime;
-    this.run.bossesDefeated = [...(data.bossesDefeated ?? [])];
-    this.run.crystalsClaimed = [...data.crystalsClaimed];
-    this.run.legendsSinceCrystal = data.legendsSinceCrystal;
-    this.run.guide = new GuideRecord(data.guide);
-    this.run.discoveries = new Discoveries(data.discoveries);
-    this.run.gates = new GateBoard(data.gates);
-    this.run.quests = new QuestLog(data.quests);
-    this.run.titles = new TitleBook(data.titles);
+    this.run = Run.restore(data, slot);
     this.guide.reset();
     const snapshot = revive ? null : data.snapshot ?? null;
     this.changeState('Map', { classId: data.classId, saveData: data, atEntrance: !revive && this.run.bossDefeated, snapshot });
@@ -172,13 +165,29 @@ export class Game {
     const { clock } = this;
     const state = this.suspended?.state ?? this.currentState;
     this.clock = this.suspended?.clock ?? clock;
+    this.stampRun();
     const saved = SaveSystem.save(this.run, state?.snapshot?.() ?? null);
     this.clock = clock;
     return saved;
   }
 
+  now() {
+    return Date.now();
+  }
+
+  stampRun() {
+    if (this.run) this.run.savedAt = this.now();
+  }
+
+  enterWorld(action) {
+    UiSounds.emit('portalDive');
+    this.setPointer(false);
+    this.dive.begin(action);
+  }
+
   recordDeath() {
     if (!this.run?.player) return;
+    this.stampRun();
     this.currentState.drops?.collectPermanent(this.run.player);
     this.run.totemLevel = CheckpointSystem.totemHolds(this.run.player) ? this.run.player.level : null;
     SaveSystem.saveRevive(this.run);
@@ -225,6 +234,14 @@ export class Game {
       this.updatesThisSecond++;
       return;
     }
+    Backdrop.update(this.step, this.input.mouse);
+    if (this.dive.active) {
+      this.dive.update(this.step);
+      UiSounds.flush(this.audio);
+      this.input.endTick();
+      this.updatesThisSecond++;
+      return;
+    }
     const stateBefore = this.currentState;
     const pausedBefore = Boolean(stateBefore.paused);
     this.runUpdate();
@@ -262,6 +279,10 @@ export class Game {
     const { ctx } = this;
     if (this.loading.covers) {
       this.loading.render(ctx);
+      return;
+    }
+    if (this.dive.active) {
+      this.dive.render(ctx, () => this.currentState.render(ctx));
       return;
     }
     Backdrop.render(ctx, this.currentState.backdrop ?? 'menu');

@@ -38,6 +38,18 @@ export class ProgressBar {
     return (Math.random() * 2 - 1) * settings.shake;
   }
 
+  renderTrim(ctx, x, radius) {
+    const { color, width, opacity } = CONFIG.theme.barTrim;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.roundRect(x - 3, this.y - 3, this.width + 6, this.height + 6, radius + 3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   render(ctx, fraction, label) {
     const { theme } = CONFIG;
     const x = this.centerX - this.width / 2 + this.shakeOffset();
@@ -75,6 +87,7 @@ export class ProgressBar {
       ctx.restore();
     }
 
+    this.renderTrim(ctx, x, radius);
     ctx.fillStyle = theme.textInverse;
     ctx.strokeStyle = theme.healthBarBack;
     ctx.lineWidth = 3;

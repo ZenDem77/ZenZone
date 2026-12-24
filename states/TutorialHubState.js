@@ -1,4 +1,5 @@
 import { State } from './State.js';
+import { CONFIG } from '../data/config.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
 import { TutorialHub } from '../tutorial/TutorialHub.js';
 
@@ -7,6 +8,14 @@ export class TutorialHubState extends State {
     super(game);
     this.hub = new TutorialHub(game.tutorialProgress);
     this.params = { returnTo: 'menu' };
+  }
+
+  get backdrop() {
+    return 'page';
+  }
+
+  get beds() {
+    return CONFIG.audio.ambience.menu;
   }
 
   enter(params = {}) {

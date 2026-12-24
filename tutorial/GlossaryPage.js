@@ -1,13 +1,18 @@
 import { CONFIG } from '../data/config.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
+import { TUTORIAL_UI } from '../data/tutorial.js';
+import { BookRenderer } from '../ui/character/BookRenderer.js';
+import { TextFit } from '../ui/TextFit.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
+import { UiSounds } from '../ui/UiSounds.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
-import { UiSounds } from '../ui/UiSounds.js';
 
 export class GlossaryPage {
   constructor() {
     this.selectedId = GLOSSARY_TERMS[0].id;
     this.boxes = [];
+    this.book = new BookRenderer();
     this.chips = GLOSSARY_TERMS.map((entry, index) => ({ entry, ...this.chipRect(index) }));
   }
 
@@ -16,11 +21,11 @@ export class GlossaryPage {
   }
 
   chipRect(index) {
-    const { top, left, columns, chipWidth, chipHeight, chipGap } = this.settings;
+    const { top, margin, columns, columnGap, chipHeight, chipGap } = this.settings;
+    const { left } = this.book.pages;
+    const width = (left.width - margin * 2 - columnGap * (columns - 1)) / columns;
     const rows = Math.ceil(GLOSSARY_TERMS.length / columns);
-    const column = Math.floor(index / rows);
-    const row = index % rows;
-    return { x: left + column * (chipWidth + chipGap), y: top + row * (chipHeight + chipGap), width: chipWidth, height: chipHeight };
+    return { x: left.x + margin + Math.floor(index / rows) * (width + columnGap), y: left.y + top + (index % rows) * (chipHeight + chipGap), width, height: chipHeight };
   }
 
   chipAt(point) {
@@ -47,57 +52,64 @@ export class GlossaryPage {
 
   render(ctx, mouse, simple, values) {
     const { theme } = CONFIG;
-    const settings = this.settings;
+    const { titleY, titleSize, dividerY, margin } = this.settings;
+    const { left } = this.book.pages;
+    const centerX = left.x + left.width / 2;
     ctx.save();
+    this.book.render(ctx);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    for (const chip of this.chips) {
-      const selected = chip.entry.id === this.selectedId;
-      const hovered = this.chipAt(mouse) === chip;
-      if (hovered) UiSounds.hover(`term-${chip.entry.id}`);
-      ctx.beginPath();
-      ctx.roundRect(chip.x, chip.y, chip.width, chip.height, chip.height / 2);
-      ctx.fillStyle = selected ? settings.selected : hovered ? theme.panelHover : theme.panel;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = selected ? settings.selected : theme.outline;
-      ctx.stroke();
-      ctx.fillStyle = selected ? theme.textInverse : theme.text;
-      ctx.font = `bold 15px ${theme.font}`;
-      ctx.fillText(TutorialText.pick(chip.entry.term, simple, values), chip.x + chip.width / 2, chip.y + chip.height / 2 + 1);
-    }
+    ctx.fillStyle = theme.text;
+    ctx.font = `bold ${titleSize}px ${theme.font}`;
+    ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossaryTitle, simple), centerX, left.y + titleY);
+    ThemePanel.divider(ctx, centerX, left.y + dividerY, left.width - margin * 2);
+    const hovered = this.chipAt(mouse);
+    this.chips.forEach((chip) => this.renderChip(ctx, chip, chip === hovered, simple, values));
     this.renderDefinition(ctx, simple, values);
     ctx.restore();
   }
 
+  renderChip(ctx, { entry, x, y, width, height }, hovered, simple, values) {
+    const { theme } = CONFIG;
+    const { selected, chipSize, chipPadding, wash } = this.settings;
+    const chosen = entry.id === this.selectedId;
+    if (hovered) UiSounds.hover(`term-${entry.id}`);
+    if (chosen || hovered) {
+      ctx.save();
+      ctx.globalAlpha *= chosen ? 1 : wash;
+      ctx.fillStyle = selected;
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = chosen ? theme.buttonText : theme.text;
+    TextFit.fillLine(ctx, TutorialText.pick(entry.term, simple, values), x + chipPadding, y + height / 2 + 1, width - chipPadding * 2, chipSize, { bold: chosen });
+  }
+
   renderDefinition(ctx, simple, values) {
     const { theme } = CONFIG;
-    const settings = this.settings;
+    const { padding, titleSize, titleY, dividerY, textY, hintBottom, hintSize } = this.settings;
+    const { right } = this.book.pages;
     const entry = GLOSSARY_TERMS.find((term) => term.id === this.selectedId);
-    const bottom = Math.max(...this.chips.map((chip) => chip.y + chip.height));
-    const height = bottom - settings.top;
-    const x = settings.panelLeft;
-    const width = settings.panelWidth;
-    ctx.beginPath();
-    ctx.roundRect(x, settings.top, width, height, settings.panelRadius);
-    ctx.fillStyle = theme.panel;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = settings.selected;
-    ctx.stroke();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
+    const width = right.width - padding * 2;
+    const centerX = right.x + right.width / 2;
+    ctx.textAlign = 'center';
     ctx.fillStyle = theme.text;
-    ctx.font = `bold ${settings.titleSize}px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(entry.term, simple, values), x + settings.padding, settings.top + settings.padding);
+    TextFit.fillLine(ctx, TutorialText.pick(entry.term, simple, values), centerX, right.y + titleY, width, titleSize, { bold: true });
+    ThemePanel.divider(ctx, centerX, right.y + dividerY, width);
+    ctx.fillStyle = theme.textMuted;
+    ctx.font = `italic ${hintSize}px ${theme.font}`;
+    ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossarySubtitle, simple), centerX, right.y + right.height - hintBottom);
+    ctx.textBaseline = 'top';
     const size = TutorialText.size(simple);
-    const lineHeight = size * CONFIG.tutorial.text.lineGap;
     ctx.font = `bold ${size}px ${theme.font}`;
-    const layout = RichText.layout(ctx, TutorialText.pickRich(entry.definition, simple, values), width - settings.padding * 2);
+    const layout = RichText.layout(ctx, TutorialText.pickRich(entry.definition, simple, values), width);
     this.boxes = RichText.render(ctx, layout, {
-      x: x + settings.padding,
-      y: settings.top + settings.padding + settings.titleSize + settings.padding,
-      lineHeight,
+      x: right.x + padding,
+      y: right.y + textY,
+      lineHeight: size * CONFIG.tutorial.text.lineGap,
       fontSize: size,
       align: 'left',
       color: theme.text,

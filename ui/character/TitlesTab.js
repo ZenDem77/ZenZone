@@ -45,7 +45,7 @@ export class TitlesTab extends CharacterTab {
     }) ?? null;
   }
 
-  update(input, rect, { player, state }) {
+  update(input, rect, { player, state, readOnly = false }) {
     const { titles } = state.game.run;
     const picked = this.groupButtons(rect, state.game.tutorialProgress.simpleMode).find(({ button }) => button.enabled && button.isClicked(input));
     if (picked) {
@@ -53,6 +53,7 @@ export class TitlesTab extends CharacterTab {
       this.hoveredId = null;
       return;
     }
+    if (readOnly) return;
     const id = this.rowAt(input.mouse, rect);
     this.hoveredId = titles.has(id) ? id : null;
     if (!id || !input.wasPressed('Mouse0')) return;

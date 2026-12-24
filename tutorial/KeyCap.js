@@ -20,9 +20,9 @@ export class KeyCap {
     ctx.fillStyle = flashing ? '#ffffff' : theme.text;
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.outline;
+    ctx.strokeStyle = theme.accent;
     ctx.stroke();
-    ctx.fillStyle = flashing ? theme.text : theme.textInverse;
+    ctx.fillStyle = flashing ? theme.text : theme.buttonText;
     ctx.font = `bold 14px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

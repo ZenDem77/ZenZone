@@ -54,6 +54,16 @@ export class VolumeControl {
     return true;
   }
 
+  renderLabelled(ctx, audio, label) {
+    const { labelSize, labelGap } = CONFIG.menus.pause.volume;
+    ctx.fillStyle = CONFIG.theme.text;
+    ctx.font = `bold ${labelSize}px ${CONFIG.theme.font}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, this.x - labelGap, this.y + this.height / 2);
+    this.render(ctx, audio);
+  }
+
   render(ctx, audio) {
     const { theme } = CONFIG;
     const s = this.iconSize;
@@ -84,7 +94,7 @@ export class VolumeControl {
     const filled = Math.round(audio.effectiveVolume * this.barCount);
     for (let i = 0; i < this.barCount; i++) {
       const barHeight = s * (0.35 + 0.65 * ((i + 1) / this.barCount));
-      ctx.fillStyle = i < filled ? theme.skillReady : theme.dashEmpty;
+      ctx.fillStyle = i < filled ? theme.accent : CONFIG.menus.volume.empty;
       ctx.fillRect(this.barX(i), this.y + s - barHeight, this.barWidth, barHeight);
     }
     ctx.restore();

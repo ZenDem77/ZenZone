@@ -82,9 +82,9 @@ export class GuideTriggers {
   }
 
   canShow(definition, state) {
-    if (definition.where === 'book') return state.canShowBookGuide();
+    if (definition.where === 'book') return Boolean(state.canShowBookGuide?.());
     if (definition.where === 'end') return Boolean(state.canShowEndGuide?.());
-    return state.canShowGuide();
+    return Boolean(state.canShowGuide?.());
   }
 
   isValid(entry, state) {

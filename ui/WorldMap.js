@@ -314,9 +314,26 @@ export class WorldMap {
 
   renderHint(ctx) {
     const { hint } = this.settings;
+    const { width, height } = CONFIG.canvas;
+    const text = this.text(WORLD_MAP_TEXT.hint);
+    const y = height - hint.bottom;
+    ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    OutlinedText.render(ctx, this.text(WORLD_MAP_TEXT.hint), CONFIG.canvas.width / 2, CONFIG.canvas.height - hint.bottom, hint.size);
+    ctx.font = TextFit.font(hint.size, { bold: true });
+    const wide = ctx.measureText(text).width + hint.padding * 2;
+    ctx.globalAlpha *= hint.opacity;
+    ctx.fillStyle = hint.background;
+    ctx.strokeStyle = hint.edge;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect((width - wide) / 2, y - hint.height / 2, wide, hint.height, hint.height / 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    OutlinedText.render(ctx, text, width / 2, y, hint.size);
   }
 
   questDetails(quest) {

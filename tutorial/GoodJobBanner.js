@@ -60,7 +60,7 @@ export class GoodJobBanner {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 5;
-    ctx.strokeStyle = theme.outline;
+    ctx.strokeStyle = theme.ink;
     ctx.strokeText(this.text, 0, 0);
     ctx.fillStyle = color;
     ctx.fillText(this.text, 0, 0);

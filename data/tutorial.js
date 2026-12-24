@@ -410,7 +410,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Your six stats', simple: 'Your stats' },
         text: {
           standard: 'Your stats are [[max HP]], [[damage]], [[attack speed]], [[penetration]], [[defense]] and [[movement speed]]. They grow on their own each [[level]]. The Stats ribbon shows where each number comes from.',
-          simple: 'You have six stats. They grow each level. Click a blue word, like [[damage]].',
+          simple: 'You have six stats. They grow each level. Click a violet word, like [[damage]].',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -654,7 +654,7 @@ export const TUTORIAL_UI = {
   comingSoon: { standard: 'Coming soon', simple: 'Coming soon' },
   glossary: { standard: 'Glossary', simple: 'Word list' },
   glossaryTitle: { standard: 'Glossary', simple: 'Word list' },
-  glossarySubtitle: { standard: 'Pick a word to see what it means. Blue words link to other words.', simple: 'Pick a word to learn it.' },
+  glossarySubtitle: { standard: 'Pick a word to see what it means. Violet words link to other words.', simple: 'Pick a word to learn it.' },
   trackLabel: { standard: '{name}: green levels are checkpoints', simple: '{name}: green means checkpoint' },
   simpleMode: { standard: 'Simple Mode', simple: 'Simple Mode' },
   classLabel: { standard: 'Class', simple: 'Class' },

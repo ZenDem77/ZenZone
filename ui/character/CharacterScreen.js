@@ -11,8 +11,8 @@ import { UiSounds } from '../UiSounds.js';
 export class CharacterScreen {
   static lastIndex = 0;
 
-  constructor() {
-    this.tabs = CHARACTER_TABS.map((definition) => new definition.tab(definition));
+  constructor(tabs = CHARACTER_TABS) {
+    this.tabs = tabs.map((definition) => new definition.tab(definition));
     this.activeIndex = 0;
     this.phase = 'closed';
     this.time = 0;

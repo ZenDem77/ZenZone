@@ -86,7 +86,7 @@ test('Apex Zen is level 105 with 10% less HP, 20% less damage and the same defen
   assert.deepEqual([1, 2].map((difficulty) => new Boss(0, 0, difficulty).level), [18, 45]);
 });
 
-test('the level gap weakens hits on Apex Zen by 35% at most, and other enemies keep the usual limit', () => {
+test('the level gap weakens hits on Apex Zen by 70% at most, like every other enemy', () => {
   const { boss, player } = zenRoom(3);
   const share = (target, level) => {
     player.level = level;
@@ -97,7 +97,7 @@ test('the level gap weakens hits on Apex Zen by 35% at most, and other enemies k
     target.level = own;
     return dealt / even;
   };
-  for (const [level, expected] of [[60, 0.65], [90, 0.65], [95, 0.7], [100, 0.85]]) assert.ok(Math.abs(share(boss, level) - expected) < 0.001, `${level}`);
+  for (const [level, expected] of [[60, 0.3], [81, 0.3], [82, 0.31], [91, 0.58], [95, 0.7], [100, 0.85]]) assert.ok(Math.abs(share(boss, level) - expected) < 0.001, `${level}`);
   const other = new Boss(0, 0, 2);
   assert.ok(Math.abs(share(other, 10) - CONFIG.damage.levelFactorMin) < 0.001);
 });

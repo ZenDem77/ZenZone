@@ -1,81 +1,149 @@
 import { CONFIG } from '../data/config.js';
 import { getClass } from '../data/classes.js';
+import { SAVE_TEXT } from '../data/menuText.js';
 import { ClassLook } from '../render/ClassLook.js';
-import { ClassSystem } from '../systems/ClassSystem.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
 import { Run } from '../world/Run.js';
-import { Button } from './Button.js';
+import { SaveLabel } from './saves/SaveLabel.js';
+import { SealRenderer } from './saves/SealRenderer.js';
+import { TextFit } from './TextFit.js';
+import { ThemePanel } from './ThemePanel.js';
 import { UiSounds } from './UiSounds.js';
 
 export class SaveSlotCard {
   constructor(slot, x, y, width, height) {
-    this.slot = slot;
-    this.x = x;
-    this.y = y;
-    this.width = width;
-    this.height = height;
+    Object.assign(this, { slot, x, y, width, height });
     this.data = null;
-    const { margin, bottom, height: buttonHeight } = CONFIG.menus.slotCard.deleteButton;
-    this.deleteButton = new Button({ x: x + margin, y: y + height - bottom, width: width - margin * 2, height: buttonHeight, label: 'Delete', quiet: true, sound: null });
-    this.notice = null;
+    this.warned = false;
+    this.hover = 0;
+    this.time = 0;
+  }
+
+  get settings() {
+    return CONFIG.menus.slotCard;
   }
 
   contains(point) {
-    return point.x >= this.x && point.x <= this.x + this.width
-      && point.y >= this.y && point.y <= this.y + this.height
-      && !(this.deleteButton.enabled && this.deleteButton.contains(point));
+    return point.x >= this.x && point.x <= this.x + this.width && point.y >= this.y && point.y <= this.y + this.height;
   }
 
   isClicked(input) {
     return input.wasPressed('Mouse0') !== null && this.contains(input.mouse);
   }
 
-  render(ctx, mouse, { selectable, showDelete }) {
+  update(realDt, mouse) {
+    const step = realDt / this.settings.hoverTime;
+    this.time += realDt;
+    this.hover = Math.max(0, Math.min(1, this.hover + (this.contains(mouse) ? step : -step)));
+  }
+
+  render(ctx, mouse, { simple, now }) {
     const { theme } = CONFIG;
-    const { card, slotCard } = CONFIG.menus;
-    const { icon, name, detail, notice } = slotCard;
-    const hovered = selectable && this.contains(mouse);
-    if (hovered) UiSounds.hover(`slot-${this.slot}`);
-    const classDef = this.data ? getClass(this.data.classId) : null;
-    const centerX = this.x + this.width / 2;
-
-    ctx.fillStyle = hovered ? theme.panelHover : theme.panel;
-    ctx.strokeStyle = hovered && classDef ? classDef.color : theme.outline;
-    ctx.lineWidth = card.outlineWidth;
-    ctx.globalAlpha = selectable ? 1 : slotCard.disabledOpacity;
-    ctx.beginPath();
-    ctx.roundRect(this.x, this.y, this.width, this.height, card.cornerRadius);
-    ctx.fill();
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    ctx.textAlign = 'center';
+    const { seeds, lift } = this.settings;
+    if (this.contains(mouse)) UiSounds.hover(`slot-${this.slot}`);
+    ctx.save();
+    ctx.translate(this.x, this.y - lift * this.hover);
+    ctx.save();
+    if (!this.data) ctx.globalAlpha *= this.settings.disabledOpacity + (1 - this.settings.disabledOpacity) * this.hover;
+    ThemePanel.parchment(ctx, 0, 0, this.width, this.height, seeds[(this.slot - 1) % seeds.length]);
+    ctx.restore();
+    this.renderEdge(ctx);
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = theme.textMuted;
-    ctx.font = `bold ${slotCard.slot.size}px ${theme.font}`;
-    ctx.fillText(`Slot ${this.slot}`, centerX, this.y + slotCard.slot.y);
-
-    if (!this.data) {
-      ctx.fillStyle = theme.textMuted;
-      ctx.font = `bold ${name.size}px ${theme.font}`;
-      ctx.fillText('Empty', centerX, this.y + this.height / 2);
-    } else {
-      ClassLook.renderIcon(ctx, classDef, this.data.classPath, centerX, this.y + icon.y, icon.radius);
-      ctx.fillStyle = theme.text;
-      ctx.font = `bold ${name.size}px ${theme.font}`;
-      ctx.fillText(ClassSystem.nameFor(classDef, this.data.classPath), centerX, this.y + name.y);
-      ctx.font = `${detail.size}px ${theme.font}`;
-      ctx.fillText(`Level ${this.data.level}`, centerX, this.y + detail.rows[0]);
-      ctx.fillText(`Difficulty: ${Run.difficultyName(this.data.difficulty)}`, centerX, this.y + detail.rows[1]);
-      ctx.fillText(`Playtime ${Run.formatTime(this.data.playtime)}`, centerX, this.y + detail.rows[2]);
-    }
-
-    if (this.notice) {
+    if (this.data) this.renderSave(ctx, simple, now);
+    else this.renderEmpty(ctx, simple);
+    if (this.warned) {
+      ctx.textAlign = 'center';
       ctx.fillStyle = theme.danger;
-      ctx.font = `bold ${notice.size}px ${theme.font}`;
-      ctx.fillText(this.notice, centerX, this.y + this.height - (showDelete ? notice.aboveDelete : notice.bottom));
+      TextFit.fillLine(ctx, TutorialText.pick(SAVE_TEXT.overwrite, simple), this.width / 2, this.settings.notice.y, this.width - this.settings.padding * 2, this.settings.notice.size, { bold: true });
     }
+    ctx.restore();
+  }
 
-    this.deleteButton.enabled = showDelete && this.data !== null;
-    if (this.deleteButton.enabled) this.deleteButton.render(ctx, mouse);
+  renderEdge(ctx) {
+    if (this.hover <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= this.hover;
+    ctx.strokeStyle = CONFIG.theme.accent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(9, 9, this.width - 18, this.height - 18);
+    ctx.restore();
+  }
+
+  renderEmpty(ctx, simple) {
+    const { theme } = CONFIG;
+    const { empty } = this.settings;
+    const centerX = this.width / 2;
+    ctx.save();
+    ctx.strokeStyle = theme.textMuted;
+    ctx.lineWidth = empty.width;
+    ctx.lineCap = 'round';
+    ctx.save();
+    ctx.translate(centerX, empty.y);
+    ctx.rotate(this.time * this.hover * 0.8);
+    ctx.setLineDash(empty.dash);
+    ctx.beginPath();
+    ctx.arc(0, 0, empty.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(centerX - empty.plus, empty.y);
+    ctx.lineTo(centerX + empty.plus, empty.y);
+    ctx.moveTo(centerX, empty.y - empty.plus);
+    ctx.lineTo(centerX, empty.y + empty.plus);
+    ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = theme.text;
+    ctx.font = `bold ${empty.titleSize}px ${theme.font}`;
+    ctx.fillText(TutorialText.pick(SAVE_TEXT.empty, simple), centerX, empty.titleY);
+    ctx.fillStyle = theme.textMuted;
+    ctx.font = `italic ${empty.hintSize}px ${theme.font}`;
+    ctx.fillText(TutorialText.pick(SAVE_TEXT.begin, simple), centerX, empty.hintY);
+    this.renderSlot(ctx, simple);
+  }
+
+  renderSlot(ctx, simple) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = CONFIG.theme.textMuted;
+    ctx.font = `${this.settings.slot.size}px ${CONFIG.theme.font}`;
+    ctx.fillText(TutorialText.pick(SAVE_TEXT.slot, simple, { slot: this.slot }), this.width - this.settings.padding, this.height - this.settings.padding);
+  }
+
+  renderSave(ctx, simple, now) {
+    const { theme } = CONFIG;
+    const { textX, padding, name, build, detail, seals, time, art } = this.settings;
+    const { data } = this;
+    const textWidth = this.width - textX - padding;
+    this.renderArt(ctx, art);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = theme.text;
+    TextFit.fillLine(ctx, SaveLabel.name(this.slot, data.name, simple), padding, name.y, this.width - padding * 2, name.size, { bold: true });
+    ctx.fillStyle = theme.accent;
+    TextFit.fillLine(ctx, SaveLabel.build(data), textX, build.y, textWidth, build.size, { bold: true });
+    ctx.fillStyle = theme.textMuted;
+    [Run.difficultyName(data.difficulty), SaveLabel.place(data, simple), Run.formatTime(data.playtime)].forEach((line, index) => {
+      TextFit.fillLine(ctx, line, textX, detail.rows[index], textWidth, detail.size);
+    });
+    if (this.warned) return;
+    CONFIG.difficulty.levels.forEach((_, index) => {
+      SealRenderer.render(ctx, padding + seals.radius + index * (seals.radius * 2 + seals.gap), seals.y, seals.radius, index, (data.bossesDefeated ?? []).includes(index + 1));
+    });
+    ctx.textAlign = 'right';
+    ctx.fillStyle = theme.textMuted;
+    ctx.font = `italic ${time.size}px ${theme.font}`;
+    ctx.fillText(SaveLabel.ago(data.savedAt, now, simple), this.width - padding, seals.y);
+    this.renderSlot(ctx, simple);
+  }
+
+  renderArt(ctx, { x, y, radius, grass, grassDrop }) {
+    const { portrait } = CONFIG.characterScreen;
+    ctx.save();
+    ctx.globalAlpha *= portrait.grass.opacity;
+    ctx.fillStyle = portrait.grass.color;
+    ctx.beginPath();
+    ctx.ellipse(x, y + grassDrop, grass[0] / 2, grass[1] / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ClassLook.renderIcon(ctx, getClass(this.data.classId), this.data.classPath, x, y, radius, this.time);
   }
 }
