@@ -117,7 +117,7 @@ if (problems.size === 0) {
 
 const design = fs.readFileSync(path.join(root, 'docs/GDD.md'), 'utf8');
 if (design.startsWith('PK')) report('docs/GDD.md', 'is a Word file, not Markdown');
-const tree = design.match(/```\nindex\.html\n([\s\S]*?)```/)?.[1] ?? '';
+const tree = design.match(/```\r?\nindex\.html\r?\n([\s\S]*?)```/)?.[1] ?? '';
 const listed = new Set();
 const folders = [];
 for (const line of tree.split(/\r?\n/).filter(Boolean)) {
