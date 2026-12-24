@@ -1,7 +1,7 @@
 import { CAMERA, HEAD, NOISE } from '../../../worldEnd/solid/shaders/common.js';
 import { HAZE, LAMPS, SAFE_NOISE, SHADE } from './light.js';
 
-const DEPTH = `
+export const DEPTH = `
 uniform sampler2D uDepth;
 uniform vec2 uClip;
 float awayAt(vec2 spot) {
@@ -135,15 +135,9 @@ void main() {
   oColor = vec4(sum / total, 1.);
 }`;
 
-export const GRADE = `${HEAD}
-in vec2 vSpot;
-out vec4 oColor;
-uniform sampler2D uTexture, uGlow;
-uniform float uTime, uExposure, uBloom, uEdge, uGrain, uSplit, uSharp, uPunch, uColor;
-uniform vec3 uShadows, uLights, uFlareColor;
-uniform vec4 uFlare;
-${NOISE}${SAFE_NOISE}${DEPTH}
-vec3 seen(vec2 spot) { return textureLod(uTexture, clamp(spot, .0005, .9995), 0.).rgb; }
+export const AGX = `
+uniform float uPunch, uColor;
+uniform vec3 uShadows, uLights;
 vec3 agx(vec3 c) {
   const mat3 into = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
   const mat3 back = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
@@ -158,7 +152,18 @@ vec3 agx(vec3 c) {
   c = luma + (c - luma) * uColor;
   return clamp(back * c, 0., 1.);
 }
-vec3 flare(vec2 spot) {
+`;
+
+export const GRADE = `${HEAD}
+in vec2 vSpot;
+out vec4 oColor;
+uniform sampler2D uTexture, uGlow;
+uniform float uTime, uExposure, uBloom, uEdge, uGrain, uSplit, uSharp;
+uniform vec3 uFlareColor;
+uniform vec4 uFlare;
+${NOISE}${SAFE_NOISE}${DEPTH}
+vec3 seen(vec2 spot) { return textureLod(uTexture, clamp(spot, .0005, .9995), 0.).rgb; }
+${AGX}vec3 flare(vec2 spot) {
   if (uFlare.z <= 0.) return vec3(0);
   float open = 0.;
   for (int i = 0; i < 9; i++) {

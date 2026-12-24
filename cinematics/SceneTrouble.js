@@ -1,0 +1,6 @@
+export class SceneTrouble extends Error {
+  constructor(reason, message) {
+    super(message);
+    this.reason = reason;
+  }
+}

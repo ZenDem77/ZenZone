@@ -1,17 +1,27 @@
 import { CONFIG } from '../../../../data/config.js';
 import { LENS } from '../../../../data/worldEnd/lens.js';
+import { SceneTrouble } from '../../../SceneTrouble.js';
 
 export class Canvas3D {
   constructor() {
     this.element = document.createElement('canvas');
-    const gl = this.element.getContext('webgl2', LENS.context);
-    if (!gl) throw new Error('This browser has no fast WebGL 2');
-    if (!LENS.bright.some((name) => gl.getExtension(name))) throw new Error('This graphics card cannot draw bright light');
+    const gl = Canvas3D.open(this.element);
     this.gl = gl;
     this.parallel = gl.getExtension('KHR_parallel_shader_compile');
     this.empty = gl.createVertexArray();
     this.held = null;
     this.resize(1);
+  }
+
+  static open(element) {
+    const gl = element.getContext('webgl2', LENS.context);
+    if (!gl) throw new SceneTrouble('missing', 'This browser has no fast WebGL 2');
+    if (!LENS.bright.some((name) => gl.getExtension(name))) throw new SceneTrouble('missing', 'This graphics card cannot draw bright light');
+    return gl;
+  }
+
+  static probe() {
+    Canvas3D.open(document.createElement('canvas')).getExtension('WEBGL_lose_context')?.loseContext();
   }
 
   get lost() {
@@ -62,7 +72,7 @@ export class Canvas3D {
 
   verify() {
     const { gl } = this;
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('This graphics card cannot hold the 3D picture');
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new SceneTrouble('missing', 'This graphics card cannot hold the 3D picture');
   }
 
   target(width, height) {

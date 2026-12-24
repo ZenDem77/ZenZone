@@ -164,7 +164,7 @@ test('walking Ebba home ends at the old gate with her story', () => {
   assert.ok(scene instanceof DialogueScene);
   assert.equal(quest.done, true);
   until(game, () => { press(game, 'KeyF'); return !state.storyScene; }, 30);
-  assert.equal(state.storyScene, null);
+  assert.ok(state.storyScene === null);
   assert.ok(game.run.story.told.includes('flowers'));
 });
 
@@ -186,7 +186,7 @@ test('story talks close with the quest given or paid, even when skipped', () => 
   game.run.story.door = true;
   talk();
   assert.ok(quests.finished.includes('echoes'));
-  assert.equal(state.storyScene, null);
+  assert.ok(state.storyScene === null);
 });
 
 test('the door opens by the gate, or through the book for older saves', () => {

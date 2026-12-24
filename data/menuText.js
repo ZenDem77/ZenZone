@@ -32,7 +32,7 @@ export const APEX_WARNING = {
 export const CLASS_SELECT_TEXT = {
   title: { standard: 'Who crosses over?', simple: 'Pick your hero' },
   subtitle: { standard: 'Choose your class', simple: 'Choose your class' },
-  paths: { standard: 'Can become', simple: 'Can become' },
+  paths: { standard: 'Can become, at levels {firstUpgradeLevel}, {secondUpgradeLevel} and {finalLevel}', simple: 'Can become, at levels {firstUpgradeLevel}, {secondUpgradeLevel} and {finalLevel}' },
 };
 
 export const SAVE_TEXT = {

@@ -72,7 +72,7 @@ export class PauseMenu {
     ThemePanel.divider(ctx, centerX, y + dividerY, width - 80);
     this.volumeControl.renderLabelled(ctx, audio, pick(MENU_TEXT.volume));
     this.musicControl.renderLabelled(ctx, audio, pick(MENU_TEXT.music));
-    this.comfortControl.render(ctx, mouse);
+    this.comfortControl.render(ctx, mouse, simple);
     this.resumeButton.label = pick(PAUSE_TEXT.resume);
     this.tutorialButton.label = pick(MENU_TEXT.tutorial);
     this.saveButton.label = pick(leavesUnsaved ? PAUSE_TEXT.leave : PAUSE_TEXT.saveExit);

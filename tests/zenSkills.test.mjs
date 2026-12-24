@@ -174,7 +174,7 @@ test('a held player cannot attack, dash, use skills or heal their way out', () =
     }
     game.input.mouse.buttons.clear();
     assert.equal(boss.hp, hp);
-    assert.equal(game.currentState.ultimateScene ?? null, null);
+    assert.ok(!game.currentState.ultimateScene);
     until(game, () => !player.captor);
   }
 });

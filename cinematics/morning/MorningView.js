@@ -1,3 +1,4 @@
+import { SceneMode } from '../../systems/SceneMode.js';
 import { MorningCast } from './MorningCast.js';
 import { MorningFlat } from './MorningFlat.js';
 
@@ -29,6 +30,7 @@ export class MorningView {
         return;
       } catch (error) {
         console.warn(error);
+        SceneMode.report(error);
       }
     }
     this.solid = null;

@@ -1,8 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { MENU_TEXT } from '../data/menuText.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
-import { Comfort } from '../systems/Comfort.js';
-import { SaveSystem } from '../systems/SaveSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
 import { ComfortControl } from './ComfortControl.js';
@@ -12,9 +10,10 @@ import { UiSounds } from './UiSounds.js';
 import { VolumeControl } from './VolumeControl.js';
 
 export class SettingsPanel {
-  constructor(audio, tutorialProgress) {
-    this.audio = audio;
-    this.progress = tutorialProgress;
+  constructor(game) {
+    this.game = game;
+    this.audio = game.audio;
+    this.progress = game.tutorialProgress;
     this.active = false;
     const { width, height, volumeY, musicY, comfortY, simple, done } = this.settings;
     const centerX = CONFIG.canvas.width / 2;
@@ -43,7 +42,7 @@ export class SettingsPanel {
     const volumeChanged = this.volumeControl.handleInput(input, this.audio);
     const musicChanged = this.musicControl.handleInput(input, this.audio);
     const comfortChanged = this.comfortControl.handleInput(input);
-    if (volumeChanged || musicChanged || comfortChanged) SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings });
+    if (volumeChanged || musicChanged || comfortChanged) this.game.saveSettings();
     if (this.simpleButton.isClicked(input)) this.progress.setSimpleMode(!this.progress.simpleMode);
     if (!this.doneButton.isClicked(input) && !input.wasPressed('Escape')) return;
     UiSounds.emit('uiClose');
@@ -67,7 +66,7 @@ export class SettingsPanel {
     ctx.fillText(TutorialText.pick(MENU_TEXT.settings, simpleMode), centerX, this.y + title.y);
     this.volumeControl.renderLabelled(ctx, this.audio, TutorialText.pick(MENU_TEXT.volume, simpleMode));
     this.musicControl.renderLabelled(ctx, this.audio, TutorialText.pick(MENU_TEXT.music, simpleMode));
-    this.comfortControl.render(ctx, mouse);
+    this.comfortControl.render(ctx, mouse, simpleMode);
     this.simpleButton.label = `${TutorialText.pick(TUTORIAL_UI.simpleMode, simpleMode)}: ${simpleMode ? 'On' : 'Off'}`;
     this.simpleButton.render(ctx, mouse);
     this.doneButton.label = TutorialText.pick(MENU_TEXT.done, simpleMode);

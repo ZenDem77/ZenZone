@@ -14,7 +14,7 @@ export const fakeGl = (options = {}) => {
   const place = (program, name) => ({ name });
   const own = {
     fake: state,
-    getExtension: () => ({ COMPLETION_STATUS_KHR: 0 }),
+    getExtension: () => ({ COMPLETION_STATUS_KHR: 0, loseContext: () => { state.lost = true; } }),
     getInternalformatParameter: () => [4, 2],
     checkFramebufferStatus: () => number('FRAMEBUFFER_COMPLETE'),
     getProgramParameter: () => true,

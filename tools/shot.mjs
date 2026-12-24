@@ -38,7 +38,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const browserPath = BROWSERS.find((candidate) => fs.existsSync(candidate));
 if (!browserPath) throw new Error('No browser found. Set BROWSER_PATH.');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'zenzone-profile-'));
-const browser = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--window-size=1280,720', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const browser = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--window-size=1280,720', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const problems = [];

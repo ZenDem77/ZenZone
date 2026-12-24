@@ -6,6 +6,14 @@ import { DawnArt } from '../cinematics/ultimates/DawnArt.js';
 import { WarArt } from '../cinematics/ultimates/WarArt.js';
 import { AstralArt } from '../cinematics/ultimates/AstralArt.js';
 import { StormArt } from '../cinematics/ultimates/StormArt.js';
+import { DAWN_SCRIPT } from './ultimates/dawn.js';
+import { WAR_SCRIPT } from './ultimates/war.js';
+import { ASTRAL_SCRIPT } from './ultimates/astral.js';
+import { STORM_SCRIPT } from './ultimates/storm.js';
+import { DawnPlay } from '../cinematics/ultimates/solid/plays/DawnPlay.js';
+import { WarPlay } from '../cinematics/ultimates/solid/plays/WarPlay.js';
+import { AstralPlay } from '../cinematics/ultimates/solid/plays/AstralPlay.js';
+import { StormPlay } from '../cinematics/ultimates/solid/plays/StormPlay.js';
 
 const SUN = [
   { type: 'fill', points: [[0, 0.95], [0.16, 0.5], [0.16, -0.3], [-0.16, -0.3], [-0.16, 0.5]] },
@@ -65,6 +73,7 @@ export const CLASS_FINALS = {
           { shape: 'rays', count: 10, from: 2, to: [2.35, 2.18], spread: 0.1, spin: 0.4, fill: '#ffc2a3', stroke: null },
         ],
       },
+      solid: { play: DawnPlay, script: DAWN_SCRIPT },
       art: {
         type: DawnArt,
         seed: 6101,
@@ -98,6 +107,7 @@ export const CLASS_FINALS = {
       stun: 2,
       sound: 'worldSplitter',
       colors: { paper: '#ffeedd', ink: '#5c1d0c', core: '#fff3df', mid: '#ffa45e', deep: '#d2521c', dark: '#1c0d0c' },
+      solid: { play: WarPlay, script: WAR_SCRIPT },
       art: {
         type: WarArt,
         seed: 6202,
@@ -140,6 +150,7 @@ export const CLASS_FINALS = {
         size: 13,
         parts: [{ shape: 'rays', count: 4, from: 0.28, to: 1, spread: 0.78, spin: 0.9, fill: '#eafcff', width: 2, glow: { radius: 1.6, color: '#8fdcff', opacity: 0.8 } }],
       },
+      solid: { play: AstralPlay, script: ASTRAL_SCRIPT },
       art: {
         type: AstralArt,
         seed: 6303,
@@ -175,6 +186,7 @@ export const CLASS_FINALS = {
       duration: 8,
       sound: 'eyeOfTheStorm',
       colors: { paper: '#e6fbff', ink: '#123f5e', core: '#ffffff', mid: '#a6f4ff', deep: '#2f9dc0', dark: '#071822' },
+      solid: { play: StormPlay, script: STORM_SCRIPT },
       art: {
         type: StormArt,
         seed: 6404,

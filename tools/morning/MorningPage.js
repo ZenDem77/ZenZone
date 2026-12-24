@@ -1,3 +1,4 @@
+import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
 import { PageEnding } from './PageEnding.js';
@@ -51,6 +52,8 @@ export class MorningPage {
   async play(solid) {
     const { game, ending } = this;
     this.busy = true;
+    SceneMode.flat = !solid;
+    SceneMode.tell();
     this.refresh();
     game.enterRoom(this.classId);
     game.run.companion.found = true;

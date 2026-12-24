@@ -37,6 +37,10 @@ export class DeathEffectSystem {
     if (this.puddles.length > maxActive) this.puddles.splice(0, this.puddles.length - maxActive);
   }
 
+  addScar(scar) {
+    this.craters.push(scar);
+  }
+
   updateGame(dt, world) {
     this.explosions.forEach((explosion) => {
       explosion.updateGame(dt);

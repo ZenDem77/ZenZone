@@ -84,7 +84,7 @@ test('losing the graphics card during the scene calls the cast off, and he casts
   run(game, 5);
   card(visit).lost = true;
   game.update();
-  assert.equal(state.worldEnd, null);
+  assert.ok(state.worldEnd === null);
   assert.equal(boss.ultimate.used, false);
   assert.equal(boss.ultimate.casting, false);
   assert.equal(player.captor, null);
@@ -108,7 +108,7 @@ test('losing it after you landed changes nothing in the fight, and the next figh
   card(visit).lost = true;
   run(game, 3);
   assert.equal(boss.ultimate.used, true);
-  assert.equal(state.ultimateScene, null);
+  assert.ok(state.ultimateScene === null);
   assert.equal(backstage.set.version, 'solid');
   assert.ok(state.floor);
   game.render();

@@ -337,6 +337,10 @@ export class TutorialState extends CombatState {
     this.projectiles = [];
   }
 
+  sceneSteps() {
+    return [];
+  }
+
   updateRealtime(realDt) {
     this.bossPreview.update(realDt);
     super.updateRealtime(realDt);

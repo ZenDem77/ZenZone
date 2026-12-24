@@ -92,7 +92,14 @@ export class BossRoomState extends CombatState {
 
   loadSteps() {
     const morning = this.leadsToMorning ? this.morning.steps(this.game, this.game.run) : [];
-    return [...this.fightSteps(), ...morning];
+    return [...this.fightSteps(), ...morning, ...this.ultimateSteps()];
+  }
+
+  sceneSteps() {
+    const { ultimate } = this.boss;
+    const last = ultimate && !ultimate.used ? this.backstage.steps(this) : [];
+    const morning = this.leadsToMorning ? this.morning.steps(this.game, this.game.run) : [];
+    return [...last, ...morning, ...super.sceneSteps()];
   }
 
   get leadsToMorning() {

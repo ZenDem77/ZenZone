@@ -32,6 +32,10 @@ export class Vec {
     return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share];
   }
 
+  static mixed(a, b, share) {
+    return Object.fromEntries(Object.keys(a).map((name) => [name, Vec.mix(a[name], b[name], share)]));
+  }
+
   static turn(vector, axis, angle) {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);

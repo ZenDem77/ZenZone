@@ -51,7 +51,7 @@ test('skipping her first scene still brings her along', () => {
   run(game, 0.5);
   press(game, 'Enter');
   run(game, 0.5);
-  assert.equal(state.storyScene, null);
+  assert.ok(state.storyScene === null);
   assert.equal(game.run.companion.found, true);
 });
 

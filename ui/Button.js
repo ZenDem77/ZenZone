@@ -4,8 +4,9 @@ import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
 
 export class Button {
-  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null, quiet = false, detail = '', sound = 'uiPress' }) {
+  constructor({ x, y, width, height, label, enabled = true, fontSize = 24, style = null, font = null, quiet = false, detail = '', detailGap = CONFIG.menus.plaque.detailGap, sound = 'uiPress' }) {
     this.detail = detail;
+    this.detailGap = detailGap;
     this.quiet = quiet;
     this.sound = sound;
     this.x = x;
@@ -42,7 +43,8 @@ export class Button {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const maxWidth = this.width - CONFIG.textFit.buttonPadding * 2;
-    const { detailSize, detailMin, detailGap } = CONFIG.menus.plaque;
+    const { detailGap } = this;
+    const { detailSize, detailMin } = CONFIG.menus.plaque;
     const middle = this.y + this.height / 2 - (this.detail ? detailGap : 0) + 1;
     TextFit.fillLine(ctx, this.label, this.x + this.width / 2, middle, maxWidth, this.fontSize, { bold: true, family: this.font ?? theme.font });
     if (!this.detail) return;
