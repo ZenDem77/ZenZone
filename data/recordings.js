@@ -120,7 +120,6 @@ const CUTSCENES = {
   defeat: record(1.47, 1, clip('coldWind', 0.35, { length: 3, attack: 0.6 })),
   endingKneel: record(1.35, 0.7, clip('metalBreak', 0.5, { rate: 0.7 }), clip('rockFall', 0.4, { rate: 0.8 })),
   endingFloat: record(1.27, 0.9, clip('shimmer', 0.3, { rate: 0.6, attack: 0.5 })),
-  zenDissolve: record(0.21, 0.6, clip('tinkle', 0.6, { rate: 0.5, attack: 0.5 }), clip('coldWind', 0.7, { length: 2.6, attack: 0.9 })),
   endingGate: record(0.94, 0.8, clip('magicSwell', 0.5, { rate: 0.7 })),
 };
 

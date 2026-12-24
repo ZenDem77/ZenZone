@@ -8,6 +8,7 @@ export const MENU_TEXT = {
   back: { standard: 'Back', simple: 'Back' },
   done: { standard: 'Done', simple: 'Done' },
   volume: { standard: 'Volume', simple: 'Volume' },
+  music: { standard: 'Music', simple: 'Music' },
 };
 
 export const PAUSE_TEXT = {

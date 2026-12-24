@@ -1,5 +1,6 @@
 import { BOSS_LOOPS, BOSS_SOUNDS } from './bossSounds.js';
 import { COMPANION_SOUNDS } from './companionSounds.js';
+import { STORY_SOUNDS } from './storySounds.js';
 import { ENDING_SOUNDS } from './endingSounds.js';
 import { ITEM_SOUNDS } from './itemSounds.js';
 import { ZEN_SOUNDS } from './zenSounds.js';
@@ -39,6 +40,7 @@ export const SOUNDS = {
   ...ZEN_SOUNDS,
   ...ITEM_SOUNDS,
   ...COMPANION_SOUNDS,
+  ...STORY_SOUNDS,
   ...ENDING_SOUNDS,
   uiHover: { gain: 2.2, ...UI, yields: 0.12, gap: 0.05, vary: { pitch: 0.02, gain: 0.1 }, tones: [{ ...WOOD, from: NOTE.A5, decay: 0.025, peak: 0.045 }] },
   uiPress: { gain: 1.2, ...UI, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.06, peak: 0.2 }], noises: [{ filter: 'bandpass', from: 1900, q: 1.4, attack: 0.001, decay: 0.025, peak: 0.12 }] },

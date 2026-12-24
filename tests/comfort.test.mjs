@@ -58,8 +58,8 @@ test('reduced flashes dims them without removing them', () => {
 test('old and broken settings load with safe comfort values', () => {
   newRun();
   const load = (data) => { storage.set(CONFIG.save.settingsKey, JSON.stringify(data)); return SaveSystem.loadSettings(); };
-  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, shake: 1, reduceFlashes: false, hideCompanion: false });
-  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, shake: 0.25, reduceFlashes: true, hideCompanion: false });
+  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false });
+  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false });
   assert.equal(load({ volume: 0.4, muted: false, shake: 7 }).shake, 1);
 });
 

@@ -40,12 +40,26 @@
       "source": "jeremylongworth-source/AgentSkills",
       "sourceType": "github"
     },
+    "game-design-peak-end-audit": {
+      "commit": "1868c5635d1937f599ebc918904533e69a194039",
+      "computedHash": "a165680617fb206277bab5baef2e17d5ddb3d321c88bbf12f5ce482c1d387d9e",
+      "skillPath": "game-design-peak-end-audit/SKILL.md",
+      "source": "Stanestane/game-design-skills-bundle",
+      "sourceType": "github"
+    },
     "game-feel": {
       "commit": "2edd54a2af7234030770e862b155057df79988be",
       "computedHash": "46e1d4adef01ae2b63aa69ca6faa41d1830da3088a04f6655eeb1bc29e6c7cb2",
       "installMode": "copy",
       "skillPath": "skills/disciplines/game-feel/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "game-narrative-director": {
+      "commit": "7e42ca54b50f9a03a3fd78e1f55b370e67796e02",
+      "computedHash": "103e6561f5a2125bca60cfb849511ddd34bf34551d7c8d948a33abdf0f5a8dcb",
+      "skillPath": "skills/agents/game-narrative-director/SKILL.md",
+      "source": "AlterLab-IEU/AlterLab_GameForge",
       "sourceType": "github"
     },
     "rpg": {

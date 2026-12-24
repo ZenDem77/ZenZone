@@ -25,12 +25,23 @@ export class ItemIcon {
   }
 
   static outlines = {
+    blossom: Array.from({ length: 40 }, (_, index) => {
+      const angle = (index / 40) * Math.PI * 2 - Math.PI / 2;
+      const reach = 0.62 + 0.62 * Math.abs(Math.cos(angle * 2.5 + Math.PI * 1.25));
+      return [Math.cos(angle) * reach, Math.sin(angle) * reach];
+    }),
     waystone: [[-0.1, -1.4], [0.68, -0.5], [0.55, 0.75], [0, 1.3], [-0.68, 0.55], [-0.72, -0.6]],
     campfire: [[0, -1.35], [0.5, -0.55], [0.72, 0.2], [0.42, 0.75], [1.1, 0.72], [1.1, 1.1], [-1.1, 1.1], [-1.1, 0.72], [-0.42, 0.75], [-0.72, 0.2], [-0.35, -0.3]],
     whistle: [[-1.25, -0.5], [0.35, -0.62], [0.95, -0.25], [1.1, 0.35], [0.75, 0.9], [0.1, 0.95], [-0.3, 0.5], [-0.38, 0.02], [-1.25, 0]],
   };
 
   static details = {
+    blossom: (ctx, x, y, r) => {
+      ctx.fillStyle = '#ffe08a';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    },
     waystone: (ctx, x, y, r) => {
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = Math.max(1, r * 0.16);

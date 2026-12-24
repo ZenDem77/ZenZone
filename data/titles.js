@@ -159,7 +159,7 @@ export const TITLES = {
     glyph: [line([-0.8, -0.6], [0, -0.35], [0.8, -0.6], [0.8, 0.5], [0, 0.75], [-0.8, 0.5], [-0.8, -0.6]), line([0, -0.35], [0, 0.75])],
     amount: 0.08,
     name: { standard: 'The One Who Remembers', simple: 'The One Who Remembers' },
-    how: { standard: 'Finish Ysolde’s story, “Five Walked In”', simple: 'Finish Ysolde’s story' },
+    how: { standard: 'Let the four echoes rest in Ysolde’s story', simple: 'Finish Ysolde’s story' },
     effect: { standard: '+{amountPct}% damage against bosses, {bossName} included', simple: 'Hit bosses harder' },
   },
   twoWalkedOut: {

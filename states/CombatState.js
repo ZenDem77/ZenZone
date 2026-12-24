@@ -52,6 +52,7 @@ import { BOND } from '../data/companion.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { ItemUseSystem } from '../systems/ItemUseSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
+import { Song } from '../systems/Song.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
 
 export class CombatState extends State {
@@ -107,6 +108,7 @@ export class CombatState extends State {
     this.showsCompanion = true;
     this.storyScene = null;
     this.queuedItem = null;
+    this.queuedMemory = null;
     this.bondNews = null;
     this.memoryWait = MEMORY_DELAY;
   }
@@ -115,12 +117,29 @@ export class CombatState extends State {
     return this.storyScene !== null || this.ultimateScene !== null;
   }
 
+  get score() {
+    return this.storyScene?.score ?? null;
+  }
+
+  get hushed() {
+    return this.storyScene?.hushed ?? false;
+  }
+
+  get storySong() {
+    const notes = Song.notes(this.game.run);
+    return notes.length ? Song.score('distant', notes) : null;
+  }
+
   get itemPlace() {
     return 'none';
   }
 
   isFighting() {
     return this.enemies.some((enemy) => enemy.alive);
+  }
+
+  get canReplay() {
+    return false;
   }
 
   tell() {}
@@ -269,6 +288,7 @@ export class CombatState extends State {
     this.ultimateScene = null;
     this.storyScene = null;
     this.queuedItem = null;
+    this.queuedMemory = null;
     this.memoryWait = MEMORY_DELAY;
     this.companion.reset();
     this.skillCast = null;
@@ -488,8 +508,9 @@ export class CombatState extends State {
       return;
     }
     const volumeChanged = this.pauseMenu.volumeControl.handleInput(input, this.game.audio);
+    const musicChanged = this.pauseMenu.musicControl.handleInput(input, this.game.audio);
     const comfortChanged = this.pauseMenu.comfortControl.handleInput(input);
-    if (volumeChanged || comfortChanged) SaveSystem.saveSettings({ ...this.game.audio.settings, ...Comfort.settings });
+    if (volumeChanged || musicChanged || comfortChanged) SaveSystem.saveSettings({ ...this.game.audio.settings, ...Comfort.settings });
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
@@ -602,6 +623,11 @@ export class CombatState extends State {
     const { input } = this.game;
     if (this.showsGuide && this.game.guide.updateBook(this)) return;
     this.characterScreen.update(this.game.step, input, this.characterContext());
+    const memory = this.characterScreen.activeTab.takeRequest?.();
+    if (memory) {
+      this.queuedMemory = memory;
+      this.characterScreen.close();
+    }
     this.game.setPointer(this.characterScreen.isHovering(input.mouse));
     if (!this.characterScreen.active) this.closeCharacterScreen();
   }
@@ -615,6 +641,9 @@ export class CombatState extends State {
     const item = this.queuedItem;
     this.queuedItem = null;
     if (item) ItemUseSystem.use(item, this);
+    const memory = this.queuedMemory;
+    this.queuedMemory = null;
+    if (memory) this.game.openMemory(memory);
   }
 
   queueItem(item) {
@@ -880,7 +909,7 @@ export class CombatState extends State {
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
     scene?.renderUnder(ctx);
     this.skillCast?.renderUnder(ctx, this.camera.visibleBounds());
-    if (this.showsReachIndicator && !this.dying && !scene) this.reachIndicator.render(ctx, this.player, this, clock);
+    if (this.showsReachIndicator && !this.dying && !scene && this.hudAlpha() > 0.5) this.reachIndicator.render(ctx, this.player, this, clock);
     if (!this.dying) this.player.renderHeavyPreview(ctx, clock, this);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');

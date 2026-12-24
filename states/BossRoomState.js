@@ -21,6 +21,12 @@ import { Companion } from '../entities/Companion.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
+import { MercyWait } from '../cinematics/MercyWait.js';
+import { STORY_BLOSSOM } from '../data/items.js';
+import { StoryProgress } from '../systems/StoryProgress.js';
+import { CarryOut } from '../cinematics/CarryOut.js';
+import { MERCY, ROOM_FLOWERS } from '../data/storyScenes.js';
+import { FlowerRenderer } from '../render/FlowerRenderer.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 
 export class BossRoomState extends CombatState {
@@ -40,6 +46,8 @@ export class BossRoomState extends CombatState {
     this.boss = null;
     this.crystalGained = false;
     this.ending = null;
+    this.mercy = null;
+    this.keepsakeGained = false;
     this.plea = null;
     this.pleaded = false;
     this.locked = true;
@@ -56,7 +64,11 @@ export class BossRoomState extends CombatState {
     if (snapshot) SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.difficulty);
     if (snapshot) SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
-    this.boss.peaceful = this.game.run.story.ended;
+    const last = StoryProgress.lastFight(this.game.run);
+    this.boss.peaceful = this.game.run.story.ended && !last;
+    this.boss.leastHp = last ? this.boss.maxHp * MERCY.floor : 0;
+    this.mercy = null;
+    this.player.unarmed = false;
     this.boss.expression.snap(this.player);
     this.ending = null;
     this.plea = null;
@@ -115,7 +127,7 @@ export class BossRoomState extends CombatState {
 
   snapshot() {
     const map = this.game.states.Map;
-    if (!this.boss.alive) return map.snapshot(this.player, true);
+    if (!this.boss.alive || this.mercy?.laid) return map.snapshot(this.player, true);
     return {
       area: 'bossRoom',
       player: SnapshotSystem.capturePlayer(this.player, this.game.clock, this.intro.playing ? this.intro.playerHome : this.player),
@@ -141,13 +153,42 @@ export class BossRoomState extends CombatState {
     return this.intro.playing || this.outro.playing || this.ending !== null;
   }
 
+  hudAlpha() {
+    if (this.dying?.effect instanceof CarryOut) return this.dying.effect.hudAlpha;
+    return this.mercy ? this.mercy.hudAlpha : super.hudAlpha();
+  }
+
   get soundscape() {
-    return this.ending ? null : super.soundscape;
+    return this.ending || this.mercy ? null : super.soundscape;
   }
 
   exit() {
     this.ending?.dispose();
     this.ending = null;
+    if (!this.mercy) return;
+    this.mercy = null;
+    this.player.unarmed = false;
+    this.companion.puppet = null;
+    this.stopSound('endingWind');
+  }
+
+  update(dt) {
+    if (!this.mercy) {
+      super.update(dt);
+      return;
+    }
+    const { input } = this.game;
+    if (!this.mercy.laying && input.wasPressed('Escape')) {
+      this.pause();
+      return;
+    }
+    if (!this.mercy.laying && this.wantsCharacterScreen(input)) {
+      this.openCharacterScreen();
+      return;
+    }
+    this.mercy.update(dt, input);
+    if (!this.mercy.laying) this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
+    if (this.mercy.finished) this.startEnding();
   }
 
   get cinematic() {
@@ -194,9 +235,6 @@ export class BossRoomState extends CombatState {
 
   startEnding() {
     const { run, tutorialProgress } = this.game;
-    run.story.ended = true;
-    const keepsake = BondSystem.keep(run, 'zen');
-    this.game.saveRun();
     this.clearTimeEffects();
     this.ending = new EndingDirector(new EndingStage({
       classId: run.classId,
@@ -204,21 +242,61 @@ export class BossRoomState extends CombatState {
       run,
       simple: tutorialProgress.simpleMode,
       crystal: this.crystalGained,
-      keepsake,
+      keepsake: this.keepsakeGained,
       sound: (name) => this.sound(name),
       startSound: (name) => this.startSound(name),
       stopSound: (name) => this.stopSound(name),
     }));
   }
 
-  get endsTruly() {
-    const { run } = this.game;
-    return run.difficulty >= run.maxDifficulty && !run.story.ended && BondSystem.trueEndingReady(run);
+  claimVictory() {
+    this.game.run.markBossDefeated();
+    this.strengthenBond('zen', this.game.run.difficulty);
+    this.crystalGained = ClassSystem.claimCrystals(this.game.run, this.player) > 0;
   }
 
-  updateDyingRealtime(realDt) {
-    if (this.boss.alive) this.boss.mourn(this.player, realDt);
-    super.updateDyingRealtime(realDt);
+  winGently() {
+    const { run } = this.game;
+    this.player.title?.count('kills');
+    this.claimVictory();
+    run.story.laidDown = true;
+    run.story.ended = true;
+    this.keepsakeGained = BondSystem.keep(run, 'zen');
+    this.player.inventory.remove(STORY_BLOSSOM.id);
+    this.game.saveRun();
+  }
+
+  get score() {
+    return this.ending ? this.ending.score : super.score;
+  }
+
+  startDying() {
+    const { boss } = this;
+    if (!boss.alive) {
+      super.startDying();
+      return;
+    }
+    const { story, difficulty, maxDifficulty } = this.game.run;
+    const again = story.carried > 0;
+    story.carried++;
+    if (difficulty >= maxDifficulty) story.tell('fallen');
+    super.startDying();
+    boss.cancelAttack();
+    boss.hazards = [];
+    this.dying.effect = new CarryOut(this.dying.effect, this, again);
+    this.dying.waited = CONFIG.deathEffects.player.endDelay;
+  }
+
+  updateDying(dt, clock) {
+    const { effect } = this.dying;
+    if (!(effect instanceof CarryOut)) super.updateDying(dt, clock);
+    else if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) effect.skip();
+  }
+
+  onPlayerDefeated() {
+    this.dying = null;
+    this.sound('defeat');
+    this.game.changeState('End', { result: 'loss', fadesIn: true });
   }
 
   updatePlea(dt) {
@@ -232,11 +310,12 @@ export class BossRoomState extends CombatState {
   }
 
   renderPlea(ctx) {
-    if (!this.plea || !this.boss.alive) return;
+    const speech = this.mercy ? this.mercy.speech : this.plea;
+    if (!speech || !this.boss.alive) return;
     const { size, offset, top } = ZEN_SPEECH.near;
     const { x, y, radius } = this.boss;
     const above = y - radius - offset;
-    this.plea.render(ctx, x, above > top ? above : y + radius + offset, size);
+    speech.render(ctx, x, above > top ? above : y + radius + offset, size);
   }
 
   renderGuest(ctx) {
@@ -322,10 +401,7 @@ export class BossRoomState extends CombatState {
   onEnemyDefeated(enemy) {
     super.onEnemyDefeated(enemy);
     if (enemy !== this.boss) return;
-    this.game.run.markBossDefeated();
-    this.strengthenBond('zen', this.game.run.difficulty);
-    this.crystalGained = ClassSystem.claimCrystals(this.game.run, this.player) > 0;
-    const { endsTruly } = this;
+    this.claimVictory();
     this.game.saveRun();
     this.projectiles = [];
     if (!this.player.alive) return;
@@ -334,8 +410,7 @@ export class BossRoomState extends CombatState {
     this.stopSound('charge');
     this.player.resetMotion();
     this.game.setPointer(false);
-    if (endsTruly) this.startEnding();
-    else this.outro.start(enemy, this.crystalGained);
+    this.outro.start(enemy, this.crystalGained);
   }
 
   openGate() {
@@ -349,6 +424,13 @@ export class BossRoomState extends CombatState {
 
   updateArea(dt, clock) {
     if (this.staged) return;
+    if (this.boss.leastHp > 0 && MercyWait.begins(this)) {
+      this.plea = null;
+      this.mercy = new MercyWait(this);
+      this.mercy.start();
+      this.game.saveRun();
+      return;
+    }
     this.updatePlea(dt);
     this.focus.update(this, clock);
   }
@@ -363,10 +445,11 @@ export class BossRoomState extends CombatState {
     const spot = WorldPortal.spot(room);
     const time = this.staged ? gateScene.time : this.game.clock;
     this.floor?.render(ctx);
+    FlowerRenderer.row(ctx, ROOM_FLOWERS.x, ROOM_FLOWERS.y, this.game.run.story.ended ? 5 : 4, ROOM_FLOWERS);
     WorldPortal.render(ctx, spot, gateScene.gateOpening(), time, gateScene.gateTheme);
     if (this.locked) WorldPortal.renderSeal(ctx, spot, time, gateScene.sealOpacity());
-    this.renderPlea(ctx);
-    if (!this.locked || this.staged) return;
+    this.mercy?.renderWorld(ctx);
+    if (!this.locked || this.staged || this.mercy) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     OutlinedText.render(ctx, 'LOCKED', spot.x, room.height - lockLabel.bottom, lockLabel.size);
@@ -375,6 +458,7 @@ export class BossRoomState extends CombatState {
   renderLabels(ctx) {
     this.boss.renderLabels(ctx, this);
     ZenNote.render(ctx, this.boss, this.game.tutorialProgress.simpleMode);
+    this.renderPlea(ctx);
   }
 
   renderTraveler(ctx, clock) {
@@ -383,6 +467,7 @@ export class BossRoomState extends CombatState {
 
   renderScreenTint(ctx) {
     this.focus.renderScreen(ctx);
+    this.mercy?.renderScreen(ctx);
   }
 
   renderOverlay(ctx, clock) {

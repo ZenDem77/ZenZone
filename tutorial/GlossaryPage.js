@@ -9,11 +9,17 @@ import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
 
 export class GlossaryPage {
-  constructor() {
+  constructor(progress) {
+    this.progress = progress;
     this.selectedId = GLOSSARY_TERMS[0].id;
     this.boxes = [];
     this.book = new BookRenderer();
-    this.chips = GLOSSARY_TERMS.map((entry, index) => ({ entry, ...this.chipRect(index) }));
+    this.refresh();
+  }
+
+  refresh() {
+    this.terms = GLOSSARY_TERMS.filter(({ id, locked }) => !locked || this.progress.words.has(id));
+    this.chips = this.terms.map((entry, index) => ({ entry, ...this.chipRect(index) }));
   }
 
   get settings() {
@@ -24,7 +30,7 @@ export class GlossaryPage {
     const { top, margin, columns, columnGap, chipHeight, chipGap } = this.settings;
     const { left } = this.book.pages;
     const width = (left.width - margin * 2 - columnGap * (columns - 1)) / columns;
-    const rows = Math.ceil(GLOSSARY_TERMS.length / columns);
+    const rows = Math.ceil(this.terms.length / columns);
     return { x: left.x + margin + Math.floor(index / rows) * (width + columnGap), y: left.y + top + (index % rows) * (chipHeight + chipGap), width, height: chipHeight };
   }
 
@@ -37,7 +43,7 @@ export class GlossaryPage {
   }
 
   select(termId) {
-    if (!GLOSSARY_TERMS.some((entry) => entry.id === termId)) return;
+    if (!this.terms.some((entry) => entry.id === termId)) return;
     this.selectedId = termId;
     UiSounds.emit('pageTurn');
   }

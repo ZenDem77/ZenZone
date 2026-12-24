@@ -3,7 +3,7 @@ import { QUEST_STORIES, QUEST_TEXT } from '../../data/questText.js';
 import { SETTLEMENTS } from '../../data/settlements.js';
 import { QuestText } from '../../quests/QuestText.js';
 import { QuestSystem } from '../../systems/QuestSystem.js';
-import { COMPANION_TEXT } from '../../data/companionText.js';
+import { StoryProgress } from '../../systems/StoryProgress.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
@@ -81,7 +81,8 @@ export class QuestsTab extends CharacterTab {
     }
     if (quests.active.length === 0) this.note(ctx, rect, QuestText.page(page.empty, simpleMode));
     quests.active.forEach((quest, index) => this.renderQuest(ctx, rect, quest, index, run, mouse, simpleMode));
-    if (run.story.violet && !run.story.ended) this.renderFearless(ctx, rect, quests, simpleMode);
+    const pointer = StoryProgress.pointer(run);
+    if (pointer) this.renderPointer(ctx, rect, quests, pointer, simpleMode);
     else this.renderNextStory(ctx, rect, quests, simpleMode);
     this.renderTrust(ctx, rect, quests, simpleMode);
   }
@@ -94,10 +95,10 @@ export class QuestsTab extends CharacterTab {
     this.text(ctx, QuestText.format(QUEST_TEXT.page.next, { id, stage: 0, count: 0, fallen: [] }, simple), rect.x, y, { size: text.small, bold: true, color: text.accent });
   }
 
-  renderFearless(ctx, rect, quests, simple) {
+  renderPointer(ctx, rect, quests, pointer, simple) {
     if (quests.isFull) return;
     const { text } = this.settings;
-    this.text(ctx, TutorialText.pick(COMPANION_TEXT.fearless, simple), rect.x, this.cardRect(rect, Math.max(1, quests.active.length)).y + 22, { size: text.small, bold: true, color: text.accent });
+    this.text(ctx, TutorialText.pick(pointer, simple, TutorialText.values()), rect.x, this.cardRect(rect, Math.max(1, quests.active.length)).y + 22, { size: text.small, bold: true, color: text.accent });
   }
 
   note(ctx, rect, value) {

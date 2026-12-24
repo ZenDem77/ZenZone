@@ -40,6 +40,10 @@ export class EndingDirector {
     return this.takes[this.index]?.id ?? null;
   }
 
+  get score() {
+    return this.scene?.score ?? null;
+  }
+
   get finished() {
     return this.index >= this.takes.length;
   }

@@ -41,6 +41,14 @@ export const QUEST_TEXT = {
     fled: { standard: '{prey} slips away in smoke. Follow the mark.', simple: '{prey} ran away! Follow it.' },
     twist: { standard: '{prey} ran to its pack. It isn’t alone anymore.', simple: '{prey} has friends now!' },
   },
+  escort: {
+    goal: { standard: 'Find {captive} and defeat the guards.', simple: 'Find {captive}. Beat the guards.' },
+    open: { standard: 'Free {captive} from the cage.', simple: 'Open the cage!' },
+    walk: { standard: 'Walk {captive} home. She sets the pace.', simple: 'Walk home with {captive}.' },
+  },
+  fires: {
+    goal: { standard: 'Sit by the four old campfires: {count} of {need}.', simple: 'Find the four campfires: {count} of {need}.' },
+  },
   trial: {
     goal: { standard: 'Enter the Gate Without a Number and defeat the four echoes.', simple: 'Go into the Story Gate. Beat four bosses.' },
   },
@@ -75,27 +83,22 @@ export const QUEST_TEXT = {
 
 export const QUEST_STORIES = {
   pages: {
-    name: { standard: 'Five Walked In I: Torn Pages', simple: 'Five Walked In 1' },
+    name: { standard: 'Chapter 1: Torn Pages', simple: 'Chapter 1' },
     part: { standard: 'torn pages', simple: 'torn pages' },
-    offer: { standard: 'The oldest book I keep has a hole in it. Someone tore out the story of the very first gate. Elites carry scraps of it as charms. Four scraps, and I can read again.', simple: 'My oldest book has missing pages. Elite enemies have them. Please bring me four!' },
-    done: { standard: '“Five walked in. Matt. Qyrie. Terence. Frank.” … The fifth name is scratched out. Hroald’s people sheltered them that night. Ask Hroald.', simple: '“Five walked in: Matt, Qyrie, Terence, Frank…” The last name is gone! Ask Hroald in Frosthollow.' },
   },
   witness: {
-    name: { standard: 'Five Walked In II: The Last Witness', simple: 'Five Walked In 2' },
+    name: { standard: 'Chapter 2: The Last Witness', simple: 'Chapter 2' },
     captive: { standard: 'Grandmother Ebba', simple: 'Grandmother Ebba' },
-    offer: { standard: 'So Ysolde found the page. There is one person alive who saw those five. Ebba. She went to lay flowers where the gate stood, and she didn’t come home.', simple: 'Old Ebba saw the five. She did not come home. Please find her!' },
-    done: { standard: 'Ebba says they laughed at the gate, all five, like friends do. In the morning only one walked out. And that one wasn’t laughing. The key went to the desert. Zahra will know.', simple: 'Ebba saw five friends go in. Only one walked out. Now ask Zahra in Sandrest.' },
   },
   keybearer: {
-    name: { standard: 'Five Walked In III: The Walking Key', simple: 'Five Walked In 3' },
+    name: { standard: 'Chapter 3: The Walking Key', simple: 'Chapter 3' },
     prey: { standard: 'The Keybearer', simple: 'The Keybearer' },
-    offer: { standard: 'A key? We threw it in the dunes, long ago. But the dunes don’t keep things. Something swallowed it, and grew, and now it walks. We call it the Keybearer.', simple: 'A monster ate the key and grew big. It is called the Keybearer. Beat it!' },
-    done: { standard: 'It’s still warm. … Take it to Ysolde, and be careful. A door that needs forgetting is still a door.', simple: 'You have the key! Take it to Ysolde.' },
+  },
+  campfires: {
+    name: { standard: 'Chapter 4: Four Campfires', simple: 'Chapter 4' },
   },
   echoes: {
-    name: { standard: 'Five Walked In IV: Only One Walked Out', simple: 'Five Walked In 4' },
-    offer: { standard: 'The key turned by itself when I touched the page. The first gate is open again, near our walls. Four echoes wait in it. Matt. Qyrie. Terence. Frank. Let them rest.', simple: 'The first gate is open! Four echoes are inside. Please help them rest.' },
-    done: { standard: 'The ink is coming back. The fifth name … it’s {bossName}. Four friends went in to carry one of them out. I’ll write down all five. And yours, below.', simple: 'I can read the last name now. It is {bossName}! They were friends. I will write down your name too.' },
+    name: { standard: 'Chapter 5: The Gate Without a Number', simple: 'Chapter 5' },
   },
   dream: {
     name: { standard: 'What Noor Dreams', simple: 'Noor’s Bad Dream' },

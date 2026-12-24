@@ -19,6 +19,7 @@ export class Player {
     this.x = x;
     this.y = y;
     this.radius = CONFIG.player.radius;
+    this.unarmed = false;
     this.level = 1;
     this.levelCap = CONFIG.difficulty.levels[0].levelCap;
     this.difficulty = 1;
@@ -764,7 +765,7 @@ export class Player {
     if (charge) ctx.translate(charge.offsetX, charge.offsetY);
     this.applyStunTransform(ctx, clock, stunned);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
-    this.renderWeapon(ctx, clock);
+    if (!this.unarmed) this.renderWeapon(ctx, clock);
     this.look?.renderBack(ctx, this, clock);
     ctx.fillStyle = clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.color;
     ctx.strokeStyle = charge ? charge.color : CONFIG.player.outlineColor;
@@ -775,7 +776,7 @@ export class Player {
     if (stunned) this.shadeBody(ctx, clock);
     this.look?.renderFront(ctx, this, clock);
     if (this.inStance(clock)) this.renderStanceOutline(ctx);
-    this.renderWeaponFront(ctx, clock);
+    if (!this.unarmed) this.renderWeaponFront(ctx, clock);
     ctx.restore();
     this.healAura.render(ctx, this.x, this.y, this.radius, this.healGlowStrength());
     if (stunned) this.renderStagger(ctx, clock);

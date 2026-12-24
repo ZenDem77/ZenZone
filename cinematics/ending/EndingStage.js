@@ -6,6 +6,9 @@ import { BossShatter } from '../../effects/BossShatter.js';
 import { GlowDisc } from '../../effects/GlowDisc.js';
 import { CompanionRenderer } from '../../render/CompanionRenderer.js';
 import { FaceRenderer } from '../../render/FaceRenderer.js';
+import { FlowerRenderer } from '../../render/FlowerRenderer.js';
+import { FriendRenderer } from '../../render/FriendRenderer.js';
+import { LaidWeapon } from '../../render/LaidWeapon.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { SpokenLine } from '../SpokenLine.js';
 
@@ -16,13 +19,14 @@ export class EndingStage {
     const classDef = getClass(classId);
     this.hero = new classDef.entity(classDef, 0, 0);
     this.hero.setLook(path.at(-1) ?? null);
+    this.hero.unarmed = true;
     this.form = CompanionRenderer.form(run);
     Object.assign(this, { simple, crystal, keepsake, sound, startSound, stopSound });
     this.boss = new Boss(0, 0, CONFIG.difficulty.levels.length);
     this.boss.angle = (CONFIG.bossIntro.boss.angle * Math.PI) / 180;
     this.shatter = new BossShatter(this.boss, CONFIG.bossOutro.shatter);
     this.time = 0;
-    const { room, snow, flakesFromBody } = ENDING_VIEW;
+    const { room, snow } = ENDING_VIEW;
     const random = new SeededRandom(room.seed);
     this.cracks = Array.from({ length: room.cracks }, () => {
       let [x, y] = [random.range(-560, 560), random.range(-380, 380)];
@@ -35,8 +39,6 @@ export class EndingStage {
     });
     const drift = new SeededRandom(snow.seed);
     this.flakes = Array.from({ length: snow.count }, () => ({ x: drift.range(-snow.area[0] / 2, snow.area[0] / 2), y: drift.range(0, snow.area[1]), size: drift.range(...snow.size), speed: drift.range(...snow.speed), phase: drift.range(0, TAU) }));
-    const melt = new SeededRandom(flakesFromBody.seed);
-    this.melt = Array.from({ length: flakesFromBody.count }, () => ({ angle: melt.range(0, TAU), reach: Math.sqrt(melt.next()) * flakesFromBody.spread, rise: melt.range(...flakesFromBody.rise), size: melt.range(...flakesFromBody.size), delay: melt.next(), sway: melt.range(-1, 1) }));
   }
 
   speak(lines) {
@@ -95,36 +97,25 @@ export class EndingStage {
     ctx.restore();
   }
 
-  zen(ctx, { face = 'zenGrief', kneel = 0, gone = 0, look = { x: 0, y: 0 } }) {
-    const { zen, body } = ENDING_VIEW;
+  zen(ctx, { face = 'zenGrief', kneel = 0, glint = 0, look = { x: 0, y: 0 }, at = ENDING_VIEW.zen }) {
+    const { body, clasp } = ENDING_VIEW;
     const { radius, tier } = this.boss;
-    if (gone < 1) {
-      ctx.save();
-      ctx.globalAlpha *= (1 - gone) ** 1.4;
-      this.shadow(ctx, zen.x, zen.y, radius, 1);
-      ctx.translate(zen.x, zen.y + body.drop * kneel);
-      ctx.rotate(body.tilt * kneel);
-      ctx.scale(1 + (body.spread - 1) * kneel, 1 + (body.kneel - 1) * kneel);
-      this.shatter.renderBody(ctx, 0, this.time);
-      FaceRenderer.render(ctx, face, 0, 0, radius * CONFIG.enemyView.face.combatScale, { time: this.time, gaze: { x: look.x * radius * 0.16, y: look.y * radius * 0.16 }, look: tier.face });
-      ctx.restore();
-    }
-    if (gone > 0) this.meltAway(ctx, gone);
+    ctx.save();
+    this.shadow(ctx, at.x, at.y, radius, 1);
+    ctx.translate(at.x, at.y + body.drop * kneel);
+    ctx.rotate(body.tilt * kneel);
+    ctx.scale(1 + (body.spread - 1) * kneel, 1 + (body.kneel - 1) * kneel);
+    this.shatter.renderBody(ctx, 0, this.time);
+    if (glint > 0) this.glow(ctx, clasp, 46 * glint, clasp.color, 0.9 * glint);
+    FriendRenderer.halfClasp(ctx, clasp.x, clasp.y, clasp.size * (1 + glint * 0.3), clasp.color);
+    FaceRenderer.render(ctx, face, 0, 0, radius * CONFIG.enemyView.face.combatScale, { time: this.time, gaze: { x: look.x * radius * 0.16, y: look.y * radius * 0.16 }, look: tier.face });
+    ctx.restore();
   }
 
-  meltAway(ctx, gone) {
-    const { zen, snow } = ENDING_VIEW;
-    ctx.save();
-    ctx.fillStyle = snow.color;
-    this.melt.forEach(({ angle, reach, rise, size, delay, sway }) => {
-      const share = Math.max(0, Math.min(1, gone * 1.6 - delay * 0.6));
-      if (share <= 0 || share >= 1) return;
-      ctx.globalAlpha = Math.sin(share * Math.PI) * 0.95;
-      ctx.beginPath();
-      ctx.arc(zen.x + Math.cos(angle) * reach + Math.sin(share * 5 + angle) * 12 * sway, zen.y + Math.sin(angle) * reach - Math.sin(share * 2.4) * rise + share * share * 60, size, 0, TAU);
-      ctx.fill();
-    });
-    ctx.restore();
+  laid(ctx) {
+    const { weapon, flower } = ENDING_VIEW.laid;
+    LaidWeapon.render(ctx, this.hero, weapon.x, weapon.y);
+    FlowerRenderer.flower(ctx, flower.x, flower.y, 0.5, 1.2);
   }
 
   player(ctx, { x, y }, angle = -Math.PI / 2, opacity = 1) {

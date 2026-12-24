@@ -12,13 +12,13 @@ const { zen, hero, shoulder } = ENDING_VIEW;
 export class LettingGoScene extends EndingScene {
   constructor(stage) {
     super(stage, ENDING_TIMING.lettingGo);
-    const { farewellAt, goAt, returnAt, dissolveAt, crystalAt } = this.timing;
+    const { farewellAt, goAt, returnAt, crystalAt } = this.timing;
     this.reward = new CrystalReward(zen.x - (stage.keepsake ? 34 : 0), zen.y + 20, CONFIG.bossOutro.crystal);
     this.cues = [
       [farewellAt, () => this.say(ZEN_LINES.farewell)],
       [goAt, () => this.say(ZEN_LINES.go)],
+      [goAt + 0.3, () => stage.sound('claspGlint')],
       [returnAt, () => stage.stopSound('endingWind')],
-      [dissolveAt, () => stage.sound('zenDissolve')],
       [crystalAt, () => { if (stage.crystal) stage.sound('crystalGain'); else if (stage.keepsake) stage.sound('keepsakeGain'); }],
     ];
   }
@@ -30,16 +30,18 @@ export class LettingGoScene extends EndingScene {
     const beside = { x: zen.x + 6, y: zen.y + 72 + 14 * turned };
     const home = { x: hero.x + shoulder.x, y: hero.y + shoulder.y };
     const snow = this.between(beside, home, back);
-    const gone = this.span(timing.dissolveAt, timing.dissolveTime);
+    const glint = Math.sin(Math.PI * this.span(timing.goAt + 0.3, timing.glintTime));
+    const risen = Easing.inOut(this.span(timing.returnAt + 0.6, 1.4));
     const turning = back > 0 && back < 1 ? -1 : 1;
     stage.inWorld(ctx, { x: 0, y: zen.y + 36 + 60 * Easing.inOut(this.span(timing.returnAt, 2.4)), zoom: this.zoom }, () => {
       stage.floor(ctx);
-      stage.zen(ctx, { face: 'zenPeace', kneel: 1, gone, look: { x: 0, y: 1 } });
+      stage.laid(ctx);
+      stage.zen(ctx, { face: 'zenPeace', kneel: (1 - risen) * 0.65, glint, look: { x: 0, y: 1 } });
       if (stage.crystal) this.reward.render(ctx, time - timing.crystalAt);
       if (stage.keepsake) this.renderKeepsake(ctx);
       stage.player(ctx, hero);
       stage.companion(ctx, { ...snow, face: back >= 1 ? 'sad' : 'open', look: { x: 0, y: turned > 0.5 && back < 1 ? turning : -1 } });
-      stage.snowfall(ctx, 0.7 + gone * 0.3);
+      stage.snowfall(ctx, 0.7 + risen * 0.3);
     });
   }
 

@@ -355,7 +355,7 @@ export class WorldMap {
     if (selected.type === 'waypoint') return { name: selected.name, label: this.text(waypoint.label), text: this.text(selected.unlocked ? waypoint.unlocked : waypoint.locked) };
     if (selected.type === 'waystone') return { name: this.text(ITEM_TEXT.waystone.name), label: '', text: this.text(ITEM_TEXT.waystone.text) };
     if (selected.type === 'settlement') return { name: selected.name, label: selected.known ? `${this.text(SETTLEMENT_TEXT[selected.kind])} · ${QuestText.trustName(selected.trust, this.view.simple)}` : this.text(SETTLEMENT_TEXT[selected.kind]), text: this.text(this.townText(selected), { count: selected.asking }) };
-    if (selected.type === 'quest') return this.questDetails(selected.quest);
+    if (selected.type === 'quest') return selected.note ?? this.questDetails(selected.quest);
     if (selected.type === 'camp') return { name: selected.name, label: this.text(camp.label), text: this.text(camp[selected.status]) };
     if (selected.type === 'gate') return { name: selected.name, label: `${this.text(DUNGEON_TEXT.gate.name, selected)} · ${this.text(DUNGEON_TEXT.gate.label, { level: selected.level, rooms: DUNGEON_RANKS[selected.rank].rooms })}`, text: this.text(selected.story ? DUNGEON_TEXT.gate.storyMap : DUNGEON_TEXT.gate.map) };
     return { name: this.text(pin.name), label: '', text: this.text(pin.text) };

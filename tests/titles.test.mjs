@@ -206,7 +206,7 @@ test('the story runs in order, once, and is kept in the save', () => {
   const { state, log } = setUp();
   log.trust.evermoor = TRUST.ranks[1].at;
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].story);
-  assert.equal(chain.length, 4);
+  assert.equal(chain.length, 5);
   chain.forEach((id, index) => {
     chain.slice(index + 1).forEach((later) => assert.equal(log.isOffered(later), false));
     assert.equal(log.offerFrom(QUESTS[id].giver), id);
@@ -239,7 +239,7 @@ test('the story gate opens beside the usual gates and leaves when the quest is g
 test('the story gate holds four different bosses, keeps the reached room after a fall and finishes the quest', () => {
   const setup = setUp();
   const { state, save, log, game, player } = setup;
-  log.finished = ['pages', 'witness', 'keybearer'];
+  log.finished = ['pages', 'witness', 'keybearer', 'campfires'];
   state.quests.accept('echoes', giver(state, 'echoes'), state);
   const { story } = save.gates;
   const bosses = [];

@@ -38,13 +38,14 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Slot Select | Six save slots as parchment cards. For a new game: pick a slot (a filled one needs a second click to replace it). From Saves: a save opens its Save Book, an empty slot starts a new game there |
 | Save Book | Shows one save without entering it, with Back, Rename, Copy, Delete (second click confirms), Watch the ending (once the true ending has played) and Enter the world |
 | Ending | Plays the true ending again from the Save Book and returns there; Esc leaves, Enter skips one scene |
+| Memory | Plays one memory of the four friends, The Door or The Night Before (§10.3), then returns to the map or the Save Book. Enter skips it, Esc pauses |
 | Name Journey | Names a new game before it starts; the old save in a replaced slot is only removed here, on confirm |
 | Map | Main play area with enemies and obstacles |
 | Boss Room | Locked arena with the boss |
 | Dungeon | A chain of rooms behind a gate, on Challenger and Apex (§10.1) |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character book are blocked. In a tutorial lesson HP refills instead. |
 | End Screen | Shows victory or defeat, playtime, and difficulty; after a win offers Stay, Continue to the next difficulty (with a warning screen), Fight Zen again, or End, after a loss offers Revive or Main Menu |
-| Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume and comfort settings (screen shake and flashes), with Resume, Tutorial, and Save & Exit |
+| Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music and comfort settings (screen shake and flashes), with Resume, Tutorial, and Save & Exit |
 | Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
 
@@ -399,7 +400,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Changed combos (Apex, ai/ComboBook.js):** a combo that misses the player twice in a row comes back with different attacks. One hit restarts the count.
 - **Fakes (Apex):** he feints 40% of the time instead of 15% against players who often dash too early.
 - **Who he is:** quiet, not angry. He lost his laughter in the first gate, and nothing in his face smiles until the true ending.
-- **Faces (ai/ZenExpression.js, data/zenFaces.js):** calm half-closed eyes and a flat mouth. Eyes narrow for normal and blue attacks and turn red or gold for colored ones, growing as before; lowered while he recovers, shut tight when stunned, a 0.12s blink when hit, tired at 25% HP, closed while an Old Friends echo appears. He does not react to feints or dodges. When the player falls he closes his eyes and turns away. On Apex, grief shows from half HP. After the true ending he is calm, with the faintest smile. Faces never change an attack or its timing.
+- **Faces (ai/ZenExpression.js, data/zenFaces.js):** calm half-closed eyes and a flat mouth. Eyes narrow for normal and blue attacks and turn red or gold for colored ones, growing as before; lowered while he recovers, shut tight when stunned, a 0.12s blink when hit, tired at 25% HP, closed while an Old Friends echo appears. He does not react to feints or dodges. When the player falls he closes his eyes, then lifts them and carries them toward the portal (cinematics/CarryOut.js, 2.6s the first time, 1.4s after that; Enter skips). Once The Door has been played, he also sets their weapon down beside them. On Apex, grief shows from half HP. After the true ending he is calm, with the faintest smile. Faces never change an attack or its timing.
 - **Lines (data/zenLines.js, cinematics/SpokenLine.js):** words appear 0.28s apart, each with one low tone, and paired lines are 0.9s apart. Difficulty lines play after the name card on the first visit only; the intro waits for them and Enter still skips.
 
   | When | First | Then |
@@ -408,8 +409,11 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
   | Challenger, intro | “You came back.” | “They never could.” |
   | Apex, intro | “I once… counted five.” | “Once.” (every sound stops) |
   | Apex, half HP, once per fight | “…Don’t let her watch.” | |
+  | The last fight, intro, first visit | “You know now.” | “And you still came.” |
+  | The last fight, at the end | “Go on.” | “…Why?” |
   | Every rematch after the ending, in turn | “Did she laugh today?” | “Again? …All right.” |
 
+- **Flowers:** four lie on the floor of his room from the first fight on, never explained until Ebba. After the ending there are five.
 - **Seeing Snow:** in the intro he freezes for 1s on Casual, and looks away with one brow slipping on Challenger.
 - **Skills (Apex, data/zenSkills.js, entities/zen/, drawn in render/zen/):** six attacks the player can answer. Each has a windup of its own and rests before it comes back, and combos with a skill not seen yet in this fight are four times as likely.
 
@@ -444,15 +448,21 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 
 ### 9.4 The true ending
 
-- **When:** Zen beaten on Apex, Snow named by Ebba, and Only One Walked Out finished. A sooner win counts fully, plays the normal defeat, and the end screen hints at what is missing (Ebba first, then Ysolde).
+- **When:** on Apex, with Snow named by Ebba and the whole story played, up to The Night Before (§10.3). A sooner win counts fully, plays the normal defeat, and the end screen hints at what is missing.
+- **The last fight (cinematics/MercyWait.js, MERCY in data/storyScenes.js):** the same fight, but it is not won with a final blow. Zen's HP stops at 1%. He drops his guard, his attacks vanish, the HUD fades and only wind is left. “Go on.”
+  - Nothing can hurt the player now, and the game waits as long as they like. After 5s it shows “F: Put it down”.
+  - Attacking doesn't work: Snow flies in between and the hero lowers the weapon.
+  - F lays the weapon down, then Ebba's fifth flower beside it. “…Why?” Then the ending starts. The win counts from the moment the weapon touches the floor.
+  - Closing the game during the wait brings the player back to the same fight.
+  - It happens once per save. Someone who saw the old ending can still play it once.
 - **Saved first:** the win, the Hexa Crystal, Zen’s keepsake and the unlocked ending are saved before the first scene, so closing the game loses nothing.
 
 | Scene | Length | What happens |
 |---|---|---|
-| fall | 7s | Zen kneels instead of shattering. Only wind is left. Snow floats to him |
-| laugh | 7s | “…Snow.” She laughs; one heartbeat; he laughs back, her melody two octaves lower and slower. His first smile |
-| lettingGo | 6s | “Two, then.” “Go.” Snow returns, he dissolves into snow, and the crystal and keepsake appear |
-| walkOut | 5s | The player and Snow leave through the portal |
+| fall | 7s | Zen kneels beside the weapon and the flower. Only wind is left. Snow floats to him |
+| laugh | 10.4s | “…Snow.” She laughs, but only four of her five notes. He looks at the player: “…Batak.” One heartbeat, then he laughs, and the song reaches its last note for the first time. His first smile |
+| lettingGo | 6s | “Two, then.” “Go.” Snow returns, he stands up, his half of Qyrie's clasp glints, and the crystal and keepsake appear |
+| walkOut | 5s | The player and Snow leave through the portal while Zen holds it open from inside |
 | title | 20s | On black, each fading slowly in and out: Only One Walks Out, But this time…, Two Walked Out (larger, with a soft glow and thicker snow) |
 
 - **Room for new scenes:** data/ending.js lists the scenes, each with its versions, best first: `{ id: 'walkOut', versions: ['walkOut3d', 'walkOut2d'] }`. The planned 3D walk out needs one class with the methods of cinematics/ending/EndingScene.js, registered as `walkOut3d` in EndingDirector.js. Versions that are missing, unsupported, not ready or that throw are skipped, down to the next scene if none work.
@@ -545,18 +555,41 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 - **Quests page** in the character book: goal, reward, Track, Give up (second click confirms) and trust in each place.
 - **Files:** one class per type in quests/, run by systems/QuestSystem.js; render/QuestRenderer.js, ui/QuestPanel.js, ui/character/QuestsTab.js.
 
-**The story, "Five Walked In":** four one-time quests in order, marked with a violet **!** and offered before the resident's usual quest. They have no twists. After each one, the Quests page says who to speak to next.
+**The story, "Five Walked In":** five one-time quests in order, then three moments without a quest. The quests are marked with a violet **!** and offered before the resident's usual quest. They have no twists. The Quests page always says where the story goes next.
 
 | Step | Giver | Quest |
 |---|---|---|
-| 1. Torn Pages | Ysolde (Evermoor, from Friend) | Collect 4 torn pages from Elites |
-| 2. The Last Witness | Hroald (Frosthollow) | Rescue Grandmother Ebba |
+| 1. Torn Pages | Ysolde (Evermoor, from Friend) | Collect 4 torn pages from Elites. Each shows a note one of the friends wrote |
+| 2. The Last Witness | Hroald (Frosthollow) | Free Grandmother Ebba, then walk her home at her pace. At the old gate she lays four flowers and tells what she saw |
 | 3. The Walking Key | Zahra (Sandrest) | Hunt the Keybearer |
-| 4. Only One Walked Out | Ysolde | Enter the Gate Without a Number; pays 2 Penta Crystals and the title The One Who Remembers |
+| 4. Four Campfires | Ysolde | Sit at four old campfires, in any order. Each plays a short memory |
+| 5. The Gate Without a Number | Ysolde | Beat the four echoes; pays 2 Penta Crystals and the title The One Who Remembers |
+| The Door | Leaving that gate, or Ysolde's book | A played memory of the night one person got out |
+| The Night Before | A fire near Zen's Threshold | The people the player helped sit with them. Ebba gives them the fifth flower |
+| Only One Walks Out | Zen | The last fight (§9.4) |
 
-- **The Gate Without a Number** (STORY_GATE in data/dungeons.js) opens 800–1700 px from Ysolde for step 4. It is rank S, does not take a gate slot, and disappears when cleared or when the quest is given up.
+- **The truth:** Matt, Qyrie, Terence, Frank and Zen walked into the first gate. Zen was hurt and they carried him to the door, which let only one person out, and only while someone held it. They chose him. He left them his laugh, Snow, so they wouldn't be alone; they sent her out at the end. He has guarded the gate ever since, so nobody else walks in.
+- **“Batak”** appears seven times. No scene explains it until Wick does in The Night Before, the sixth time. Its glossary entry unlocks at Qyrie's campfire. A test keeps the count at seven.
+- **Talks (cinematics/DialogueScene.js, texts in data/storyText.js):** story talks use a large portrait and words that appear one by one, with a soft voice sound per person. F shows the whole line, then the next one; Enter skips the talk.
+- **Memories (cinematics/memories/, numbers in data/memories.js):** played as Zen, seen from behind his hood. Nobody can lose one.
+
+| Memory | Where | What the player does |
+|---|---|---|
+| Matt | Highland, near the start | Race to the big tree, then pick up the bag Matt dropped |
+| Qyrie | Lake in the southwest | Press Space when the ring closes, while the others sleep |
+| Terence | Frostveil Reach | Bring four lights to the fire through a storm |
+| Frank | Sunscar Dunes | Stay out of the circles of Frank's fireworks |
+| The Door | After the gate | Walk to the door, leave the laugh behind, walk out alone |
+| The Night Before | Near Zen's Threshold | Talk to the guests around the fire, then sit until morning |
+
+- **Night guests:** the main story's residents always come, plus up to 3 others whose quests the player finished (QuestLog.helped).
+- **Memories page** in the character book and the Save Book: the packing list, the campfires, The Door and the ending, each playable again once seen. Unseen ones are blank.
+- **Older saves:** a finished old chain continues with the campfires, and The Door then opens through Ysolde's book. A seen ending stays seen. Rewards are never paid twice.
+
+- **The Gate Without a Number** (STORY_GATE in data/dungeons.js) opens 800–1700 px from Ysolde for step 5. It is rank S, does not take a gate slot, and disappears when cleared or when the quest is given up.
 - **Rooms:** Elites, echo of Matt, echo of Qyrie, spring, echo of Terence, spring, then Frank as the final boss. Each room has its boss's theme.
-- **Echoes** have 60% of the boss's HP, fight by the rank B rules and give 2 blessings each.
+- **Echoes** have 60% of the boss's HP, fight by the rank B rules and give 2 blessings each. When one falls, the friend stands there for 5–6s and says a last line (cinematics/EchoScene.js).
+- **Things left behind:** blankets and cups lie near each entrance, fewer in every room: 5, 4, 3, 2, 1, 1, 0 (render/CampLeftovers.js).
 - **Falling** inside loses the blessings, but the player starts again from the room they reached.
 
 **Hidden quest, "What Noor Dreams":** after 5 talks, Noor in Sandrest offers a hunt that has no mark above them, always returns with two Elites, happens once and gives the title Dreamwalker.
@@ -612,6 +645,8 @@ Data, texts and chances are in data/usableItems.js; systems/ItemUseSystem.js dec
 | Fate Coin | Changes all three blessing choices (R), once per dungeon visit | Treasure rooms 25%, boss chests 50% | 3 |
 | Hunter’s Whistle | A Legend arrives after 2s, already hunting. It never respawns and leaves if it loses the player | Elites 2%, hunt quests | 3 |
 
+**The Fifth Flower** is a keepsake, not a usable item: Ebba gives it in The Night Before, it cannot be lost, and it is laid down in the last fight.
+
 ### 10.6 Snow
 
 A small spirit who follows the player: Zen’s lost laughter. She is “???” until Ebba names her on Apex.
@@ -630,7 +665,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 
 - **Keepsakes (data/keepsakes.js):** Amber Acorn (Matt), Half-Moon Clasp (Qyrie), Frozen Scarf Pin (Terence), Sunbaked Straw (Frank), each on the first win over that boss, and Folded Paper Smile (Zen) from the true ending. Each of the first four also brings back a 6s wordless memory.
 - **Her name:** Ebba lives in Frosthollow after her rescue quest. Talking to her with Snow plays the naming scene. Hroald, Sunniva, Zahra and Ysolde each have one line about her.
-- **Violet charm:** after Only One Walked Out and the naming, her charm glows violet once, and she is no longer afraid.
+- **Violet charm:** after The Gate Without a Number and the naming, her charm glows violet once, and she is no longer afraid.
 - **Mending (systems/MendingSystem.js):** after the true ending, the Companion page mends the charm for 1 Hexa Crystal. It stays disabled while a class upgrade still needs that crystal. Soulbound gives her small wings, a longer trail and the title Two Walked Out.
 
 ## 11. Difficulty and End Screen
@@ -723,12 +758,16 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Zen's ultimate:** its own soundtrack, 24.5s in 3D and 15s in 2D, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds until the worlds close in, falls silent for the heartbeat, then ends in one deep boom; in 3D the worlds touch in near silence first. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
 - **Snow and items:** data/companionSounds.js and data/itemSounds.js. Snow has six small voices, all bright and high; her laugh is the melody Zen answers.
 - **True ending:** data/endingSounds.js, layered over free recordings of wind and footsteps in snow (assets/audio/ending/, sources in CREDITS.md). The wind stops after “Go.”
+- **The song (data/song.js, systems/Song.js, systems/MusicSystem.js):** Snow's laugh has five notes, C, A, B♭, G and F, one for each friend and the last for Zen. Played slowly on a synthesized piano, music box and strings, they are the game's only music.
+  - It plays near someone with a story chapter, at the campfires, in story talks, memories and the ending, and never in fights.
+  - A friend's note joins once the player has met them. The fifth note is missing until Zen laughs. After that the song is complete.
+- **Story scenes:** data/storySounds.js, layered over the wind, snow, ice and rockfall recordings the endings already use.
 - **Living map:** wind with occasional birds (only while no enemy is fighting) and leaf gusts in the meadow; a low drone and distant chimes in the boss room. Water laps near ponds, the boss entrance hums and whispers within 640 px, and Legends and Zen give off a low pulse when near. Footsteps differ on grass, in the arena and in water, plants sometimes rustle, and pinwheels tinkle when passed. Water sounds are described under "Water look and feel" in section 12.
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
 - **Loot:** drops pop out and land; Shard, Crystal and Core pickups sound richer by rarity, and quick pickups in a row climb in pitch.
 - **Position:** world sounds pan left and right and fade with distance from the player, silent beyond 1,000 px.
 - **Mixing:** three buses (game, interface, ambience) feed the master volume, then a soft limiter that only acts on loud peaks. At most 4 copies of one sound and 26 synthesized sounds play at once; cues and other important sounds always play. Ambience drops to 35% while paused, and audio sleeps while the tab is hidden.
-- **Volume:** a master volume (5 steps) and mute, in the pause menu and the menu's Settings (click the bars or speaker, or press M, −, =). Every sound and loop follows it. The setting is saved separately from game saves. Audio starts on the first click or key press.
+- **Volume:** a master volume (5 steps) and mute, in the pause menu and the menu's Settings (click the bars or speaker, or press M, −, =). Every sound and loop follows it. Music has its own row under it, 70% at first. Both settings are saved separately from game saves. Audio starts on the first click or key press.
 - **Comfort:** two buttons in the pause menu and the menu's Settings. Shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Flashes switches between Full and Reduced, which dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
 
 #### Big-moment sound
@@ -844,6 +883,13 @@ cinematics/
   SpokenLine.js
   StoryScene.js
   VioletCharm.js
+  CarryOut.js
+  DialogueBox.js
+  DialogueScene.js
+  FireRest.js
+  StoryVoice.js
+  EchoScene.js
+  MercyWait.js
   ending/
     EndingDirector.js
     EndingScene.js
@@ -947,6 +993,15 @@ cinematics/
       Recordings.js
       Score.js
       ScorePlayer.js
+  memories/
+    DoorPlay.js
+    FireworksPlay.js
+    LightsPlay.js
+    MemoryGround.js
+    MemoryPlay.js
+    NightPlay.js
+    PracticePlay.js
+    RacePlay.js
 data/
   bossLetters.js
   bossSounds.js
@@ -1006,6 +1061,11 @@ data/
   usableItems.js
   zenFaces.js
   zenLines.js
+  friends.js
+  memories.js
+  song.js
+  storySounds.js
+  storyText.js
   worldEnd/
     fallShot.js
     flat.js
@@ -1153,6 +1213,8 @@ quests/
   FountainRace.js
   StillWater.js
   TrialQuest.js
+  EscortQuest.js
+  FiresQuest.js
 render/
   CompanionRenderer.js
   KeepsakeRenderer.js
@@ -1217,6 +1279,12 @@ render/
   WaterSurface.js
   WadeRenderer.js
   WarningZone.js
+  FlowerRenderer.js
+  FriendRenderer.js
+  LaidWeapon.js
+  StorySpotRenderer.js
+  WalkerRenderer.js
+  CampLeftovers.js
 states/
   BossRoomState.js
   ClassSelectState.js
@@ -1232,6 +1300,7 @@ states/
   TutorialHubState.js
   TutorialState.js
   EndingState.js
+  MemoryState.js
 systems/
   CampSystem.js
   BlessingSystem.js
@@ -1278,6 +1347,11 @@ systems/
   ItemUseSystem.js
   MendingSystem.js
   WhistleSystem.js
+  MusicSystem.js
+  MusicVolume.js
+  Song.js
+  StoryProgress.js
+  StorySpots.js
 tutorial/
   BossPreview.js
   CheckpointTrack.js
@@ -1356,6 +1430,9 @@ ui/
   VolumeControl.js
   WorldMeter.js
   ZenNote.js
+  MusicControl.js
+  PageNote.js
+  Subtitle.js
   character/
     BookRenderer.js
     CharacterPortrait.js
@@ -1372,6 +1449,7 @@ ui/
     SkillsTab.js
     StatsTab.js
     CompanionTab.js
+    MemoriesTab.js
 world/
   Biome.js
   Discoveries.js
@@ -1414,7 +1492,8 @@ The original order the game was built in. All of it is done; later work is liste
 ## 15. Open Items
 
 - The 3D walk out for the true ending (§9.4); the 2D one plays until then
-- The sounds of the items, Snow, Zen’s lines and the true ending have not been heard yet
+- The sounds of the items, Snow, Zen’s lines and the true ending have not been heard yet, and neither have the song, the story voices and the memories
+- The story in real play: how the last fight feels, whether players find F without help, and whether the memories are the right length
 - Drop chances, bond points and scene timings are first values **(proposed)**
 - The recorded combat and cutscene sounds were matched to the old ones by measurement only and have not been heard yet; tools/sounds/index.html compares them
 - The new menu sounds (portal dive, quill, menu wind) have not been heard yet

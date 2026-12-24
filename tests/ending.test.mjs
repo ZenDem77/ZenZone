@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { press, run } from './helpers/headless.mjs';
-import { readyForEnding, until } from './helpers/adventure.mjs';
+import { layWeaponDown, readyForEnding, reachMercy, until } from './helpers/adventure.mjs';
 import { zenRoom } from './helpers/zenRoom.mjs';
 import { BossIntro } from '../cinematics/BossIntro.js';
 import { EndingDirector } from '../cinematics/ending/EndingDirector.js';
@@ -45,10 +45,13 @@ test('Zen has no smile before the ending', () => {
 test('he closes his eyes and turns away when the player falls', () => {
   const { game, boss, player } = zenRoom(1);
   player.hp = 0;
-  run(game, 2.2);
-  assert.equal(boss.expression.id, ZEN_FACES.mourning);
+  let turned = false;
   const toward = Math.atan2(player.y - boss.y, player.x - boss.x);
-  assert.ok(Math.cos(boss.angle - toward) < -0.9);
+  const { x, y } = boss;
+  until(game, () => { turned ||= boss.expression.id === ZEN_FACES.mourning && Math.cos(boss.angle - toward) < 0.5; return turned; }, 2);
+  assert.ok(turned);
+  assert.ok(until(game, () => Math.hypot(boss.x - x, boss.y - y) > 30 || game.currentStateName === 'End', 4));
+  assert.ok(until(game, () => game.currentStateName === 'End', 6));
 });
 
 test('his lines play once for each difficulty, and rematch lines take turns', () => {
@@ -90,7 +93,12 @@ test('the true ending needs Apex, the name and the finished story', () => {
     const visit = zenRoom(difficulty);
     const { game, state } = visit;
     readyForEnding(game, { named, story });
-    win(visit);
+    if (ending) {
+      reachMercy(visit);
+      layWeaponDown(visit);
+    } else {
+      win(visit);
+    }
     assert.equal(state.ending !== null, ending);
     assert.equal(game.run.story.ended, ending);
     assert.equal(game.run.keepsakes.includes('zen'), ending);
@@ -104,7 +112,8 @@ test('closing the game during the ending loses nothing', () => {
   const visit = zenRoom(3);
   const { game, state } = visit;
   readyForEnding(game);
-  win(visit);
+  reachMercy(visit);
+  layWeaponDown(visit);
   const crystals = game.run.player.inventory.serialize();
   assert.ok(until(game, () => state.ending.id === 'laugh', 10));
   game.exitRun(false);
@@ -119,7 +128,8 @@ test('Enter skips one scene at a time', () => {
   const visit = zenRoom(3);
   const { game, state } = visit;
   readyForEnding(game);
-  win(visit);
+  reachMercy(visit);
+  layWeaponDown(visit);
   const { ending } = state;
   for (const { id } of ENDING_SCENES.slice(0, -1)) {
     assert.equal(ending.id, id);
@@ -184,7 +194,7 @@ const SaveCopy = () => globalThis.localStorage.getItem('zenzone.save.1');
 test('after the ending he is calm, and his defeat plays as usual', () => {
   const visit = zenRoom(3);
   const { game, state, player } = visit;
-  game.run.story.ended = true;
+  Object.assign(game.run.story, { ended: true, laidDown: true });
   game.changeState('BossRoom', { player });
   assert.equal(game.currentState.boss.peaceful, true);
   state.intro.finish(false);

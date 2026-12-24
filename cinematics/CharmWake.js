@@ -2,6 +2,7 @@ import { CHARM_WAKE, COMPANION } from '../data/companion.js';
 import { COMPANION_TEXT } from '../data/companionText.js';
 import { GlowDisc } from '../effects/GlowDisc.js';
 import { CompanionRenderer } from '../render/CompanionRenderer.js';
+import { Song } from '../systems/Song.js';
 import { Easing } from './Easing.js';
 import { StoryScene } from './StoryScene.js';
 
@@ -28,6 +29,10 @@ export class CharmWake extends StoryScene {
     this.companion.reset();
     this.companion.place(this.top);
     this.play();
+  }
+
+  get score() {
+    return this.time > CHARM_WAKE.open ? Song.score('lonely') : null;
   }
 
   get charm() {

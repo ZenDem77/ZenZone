@@ -8,7 +8,8 @@ export class DamageSystem {
     const full = flat ?? DamageSystem.calculate(attacker, target, attackType, boost * bonus);
     const unshielded = target.pathSkill?.absorb(full, clock, world) ?? full;
     const taken = target.ultimate?.absorb(unshielded, clock, world) ?? unshielded;
-    const softened = leaves > 0 ? Math.min(taken, Math.max(0, target.hp - leaves)) : taken;
+    const kept = Math.max(leaves, target.leastHp ?? 0);
+    const softened = kept > 0 ? Math.min(taken, Math.max(0, target.hp - kept)) : taken;
     const spared = target.blessings?.survive(softened, clock, world) ?? softened;
     const amount = target.title?.survive(spared, clock, world) ?? spared;
     if (flat === null && attackType !== 'ultimate') attacker?.ultimate?.gain(full / DamageSystem.calculate(attacker, target, 'normal'), target, clock);

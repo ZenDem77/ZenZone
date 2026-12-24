@@ -10,7 +10,7 @@ export class EndingState extends State {
     this.slot = null;
   }
 
-  enter({ slot, run }) {
+  enter({ slot = null, run }) {
     const { audio, tutorialProgress } = this.game;
     this.slot = slot;
     this.director = new EndingDirector(new EndingStage({
@@ -22,6 +22,10 @@ export class EndingState extends State {
       startSound: (name) => audio.startSample(name),
       stopSound: (name) => audio.stopLoop(name),
     }));
+  }
+
+  get score() {
+    return this.director?.score ?? null;
   }
 
   update() {
@@ -36,6 +40,10 @@ export class EndingState extends State {
   }
 
   leave() {
+    if (this.slot === null) {
+      this.game.closeMemory();
+      return;
+    }
     this.game.changeState('SaveDetail', { slot: this.slot });
   }
 

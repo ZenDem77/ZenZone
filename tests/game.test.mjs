@@ -130,7 +130,7 @@ test('a damaged saved moment still loads', () => {
 });
 
 test('every glossary word stays above the hub buttons', () => {
-  const bottom = Math.max(...new GlossaryPage().chips.map((chip) => chip.y + chip.height));
+  const bottom = Math.max(...new GlossaryPage({ words: new Set(['batak']) }).chips.map((chip) => chip.y + chip.height));
   assert.ok(bottom < CONFIG.tutorial.hub.buttons.y);
 });
 

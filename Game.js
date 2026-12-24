@@ -11,6 +11,7 @@ import { EndingState } from './states/EndingState.js';
 import { EndState } from './states/EndState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
 import { SaveDetailState } from './states/SaveDetailState.js';
+import { MemoryState } from './states/MemoryState.js';
 import { NameState } from './states/NameState.js';
 import { TutorialState } from './states/TutorialState.js';
 import { TutorialHubState } from './states/TutorialHubState.js';
@@ -21,6 +22,7 @@ import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
 import { Comfort } from './systems/Comfort.js';
+import { MusicSystem } from './systems/MusicSystem.js';
 import { AmbienceSystem } from './systems/AmbienceSystem.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
@@ -54,6 +56,7 @@ export class Game {
     const settings = SaveSystem.loadSettings();
     Comfort.apply(settings);
     this.audio = new AudioSystem(settings);
+    this.music = new MusicSystem(this.audio);
     this.ambience = new AmbienceSystem(this.audio);
     this.tutorialProgress = new TutorialProgress();
     this.guide = new FirstRunGuide(this);
@@ -71,6 +74,7 @@ export class Game {
       Dungeon: new DungeonState(this),
       End: new EndState(this),
       Ending: new EndingState(this),
+      Memory: new MemoryState(this),
       Tutorial: new TutorialState(this),
       TutorialHub: new TutorialHubState(this),
     };
@@ -142,6 +146,12 @@ export class Game {
       this.changeState('Menu');
       return;
     }
+    this.returnToSuspended();
+    this.currentState.reopenHub?.();
+  }
+
+  returnToSuspended() {
+    const { suspended } = this;
     this.suspended = null;
     this.clock = suspended.clock;
     this.currentState?.exit();
@@ -149,8 +159,18 @@ export class Game {
     this.setPointer(false);
     this.currentState = suspended.state;
     this.currentStateName = suspended.name;
-    this.currentState.reopenHub?.();
     this.input.suppressHeld();
+  }
+
+  openMemory(id, { run = this.run, onClose = null } = {}) {
+    this.suspended = { state: this.currentState, name: this.currentStateName, clock: this.clock, onClose };
+    this.changeState(id === 'ending' ? 'Ending' : 'Memory', { id, run });
+  }
+
+  closeMemory() {
+    const { onClose } = this.suspended;
+    this.returnToSuspended();
+    onClose?.();
   }
 
   continueRun(slot, { revive = false } = {}) {
@@ -249,6 +269,7 @@ export class Game {
     const pausedBefore = Boolean(stateBefore.paused);
     this.runUpdate();
     this.ambience.update(this.step, this.currentState, this.clock);
+    this.music.update(this.step, this.currentState);
     UiSounds.flush(this.audio);
     if (this.currentState !== stateBefore || (pausedBefore && !this.currentState.paused)) this.input.suppressHeld();
   }

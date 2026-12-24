@@ -3,6 +3,8 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
 import { MENU_TEXT } from '../data/menuText.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { FRIENDS } from '../data/song.js';
+import { Song } from '../systems/Song.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { Button } from '../ui/Button.js';
@@ -21,6 +23,10 @@ export class MenuState extends State {
 
   get beds() {
     return CONFIG.audio.ambience.menu;
+  }
+
+  get score() {
+    return this.latest?.data.story?.ended ? Song.score('finished', [...FRIENDS, 'zen']) : null;
   }
 
   enter() {

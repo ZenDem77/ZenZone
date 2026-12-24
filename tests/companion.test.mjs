@@ -110,7 +110,7 @@ test('naming and the story quest work in either order', () => {
     readyForEnding(game, { named: first === 'named', story: first === 'story' });
     assert.equal(BondSystem.trueEndingReady(game.run), false);
     if (second === 'named') game.run.companion.named = true;
-    else game.run.quests.finished.push('echoes');
+    else game.run.story.night = true;
     assert.equal(BondSystem.trueEndingReady(game.run), true);
     assert.equal(BondSystem.nameOf(game.run, false), 'Snow');
   }

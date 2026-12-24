@@ -56,6 +56,8 @@ export class Boss extends BossBase {
     this.ultimate = this.kit?.ultimate ? new ZenUltimate(this, this.kit.ultimate) : null;
     if (this.ultimate) this.skills.worldEnd = this.ultimate;
     this.peaceful = false;
+    this.leastHp = 0;
+    this.spent = null;
     this.expression = new ZenExpression(this);
   }
 

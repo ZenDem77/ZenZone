@@ -48,6 +48,14 @@ import { WaystoneRenderer } from '../render/WaystoneRenderer.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { WhistleSystem } from '../systems/WhistleSystem.js';
 import { Discoveries } from '../world/Discoveries.js';
+import { DialogueScene } from '../cinematics/DialogueScene.js';
+import { EBBA_AFTER, STORY_TALKS, TOBIN_COAT, ZAHRA_AFTER } from '../data/storyText.js';
+import { QUESTS } from '../data/quests.js';
+import { SONG_RULES } from '../data/song.js';
+import { StoryProgress } from '../systems/StoryProgress.js';
+import { StorySpots } from '../systems/StorySpots.js';
+import { PageNote } from '../ui/PageNote.js';
+import { Subtitle } from '../ui/Subtitle.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 
 export class MapState extends CombatState {
@@ -65,6 +73,9 @@ export class MapState extends CombatState {
     this.charm = null;
     this.naming = null;
     this.areaNotice = new NoticeBanner(CONFIG.worldMap.notice);
+    this.subtitle = new Subtitle((name, options) => this.sound(name, options));
+    this.pageNote = new PageNote();
+    this.spots = new StorySpots(this);
     this.worldReady = false;
     this.autosaves = true;
     this.showsGuide = true;
@@ -112,12 +123,16 @@ export class MapState extends CombatState {
     const settlements = (this.settlements?.settlements ?? []).map(({ id, mark, name, kind }) => ({ type: 'settlement', id, ...mark, name, kind, known: discoveries.has('settlements', this.area.id, id), ...this.townNews(id) }));
     const { waystone } = this;
     const own = waystone ? [{ type: 'waystone', id: WAYSTONE.id, x: waystone.x, y: waystone.y, name: TutorialText.pick(ITEM_TEXT.waystone.name, this.game.tutorialProgress.simpleMode) }] : [];
-    return [...settlements, ...camps, ...waypoints, ...own, ...gates, ...(this.quests?.markers(this) ?? []), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+    return [...settlements, ...camps, ...waypoints, ...own, ...gates, ...(this.quests?.markers(this) ?? []), ...this.spots.markers(), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
   }
 
   get waystone() {
     const { waystone } = this.game.run;
     return waystone?.area === this.area.id ? waystone : null;
+  }
+
+  get canReplay() {
+    return !this.isFighting();
   }
 
   get itemPlace() {
@@ -168,6 +183,7 @@ export class MapState extends CombatState {
       this.openMap();
       return;
     }
+    if (!this.dying && this.spots.open(input)) return;
     if (this.wantsToTalk(input)) {
       this.openTalk(this.hovered ?? this.settlements.listener);
       return;
@@ -205,13 +221,81 @@ export class MapState extends CombatState {
     this.stopStunLoop();
     input.suppressHeld();
     run.quests.countTalk(resident.id);
+    if (resident.id === 'ysolde' && StoryProgress.doorWaitsInBook(run)) {
+      this.openBook(resident, first ? lines : []);
+      return;
+    }
     const errand = this.quests.conversation(resident, this);
-    const words = this.snowWords(resident.id, first, errand);
+    if (errand?.scene) {
+      this.openStory(resident, errand, first ? lines : []);
+      return;
+    }
+    const words = this.storyWords(resident.id, first, errand) ?? this.snowWords(resident.id, first, errand);
     const pages = words ?? (errand ? [...(first ? lines : []), ...errand.pages] : first ? lines : [again]);
     this.errand = errand;
     this.talk.open(resident, pages, tutorialProgress.simpleMode, { values: errand?.values, note: errand?.offer ? this.quests.offerNote(errand.offer, tutorialProgress.simpleMode) : null });
     this.sound('mumble', { at: resident });
     this.game.setPointer(false);
+  }
+
+  openStory(resident, errand, greeting) {
+    this.speak(resident, [...greeting.map((text) => ({ who: resident.id, text })), ...errand.scene], () => {
+      if (errand.finish) this.quests.finish(errand.finish, resident, this);
+      if (errand.offer) this.quests.accept(errand.offer, resident, this);
+      if (errand.scene === STORY_TALKS.book) this.openDoor(resident);
+    });
+  }
+
+  openBook(resident, greeting) {
+    this.speak(resident, [...greeting.map((text) => ({ who: resident.id, text })), ...STORY_TALKS.book], () => this.openDoor(resident));
+  }
+
+  openDoor(resident) {
+    this.recallDoor(() => this.speak(resident, STORY_TALKS.echoes.done));
+  }
+
+  recallDoor(onClose = null) {
+    this.game.openMemory('door', { onClose: () => {
+      this.game.run.story.door = true;
+      this.game.saveRun();
+      onClose?.();
+    } });
+  }
+
+  speak(resident, lines, onEnd) {
+    this.paused = false;
+    this.playScene(new DialogueScene(this, resident, lines, { score: this.storySong, onEnd }));
+  }
+
+  say(who, entry) {
+    this.subtitle.say(who, entry, this.game.tutorialProgress.simpleMode);
+  }
+
+  showPage(index) {
+    this.pageNote.show(index);
+    this.sound('pageNote');
+  }
+
+  get score() {
+    if (this.storyScene || !this.quests || !this.player || this.isFighting()) return super.score;
+    const waiting = this.settlements.nearby(this.player, SONG_RULES.near).some((resident) => this.hasChapter(resident));
+    return waiting || this.spots.near ? this.storySong : null;
+  }
+
+  hasChapter(resident) {
+    const { run } = this.game;
+    const active = run.quests.activeFrom(resident.id);
+    if (active) return active.done && Boolean(QUESTS[active.id].story);
+    return this.quests.markFor(resident) === 'story' || (resident.id === 'ysolde' && StoryProgress.doorWaitsInBook(run));
+  }
+
+  storyWords(id, first, errand) {
+    const { story } = this.game.run;
+    if (first || errand) return null;
+    if (id === 'tobin' && story.told.includes('fallen') && story.tell('coat')) return [TOBIN_COAT];
+    if (id === 'ebba' && story.laidDown && story.tell('ebbaAfter')) return [EBBA_AFTER];
+    if (id === 'zahra' && story.laidDown && story.tell('zahraAfter')) return [ZAHRA_AFTER];
+    return null;
   }
 
   snowWords(id, first, errand) {
@@ -409,6 +493,8 @@ export class MapState extends CombatState {
   updateRealtime(realDt) {
     this.areaNotice.update(realDt);
     if (!this.paused) {
+      if (!this.cinematic) this.subtitle.update(realDt);
+      if (!this.cinematic) this.pageNote.update(realDt);
       this.wildlife?.update(realDt, this);
       this.weather?.update(realDt);
     }
@@ -417,6 +503,9 @@ export class MapState extends CombatState {
 
   renderOverlay(ctx) {
     this.areaNotice.render(ctx);
+    if (this.cinematic) return;
+    this.subtitle.render(ctx);
+    this.pageNote.render(ctx, this.game.tutorialProgress.simpleMode);
   }
 
   renderSkyLife(ctx) {
@@ -448,6 +537,8 @@ export class MapState extends CombatState {
     this.gates.reset();
     this.quests = this.settlements ? new QuestSystem(this.game.run) : null;
     this.quests?.reset();
+    this.subtitle.clear();
+    this.pageNote.clear();
     this.errand = null;
     this.settlements?.reset(this.game.run.quests);
     this.campfire = null;
@@ -572,6 +663,10 @@ export class MapState extends CombatState {
 
   updateStory(dt) {
     const { run } = this.game;
+    if (this.quests && StoryProgress.doorOpensAtGate(run) && !this.isFighting()) {
+      this.recallDoor();
+      return;
+    }
     if (this.charm) {
       if (!this.charm.update(dt, this)) return;
       const { charm } = this;
@@ -588,7 +683,8 @@ export class MapState extends CombatState {
     this.campfire?.update(dt, this);
     if (this.campfire?.gone) this.campfire = null;
     this.updateStory(dt);
-    if (this.storyScene) return;
+    if (this.storyScene || this.game.currentState !== this) return;
+    this.spots.update();
     this.spawner.update(dt, this.player, this.enemies);
     this.updateBiome();
     this.updateWaypoints();
@@ -605,7 +701,7 @@ export class MapState extends CombatState {
     this.player.resetMotion();
     this.drops.collectPermanent(this.player);
     this.sound('portalEnter');
-    if (this.game.run.bossDefeated) this.game.changeState('End', { result: 'win', player: this.player });
+    if (this.game.run.bossDefeated && !StoryProgress.lastFight(this.game.run)) this.game.changeState('End', { result: 'win', player: this.player });
     else this.game.changeState('BossRoom', { player: this.player });
   }
 
@@ -675,6 +771,7 @@ export class MapState extends CombatState {
     const near = GateSystem.nearest(run.gates, this.player);
     this.entrance.renderLabel(ctx);
     this.campfire?.renderBar(ctx);
+    this.spots.renderLabels(ctx, tutorialProgress.simpleMode);
     if (this.quests) QuestRenderer.renderLabels(ctx, this, tutorialProgress.simpleMode);
     if (!this.talk.active) this.renderTalkLabel(ctx, tutorialProgress.simpleMode);
     this.visibleGates().forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
@@ -697,7 +794,7 @@ export class MapState extends CombatState {
     const { radius } = GATE_RULES;
     const residents = this.settlements?.nearby(this.player) ?? [];
     const sites = this.game.run.quests.active.filter(({ site }) => site).map(({ site }) => ({ ...site, radius: QUEST_VIEW.keep }));
-    return [...super.keptInView(), ...residents, ...sites, this.entrance, ...this.visibleGates().map(({ x, y }) => ({ x, y, radius }))];
+    return [...super.keptInView(), ...residents, ...this.spots.list, ...sites, this.entrance, ...this.visibleGates().map(({ x, y }) => ({ x, y, radius }))];
   }
 
   renderSettlements(ctx, view, time) {
@@ -725,6 +822,7 @@ export class MapState extends CombatState {
       this.renderSettlements(ctx, view, visuals.time);
     }
     if (this.quests) QuestRenderer.render(ctx, this, this.map.visuals.time);
+    this.spots.render(ctx, this.map.visuals.time);
     this.entrance.render(ctx, clock);
     this.renderGates(ctx);
     const { time } = this.map.visuals;

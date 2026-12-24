@@ -19,6 +19,7 @@ export class GatherQuest extends QuestKind {
     quest.count += 1;
     world.effects.add(new CalloutText({ x: enemy.x, y: enemy.y, radius: enemy.radius }, this.system.format(this.text.got, quest, world), QUEST_VIEW.callout));
     world.sound('questPart', { at: enemy });
+    if (QUESTS[quest.id].notes) world.showPage(quest.count - 1);
     if (quest.twist && quest.stage === 0 && quest.count === need - 1) this.lure(quest, world);
     this.check(quest);
   }
