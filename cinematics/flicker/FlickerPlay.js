@@ -2,7 +2,7 @@ import { FLICKER_LENS, FLICKER_VIEW } from '../../data/katana/flickerSolid.js';
 import { FLICKER_SCENE } from '../../data/katana/flicker.js';
 import { SOLID_ULTIMATE } from '../../data/ultimates/solid.js';
 import { Comfort } from '../../systems/Comfort.js';
-import { MoonlessPlay } from '../ultimates/solid/plays/MoonlessPlay.js';
+import { MoonPlay } from '../ultimates/solid/plays/MoonPlay.js';
 import { SolidPlay } from '../ultimates/solid/SolidPlay.js';
 import { Frame } from '../worldEnd/solid/gl/Frame.js';
 import { Vec } from '../worldEnd/solid/gl/Vec.js';
@@ -13,7 +13,7 @@ const DEGREES = Math.PI / 180;
 const AWAY = -60;
 const { lane: LANE, page: PAGE } = FLICKER_VIEW;
 
-export class FlickerPlay extends MoonlessPlay {
+export class FlickerPlay extends MoonPlay {
   static beats({ beats: { cut, click, end } }) {
     return { closeUp: 0, ink: cut, strikes: cut, land: click, end };
   }
@@ -92,18 +92,6 @@ export class FlickerPlay extends MoonlessPlay {
     const far = Math.max(least, wide / reach + deep) * (1 - push * share);
     const heart = Vec.add(this.middle, [0, look, 0]);
     return { at: Vec.add(Vec.add(heart, away, far), [0, Math.tan(high * DEGREES) * far, 0]), look: heart, fov, roll: roll * (1 - share * 2) };
-  }
-
-  between({ at, look }, spot, high, top) {
-    if (top <= 0) return { at, look };
-    const away = Vec.sub(at, look);
-    const flat = Math.hypot(away[0], away[2]);
-    const [far, turn, steep] = [Vec.length(away), Math.atan2(away[0], away[2]), Math.atan2(away[1], flat)];
-    const up = steep + (Math.PI / 2 - 0.002 - steep) * top;
-    const angle = turn * (1 - Track.smooth(top, 0.12, 1));
-    const reach = Math.exp(Math.log(far) + (Math.log(high) - Math.log(far)) * top);
-    const heart = Vec.mix(look, spot, Track.ease('out', top));
-    return { look: heart, at: Vec.add(heart, [Math.sin(angle) * Math.cos(up) * reach, Math.sin(up) * reach, Math.cos(angle) * Math.cos(up) * reach]) };
   }
 
   yaw(time) {

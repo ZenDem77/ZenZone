@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { press, run } from './helpers/headless.mjs';
 import { apexRoom, finish, stageRoom } from './helpers/worldEnd.mjs';
 import { zenRoom } from './helpers/zenRoom.mjs';
+import { FakeAudioContext } from './helpers/fakeAudio.mjs';
 import { CONFIG } from '../data/config.js';
 import { SOUNDS } from '../data/sounds.js';
 import { FLAT } from '../data/worldEnd/flat.js';
@@ -12,6 +13,7 @@ import { WORLD_END, WORLD_METER, ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { OnlyOneWorld } from '../cinematics/worldEnd/OnlyOneWorld.js';
 import { Backstage } from '../cinematics/worldEnd/Backstage.js';
 import { InkShow } from '../cinematics/worldEnd/InkShow.js';
+import { Score } from '../cinematics/worldEnd/sound/Score.js';
 import { OmenArt } from '../render/zen/OmenArt.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
@@ -478,6 +480,30 @@ each('the stage is only built once', async (version) => {
   assert.ok(state.backstage instanceof Backstage);
   assert.equal(state.backstage.set.version, version);
   assert.equal(state.backstage.steps(state).length, 0);
+});
+
+each('the scene follows the clock of its soundtrack', async (version) => {
+  for (const pace of [0.98, 1.03, (frame) => (frame === 90 ? 24 : 1)]) {
+    const { game, state, boss } = await apexRoom({ version });
+    const { set } = state.backstage;
+    const { score } = set;
+    game.audio.connect(new FakeAudioContext());
+    const { context } = game.audio;
+    set.score = new Score({ [version]: Object.fromEntries(['before', 'hit', 'parry'].map((part) => [part, { duration: 30 }])) });
+    try {
+      state.startWorldEnd(boss.ultimate);
+      const { worldEnd: scene } = state;
+      const from = context.currentTime;
+      for (let frame = 0; frame < 240; frame++) {
+        scene.update(1 / 60);
+        if (frame > 0) context.currentTime += (typeof pace === 'number' ? pace : pace(frame)) / 60;
+        if (frame > 100) near(scene.time, context.currentTime - from, 0.05);
+      }
+      assert.equal(scene.sound.playing.part, 'before');
+    } finally {
+      set.score = score;
+    }
+  }
 });
 
 test('his ultimate starts silently if its soundtrack is still missing when the warning ends', async () => {

@@ -1,14 +1,14 @@
 import { HEAD, NOISE } from '../../../worldEnd/solid/shaders/common.js';
 import { FLAT_SHARE, LIGHT } from './light.js';
 
-export const HERO_FRAGMENT = `${HEAD}
+export const heroOf = ({ given = '', added = '' } = {}) => `${HEAD}
 in vec3 vNormal, vPoint, vLocal;
 flat in float vId;
 out vec4 oColor;
 uniform vec3 uEye, uBase, uBaseB, uShine, uRimColor, uFace, uFaceColor;
 uniform float uSkin, uFlat, uSplitAt, uCharge, uBold;
 uniform sampler2D uPaint;
-${NOISE}${FLAT_SHARE}${LIGHT}
+${NOISE}${FLAT_SHARE}${LIGHT}${given}
 void main() {
   vec3 n = normalize(vNormal), v = normalize(uEye - vPoint);
   if (!gl_FrontFacing) n = -n;
@@ -33,8 +33,10 @@ void main() {
   c += uRimColor * rim * (.35 + .65 * smoothstep(-.4, .5, dot(n, uKey))) * (.35 + base);
   vec3 h = normalize(uKey + v);
   c += uKeyColor * sunny * pow(max(dot(n, h), 0.), 60.) * .3 * (.2 + base) + uShine * (1. + uCharge * 2.6);
-  oColor = vec4(mix(hazed(c, vPoint, uEye), base + uShine, uPlain), face * .2);
+  ${added}oColor = vec4(mix(hazed(c, vPoint, uEye), base + uShine, uPlain), face * .2);
 }`;
+
+export const HERO_FRAGMENT = heroOf();
 
 export const FOE_FRAGMENT = `${HEAD}
 in vec2 vSpot;

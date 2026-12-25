@@ -1,85 +1,114 @@
+import { CONFIG } from '../../../../data/config.js';
 import { SOLID_ULTIMATE } from '../../../../data/ultimates/solid.js';
 import { Comfort } from '../../../../systems/Comfort.js';
 import { Frame } from '../../../worldEnd/solid/gl/Frame.js';
 import { Vec } from '../../../worldEnd/solid/gl/Vec.js';
 import { Track } from '../../../worldEnd/Track.js';
+import { InkReel } from '../../InkReel.js';
+import { MoonCamera } from '../moonless/MoonCamera.js';
+import { MoonStage } from '../moonless/MoonStage.js';
 import { SolidPlay } from '../SolidPlay.js';
+import { MoonPlay } from './MoonPlay.js';
 
+const DEGREES = Math.PI / 180;
+const ORIGIN = [0, 0, 0];
 const GONE = -60;
 
-export class MoonlessPlay extends SolidPlay {
+export class MoonlessPlay extends MoonPlay {
+  static beats({ settings }) {
+    return settings.solid.script.beats;
+  }
+
+  get deep() {
+    return true;
+  }
+
+  get reel() {
+    return new InkReel(this.script.ink);
+  }
+
+  get view() {
+    return { ...SOLID_ULTIMATE.view, ...this.script.view };
+  }
+
+  get ruinAim() {
+    return this.toward;
+  }
+
   plan() {
-    const { cuts, flecks, vanish, shards, wake } = this.script;
-    this.marks = this.ground.foes.filter((foe) => this.hits(foe));
-    this.crowd = this.findCrowd();
-    this.cuts = cuts.times.map((at, index) => this.planCut(at, index));
-    this.flecks = this.planBits(flecks.count);
-    this.ashes = this.planBits(vanish.count);
+    const { script, ground } = this;
+    const marks = ground.foes.filter((foe) => this.hits(foe));
+    const spots = marks.map((foe) => ground.place(foe));
+    this.stage = new MoonStage(spots, this.aim, script.stage);
+    this.aim = this.stage.front;
+    this.crowd = this.stage.crowd;
+    this.toward = MoonStage.way(this.stage.seat + Math.PI);
+    this.marks = MoonStage.order(spots).map((index) => marks[index]);
+    this.cuts = script.cuts.times.map((at, index) => this.planCut(at, index));
+    this.camera = new MoonCamera(this);
+    this.flecks = this.planBits(script.flecks.count);
+    this.ashes = this.planBits(script.vanish.count);
+    this.shards = this.planBits(script.shards.count);
     this.puffs = this.planBits(38);
     this.motes = this.planBits(70);
-    this.shards = this.planBits(shards.count);
+    this.falls = [];
     const aim = Math.atan2(this.aim[2], this.aim[0]);
-    this.ahead = this.planBits(wake.count).map((bit) => ({ ...bit, angle: aim + (bit.angle / Math.PI - 1) * wake.fan }));
-  }
-
-  findCrowd() {
-    const { marks, ground } = this;
-    if (!marks.length) return Vec.add(this.heart, this.aim, this.script.cuts.empty);
-    return Vec.scale(marks.reduce((sum, foe) => Vec.add(sum, ground.place(foe)), [0, 0, 0]), 1 / marks.length);
-  }
-
-  local([side, high, ahead], base) {
-    return Vec.add(Vec.add([base[0], base[1] + high, base[2]], this.right, side), this.aim, ahead);
+    this.ahead = this.planBits(script.wake.count).map((bit) => ({ ...bit, angle: aim + (bit.angle / Math.PI - 1) * script.wake.fan }));
   }
 
   planCut(at, index) {
     const { random, marks } = this;
-    const { reach, lean, along, spread, high } = this.script.cuts;
+    const { reach, lean, along, spread, high, own } = this.script.cuts;
     const mark = marks[index % Math.max(1, marks.length)];
     const free = this.local([random.range(-spread, spread), random.range(...high), random.range(-spread, spread)], this.crowd);
-    const heart = mark && index < marks.length * 3 ? this.ground.place(mark, mark.radius / SOLID_ULTIMATE.unit) : free;
+    const heart = mark && index < marks.length * own ? this.ground.place(mark, mark.radius / SOLID_ULTIMATE.unit) : free;
     const side = index % 2 ? 1 : -1;
     const flat = Vec.unit(Vec.add(Vec.scale(this.right, side), this.aim, random.range(-along, along)));
     const way = Vec.unit(Vec.add(flat, [0, 1, 0], random.range(...lean) * (index % 4 < 2 ? 1 : -1)));
     return { at, heart, way, flat, mark, index, reach: random.range(...reach), seed: random.range(0, 40) };
   }
 
-  shotAt(time) {
-    const { shots } = this.script;
-    return shots.findLast(({ start }) => time >= start) ?? shots[0];
-  }
-
-  shot(time, shots) {
-    return this.standAt(this.shotAt(time).from, super.shot(time, shots), time);
+  shot(time) {
+    return this.camera.shot(time);
   }
 
   still(index, held = 0) {
-    const still = super.still(index, held);
-    const { from, time } = this.script.ink[index];
-    return { ...still, shot: this.standAt(from, still.shot, time) };
+    const { from, time, clear } = this.script.ink[index];
+    const still = { ...super.still(index, held), clear };
+    if (from === 'crowd') return { ...still, shot: { ...still.shot, at: Vec.add(still.shot.at, this.crowd), look: Vec.add(still.shot.look, this.crowd) } };
+    if (from !== 'hip') return still;
+    const frame = this.hipFrame(this.yaw(time));
+    return { ...still, shot: { ...still.shot, at: Frame.carry(frame, still.shot.at), look: Frame.carry(frame, still.shot.look) } };
   }
 
-  standAt(from, shot, time) {
-    if (from === 'crowd') return { ...shot, at: Vec.add(shot.at, this.crowd), look: Vec.add(shot.look, this.crowd) };
-    if (from !== 'hip') return shot;
-    const frame = Frame.turned({ at: [0, 0, 0], yaw: this.yaw(time), scale: SOLID_ULTIMATE.hero });
-    return { ...shot, at: Frame.carry(frame, shot.at), look: Frame.carry(frame, shot.look) };
+  sights() {
+    const { script, camera } = this;
+    return [...camera.sights(script.sights), ...script.ink.map((_, index) => this.still(index).shot)];
+  }
+
+  breaks(time) {
+    return time > this.script.hidden[0];
   }
 
   get stillYaw() {
-    return this.aimYaw + Math.PI + this.script.still.back;
+    return this.stage.frontYaw + Math.PI + this.script.still.back;
   }
 
   yaw(time) {
-    if (time < this.beats.strikes) return super.yaw(time);
-    return this.stillYaw - (Math.PI + this.script.still.back) * Track.smooth(time, 3.1, 3.3);
+    const { turn, home } = this.script.hero;
+    if (time < this.script.hidden[1]) return this.aimYaw + MoonStage.within(this.stage.frontYaw - this.aimYaw) * Track.smooth(time, ...turn);
+    return this.stillYaw + MoonStage.within(this.aimYaw - this.stillYaw) * Track.smooth(time, ...home);
+  }
+
+  fell(enemy) {
+    return !enemy.alive && enemy.comesApart;
   }
 
   hero(time, top) {
-    const pose = super.hero(time, top);
-    const { hidden, hero } = this.script;
-    if (this.inking || time < hidden[0]) return { ...pose, grip: { ...pose.grip, out: Track.at(hero.out, time), loose: 0, grab: Track.at(hero.grab, time) } };
-    return time < hidden[1] ? this.flashing(pose, time) : this.sheathing(pose, time);
+    const { hidden, guarded, still: { worn, free } } = this.script;
+    const pose = { ...super.hero(time, top), halo: this.at('halo', time) };
+    if (this.inking || time < guarded || time >= hidden[1]) return pose;
+    return time >= hidden[0] ? this.flashing(pose, time) : { ...pose, grip: { ...pose.grip, worn, free } };
   }
 
   flashing(pose, time) {
@@ -92,25 +121,148 @@ export class MoonlessPlay extends SolidPlay {
   }
 
   sheathing(pose, time) {
-    const { out, home, worn, free } = this.script.still;
-    const share = time >= this.tempo.snap ? 0 : Math.max(home, Track.at(out, this.tempo.since(time)));
-    return { ...pose, grip: { ...pose.grip, out: share, loose: 0, grab: 1, worn, free } };
+    const { out, worn, free, rest } = this.script.still;
+    const left = 1 - Track.smooth(time, ...rest);
+    return { ...pose, grip: { ...pose.grip, share: pose.grip.share * left, out: Track.at(out, time), loose: 0, grab: left, worn, free } };
+  }
+
+  cutOf(enemy, index) {
+    return this.cuts.find(({ mark }) => mark === enemy) ?? this.cuts[index % this.cuts.length];
   }
 
   foe(enemy, index, time) {
-    const { life, shift, seam, wait, mark, flash } = this.script.split;
-    const cut = this.cuts.find((own) => own.mark === enemy) ?? this.cuts[index % this.cuts.length];
+    const { life, shift, seam, mark, flash } = this.script.split;
+    const cut = this.cutOf(enemy, index);
     const calm = { lift: 0, lean: 0 };
     if (!this.hits(enemy) || time < cut.at) return calm;
-    const age = time - this.tempo.snap - wait;
-    if (age <= 0) {
-      const near = Track.smooth(this.tempo.since(time), 1.2, this.tempo.length);
-      return { ...calm, slice: { way: cut.way, shift: 0, seam: mark.calm + mark.near * near + mark.hot * Math.exp(-(time - cut.at) * 26) } };
-    }
-    const thrown = this.toss(enemy, index, time, this.script.ruin.toss);
-    if (age >= life) return { ...thrown, flash };
+    const age = time - this.tempo.snap;
+    if (age <= 0) return { ...calm, slice: { way: cut.way, shift: 0, seam: mark.calm + mark.near * this.nearing(time) + mark.hot * Math.exp(-(time - cut.at) * 26) } };
+    if (age >= life) return { ...calm, flash };
     const open = Track.ease('out', Math.min(1, age / 0.05)) * (1 - Track.ease('in', age / life));
-    return { ...thrown, flash, slice: { way: cut.way, shift: shift * open, seam: seam * (1 - age / life) ** 2 } };
+    return { ...calm, flash, slice: { way: cut.way, shift: shift * open, seam: seam * (1 - age / life) ** 2 } };
+  }
+
+  body(enemy, index, time) {
+    const cut = this.cutOf(enemy, index);
+    const struck = this.hits(enemy) && time >= cut.at;
+    const age = time - this.tempo.snap;
+    const [x, , z] = this.ground.place(enemy);
+    const { stagger, late } = this.script.split;
+    return { yaw: Math.atan2(-x, -z), way: struck ? cut.way : null, age, fallen: this.fell(enemy), late: cut.index * late, lean: struck && !this.fell(enemy) && age > 0 ? stagger.lean * Track.pulse(age, 0, stagger.peak, stagger.end) : 0 };
+  }
+
+  glow(enemy, index, time) {
+    const { mark, seam, warm, closing } = this.script.split;
+    const cut = this.cutOf(enemy, index);
+    const age = time - this.tempo.snap;
+    if (!this.hits(enemy) || time < cut.at) return { seam: 0, warm: 0 };
+    if (age <= 0) return { seam: mark.calm + mark.near * this.nearing(time) + mark.hot * Math.exp(-(time - cut.at) * 26), warm: 0 };
+    return { seam: this.fell(enemy) ? seam * Math.exp(-age * 2.4) : seam * Math.max(0, 1 - age / closing) ** 1.5, warm: Track.at(warm, age) };
+  }
+
+  gone(enemy, time) {
+    const { from, life } = this.script.split.fade;
+    return this.fell(enemy) && time > this.beats.land ? Track.ramp(time, from, from + life) : 0;
+  }
+
+  flood(time) {
+    const { amount, front, waves, rings } = this.script.flood;
+    return [amount, front, waves, rings].map((keys) => Track.at(keys, time));
+  }
+
+  rings(time) {
+    const { speed, fade, cut, land, fall, drops } = this.script.rings;
+    const ring = ([x, , z], from, power) => {
+      const age = time - from;
+      return [x, z, speed * age, age > 0 ? power * Math.exp(-age * fade) : 0];
+    };
+    return [
+      ...drops.map(({ from, power }) => ring(ORIGIN, from, power)),
+      ...this.cuts.map((entry) => ring(MoonlessPlay.spot(entry, 0), entry.at, cut)),
+      ring(ORIGIN, this.tempo.snap, land),
+      ...this.falls.map((hit) => ring(hit.at, this.tempo.snap + hit.time, fall * MoonlessPlay.weight(hit))),
+    ].filter(([, , , power]) => power > 0.004);
+  }
+
+  static weight({ force }) {
+    return Math.min(1, force / 3);
+  }
+
+  jolts() {
+    const { bump } = this.script.thud;
+    return [...super.jolts(), ...this.falls.map((hit) => [this.tempo.snap + hit.time, bump * MoonlessPlay.weight(hit)])];
+  }
+
+  landings(time) {
+    const { sound, pitch, least } = this.script.thud;
+    const fresh = this.falls.filter(({ told }) => !told);
+    if (!fresh.length) return fresh;
+    const { at, look } = this.shot(time);
+    const right = Vec.unit(Vec.cross(Vec.sub(look, at), [0, 1, 0]));
+    return fresh.flatMap((hit) => {
+      hit.told = true;
+      const weight = MoonlessPlay.weight(hit);
+      return weight < least ? [] : [{ name: sound, gain: weight, pitch: pitch[0] + (pitch[1] - pitch[0]) * weight, side: Vec.dot(Vec.unit(Vec.sub(hit.at, at)), right) }];
+    });
+  }
+
+  thuds(time, dust) {
+    const { life, puffs, size, speed, high, power, least } = this.script.thud;
+    this.falls.forEach((hit, index) => {
+      const age = (time - this.tempo.snap - hit.time) / life;
+      const weight = MoonlessPlay.weight(hit);
+      if (age <= 0 || age >= 1 || weight < least) return;
+      this.motes.slice(index % 40, (index % 40) + puffs).forEach(({ angle, speed: own, lift, wide, turn, seed }) => {
+        const far = speed * (0.5 + own) * Track.ease('out', age) * weight;
+        const spot = [hit.at[0] + Math.cos(angle) * far, 0.08 + high * lift * age, hit.at[2] + Math.sin(angle) * far];
+        dust.add(spot, size * wide * (0.35 + age) * weight, this.script.colors.dust, power * weight * (1 - age) ** 1.5 * Math.min(1, age * 14), seed, { turn: turn + age, stretch: 1.5 });
+      });
+    });
+  }
+
+  get rend() {
+    const { angle } = this.script.rend;
+    return [Math.cos(angle * DEGREES), Math.sin(angle * DEGREES)];
+  }
+
+  moonlight(time) {
+    const { wide, dim, share } = this.script.sheet;
+    const toward = Vec.unit(this.moon(time));
+    const side = Vec.unit(Vec.cross(toward, [0, 1, 0]));
+    const [cos, sin] = this.rend;
+    const along = Vec.add(Vec.scale(side, cos), Vec.cross(side, toward), sin);
+    const way = Vec.unit(Vec.cross(toward, along));
+    return { uSheet: [Vec.dot(this.stage.heart, way), Track.at(wide, time), dim, Track.at(share, time)], uSheetWay: way };
+  }
+
+  beam(time) {
+    const { power, strand, fall } = this.script.beam;
+    return [Track.at(power, time), strand, fall, 0];
+  }
+
+  shine(time, eye) {
+    const { power, streak, tint } = this.script.shine;
+    const at = eye.project(Vec.add(eye.at, Vec.unit(this.moon(time)), 1000));
+    const { width, height } = CONFIG.canvas;
+    const source = at.depth > 0 ? [at.x / width, 1 - at.y / height] : null;
+    return { source, power: source ? Track.at(power, time) : 0, streak: Track.at(streak, time), tint };
+  }
+
+  rush(time) {
+    return Track.at(this.script.rush, time);
+  }
+
+  glint(time) {
+    const { at, size, power } = this.script.bladeMoon;
+    return [at, size, Track.at(this.script.moon.phase, time), Track.at(power, time)];
+  }
+
+  nearing(time) {
+    return Track.smooth(time, ...this.script.nearing);
+  }
+
+  hush(time) {
+    return this.inking ? 0 : Track.at(this.script.hush, time);
   }
 
   lamps(time) {
@@ -121,60 +273,73 @@ export class MoonlessPlay extends SolidPlay {
     const flash = age < fade ? Comfort.flash(cut * (1 - age / fade) ** 2) : 0;
     const spot = flash > base ? Vec.add(now.heart, [0, 0.6, 0]) : this.local([0, high, -near], this.crowd);
     return [
-      { at: spot, power: time < this.beats.ink ? 0 : Math.max(flash, base), color },
+      { at: spot, power: time < this.script.hidden[0] ? 0 : Math.max(flash, base), color },
       { at: this.mouth ?? [0, 1, 0], power: Track.at(blade, time), color },
     ];
   }
 
+  moonWay(time) {
+    return this.shotAt(time).kind === 'rising' ? this.toward : this.aim;
+  }
+
   moon(time) {
-    const { moon, turned, from } = this.shotAt(time);
-    return turned || from === 'hip' ? this.local(moon, [0, 0, 0]) : moon;
+    const { moon: [side, high] } = this.shotAt(time);
+    const way = MoonStage.way(MoonStage.turnOf(this.moonWay(time)) + side * DEGREES);
+    return MoonStage.aloft(way, high);
   }
 
   light(time) {
-    const light = super.light(time);
-    const { high, face, gloom } = this.script.moon;
-    const [x, , z] = Vec.unit(this.moon(time));
-    const dark = Track.at(gloom, time);
-    return { ...light, uKey: Vec.unit([x, high, z]), uHazeColor: Vec.scale(light.uHazeColor, dark), uFace: this.shotAt(time).turned || time >= this.beats.strikes ? Vec.unit(this.local(face, [0, 0, 0])) : light.uFace };
+    const light = SolidPlay.prototype.light.call(this, time);
+    const { lift, gloom, face } = this.script.moon;
+    const { rim, rimmed } = this.script.light;
+    const [x, y, z] = Vec.unit(this.moon(time));
+    const { at, look } = this.shot(time);
+    const back = Vec.unit(Vec.sub(at, look).with(1, 0));
+    const side = [back[2], 0, -back[0]];
+    return { ...light, uRimColor: Vec.scale(rim, Track.at(rimmed, time)), uKey: Vec.unit([x, y + lift, z]), uHazeColor: Vec.scale(light.uHazeColor, Track.at(gloom, time)), uFace: Vec.unit(Vec.add(Vec.add(Vec.scale(back, face[2]), side, face[0]), [0, 1, 0], face[1])) };
   }
 
   sky(time) {
-    const { size, phase, ring, bright, gloom } = this.script.moon;
-    return { ...super.sky(time), uOpen: [Track.at(this.script.open.stars, time), size], uBolt: [Track.at(phase, time), Track.at(ring, time), Track.at(bright, time), Track.at(gloom, time)], uTilt: this.moon(time) };
-  }
-
-  air(time) {
-    const { thick, reach, power, bound } = this.script.mist;
-    return { uHeart: this.heart, uShaft: [Track.at(thick, time), Track.at(reach, time), Track.at(power, time), 0], uAim: this.aim, uBound: bound };
-  }
-
-  gust(time) {
-    return [this.heart[0], this.heart[2], this.at('gust', time), 0];
+    const sky = super.sky(time);
+    const { gap, slide, glow, beyond } = this.script.rend;
+    return { ...sky, uOpen: [sky.uOpen[0], this.shotAt(time).size], uRend: [gap, slide, glow, 0].map((keys) => (keys ? Track.at(keys, time) : time >= this.tempo.snap ? 1 : 0)), uRendWay: [...this.rend, Track.at(beyond, time)] };
   }
 
   subject(time) {
-    return time >= this.script.hidden[1] && time < this.tempo.snap ? [0, 1, 0] : Vec.add(this.crowd, [0, 1.4, 0]);
+    return this.camera.subject(time);
+  }
+
+  veil(time) {
+    return [...this.subject(time), this.shotAt(time).veil ?? this.script.slow.veil];
+  }
+
+  focus(time) {
+    const { at, look } = this.shot(time);
+    const [strength, most] = Track.at(this.script.lens.blur, time);
+    if (strength <= 0) return null;
+    return [Math.max(0.6, Vec.dot(Vec.sub(this.subject(time), at), Vec.unit(Vec.sub(look, at)))), strength, most];
   }
 
   lens(time, eye) {
     const spot = [0, 1.2, 0];
-    return { ...super.lens(time), ...this.aimed(eye, spot), ...this.ring(eye, spot, time, this.script.ring), uSlits: this.slits(time) };
+    return { ...super.lens(time), ...this.aimed(eye, spot), ...this.ring(eye, spot, time, this.script.ring) };
   }
 
-  slits(time) {
-    const { life, grow, shift, lines } = this.script.slits;
-    const all = new Float32Array(12);
-    const age = time - this.tempo.snap;
-    if (age <= 0 || age >= life) return { each: 4, all };
-    const open = Track.ease('out', Math.min(1, age / grow)) * (1 - Track.ease('soft', age / life)) * Comfort.shake;
-    lines.forEach(({ turn, at }, index) => all.set([-Math.sin(turn), Math.cos(turn), at, shift * open * (index % 2 ? -1 : 1)], index * 4));
-    return { each: 4, all };
+  quiet(time, eye, lens) {
+    const { tint, gray } = this.script.slow;
+    return { ...lens, uHush: gray * this.hush(time), uHushTint: tint };
+  }
+
+  jog(time) {
+    const { power, grow, fade, rate } = this.script.jog;
+    return this.cuts.reduce((sum, { at, flat, index }) => {
+      const age = time - at;
+      return age < 0 ? sum : Vec.add(sum, flat, power * (1 + index * grow) * Math.exp(-age * fade) * Math.cos(age * rate) * Comfort.shake);
+    }, ORIGIN);
   }
 
   stones(time, rocks, eye) {
     this.chunks.forEach((list) => this.hurl(rocks, list, { at: this.heart, from: this.tempo.snap, ...this.script.ruin.fall }, time, eye));
-    this.pass(rocks, eye, time);
   }
 
   static spot({ heart, way, reach }, share) {
@@ -182,10 +347,24 @@ export class MoonlessPlay extends SolidPlay {
   }
 
   slashes(time, hero, eye) {
-    const { burst, late } = this.script.cuts;
     const age = time - this.tempo.snap;
-    if (age <= 0) return [];
-    const opened = this.cuts.flatMap(({ heart, way, reach, index, seed }) => {
+    return age <= 0 ? this.cutting(time, eye) : this.opened(age, eye);
+  }
+
+  cutting(time, eye) {
+    const { swing } = this.script.cuts;
+    return this.cuts.flatMap(({ at, heart, way, reach, seed }) => {
+      const own = (time - at) / swing.life;
+      if (own <= 0 || own >= 1) return [];
+      const side = Vec.unit(Vec.cross(way, eye.forward));
+      const wide = swing.wide * Track.ramp(Vec.dot(Vec.sub(heart, eye.at), eye.forward), ...swing.room) * (1 - own) ** 2;
+      return [{ heart: Vec.add(heart, side, -swing.bend * 0.5), across: Vec.scale(way, reach * 0.8), along: Vec.scale(side, swing.bend), from: Math.PI, to: Math.PI * (1 - Track.ease('out', Math.min(1, own * 3))), wide, age: own * 0.7, seed, power: swing.power, cover: 0.4, lean: 1 }];
+    });
+  }
+
+  opened(age, eye) {
+    const { burst, late } = this.script.cuts;
+    const cuts = this.cuts.flatMap(({ heart, way, reach, index, seed }) => {
       const own = (age - index * late) / burst.life;
       if (own <= 0 || own >= 1) return [];
       const side = Vec.unit(Vec.cross(way, eye.forward));
@@ -193,7 +372,7 @@ export class MoonlessPlay extends SolidPlay {
       const wide = burst.wide * room * Track.ease('out', Math.min(1, (own * burst.life) / burst.grow)) * (1 - own * 0.6);
       return [{ heart: Vec.add(heart, side, -burst.bend * 0.5), across: Vec.scale(way, reach), along: Vec.scale(side, burst.bend), from: Math.PI, to: 0, wide, age: own * 0.9, seed, power: burst.power * (1 - own * 0.6), cover: 0.45, lean: 1 }];
     });
-    return [...opened, ...this.crescent(age)];
+    return [...cuts, ...this.crescent(age)];
   }
 
   sweepFrame(grown = 0) {
@@ -213,30 +392,19 @@ export class MoonlessPlay extends SolidPlay {
   glows(time, streaks, eye, hero) {
     const { flecks, vanish, glint } = this.script;
     this.mouth = Frame.carry(hero.model, hero.weapon.worn.at);
-    if (time < this.tempo.snap + 0.03) {
-      this.cuts.forEach((cut) => this.renderLine(streaks, eye, cut, time));
-      this.renderSweep(streaks, time);
-    }
+    if (time < this.tempo.snap + 0.03) this.cuts.forEach((cut) => this.renderLine(streaks, eye, cut, time));
     this.renderShards(streaks, time);
-    this.flare(streaks, eye, (time - glint.from) / glint.life, glint);
+    glint.forEach((star) => this.flare(streaks, eye, (time - star.from) / star.life, star));
     if (time >= vanish.from) this.spray(streaks, this.ashes, time, { ...vanish, at: [0, 0.9, 0], speed: [2, 9], pull: -2 });
-    if (time < this.tempo.snap) return;
-    this.spray(streaks, this.flecks, time, { ...flecks, at: Vec.add(this.heart, this.aim, 3), from: this.tempo.snap });
-    const { click } = this.script.slow;
-    this.flare(streaks, eye, (time - this.tempo.snap) / click.life, click);
-  }
-
-  flare(streaks, eye, age, { size, color }) {
-    if (this.inking || age <= 0 || age >= 1) return;
-    SolidPlay.star(streaks, eye, this.mouth, size * Math.min(1, age * 8) * (1 - age) ** 1.5, color, 0.3 + age * 0.4);
+    if (time >= this.tempo.snap) this.spray(streaks, this.flecks, time, { ...flecks, at: Vec.add(this.heart, this.aim, 3), from: this.tempo.snap });
   }
 
   renderShards(streaks, time) {
-    const { reach: [near, far], high: [low, top], long, wide: [thin, thick], flow: [drift, fall], turn: rate, out: [slow, fast], color, from, gone } = this.script.shards;
+    const { reach: [near, far], high: [low, top], long, wide: [thin, thick], flow: [drift, fall], turn: rate, out: [slow, fast], color, from, gone, calm } = this.script.shards;
     const loose = this.loose(time);
     if (this.inking || time < from || loose >= gone) return;
     const blown = (1 - Math.exp(-6 * loose)) / 6;
-    const passed = time - from + this.tempo.since(time) * 0.03 * this.hush(time);
+    const passed = Track.at(calm, time);
     const tall = top - low;
     this.shards.forEach(({ angle, speed, lift, wide, turn, axis }) => {
       const out = near + (far - near) * Math.sqrt(speed) + (slow + (fast - slow) * lift) * blown;
@@ -259,77 +427,40 @@ export class MoonlessPlay extends SolidPlay {
     const front = MoonlessPlay.spot(cut, head);
     const fresh = Math.max(0, 1 - age / flash) ** 2;
     if (fresh > 0) streaks.add(tail, front, flare.wide * 0.12, Vec.scale(flare.color, Comfort.flash(fresh)), 0.35, flare.wide * fresh);
-    const passed = this.tempo.since(time);
-    const shimmer = 1 - line.shimmer * (0.5 + 0.5 * Math.sin(passed * 6 + cut.seed));
-    const near = Track.smooth(passed, 1.4, this.tempo.length);
+    const near = this.nearing(time);
+    const shimmer = 1 - line.shimmer * (0.5 + 0.5 * Math.sin(time * 6 + cut.seed));
     const thick = line.wide * (1 + near * 0.8) * Math.min(1, age / flight);
     const middle = MoonlessPlay.spot(cut, Math.min(head, 0));
     const color = Vec.scale(line.color, shimmer * (1 + near * 1.6));
     streaks.add(tail, middle, thick * 0.15, color, 0.3, thick);
     if (head > 0) streaks.add(middle, front, thick, color, 0.3, thick * 0.15);
     if (this.hush(time) <= 0.1) return;
-    const run = ((passed + cut.seed * 0.1) % gleam.every) / gleam.every * 2.4 - 1.2;
+    const run = ((time + cut.seed * 0.1) % gleam.every) / gleam.every * 2.4 - 1.2;
     const glide = (share) => MoonlessPlay.spot(cut, Math.max(-1, Math.min(1, share)));
     streaks.add(glide(run - gleam.long), glide(run + gleam.long), gleam.wide * 0.2, Vec.scale(gleam.color, Math.max(0, 1 - run * run)), 0.7, gleam.wide);
-  }
-
-  renderSweep(streaks, time) {
-    const { at, flight, span: [from, to], steps, wide, power } = this.script.sweep;
-    const age = time - at;
-    if (age <= 0) return;
-    const { heart, across, along } = this.sweepFrame();
-    const head = Track.ease('out', Math.min(1, age / flight));
-    const fresh = Math.max(0, 1 - age / 0.14) ** 2;
-    const near = Track.smooth(this.tempo.since(time), 1.4, this.tempo.length);
-    const { line, flare } = this.script.cuts;
-    const spot = (share) => {
-      const angle = from + (to - from) * share;
-      return Vec.add(Vec.add(heart, across, Math.cos(angle)), along, Math.sin(angle));
-    };
-    for (let step = 0; step < steps; step++) {
-      const [a, b] = [(step / steps) * head, ((step + 1) / steps) * head];
-      const taper = Math.sin(((a + b) / 2) * Math.PI) ** 0.6;
-      streaks.add(spot(a), spot(b), wide * taper * power + flare.wide * fresh * taper, Vec.add(Vec.scale(line.color, power * (1 + near)), flare.color, Comfort.flash(fresh)), 0.35);
-    }
   }
 
   gleam(time, streaks, eye, hero) {
     const { slide, motes } = this.script.slow;
     const hush = this.hush(time);
-    const passed = this.tempo.since(time);
-    this.float(streaks, this.motes, passed, { ...motes, at: [0, 0, 0], share: hush });
-    if (time < this.script.hidden[1]) return;
+    this.float(streaks, this.motes, time, { ...motes, at: [0, 0, 0], share: hush });
     const { shell, weapon } = hero;
-    this.renderTemper(streaks, hero, passed, hush * Track.at(this.script.still.out, passed));
-    const run = (passed * 0.85) % 1;
+    const out = Track.at(this.script.still.out, time);
+    if (out < 0.04) return;
+    const run = (time * slide.rate) % 1;
     const point = (share) => Frame.carry(shell, [weapon.bend(share) + 0.09, share * weapon.length, 0]);
-    const lit = hush * Math.sin(run * Math.PI);
-    streaks.add(point(Math.max(0, run * 0.55 - 0.05)), point(run * 0.55 + 0.05), slide.wide * 0.3, Vec.scale(slide.color, lit), 0.6, slide.wide);
-    if (passed > 0.1 && passed < 1.86) SolidPlay.star(streaks, eye, this.mouth, 0.26 * hush * (0.8 + 0.2 * Math.sin(passed * 23)), slide.color, passed);
-  }
-
-  renderTemper(streaks, { shell, weapon }, passed, out) {
-    const { steps, waves, high, at, off, wide, color, shine } = this.script.slow.temper;
-    if (out <= 0.03) return;
-    [1, -1].forEach((side) => {
-      const point = (step) => {
-        const share = 0.02 + (out - 0.02) * (step / steps);
-        const wave = Math.sin(share * waves * 9) * 0.6 + Math.sin(share * waves * 23 + 1.3) * 0.4;
-        return Frame.carry(shell, [weapon.bend(share) + at + wave * high, share * weapon.length, side * off]);
-      };
-      for (let step = 0; step < steps; step++) {
-        const lit = 1 + shine * Math.max(0, 1 - Math.abs(step / steps - ((passed * 0.7) % 1.4)) * 5);
-        streaks.add(point(step), point(step + 1), wide, Vec.scale(color, lit), 0.4);
-      }
-    });
+    streaks.add(point(Math.max(0, run * out - 0.05)), point(run * out + 0.05), slide.wide * 0.3, Vec.scale(slide.color, hush * Math.sin(run * Math.PI)), 0.6, slide.wide);
+    SolidPlay.star(streaks, eye, this.mouth, slide.star * hush * (0.8 + 0.2 * Math.sin(time * 23)), slide.color, time * 0.4);
   }
 
   dust(time, dust) {
-    this.blast(dust, this.puffs, time, { ...this.script.burst, at: Vec.add(this.heart, this.aim, this.script.burst.ahead) });
-    this.blast(dust, this.ahead, time, { at: this.heart, ...this.script.wake });
-    if (time < this.beats.strikes || time > this.beats.land) return;
+    const { burst, wake, hidden } = this.script;
+    this.blast(dust, this.puffs, time, { ...burst, at: Vec.add(this.heart, this.aim, burst.ahead) });
+    this.blast(dust, this.ahead, time, { at: this.heart, ...wake });
+    this.thuds(time, dust);
+    if (time < hidden[0] || time > hidden[1] + 0.5) return;
     this.cuts.forEach(({ at, heart, way, reach }) => {
-      const age = (time - at) / 0.4;
+      const age = (time - at) / 0.5;
       if (age <= 0 || age >= 1) return;
       this.motes.slice(0, 9).forEach(({ speed, lift, wide, turn, seed }) => {
         const spot = Vec.add(heart, way, (speed * 2 - 1) * reach * 0.7);

@@ -53,14 +53,15 @@ export class AudioSystem {
     const limiter = this.library.createLimiter();
     this.master.connect(limiter.input);
     limiter.output.connect(context.destination);
-    const { game, ui, ambience, music } = CONFIG.audio.buses;
+    const { game, stage, ui, ambience, music } = CONFIG.audio.buses;
     const clear = this.createBus(game, this.master);
-    this.buses = { game: this.createSoftener(clear), clear, ui: this.createBus(ui, this.master) };
+    this.buses = { game: this.createSoftener(clear), clear, stage: this.createBus(stage, this.master), ui: this.createBus(ui, this.master) };
     this.buses.ambience = this.createBus(ambience, this.buses.game);
     this.buses.music = this.createBus(music * this.music.level, this.master);
     this.reverbs = { game: this.createSend(this.buses.game), ui: this.createSend(this.buses.ui), music: this.createSend(this.buses.music) };
     this.reverbs.ambience = this.reverbs.game;
     this.reverbs.clear = this.reverbs.ui;
+    this.reverbs.stage = this.reverbs.ui;
   }
 
   createSoftener(output) {

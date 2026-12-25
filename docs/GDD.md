@@ -855,25 +855,38 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 - **Minimap:** a circular minimap in the top left (200 px across, 16 px from the edges), shown on the map only and hidden in the boss room. It shows a circle of world space twice the camera width across (2560 px), centered on the player and not rotating. Its background is the same painted picture as the world map, so grass, water, paths, trees and rocks keep the area's colors. On top: the player as a white arrow with a view cone, enemies as violet dots that grow with their tier, waypoints, camps, the boss entrance and the pin. The entrance and the pin stay at the rim when they are far away. The frame is dark violet with a pale inner ring and brightens on hover, with an "M Map" hint below. It is drawn in screen space, so camera zoom and shake do not affect it.
 - **Reach indicator:** a dashed aim line for the Archer, the Summoner and the Mage (260 px). The Summoner's starts at the bell and ends where the bolt ends, 210 px on. The Archer's (2 px, 8 px on and 8 px off, white at 35% opacity) runs from the bow tip, 26 px from the player's center, toward the mouse, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
 - **Boss intro:** on entering the boss room, a 7.4s cinematic plays on real time (bossIntro in data/config.js). The 80 px black bars are in place from the start and the HUD is hidden. 0.05–0.5s: the picture fades in at 1.5x zoom while a round violet portal (60 px radius, effects/WorldPortal.js) spins open at the bottom of the room, with spiral arms, a rippling bright rim, a ring of runes and sparks pulled into its center. 0.45–0.85s: the player rises out of its center, growing and turning in its light, then steps forward to the entry spot by 1.25s. 1.3–1.6s: the portal collapses behind the player with a 5 px shake and leaves a faint sealed rune circle on the ground. 1.75–2.85s: the camera glides to the boss spot with ease-in-out while the room dims to 70% brightness from 2.3s and a dark vignette fades in. 2.05s: thunder rumbles. 2.4s: light is drawn in toward the boss spot. 2.6s: lightning strikes it, flares, throws sparks and strikes again along the same path, leaving a thin bright crack in the air. 3.15–3.55s: it rips open into a jagged dimensional rift (256 px tall, 160 px wide) with a dark starry void inside, cracks in space around it, flying fragments and a 5 px shake; smaller bolts keep jumping from its edges. 3.5–4.4s: two glowing eyes open in the dark and Zen comes closer inside the rift, a black shape growing from 0.3x to 0.62x. 4.38–4.7s: he leaps out to full size with overshoot; at 4.5s a second strike lights him up and the scene holds still for 0.08s, a ring grows from 40 px to 300 px over 0.4s, the screen flashes white at 30% for 0.2s and the camera shakes 8 px for 0.2s. Violet energy fades from his body by 5.0s and small bolts crawl over him, while the camera pushes in from 1.5x to 1.62x. The rift stays open behind him and closes at 6.25–6.65s, leaving a thin scar of light that shrinks away over 0.45s. Every shake in the rift scenes lasts 0.2–0.3s and fades. Lightning flashes the whole screen at most twice in any second, at 22% opacity. 4.8s: the name card (cinematics/BossNameCard.js, nameCard in data/config.js) tears open below him: a horizontal rift, 500 px wide and about 90 px tall, with the same dark void and glowing edges. ZEN slams into it from 2x to 1x over 0.18s in jagged 54 px letters drawn as shapes, white fading to violet, with a glow and flying fragments. At 5.2s a crack splits the letters and shifts the halves apart while small bolts run along the tear. ONLY ONE WALKS OUT then spreads out from its middle on the lower black bar, between two thin spikes of light. From 6.4s to 6.7s the tear snaps shut on the name. 6.7–7.4s: the camera zooms back to 1.0x, the bars retract from 6.8s, and the HUD and boss HP bar fade in from 7.0s. At 7.4s the battle starts. Press Enter to skip shows (14 px, 60% opacity) from 0.5s until 6.7s; skipping fades to black over 0.3s, cuts to the final framing with the player on the entry spot, and fades back in over 0.3s, and the 1.0s grace period still applies. A save made during the intro stores the entry spot. The boss room lesson plays the same intro.
-- **Ultimate scene:** 3.45s on real time in 2D and 5.03s in 3D (about 5.5s for Moonless Night), and like the E cast it cannot be skipped or shortened (ultimate in data/config.js; cinematics/ultimates/). 0–0.25s: the world freezes and dims and the camera closes in. 0.25–1.1s: a close-up of the character with moving light behind and the ultimate's name. 1.1–2.05s: 13 animated impact frames in one hue, pale paper and deep ink: the character as line art with converging spikes, then the class's mark growing until it fills the screen, then glowing beams on near-black. 2.05–2.9s: slashes in the world while enemies stay frozen. 2.9s: the finisher, where all damage lands. The color returns over the last 0.55s. Each class has its own mark and finisher: a falling sword, a jagged crack that splits the screen, a star that shrinks to a point and becomes one line, crossing cuts, a stampede of wolves, a paw as wide as the screen, claws torn through everything, a meteor that lands in a ring of fire, a wave that freezes and shatters, and cuts that all open at once when the blade clicks home. No second holds more than 3 full-screen flashes (tested).
-  - **Two versions:** the 2D version above is unchanged and is the backup. The 3D version (cinematics/ultimates/solid/, data/ultimates/) follows the same beats and the same 13 impact frames, plus a slow motion before the finisher. The times below are scene time, which runs slower than real time only during the slow motion. The 3D version may never last more than twice as long as the 2D one (slow.most in data/ultimates/solid.js, tested).
-  - **3D slow motion (2.72–2.91s, about 1.7s of real time, 2.1s for Moonless Night):** time drops to about 5% speed just before the finisher and snaps back to full speed during it. The damage, the boom and the camera shake land at the snap (cinematics/ultimates/Tempo.js, slow in each class's script).
-    - **Each class:** the tip of Dawnbringer's giant sword sinks toward the ground through rings of light. Warbringer hangs in the dive, axe first, wrapped in fire. Astral Hunter's arrow drinks in the light around it while rings line up along its path. Lightning crawls down for Stormlord while thin cuts light up one by one. Wild Sovereign's wolves hang in mid-leap with every paw in the air. The bell's ring bends the air under Titan Warden's falling paw. Wildheart's bear turns to light and flows into the player. Cataclyst's meteor hangs above the ground while its cracks light up from bottom to top and dust lifts toward it. Ice climbs through Winterborn's wave from foot to crest. Kensei stands with their back to the enemies and slides the blade home, while every cut hangs in the air as a hairline of light.
+- **Ultimate scene:** 3.45s on real time in 2D and 5.03s in 3D (8s for Moonless Night, which has a scene of its own, below), and like the E cast it cannot be skipped or shortened (ultimate in data/config.js; cinematics/ultimates/). 0–0.25s: the world freezes and dims and the camera closes in. 0.25–1.1s: a close-up of the character with moving light behind and the ultimate's name. 1.1–2.05s: 13 animated impact frames in one hue, pale paper and deep ink: the character as line art with converging spikes, then the class's mark growing until it fills the screen, then glowing beams on near-black. 2.05–2.9s: slashes in the world while enemies stay frozen. 2.9s: the finisher, where all damage lands. The color returns over the last 0.55s. Each class has its own mark and finisher: a falling sword, a jagged crack that splits the screen, a star that shrinks to a point and becomes one line, crossing cuts, a stampede of wolves, a paw as wide as the screen, claws torn through everything, a meteor that lands in a ring of fire, a wave that freezes and shatters, and cuts that all open at once when the blade clicks home. No second holds more than 3 full-screen flashes (tested).
+  - **Two versions:** the 2D version above is unchanged and is the backup. The 3D version (cinematics/ultimates/solid/, data/ultimates/) follows the same beats and the same 13 impact frames, plus a slow motion before the finisher. The times below are scene time, which runs slower than real time only during the slow motion. The 3D version may never last more than twice as long as the 2D one (slow.most in data/ultimates/solid.js, tested), except Moonless Night.
+  - **3D slow motion (2.72–2.91s, about 1.7s of real time, none in Moonless Night):** time drops to about 5% speed just before the finisher and snaps back to full speed during it. The damage, the boom and the camera shake land at the snap (cinematics/ultimates/Tempo.js, slow in each class's script).
+    - **Each class:** the tip of Dawnbringer's giant sword sinks toward the ground through rings of light. Warbringer hangs in the dive, axe first, wrapped in fire. Astral Hunter's arrow drinks in the light around it while rings line up along its path. Lightning crawls down for Stormlord while thin cuts light up one by one. Wild Sovereign's wolves hang in mid-leap with every paw in the air. The bell's ring bends the air under Titan Warden's falling paw. Wildheart's bear turns to light and flows into the player. Cataclyst's meteor hangs above the ground while its cracks light up from bottom to top and dust lifts toward it. Ice climbs through Winterborn's wave from foot to crest.
     - **Picture:** its own camera move, stones hanging in the air, softer colors with a tint per class, a blurred background and thicker black bars. Stones, slabs and enemies that would block the camera turn see-through.
     - **Sound:** the world slows down with a falling tone, then the class's own tone, one heartbeat, and the touch of the weapon, followed by near silence until the boom.
-  - **3D staging:** it opens on the exact picture of the fight, then the camera dives behind the player's own 3D model and weapon, on the real spot with the enemies who stand there. Dawnbringer: dawn light gathers in the sword and a giant sword of light comes down. Warbringer: a leap, then a crack that splits the ground. Astral Hunter: a full draw under the stars and one line of light. Stormlord: a turning storm, crossing cuts and a last bolt. Cataclyst: the book burns while a star grows in the sky, small burning rocks and lightning break the ground, and the meteor lands. Winterborn: jets of water break through the ground, a wave rises with the enemies on it, freezes and shatters. Kensei: the moon behind the hero goes dark, the hero vanishes, and single cuts cross the ground one by one. The camera then returns to the exact view of the fight.
+  - **3D staging:** it opens on the exact picture of the fight, then the camera dives behind the player's own 3D model and weapon, on the real spot with the enemies who stand there. Dawnbringer: dawn light gathers in the sword and a giant sword of light comes down. Warbringer: a leap, then a crack that splits the ground. Astral Hunter: a full draw under the stars and one line of light. Stormlord: a turning storm, crossing cuts and a last bolt. Cataclyst: the book burns while a star grows in the sky, small burning rocks and lightning break the ground, and the meteor lands. Winterborn: jets of water break through the ground, a wave rises with the enemies on it, freezes and shatters. The camera then returns to the exact view of the fight.
   - **3D impact frames:** the 13 frames keep their timing but are drawn from the live 3D scene by their own ink shader (InkFrames.js, shaders/ink.js, frame styles in data/ultimates/solid.js, cameras and poses per class in the class's script). Characters are hard two-tone shapes with thick brush outlines and a clean gap around them, and the emblem on the player always glows. Behind them are halftone dots, dry-brush speed strokes, ink splatter, and energy dots that grow around the class's mark and the beams.
     - **Order:** pale portrait, pale from the other side, pale close-up, the same close-up turned dark, dark extreme close-up of the emblem, dark with the mark, two frames in the class's full color, two pale frames where the mark fills the screen, and three dark frames where the beams grow behind the silhouettes.
     - **Motion:** each frame hits with a zoom punch that settles within 0.07s, and its ink is redrawn 30 times a second, so nothing stands still. The Screen Shake setting scales the shaking.
     - **Flashes:** measured frame by frame, never more than 3 full flashes in any second. Reduced Flashes draws all 13 in one dark, calm palette.
   - **3D destruction:** after the impact frames the ground really breaks, in the shape of each class's finisher (ruin in data/ultimates/, Ruin.js, RuinShape.js, RubbleShape.js, shaders/ruin.js). Holes have depth and a glowing floor, the ground around them cracks into slabs that tilt or fly off, rocks burst out fast and then hang, and hot smoke cools and breaks apart.
-    - **Strikes (2.05–2.72s):** Dawnbringer's falling swords each leave a crater. Warbringer cracks the ground, leaps off it and dives back wrapped in fire. Astral Hunter pulls stones and enemies toward the star. Stormlord's tornado lifts boulders while each cut opens a gash, and Kensei's cuts leave thin gashes too.
-    - **Landing (2.91s, at the snap):** the picture breaks open: a cross of light with craters, a burning canyon with side cracks, a long trench with three bursts along it, two crossing trenches, a round crater with seven glowing cracks, a long frozen lane, or a wide crescent crossed by fine cuts. Hit enemies are thrown into the air and come back to where they stood.
+    - **Strikes (2.05–2.72s):** Dawnbringer's falling swords each leave a crater. Warbringer cracks the ground, leaps off it and dives back wrapped in fire. Astral Hunter pulls stones and enemies toward the star. Stormlord's tornado lifts boulders while each cut opens a gash.
+    - **Landing (2.91s, at the snap):** the picture breaks open: a cross of light with craters, a burning canyon with side cracks, a long trench with three bursts along it, two crossing trenches, a round crater with seven glowing cracks, or a long frozen lane. Hit enemies are thrown into the air and come back to where they stood.
     - **Scar:** the same shape stays on the real ground for 2.2s, glowing and then cooling (effects/RuinScar.js). It is only for looks, and it stops at rocks, furniture, water and the edge of the map. The 2D version leaves none.
     - **Limits:** none of this appears in the impact frames, and no flying rock can fill the picture when it passes the camera.
   - **3D light and air:** real shadows, light from the weapon on grass and enemies, bloom, dust, sparks, drifting haze and filmic colors (AgX).
   - **Labels:** damage numbers are spread out so they do not cover each other and never grow past 1.75× their usual size (numberMost), then move to their usual places as the fight returns.
   - **Which one plays:** the loading screen builds the 3D scene once the player has a final class and tries five quality levels (data/ultimates/solid.js) until frames are fast enough. After a class change in play, it is built bit by bit between frames. It also draws two impact frames and the HUD (with the buff the ultimate gives) once in advance, so nothing stutters on the first hit or when the damage lands. The 2D version plays when the player chose 2D (Cinematics, below), while the 3D is not ready, without WebGL 2, or when even the lowest level is too slow. If the 3D fails halfway, the 2D version carries on from the same moment.
+- **Moonless Night in 3D:** 8s every time, with beats, impact frames, camera, light and sound of its own (data/ultimates/moonless.js and moonlessLook.js, MoonlessPlay.js, cinematics/ultimates/solid/moonless/). It is the only ultimate allowed past twice its 2D length. Damage, area and the 2D version are the same as for every ultimate. It tells one story without words: the Ronin takes the moon out of the sky, and gives it back.
+  - **0–1.2s, the moon:** the fight freezes and the camera sinks to the ground behind the Ronin. A huge moon hangs over the enemies, mirrored in a thin sheet of water. The hand settles on the sword and the name appears.
+  - **1.2–2.1s, it goes out:** a close view from the side. The thumb pushes the blade open at 1.42s, and a shadow crosses the moon until only a thin ring is left, then nothing. The last light is a line along the blade.
+  - **2.1–3.1s, the cuts:** the Ronin vanishes. Eight cuts cross the dark, faster and faster. Each lights the enemies and the water for an instant and leaves a hairline of light. The camera follows in one unbroken shot and always arrives a moment late (ChaseCamera.js).
+  - **3.1–5.0s, the silence:** the Ronin stands with their back to the enemies and slowly slides the blade home. The camera circles in on blade and hand. Only dust, breath and cloth still move.
+  - **5.0–5.6s, the click:** nothing happens for 0.1s, then five impact frames in 0.38s, then every cut opens at once. All damage lands at 5.48s.
+  - **5.6–8.0s, the moon returns:** the last cut runs on into the sky and splits the night. Moonlight pours through onto the broken floor while the camera rises from the water to the sky, and it is back in the game's own view for the last 0.5s.
+  - **Solid enemies:** every enemy and boss becomes a rounded body made from the outline of its own picture (BodyShape.js), so new ones need no model. An enemy the hit defeats is cut in two: the halves slide apart, tip over and land in the water (CutBody.js, FallingHalf.js), and it does not play its death effect a second time. Survivors, Legends and bosses always stay whole: their cuts glow and close again.
+  - **Water and light:** the scene is drawn a second time upside down for the mirror, and ripples run from feet, cuts and falling halves. Beams of moonlight cross the mist and are blocked by bodies. The blade has a temper line and a highlight that runs along it. Feet and stones have contact shadows. Motion blur is only used on the cuts and on the pull back after the hit.
+  - **Shake:** none under the moon and none in the silence, one low pulse as the moon goes out, a short kick along each cut, and the strongest jolt at the hit, followed by a rumble and small bumps as halves land. It follows the Screen Shake setting.
+  - **Quality:** eight levels (levels in data/ultimates/moonlessLook.js). Lens streaks and ground detail go first, then motion blur, the beams, and the mirror, which becomes a soft glow. Solid enemies stay at every level. The loading screen tries it with a crowd of 12 stand-ins.
+  - **After it:** the cuts stay on the real ground and dust drifts below the fighters for up to 2s (effects/RuinScar.js, RuinDust.js).
+  - **If the 3D fails,** the 2D version takes over at the matching moment of its own scene (flat in the script), and the hit still lands once.
 - **Zen's ultimate scene:** real time, and it cannot be skipped or shortened; Escape pauses it, sound included (cinematics/worldEnd/, data/worldEnd/). There are two versions with the same rules, the same 14 impact frames and the same ending.
   - **Worldfall, in 3D (WebGL 2 without any library, worldEnd/solid/):** 22s until control returns. 0–2.5s: it opens on the exact picture of the fight, the HUD fades, the flat floor grows grass, and the camera sinks behind the player until Zen stands against a night sky. The player is a 3D model of their own class look, for all 26 looks. 2.5–6.5s: he tears the sky open, and two worlds, painted from the game's own Casual and Challenger maps, come through. 6.5–10s: the ground breaks and lifts the player toward them under a red sky. 10–14s: a rock sweeps past, and the player hangs on a last piece of meadow between the closing worlds. 14–15s: the colors drain, only a heartbeat is left, and the gold ring closes. 15–16s: the impact frames. 16–18.5s: from far away, the worlds touch without a sound. 18.5–21.5s: they burst, and the player falls burning through the sky, back into the room.
   - **Light and air (3D):** real shadows with one main light at a time, light shafts, bloom and filmic colors (AgX), mist, dust between the worlds, clouds, motion blur, and a curtain of molten rock where the worlds touch. Both worlds are planets with land, water, clouds and glowing cracks. The flames of the fall are drawn around the player's own model, orange after a full hit and in the class color after a parry.
@@ -919,7 +932,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 
 ### 12.1 Audio
 
-Combat and cutscene sounds layer short real recordings over a synthesized recipe (see Recorded layers below); the interface, rewards and ambience are synthesized with the Web Audio API. A few sounds are a single recorded clip in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). summoner/ holds real wolf howls and a real bell, and ronin/ a real blade being drawn, swung, struck and sheathed. The clips in worldEnd/ are mixed into Zen's ultimate. A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
+Combat and cutscene sounds layer short real recordings over a synthesized recipe (see Recorded layers below); the interface, rewards and ambience are synthesized with the Web Audio API. A few sounds are a single recorded clip in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). summoner/ holds real wolf howls and a real bell, and ronin/ a real blade being drawn, swung, struck and sheathed. The clips in worldEnd/ are mixed into Zen's ultimate, and those in moonless/ into Moonless Night. A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
 
 Every synthesized sound is a recipe in data/sounds.js, built from six layer types: tones, filtered noise, FM bells, electric crackle, a synthesized choir and runs of notes. Tones and noise can also buzz (30–80 Hz on/off), which makes them sound electric. Noise can flicker at random (fire, rumble), a recipe can be driven into soft distortion for weight, slow layers can swell so they are heard from the start, and runs can scatter small debris across left and right. Mixing settings live in the audio block of data/config.js. The single recorded clips play as they are, at an unchanged level.
 
@@ -933,7 +946,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Class upgrades:** each passive and class skill has its own sound (holy choir and glass for Aegis, cracking stone for Earthsplitter, whistling arrows for Starfall, wind for Gale Step), and so do upgrading, learning a minor upgrade, and gaining a Hexa or Penta Crystal. A Penta Crystal also chimes when it drops. Ultimates have sounds for being ready, the freeze, the close-up, the impact frames and the slashes, and one finisher per class. The 3D versions have 48 sounds of their own (data/ultimateSounds.js), timed to the key moments of each scene and layered with recordings the game already had (data/ultimateRecordings.js). Every impact frame that hits has one: a heavy opening, brush strokes, an inhale when the picture turns dark, a glint on the emblem, a surge through the color frames, a tearing blast for the beams, and the class's own sound on two of them (data/ultimates/inkCues.js). The destruction has ten: a short pull of air before the landing, breaking ground and falling stones, plus the cross of light, the fiery dive, the opening canyon, the pull of the star, its three bursts, the scouring wind and the two tearing cuts. The slow motion has eleven: the falling tone, a tone and a touch for each class, the rings of Astral Hunter and the thin cuts of Stormlord.
 - **Summoner:** its material is the bell, and each beast has its own voice. 18 sounds in play (data/summonSounds.js): a clear chime for a bolt, one full ring and a howl for the call, rushing fur and a landing, short snaps for bites, a yip for each hound that rises in pitch as the pack grows, growl and earth for the bear, and the rush, the swap, the claw waves and the three 2D finishers. The 3D scenes have 30 more (data/beastSceneSounds.js), layered with recorded wolves and bells (data/summonRecordings.js, data/beastSceneRecordings.js). Bites are quiet and limited, so six beasts never drown out an attack warning.
 - **Mage:** paper and glass, with the elements on top. 31 sounds in play (data/mage/sounds.js, recordings in data/mage/recordings.js): a page and a glass tone for a bolt, one note higher for each mark, flames that catch, crackling jumps, drops, closing ice, and breaking ice with a deep thump of air. Burn ticks are quiet and limited, so they never cover a warning. The two 3D scenes have 22 more (data/mage/sceneSounds.js, data/mage/sceneRecordings.js), with recorded fire, falling rock, ice and a deep sea rumble.
-- **Ronin:** thin steel and silence. 51 sounds and a charging hum (data/katana/sounds.js), layered with 28 clips of a real blade (assets/audio/ronin/, data/katana/recordings.js).
+- **Ronin:** thin steel and silence. 52 sounds and a charging hum (data/katana/sounds.js), layered with 28 clips of a real blade (assets/audio/ronin/, data/katana/recordings.js).
   - **Cuts and hits:** several takes for every cut, and a clean slice that sounds different on bodies, armor, stone, wood and ice (material in data/enemies.js).
   - **Moon:** soft glass, one note higher for each phase. Charging is a click of the thumb per phase while the surroundings get quieter.
   - **Moon Draw:** steel leaves the sheath, nothing for a moment, then the cut opens with bass that grows with the phase.
@@ -942,6 +955,14 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - **Zanshin and Falling Petal:** a soft click of the thumb on the guard, higher for gold and lower for red and blue; a breath of silk and leaves for the petal.
   - **Unbroken:** each thread is one note higher, and every one that is cut snaps.
   - **At rest:** the blade slides home and clicks, the class's signature.
+  - **Moonless Night in 3D:** one score of 9.8s (data/ultimates/moonlessScore.js and moonlessVoices.js), mixed in the background while the game loads (cinematics/ultimates/ScoreShelf.js) by the same mixer as Zen's. The game's other sounds are lowered while it plays, and the scene follows its clock.
+    - **Moon:** night wind, cloth and one low temple bell far away. The guard opens, and the wind and a high tone die with the moon.
+    - **Cuts:** real swings and slices, each from its own side, over one bass that climbs with every cut.
+    - **Silence:** one long sheathing in two slides, and one heartbeat.
+    - **Click:** the real click alone, then a tenth of a second with no sound at all. Steel rises under the impact frames, and blades, ice and rock break at once with one deep boom.
+    - **Moon returns:** ice cracks across the sky, stones fall, then water, wind, a warm low chord and the bell again. It rings out for 1.8s in the game.
+    - **Falling halves** splash when and where they land, on a channel of their own that is not lowered, so nothing splashes when nobody falls.
+    - **Recordings:** assets/audio/moonless/ (sources in CREDITS.md), with clips the game already had. Until the score is ready, separate sounds play at the same moments.
 - **Enemies:** noticing the player, each windup (lunge, slash, projectile), feints, sidesteps, strikes (normal, red and gold versions), shots breaking on walls, and deaths. Pitch follows the tier: commons are high, Legends low, Zen lowest. A dying Legend's charge-up and explosion have their own sounds.
 - **Dungeon bosses:** recipes, loops and the sound of every move are in data/bossSounds.js. Each attack has three stages: a windup that grows until the hit, a release, and an extra hit sound in the boss's element when it lands. A release layers a sharp start, a body, low weight and a tail of debris. Signatures are the loudest, then red and gold releases, then normal ones, then windups. Boss sounds never drop below 70% loudness with distance. Each boss also has its own presence loop, roar (entrance and second phase), wall-hit sound and death.
   - Matt: creaking and splintering wood, stones and leaves. Roots groan underground before they erupt; bark knocks when it blocks and splinters when it breaks.
@@ -964,7 +985,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
 - **Loot:** drops pop out and land; Shard, Crystal and Core pickups sound richer by rarity, and quick pickups in a row climb in pitch.
 - **Position:** world sounds pan left and right and fade with distance from the player, silent beyond 1,000 px.
-- **Mixing:** three buses (game, interface, ambience) feed the master volume, then a soft limiter that only acts on loud peaks. At most 4 copies of one sound and 26 synthesized sounds play at once; cues and other important sounds always play. Ambience drops to 35% while paused, and audio sleeps while the tab is hidden.
+- **Mixing:** three buses (game, interface, ambience) and a small one for sounds inside a lowered scene (stage) feed the master volume, then a soft limiter that only acts on loud peaks. At most 4 copies of one sound and 26 synthesized sounds play at once; cues and other important sounds always play. Ambience drops to 35% while paused, and audio sleeps while the tab is hidden.
 - **Volume:** a master volume (5 steps) and mute, in the pause menu and the menu's Settings (click the bars or speaker, or press M, −, =). Every sound and loop follows it. Music has its own row under it, 70% at first. Both settings are saved separately from game saves. Audio starts on the first click or key press.
 - **Comfort:** two buttons in the pause menu and the menu's Settings. Shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Flashes switches between Full and Reduced, which dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
 - **Cinematics (Big scenes in Simple Mode):** a button in the pause menu and the menu's Settings that picks 3D (the default) or 2D for the scenes that have both: the class ultimates, Zen's ultimate and Morning. Damage and rules never depend on it, though Zen's 3D ultimate lasts longer than his 2D one.
@@ -1163,16 +1184,19 @@ cinematics/
   ultimates/
     AstralArt.js
     BeastMarks.js
+    Beats.js
     CinderArt.js
     CloseUp.js
     DawnArt.js
     HeartArt.js
     HuntArt.js
     ImpactFrames.js
+    InkReel.js
     MageMarks.js
     MoonlessArt.js
     MountainArt.js
     Ribbon.js
+    ScoreShelf.js
     StillwaterArt.js
     StormArt.js
     Tempo.js
@@ -1183,6 +1207,7 @@ cinematics/
       BattleGround.js
       Dust.js
       InkFrames.js
+      NearGrid.js
       RelicShape.js
       RubbleShape.js
       Ruin.js
@@ -1198,6 +1223,18 @@ cinematics/
       forms/
         MeteorForm.js
         WaveForm.js
+      moonless/
+        BodyShape.js
+        ChaseCamera.js
+        CutBody.js
+        FallingHalf.js
+        FoeBodies.js
+        MoonCamera.js
+        MoonCanvas.js
+        MoonRehearsal.js
+        MoonSolid.js
+        MoonStage.js
+        StandIn.js
       plays/
         AstralPlay.js
         BeastPlay.js
@@ -1206,6 +1243,7 @@ cinematics/
         DawnPlay.js
         HeartPlay.js
         HuntPlay.js
+        MoonPlay.js
         MoonlessPlay.js
         MountainPlay.js
         StillwaterPlay.js
@@ -1223,6 +1261,15 @@ cinematics/
         power.js
         ruin.js
         sky.js
+        moon/
+          beams.js
+          body.js
+          floor.js
+          lens.js
+          night.js
+          reeds.js
+          sheet.js
+          steel.js
   worldEnd/
     Backstage.js
     BreakingWorld.js
@@ -1486,6 +1533,9 @@ data/
     hunt.js
     inkCues.js
     moonless.js
+    moonlessLook.js
+    moonlessScore.js
+    moonlessVoices.js
     mountain.js
     solid.js
     stillwater.js
@@ -1500,6 +1550,7 @@ data/
     final.js
     flicker.js
     flickerSolid.js
+    flickerStage.js
     glyphs.js
     looks.js
     model.js
@@ -1540,6 +1591,7 @@ effects/
   HeavyChargeVisual.js
   LegendExplosion.js
   PuddleDeathEffect.js
+  RuinDust.js
   RuinScar.js
   RimAfterimageEffect.js
   ScreenFlashEffect.js
@@ -2032,6 +2084,7 @@ The original order the game was built in. All of it is done; later work is liste
   - Whether players open the Moon Scroll without being told
   - Whether Unseen makes camps and dungeons too easy, whether two petals make charging too safe (one petal is the first thing to try), and whether the glint of Zanshin helps without crowding the screen. The balance tool cannot measure these
   - Flicker's mini ultimate: whether 1.7s every 14s stays exciting in 3D or gets tiring (making it always 2D is one setting), whether the slow motion is long enough, and its eight sounds, which were measured but not heard
+- Moonless Night in 3D, which was measured and looked at in pictures but never watched in motion or heard: whether the story is clear without being told, whether the silence is tense or too long, whether the click hits hard enough, whether the ending feels earned or slow, whether 8s stay enjoyable after many uses, and whether it is too dark on other screens
 - The new picture and soundtrack of Zen's 3D ultimate, above all the crash at the end: the sounds were measured but not heard
 - Challenger in real play: whether levels 20 to 30 are now too gentle, whether Legends feel like a fair step up from Elites, and whether leveling twice as fast feels right. Measured with a bot on the open map only: 20 to 50 took 15 minutes of fighting instead of 30, with about 7 falls instead of 21; dungeons were not measured
 - Whether 30% as the most a level gap can take away feels right on Casual and Challenger

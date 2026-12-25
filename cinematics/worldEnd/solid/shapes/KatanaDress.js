@@ -132,15 +132,15 @@ export class KatanaDress {
     });
   }
 
-  haloPiece(time) {
-    if (!this.halo) return [];
+  haloPiece(time, lit) {
+    if (!this.halo || lit <= 0.02) return [];
     const { at, pitch, sway, shine } = HALO;
     const { mesh, glow, spin } = this.halo;
     const frame = Frame.turned({ at, pitch, roll: Math.sin(time * 0.9) * sway });
-    return [{ mesh, frame: Frame.join(frame, Frame.turned({ at: [0, 0, 0], yaw: time * spin })), color: glow, shine }];
+    return [{ mesh, frame: Frame.join(frame, Frame.turned({ at: [0, 0, 0], yaw: time * spin })), color: lit < 1 ? Tint.scale(glow, lit) : glow, shine: shine * lit }];
   }
 
-  pieces(ball, rise, time, { hands, wind }) {
+  pieces(ball, rise, time, { hands, wind, halo }) {
     const { knot: { at, size: [x, y, z] } } = SASH;
     this.cloths.forEach(({ strip }) => strip.update(time, wind));
     return [
@@ -150,7 +150,7 @@ export class KatanaDress {
       ...this.sleevePieces(hands, wind, time),
       ...this.footPieces(ball),
       ...this.platePieces(ball),
-      ...this.haloPiece(time),
+      ...this.haloPiece(time, halo),
       ...this.cloths.flatMap(({ strip, color, shade }) => [{ mesh: strip.top, frame: STILL, color, edged: true }, { mesh: strip.low, frame: STILL, color: shade, edged: true }]),
     ];
   }

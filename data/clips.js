@@ -26,6 +26,7 @@ export const CLIPS = {
   dawnBirds: ['assets/audio/ending/birds.wav'],
   wolfHowl: ['assets/audio/summoner/howl-1.wav', 'assets/audio/summoner/howl-2.wav'], wolfPack: ['assets/audio/summoner/pack.wav'], handBell: ['assets/audio/summoner/bell.wav'],
   katanaDraw: blade('draw', 4), katanaSlide: ['assets/audio/ronin/draw-long.wav'], katanaSlow: ['assets/audio/ronin/draw-slow.wav'], katanaHome: blade('home', 3), katanaClick: blade('click', 3), katanaSwing: blade('swing', 8), katanaClash: blade('clash', 5), katanaThumb: blade('thumb', 3),
+  wetFall: ['assets/audio/moonless/fall-1.wav', 'assets/audio/moonless/fall-2.wav', 'assets/audio/moonless/fall-3.wav'],
 };
 
 export const clip = (name, gain = 1, shape = {}) => ({ clip: name, gain, ...shape });

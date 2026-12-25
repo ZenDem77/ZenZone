@@ -118,7 +118,7 @@ Every ultimate has two versions with the same rules and damage:
 
 | | 2D (backup) | 3D (default) |
 | --- | --- | --- |
-| Length | 3.45s | Longer because of the slow motion, **never more than 2× the 2D**; seven last 5.03s, Moonless Night about 5.5s |
+| Length | 3.45s | Longer because of the slow motion, **never more than 2× the 2D**; all last 5.03s except Moonless Night (8s, a scene of its own, below) |
 | Files | `cinematics/ultimates/<Name>Art.js` | Script in `data/ultimates/<name>.js`, scene in `cinematics/ultimates/solid/plays/<Name>Play.js`, sky and air in `shaders/sky.js` and `shaders/air.js` under the script's `kind`. Wolves and the bear are ready as 3D models in `solid/beasts/`. A finisher that needs a body of its own, such as a meteor or a wave, is a mesh with its own shader in `solid/forms/`, moved by `form(time)` in the play |
 
 The 2D art can bring its own sounds (`cues` in its settings), backdrop (`renderBackdrop`), pose for the close-up (`poseFigure`) and hide the player during the strikes (`hidesPlayer`), like `MoonlessArt.js`.
@@ -143,12 +143,25 @@ Research first, and list the sources in the reply. Use `StormPlay.js` with `data
 - **Flashes** are measured on the finished picture, not only counted from the script: a large dark hero in the first three ink frames adds one more flash, so keep the camera about 5 away there.
 - **Speed:** test all five quality levels in `data/ultimates/solid.js`.
 
+### An ultimate with a scene of its own (only when the user asks for one)
+
+Moonless Night is the example. The other ultimates share their beats, impact frames and look, and stay as they are.
+
+- **Story first:** one sentence that the picture tells without words, then the beats, each with one thing to look at. Agree on the length with the user, because it may pass twice the 2D.
+- **Script:** `beats`, a shorter `ink` list, `shots` and `rehearsal` in `data/ultimates/<name>.js` replace the shared ones. `flat` maps every moment to the matching one of the 2D version, so the 2D can take over at any time. Cut times avoid multiples of 1/60, so camera, light and body change on the same frame.
+- **Picture:** `picture` in the `solid` entry of the final names a class based on `UltimateSolid.js`, with quality levels of its own (`MoonSolid.js`, `data/ultimates/moonlessLook.js`). It must not slow down the other ultimates.
+- **Solid enemies:** `moonless/FoeBodies.js` builds a body from the outline of any enemy's picture. Only what the hit defeats may come apart.
+- **Contrast:** nothing shakes, flashes or blurs in the quiet beats, so the hit feels bigger.
+- **One score** instead of separate sounds: see §6.
+- **Tests:** `tests/moonless3d.test.mjs` and `tests/moonlessSound.test.mjs`.
+
 ## 6. Sounds
 
 Every action gets its own sound in the same part of the work: attack, hit, heavy, Space skill, passive, E skill, cast, every ultimate beat and the huge hit.
 
 - Recipes and recordings go in files of their own, such as `data/summonSounds.js` and `data/summonRecordings.js` for play and `data/beastSceneSounds.js` and `data/beastSceneRecordings.js` for the 3D scenes, joined in `data/sounds.js` and `data/recordings.js`.
 - Follow "Big-moment sound" in GDD §12.1: deep bass, a real recording and a tone, with silence just before the hit.
+- A long scene can have one score instead of separate sounds (`score` in the `solid` entry; example `data/ultimates/moonlessScore.js` with its voices in `moonlessVoices.js`). It is mixed in the background while the game loads, lowers the game's other sounds, and the scene follows its clock. The script's `cues` stay as the backup until it is ready. What only sometimes happens, such as a falling enemy, is not part of the score: it gets a sound on the `stage` bus.
 - Give each class its own material (steel, wood, glass, wind and so on). A hit can sound different on armor, stone, wood and ice (`sounds.on` in the class entry, `material` in `data/enemies.js`). No drum-like sounds except the heartbeat.
 - Only free recordings, each listed in the `CREDITS.md` next to the clips.
 - A sound that plays more than 4 times at once needs its own `voices` value, or some are dropped.

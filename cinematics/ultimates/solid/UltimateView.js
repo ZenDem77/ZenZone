@@ -6,7 +6,7 @@ import { Easing } from '../../Easing.js';
 import { Track } from '../../worldEnd/Track.js';
 import { InkFrames } from './InkFrames.js';
 
-const { view, bars, flash, slow, unit } = SOLID_ULTIMATE;
+const { bars, flash, slow, unit } = SOLID_ULTIMATE;
 
 export class UltimateView {
   constructor(cinematic, picture) {
@@ -19,8 +19,17 @@ export class UltimateView {
     return this.cinematic.time;
   }
 
+  get view() {
+    return this.picture.play.view;
+  }
+
+  get hudAt() {
+    return this.view.hudAt ?? this.cinematic.strikeAt;
+  }
+
   get opacity() {
-    return Track.smooth(this.time, ...view.fadeIn) * (1 - Track.smooth(this.time, ...view.fadeOut));
+    const { fadeIn, fadeOut } = this.view;
+    return Track.smooth(this.time, ...fadeIn) * (1 - Track.smooth(this.time, ...fadeOut));
   }
 
   get covers() {
@@ -39,20 +48,21 @@ export class UltimateView {
     ctx.drawImage(this.picture.render(time, cinematic.shown), 0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
     ctx.restore();
     const { closeUpAt, impactAt, strikeAt } = cinematic;
-    if (time >= closeUpAt && time < impactAt) cinematic.closeUp.renderTitle(ctx, (time - closeUpAt) / (impactAt - closeUpAt));
+    const { titleEnd = impactAt, fill = flash.opacity } = this.view;
+    if (time >= closeUpAt && time < titleEnd) cinematic.closeUp.renderTitle(ctx, (time - closeUpAt) / (titleEnd - closeUpAt));
     if (time < strikeAt) return;
     this.renderNumbers(ctx, opacity);
-    CinematicOverlay.renderFill(ctx, cinematic.art.colors.core, Comfort.flash(flash.opacity) * Easing.clamp01(1 - (time - strikeAt) / flash.duration));
+    CinematicOverlay.renderFill(ctx, cinematic.art.colors.core, Comfort.flash(fill) * Easing.clamp01(1 - (time - strikeAt) / flash.duration));
   }
 
   get numberEye() {
     const { cinematic: { shown }, picture } = this;
-    const steady = picture.play.tempo.snap + view.numberWait;
+    const steady = picture.play.tempo.snap + this.view.numberWait;
     return this.time < steady ? picture.see(steady, shown) : picture.eye;
   }
 
   spreadNumbers() {
-    const { ground } = this.picture;
+    const { view, picture: { ground } } = this;
     const eye = this.numberEye;
     const placed = [];
     return this.cinematic.state.damageNumbers.numbers.map((number) => {
@@ -98,7 +108,8 @@ export class UltimateView {
 
   renderBars(ctx) {
     const { settings } = this.cinematic;
+    const { barsTo = bars.to } = this.view;
     const squeeze = 1 + slow.bars * this.picture.play.hush(this.time);
-    CinematicOverlay.renderBars(ctx, settings.bars, squeeze * Track.smooth(this.time, 0, bars.from) * (1 - Track.smooth(this.time, bars.to, this.cinematic.duration)));
+    CinematicOverlay.renderBars(ctx, settings.bars, squeeze * Track.smooth(this.time, 0, bars.from) * (1 - Track.smooth(this.time, barsTo, this.cinematic.duration)));
   }
 }

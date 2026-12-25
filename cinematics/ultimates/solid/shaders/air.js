@@ -147,8 +147,8 @@ vec4 medium(vec3 p) {
 }
 `;
 
-const MOONLESS = `
-vec4 medium(vec3 p) {
+export const MIST = `
+vec4 mist(vec3 p) {
   vec3 q = p - uHeart;
   float r = length(q.xz), h = max(p.y, 0.), angle = atan(q.z, q.x);
   vec3 w = vec3(p.xz * .19 + vec2(uTime * .12, uTime * .05), h * .5 + uTime * .06);
@@ -161,13 +161,16 @@ vec4 medium(vec3 p) {
 }
 `;
 
-export const airOf = (kind) => `${HEAD}
+const MOONLESS = `${MIST}vec4 medium(vec3 p) { return mist(p); }
+`;
+
+export const airWith = (medium) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
 uniform vec3 uHeart, uGlowColor, uHotColor, uDeepColor, uAim, uKey;
 uniform vec4 uShaft, uBolt;
 uniform vec2 uBound;
-${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS, cinder: CINDER, stillwater: STILLWATER }[kind]}
+${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${medium}
 void main() {
   vec3 dir = lookThrough(vSpot);
   float wall = awayAt(vSpot) / max(dot(dir, uForward), .05), from = 0., to = min(wall, 130.);
@@ -190,3 +193,5 @@ void main() {
   }
   oColor = vec4(min(sum, vec3(24.)), open);
 }`.replaceAll('STEPS', '34');
+
+export const airOf = (kind) => airWith({ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS, cinder: CINDER, stillwater: STILLWATER }[kind]);

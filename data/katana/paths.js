@@ -3,6 +3,7 @@ import { FlickerScene } from '../../cinematics/flicker/FlickerScene.js';
 import { Unbroken } from '../../entities/passives/Unbroken.js';
 import { Flicker } from '../../entities/skills/Flicker.js';
 import { KATANA_FINAL } from './final.js';
+import { FLICKER_STAGE } from './flickerStage.js';
 import { FLICKER_SCENE } from './flicker.js';
 import { KATANA_GLYPHS } from './glyphs.js';
 import { KATANA_SENSES } from './senses.js';
@@ -64,7 +65,7 @@ export const KATANA_PATHS = [
           seed: 1819,
           colors: { dark: '#0d0a1c', deep: '#3b2c86', mid: '#b9abf2', core: '#ffffff' },
         },
-        scene: { type: FlickerScene, rehearsal: FlickerRehearsal, again: FLICKER_SCENE.again, stage: KATANA_FINAL.ultimate },
+        scene: { type: FlickerScene, rehearsal: FlickerRehearsal, again: FLICKER_SCENE.again, stage: FLICKER_STAGE },
       },
     },
   },

@@ -146,8 +146,7 @@ vec3 heaven(vec3 d, vec2 q, float far, float angle) {
 }
 `;
 
-const MOONLESS = `
-${STARS}
+export const MOON = `
 vec3 pits(vec3 p, float amount) {
   vec3 i = floor(p), f = p - i, slope = vec3(0);
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
@@ -159,8 +158,8 @@ vec3 pits(vec3 p, float amount) {
   }
   return slope;
 }
-vec3 moonFace(vec2 face, float l) {
-  vec3 n = vec3(face, sqrt(max(1. - l * l, 0.))), sun = normalize(vec3(-sin(uBolt.x), sin(uBolt.x) * .28, cos(uBolt.x)));
+vec3 moonFace(vec2 face, float l, float phase) {
+  vec3 n = vec3(face, sqrt(max(1. - l * l, 0.))), sun = normalize(vec3(-sin(phase), sin(phase) * .28, cos(phase)));
   float seas = smoothstep(.40, .56, layered(n * 1.45 + vec3(8.3, 2.1, 5.7), 4)), rough = layered(n * 9. + 1.2, 4);
   vec3 slope = pits(n * 3.3 + 7., .42) + pits(n * 7.7 + 3., .6) * .8 + (layered3(n * 12., 3) - .45) * .9;
   vec3 worn = normalize(n + (slope - n * dot(slope, n)) * -.34);
@@ -170,7 +169,10 @@ vec3 moonFace(vec2 face, float l) {
   float day = smoothstep(-.05, .30, dot(worn, sun)) * smoothstep(-.06, .10, dot(n, sun));
   return mix(uGlowColor, uHotColor, .86) * tone * day * uBolt.z * 1.75 + uDeepColor * tone * .028 * (1. - day);
 }
-vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+`;
+
+const MOONLESS = `
+${STARS}${MOON}vec3 heaven(vec3 d, vec2 q, float far, float angle) {
   vec3 moon = normalize(uTilt), side = normalize(cross(moon, vec3(0., 1., 0.))), top = cross(side, moon);
   vec2 face = vec2(dot(d, side), dot(d, top)) * uOpen.y;
   float near = step(0., dot(d, moon)), l = length(face) + (1. - near) * 20., lit = pow(.5 + .5 * cos(uBolt.x), 1.3) * uBolt.z, out_ = max(l - 1., 0.);
@@ -184,7 +186,7 @@ vec3 heaven(vec3 d, vec2 q, float far, float angle) {
   float twinkle = .6 + .6 * sin(uTime * 4.5 + noise(d * 60.) * 44.);
   c += (stars(d) + stars(normalize(d.zxy + .21)) * (.45 + lane)) * twinkle * uOpen.x * 1.5 * (1. - disc) * (1. - veil * .7);
   c += uGlowColor * lit * (exp(-out_ * .85) * .15 + exp(-out_ * 3.6) * .30);
-  if (disc > 0.) c = mix(c, moonFace(face, min(l, 1.)), disc);
+  if (disc > 0.) c = mix(c, moonFace(face, min(l, 1.), uBolt.x), disc);
   vec3 cloud = mix(uSkyHigh * .8, uSkyLow * 1.1, clamp((thick - high) * 5. + .35, 0., 1.)) * uBolt.w;
   cloud += mix(uGlowColor, uHotColor, .5) * lit * exp(-out_ * 1.5) * (.10 + 1.1 * clamp((thick - high) * 5. + .1, 0., 1.));
   c = mix(c, cloud, veil * .82);
@@ -194,14 +196,14 @@ vec3 heaven(vec3 d, vec2 q, float far, float angle) {
 }
 `;
 
-export const skyOf = (kind) => `${HEAD}
+export const skyWith = (heaven) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
 uniform vec3 uSkyHigh, uSkyLow, uGlowColor, uHotColor, uDeepColor, uHazeColor, uTilt;
 uniform vec2 uHeartSpot, uOpen;
 uniform vec4 uBolt;
 uniform float uHigh;
-${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS, cinder: CINDER, stillwater: STILLWATER }[kind]}
+${CAMERA}${NOISE}${heaven}
 void main() {
   vec3 d = lookThrough(vSpot);
   float rise = max(d.y, .012), t = (uHigh - uEye.y) / rise;
@@ -210,3 +212,5 @@ void main() {
   vec3 c = heaven(d, q, far, atan(q.y, q.x));
   oColor = vec4(mix(uHazeColor, max(c, 0.), smoothstep(-.01, .22, d.y)), 1.);
 }`;
+
+export const skyOf = (kind) => skyWith({ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS, cinder: CINDER, stillwater: STILLWATER }[kind]);

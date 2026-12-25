@@ -2,9 +2,14 @@ import { CONFIG } from '../../data/config.js';
 import { Comfort } from '../../systems/Comfort.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
+import { RuinDust } from '../../effects/RuinDust.js';
 import { RuinScar } from '../../effects/RuinScar.js';
+import { Track } from '../worldEnd/Track.js';
+import { Beats } from './Beats.js';
 import { CloseUp } from './CloseUp.js';
 import { ImpactFrames } from './ImpactFrames.js';
+import { InkReel } from './InkReel.js';
+import { ScoreShelf } from './ScoreShelf.js';
 import { InkFrames } from './solid/InkFrames.js';
 import { UltimateView } from './solid/UltimateView.js';
 
@@ -16,17 +21,13 @@ export class UltimateCinematic {
     this.finished = false;
     this.art = new ultimate.settings.art.type(ultimate);
     this.closeUp = new CloseUp(state.player, this.art);
-    const { freeze, closeUp, slashes, release } = this.settings.timing;
-    this.closeUpAt = freeze;
-    this.impactAt = freeze + closeUp;
-    this.slashesAt = this.impactAt + ImpactFrames.duration;
-    this.landAt = this.slashesAt + slashes;
-    this.duration = this.landAt + release;
+    this.landed = false;
     const { camera } = state;
     this.from = { x: camera.viewX + camera.viewWidth / 2, y: camera.viewY + camera.viewHeight / 2 };
     const picture = state.game.ultimates.begin(state, ultimate);
     this.view = picture ? new UltimateView(this, picture) : null;
-    this.strikeAt = picture ? picture.play.tempo.snap : this.landAt;
+    this.sound = picture ? state.game.ultimates.scores.player(ultimate.settings.solid.score, state.game.audio) : null;
+    this.follow(picture?.play);
     this.frame = this.createFrame(picture ? state.game.ultimates.sharpness : 1);
     this.events = this.timeline();
     this.applyCamera();
@@ -34,6 +35,17 @@ export class UltimateCinematic {
 
   get settings() {
     return CONFIG.ultimate;
+  }
+
+  follow(play) {
+    const { closeUp, ink, strikes, land, end } = play?.beats ?? Beats.common();
+    this.closeUpAt = closeUp;
+    this.impactAt = ink;
+    this.slashesAt = strikes;
+    this.landAt = land;
+    this.duration = end;
+    this.strikeAt = play?.tempo.snap ?? land;
+    this.reel = play?.reel ?? new InkReel(this.settings.impact.frames);
   }
 
   createFrame(sharpness) {
@@ -54,16 +66,25 @@ export class UltimateCinematic {
   }
 
   get slashShare() {
-    return Easing.clamp01((this.time - this.slashesAt) / (this.landAt - this.slashesAt));
+    return this.landAt > this.slashesAt ? Easing.clamp01((this.time - this.slashesAt) / (this.landAt - this.slashesAt)) : Number(this.time >= this.landAt);
   }
 
   fallBack(error) {
     console.warn(error);
+    this.silence();
     this.state.game.ultimates.fail(error);
     this.state.game.sharpen(1);
+    const { flat } = this.view.picture.play.script;
     this.view = null;
     this.frame.index = null;
-    this.events = this.events.filter(({ slow }) => !slow);
+    if (flat) this.goFlat(flat);
+    else this.events = this.events.filter(({ slow }) => !slow);
+  }
+
+  goFlat(times) {
+    this.time = Track.at(times, this.time);
+    this.follow(null);
+    this.events = this.timeline().filter(({ at, lands }) => (lands ? !this.landed : at > this.time));
   }
 
   attempt(draw) {
@@ -87,7 +108,7 @@ export class UltimateCinematic {
       ...ImpactFrames.starts().flatMap((start, index) => (
         impact.frames[index].hit ? [{ at: this.impactAt + start, action: () => state.sound('ultimateInk', { pitch: impact.pitchFrom + index * impact.pitchStep }) }] : []
       )),
-      { at: this.landAt, action: () => { state.sound(sound); this.land(); } },
+      { at: this.landAt, lands: true, action: () => { state.sound(sound); this.land(); } },
     ].sort((a, b) => a.at - b.at);
   }
 
@@ -103,31 +124,83 @@ export class UltimateCinematic {
 
   solidTimeline() {
     const { state, ultimate } = this;
-    const { sound, solid } = ultimate.settings;
-    const { tempo } = this.view.picture.play;
+    const { sound, solid: { script, score } } = ultimate.settings;
+    const { tempo, view: { calmAt } } = this.view.picture.play;
+    const strike = () => {
+      if (!this.sound) state.sound(`${sound}Solid`);
+      this.land();
+    };
     return [
-      ...solid.script.cues.map(({ slow, ...cue }) => ({ ...this.heard({ at: tempo.at(slow), ...cue }), slow: slow !== undefined })),
-      { at: this.strikeAt, action: () => { state.sound(`${sound}Solid`); this.land(); } },
+      ...(calmAt === undefined ? [] : [{ at: calmAt, action: () => state.enemies.forEach((enemy) => enemy.calm()) }]),
+      ...(this.sound ? [{ at: score.release.at, action: () => this.sound?.release(score.release.up) }] : script.cues.map(({ slow, ...cue }) => ({ ...this.heard({ at: tempo.at(slow), ...cue }), slow: slow !== undefined }))),
+      { at: this.strikeAt, lands: true, action: strike },
     ].sort((a, b) => a.at - b.at);
+  }
+
+  silence() {
+    this.sound?.halt(this.ultimate.settings.solid.score.release.broken);
+    this.sound = null;
+  }
+
+  leave() {
+    if (!this.finished) this.silence();
+  }
+
+  followSound(realDt) {
+    const { sound } = this;
+    if (!sound) return;
+    const drift = sound.drift(ScoreShelf.part, this.time, realDt);
+    if (!sound.playing || drift < -realDt) this.startSound();
+    else this.time += drift;
+  }
+
+  startSound() {
+    const { at, up } = this.ultimate.settings.solid.score.release;
+    this.sound.play(ScoreShelf.part, this.time);
+    if (this.time >= at) this.sound.release(up);
+  }
+
+  hearFalls() {
+    this.view?.picture.play.landings(this.time).forEach(({ name, ...shape }) => this.state.sound(name, shape));
   }
 
   land() {
     const { state, ultimate } = this;
     const { shake, kick } = this.settings;
+    this.landed = true;
     ultimate.progress(1, state);
     ultimate.land(state.game.clock, state);
     state.camera.shake(shake);
     state.camera.zoomPunch(kick);
-    if (this.isSolid) state.deathEffects.addScar(new RuinScar(this.view.picture.play.ruin, ultimate.origin, ultimate.settings.solid.script.scar, state.map));
+    if (this.isSolid) this.scar();
+  }
+
+  scar() {
+    const { state: { deathEffects, map }, ultimate: { origin, settings } } = this;
+    const { ruin } = this.view.picture.play;
+    const { scar, haze } = settings.solid.script;
+    deathEffects.addScar(new RuinScar(ruin, origin, scar, map));
+    if (haze) deathEffects.addScar(new RuinDust(ruin, origin, haze));
   }
 
   update(realDt) {
     this.time = this.isSolid ? this.view.picture.play.tempo.advance(this.time, realDt) : this.time + realDt;
+    this.followSound(realDt);
+    this.hearFalls();
     if (this.time >= this.slashesAt && this.time < this.landAt) this.ultimate.progress(Easing.inOut(this.slashShare), this.state);
     while (this.events.length > 0 && this.time >= this.events[0].at) this.events.shift().action();
     this.applyCamera();
     if (this.isSolid) this.state.game.sharpen(this.covers ? this.state.game.ultimates.sharpness : 1);
-    if (this.time >= this.duration) this.finished = true;
+    if (this.time >= this.duration) this.finish();
+  }
+
+  finish() {
+    this.finished = true;
+    this.state.enemies.filter((enemy) => this.hidesEnemy(enemy)).forEach((enemy) => { enemy.fellApart = true; });
+  }
+
+  hidesEnemy(enemy) {
+    return this.view !== null && this.view.picture.play.fell(enemy);
   }
 
   framing() {
@@ -137,7 +210,7 @@ export class UltimateCinematic {
       const amount = Easing.out(Easing.clamp01(this.time / timing.freeze));
       return { x: this.from.x + (player.x - this.from.x) * amount, y: this.from.y + (player.y - this.from.y) * amount, zoom: 1 + (zoom.freeze - 1) * amount };
     }
-    const back = Easing.inOut(Easing.clamp01((this.time - this.landAt) / timing.release));
+    const back = Easing.inOut(Easing.clamp01((this.time - this.landAt) / (this.duration - this.landAt)));
     const { x, y } = this.art.focus;
     return { x: x + (this.from.x - x) * back, y: y + (this.from.y - y) * back, zoom: zoom.slashes + (1 - zoom.slashes) * Easing.out(this.slashShare) };
   }
@@ -155,7 +228,8 @@ export class UltimateCinematic {
   }
 
   hudAlpha() {
-    return Easing.clamp01((this.time - this.strikeAt) / (this.duration - this.strikeAt));
+    const from = this.isSolid ? this.view.hudAt : this.strikeAt;
+    return Easing.clamp01((this.time - from) / (this.duration - from));
   }
 
   dimAmount() {
@@ -204,17 +278,21 @@ export class UltimateCinematic {
   }
 
   renderImpact(ctx) {
-    const age = this.time - this.impactAt;
-    const index = ImpactFrames.indexAt(age);
-    const held = age - ImpactFrames.starts()[index];
+    const { index, style, held } = this.reel.at(this.time - this.impactAt);
     const { frame } = this;
     const step = this.isSolid ? InkFrames.key(index, held) : index;
     if (frame.index !== step) {
       frame.index = step;
       const target = frame.canvas.getContext('2d');
-      if (!this.attempt((view) => view.renderInk(target, index, held))) ImpactFrames.render(target, index, this.art, (inked, zoom) => this.closeUp.renderFigure(inked, zoom));
+      if (!this.attempt((view) => view.renderInk(target, index, held))) {
+        if (this.time >= this.slashesAt) {
+          this.state.render(ctx);
+          return;
+        }
+        ImpactFrames.render(target, index, this.art, (inked, zoom) => this.closeUp.renderFigure(inked, zoom));
+      }
     }
-    if (this.isSolid) InkFrames.render(ctx, frame.canvas, index, held);
+    if (this.isSolid) InkFrames.render(ctx, frame.canvas, style, held);
     else ctx.drawImage(frame.canvas, 0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
   }
 

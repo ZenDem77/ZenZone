@@ -38,13 +38,13 @@ void main() {
   gl_Position = uMatrix * vec4(vPoint, 1.);
 }`;
 
-export const GROUND_FRAGMENT = `${HEAD}
+export const groundOf = ({ given = '', added = '' } = {}) => `${HEAD}
 in vec3 vPoint;
 out vec4 oColor;
 uniform vec3 uEye, uGlowColor, uHotColor, uDeepColor;
 uniform float uWet;
 uniform vec4 uWave;
-${NOISE}${FLAT_SHARE}${LIGHT}${PATCH}${FISSURE}${PIT}${SOIL}${HOLLOW}
+${NOISE}${FLAT_SHARE}${LIGHT}${PATCH}${FISSURE}${PIT}${SOIL}${HOLLOW}${given}
 void main() {
   vec3 base = texture(uGround, patchSpot(vPoint.xz)).rgb;
   if (uPlain > .999 && uRuin.w <= 0.) { oColor = vec4(base, 1.); return; }
@@ -83,9 +83,11 @@ void main() {
     d += ruffle * 1.1;
     c += uHotColor * exp(-d * d * (d > 0. ? 5. : .55)) * uWave.w * (.25 + paint * 1.6);
   }
-  c = mix(hazed(c, vPoint, uEye), mix(base, uSoil * .7, burnt * .5), uPlain);
+  ${added}c = mix(hazed(c, vPoint, uEye), mix(base, uSoil * .7, burnt * .5), uPlain);
   oColor = vec4(c, 1.);
 }`;
+
+export const GROUND_FRAGMENT = groundOf();
 
 export const GRASS_VERTEX = `${HEAD}
 layout(location = 0) in vec2 aBlade;

@@ -12,13 +12,13 @@ export class Score {
     return 'OfflineAudioContext' in globalThis;
   }
 
-  static async record(scores, breathe) {
-    const echo = Mixer.echo(SCORE);
-    const clips = await Recordings.load(SCORE.sampleRate);
+  static async record(scores, breathe, { settings = SCORE, files } = {}) {
+    const echo = Mixer.echo(settings);
+    const clips = await Recordings.load(settings.sampleRate, files);
     const versions = {};
     for (const [version, parts] of Object.entries(scores)) {
       versions[version] = {};
-      for (const [part, score] of Object.entries(parts)) versions[version][part] = await new Mixer(SCORE, { clips, echo }, score.seconds).perform(score, breathe);
+      for (const [part, score] of Object.entries(parts)) versions[version][part] = await new Mixer(settings, { clips, echo }, score.seconds).perform(score, breathe);
     }
     return new Score(versions);
   }

@@ -40,11 +40,9 @@ export class MorningCanvas extends Canvas3D {
     this.cover();
   }
 
-  finish(programs, { clip, air, focus, grade, puffs }) {
-    const { gl, scene, blended, focused, chain } = this;
+  breathe(programs, air, depth) {
+    const { gl, scene, blended } = this;
     const [first, second] = this.air;
-    const depth = { uDepth: { unit: units.depth }, uClip: clip };
-    this.resolve();
     if (air) {
       this.sweep(programs.air, first, { ...air, ...depth });
       [[first, second, [1 / first.width, 0]], [second, first, [0, 1 / first.height]]].forEach(([from, to, along]) => {
@@ -59,13 +57,23 @@ export class MorningCanvas extends Canvas3D {
     this.show(first.texture, units.air);
     this.show(scene.texture);
     this.sweep(programs.blend, blended, { ...depth, uTexture: { unit: 0 }, uAir: { unit: units.air } });
+    return blended;
+  }
+
+  sharpen(picture, programs, focus, depth) {
+    if (!focus) return picture;
+    this.show(picture.texture);
+    this.sweep(programs.focus, this.focused, { ...depth, uTexture: { unit: 0 }, uFocus: focus });
+    return this.focused;
+  }
+
+  finish(programs, { clip, air, focus, grade, puffs }) {
+    const { chain } = this;
+    const depth = { uDepth: { unit: units.depth }, uClip: clip };
+    this.resolve();
+    const blended = this.breathe(programs, air, depth);
     puffs(depth);
-    let picture = blended;
-    if (focus) {
-      this.show(blended.texture);
-      this.sweep(programs.focus, focused, { ...depth, uTexture: { unit: 0 }, uFocus: focus });
-      picture = focused;
-    }
+    const picture = this.sharpen(blended, programs, focus, depth);
     this.bloom(picture, programs);
     this.show(picture.texture);
     this.show(chain[0].texture, 1);

@@ -55,13 +55,19 @@ export class UltimateSolid {
   constructor(level, settings) {
     this.kind = settings.solid.script.kind;
     this.settings = settings;
-    this.sources = UltimateSolid.sources(this.kind);
-    this.canvas = new MorningCanvas();
+    this.sources = this.constructor.sources(this.kind);
+    this.canvas = this.createCanvas();
     this.programs = {};
     this.textures = {};
     this.shadows = new ShadowMap(this.gl);
     this.shelf = new MeshShelf(this.gl);
     this.tune(level);
+  }
+
+  static levels = SOLID_ULTIMATE.levels;
+
+  createCanvas() {
+    return new MorningCanvas();
   }
 
   static sources(kind) {
@@ -172,12 +178,16 @@ export class UltimateSolid {
     const ground = new BattleGround(state, ultimate);
     this.ground = ground;
     this.textures.ground.fill(ground.paintGround(), { wrap: this.gl.MIRRORED_REPEAT });
-    this.textures.foes.fill(ground.paintFoes(), { premultiplied: true });
+    this.showFoes(ground.paintFoes());
     this.play = new Play(script, ultimate, ground);
-    this.slabs ??= this.shelf.mesh(RuinShape.build(this.play.ruin, SOLID_ULTIMATE.ruin.seed), { parts: [3, 3, 4, 4, 4], places: null });
+    if (this.play.ruin.wounds.length) this.slabs ??= this.shelf.mesh(RuinShape.build(this.play.ruin, SOLID_ULTIMATE.ruin.seed), { parts: [3, 3, 4, 4, 4], places: null });
     this.palette = { uHotColor: script.colors.hot, uGlowColor: script.colors.glow, uDeepColor: script.colors.deep, uSkyHigh: script.colors.high, uSkyLow: script.colors.low };
     this.raise(ground);
     return this.play;
+  }
+
+  showFoes(sheet) {
+    this.textures.foes.fill(sheet, { premultiplied: true });
   }
 
   raise(ground) {
@@ -206,7 +216,8 @@ export class UltimateSolid {
     const high = CONFIG.canvas.height / zoom / SOLID_ULTIMATE.unit / 2 / Math.tan((view.topFov * Math.PI) / 360);
     const shake = shot ? 0 : this.play.shake(time) * (1 - top);
     const { rate, turn } = SOLID_ULTIMATE.shake;
-    const jolt = [1, 4, 9].map((seed) => Jolt.at(time, rate, seed, shake));
+    const push = shot ? [0, 0, 0] : this.play.jog(time);
+    const jolt = [1, 4, 9].map((seed, axis) => Jolt.at(time, rate, seed, shake) + push[axis] * (1 - top));
     const seen = this.play.between({ at, look }, spot, high, top);
     return new Eye({
       at: Vec.add(seen.at, jolt),
@@ -218,13 +229,19 @@ export class UltimateSolid {
   }
 
   renderInk(inkFrames, index, held, framing) {
-    if (inkFrames.paint(index)) this.textures.marks.fill(inkFrames.marks);
-    const ink = { ...this.play.still(index, held), lens: inkFrames.lens(index, held) };
+    const style = this.play.styleOf(index);
+    if (inkFrames.paint(style)) this.textures.marks.fill(inkFrames.marks);
+    const ink = { ...this.play.still(index, held), lens: inkFrames.lens(style, held) };
     return this.render(ink.time, framing, { ink });
   }
 
+  programsFor(ink) {
+    return ink ? { ...this.programs, grade: this.programs.ink } : this.programs;
+  }
+
   render(time, framing, { ink = null } = {}) {
-    const { canvas, programs, play, hero, gl } = this;
+    const { canvas, play, hero, gl } = this;
+    this.used = this.programsFor(ink);
     const top = ink ? 0 : this.top(time);
     const plain = ink ? 0 : this.plain(time);
     play.inking = ink !== null;
@@ -256,14 +273,17 @@ export class UltimateSolid {
       ...play.ruin.at(ink ? 0 : time), ...play.rubble(time), uStand: play.ruin.stand, uVeil: play.veil(time), uSteps: this.level.rich ? SOLID_ULTIMATE.ruin.steps.rich : SOLID_ULTIMATE.ruin.steps.plain,
       uShadeNear, uNearSize: [shade.half * 2, shade.range, shade.spread, shade.least], uTall: 1 - top, uBold: ink ? bold : 0, uCarved: ink?.carved ? 1 : 0,
     };
-    canvas.begin();
     this.shadows.bind();
+    this.renderBefore(time, plain);
+    canvas.begin();
     this.renderWorld(time, plain);
-    canvas.finish(ink ? { ...programs, grade: programs.ink } : programs, this.finishing(time, plain, ink));
+    canvas.finish(this.used, this.finishing(time, plain, ink));
     this.shadows.unbind();
     gl.disable(gl.BLEND);
     return canvas.element;
   }
+
+  renderBefore() {}
 
   inkLight(eye, light, side) {
     const [across, high, back] = side;
@@ -283,8 +303,8 @@ export class UltimateSolid {
   }
 
   standFoes(time, top, flashes) {
-    const { beats: { land }, tempo: { snap } } = this.play;
-    const { margin, gone, flash } = SOLID_ULTIMATE.foes;
+    const { tempo: { snap } } = this.play;
+    const { margin, flash } = SOLID_ULTIMATE.foes;
     const share = Track.smooth(top, 0.3, 1);
     return this.ground.foes.map((enemy, index) => {
       const size = enemy.radius / SOLID_ULTIMATE.unit;
@@ -294,12 +314,17 @@ export class UltimateSolid {
       const at = this.ground.place(enemy, (size + 0.04) * (1 - share) + 0.12 * share + lift * (1 - share));
       const [across, tall] = [Vec.scale(Vec.add(Vec.scale(right, cos), up, sin), size * margin), Vec.scale(Vec.add(Vec.scale(up, cos), right, -sin), size * margin)];
       return {
-        at, size, across, tall, cell: this.ground.cell(index), slice: UltimateSolid.sliced(slice, across, tall),
+        index, at, size, across, tall, cell: this.ground.cell(index), slice: UltimateSolid.sliced(slice, across, tall),
         thin: flashes ? SOLID_ULTIMATE.slow.thin * (1 - this.play.unveiled(this.eye, at, time, size * 0.6)) : 0,
-        gone: !enemy.alive && time > land ? Track.ramp(time, land + 0.05, land + 0.05 + gone) : 0,
+        gone: this.goneShare(enemy, time),
         flash: flashes && this.play.hits(enemy) ? (time >= snap ? Math.max(0, 1 - (time - snap) / glow) : 0) * Comfort.flash(1) : 0,
       };
     }).filter((foe) => foe.gone < 1);
+  }
+
+  goneShare(enemy, time) {
+    const { land } = this.play.beats;
+    return !enemy.alive && time > land ? Track.ramp(time, land + 0.05, land + 0.05 + SOLID_ULTIMATE.foes.gone) : 0;
   }
 
   static sliced(slice, across, tall) {
@@ -316,7 +341,7 @@ export class UltimateSolid {
   }
 
   renderShadows(uMatrix, toward, tall) {
-    const { shadows, programs, hero, rocks, relics, gl } = this;
+    const { shadows, programs, hero, rocks, relics } = this;
     shadows.draw('near', () => {
       programs.castSolid.use({ uMatrix, uGrow: 0 });
       this.figures.forEach((pose) => hero.ready(pose).cast(programs.castSolid));
@@ -338,14 +363,19 @@ export class UltimateSolid {
       }
       programs.castBlock.use({ uMatrix, uTall: tall });
       this.blocks.draw();
-      programs.castFoe.use({ uMatrix, uLeast: 0.5 });
-      gl.disable(gl.CULL_FACE);
-      const { right, up } = ShadowMap.across(toward);
-      this.foes.forEach(({ at, size, cell }) => {
-        const wide = size * SOLID_ULTIMATE.foes.margin;
-        programs.castFoe.set({ uAt: at, uAcross: Vec.scale(right, wide), uTall: Vec.scale(up, wide), uCell: cell });
-        this.card.draw();
-      });
+      this.castFoes(uMatrix, toward);
+    });
+  }
+
+  castFoes(uMatrix, toward) {
+    const { programs, gl } = this;
+    programs.castFoe.use({ uMatrix, uLeast: 0.5 });
+    gl.disable(gl.CULL_FACE);
+    const { right, up } = ShadowMap.across(toward);
+    this.foes.forEach(({ at, size, cell }) => {
+      const wide = size * SOLID_ULTIMATE.foes.margin;
+      programs.castFoe.set({ uAt: at, uAcross: Vec.scale(right, wide), uTall: Vec.scale(up, wide), uCell: cell });
+      this.card.draw();
     });
   }
 
@@ -357,7 +387,15 @@ export class UltimateSolid {
   }
 
   renderWorld(time, plain) {
-    const { canvas, programs, play, eye, settingsNow: settings, gl, hero, rocks, streaks } = this;
+    const { settingsNow: settings } = this;
+    this.renderSolids(time, settings);
+    this.renderField(settings);
+    if (plain < 0.999) this.renderSky(time, settings);
+    this.renderLights(time, plain, settings);
+  }
+
+  renderSolids(time, settings) {
+    const { used: programs, play, gl, hero, rocks } = this;
     this.figures.forEach((pose) => hero.ready(pose).render(programs.hero, { ...settings, uCharge: play.charge(time) }));
     this.beasts.forEach(([kind, poses]) => this.herds[kind].render(gl, programs.beast, settings, poses));
     if (this.shape) {
@@ -375,6 +413,10 @@ export class UltimateSolid {
     }
     programs.block.use(settings);
     this.blocks.draw();
+  }
+
+  renderField(settings) {
+    const { used: programs } = this;
     if (this.ground.grassy && settings.uTall > 0.02) {
       const { copies } = this.grass;
       this.grass.copies = Math.round(copies * this.level.blades);
@@ -384,24 +426,34 @@ export class UltimateSolid {
     }
     programs.ground.use(settings);
     this.floor.draw();
-    if (plain < 0.999) {
-      programs.sky.use({ ...settings, ...play.sky(time), uHeartSpot: [play.heart[0], play.heart[2]], uHigh: play.script.cloudHigh ?? 42 });
-      gl.depthRange(1, 1);
-      canvas.cover();
-      gl.depthRange(0, 1);
-    }
+  }
+
+  renderSky(time, settings) {
+    const { used: programs, play, gl, canvas } = this;
+    programs.sky.use({ ...settings, ...play.sky(time), uHeartSpot: [play.heart[0], play.heart[2]], uHigh: play.script.cloudHigh ?? 42 });
+    gl.depthRange(1, 1);
+    canvas.cover();
+    gl.depthRange(0, 1);
+  }
+
+  renderLights(time, plain, settings) {
+    const { canvas, used: programs, play, eye, gl, hero, streaks } = this;
     gl.colorMask(true, true, true, false);
     this.slashes.render(programs.slash, settings, play.slashes(time, hero, eye));
     streaks.begin();
     if (plain < 0.8) hero.glow(streaks);
     play.glows(time, streaks, eye, hero);
     if (play.hush(time) > 0) play.gleam(time, streaks, eye, hero);
-    streaks.render(canvas, programs.streak, eye);
+    streaks.render(canvas, programs.streak, { uniforms: settings });
     gl.colorMask(true, true, true, true);
   }
 
   renderFoes(settings) {
-    const { programs, foes, eye, gl } = this;
+    this.renderCards(settings, this.foes);
+  }
+
+  renderCards(settings, foes) {
+    const { used: programs, eye, gl } = this;
     gl.disable(gl.CULL_FACE);
     programs.foe.use({ ...settings, uTall: eye.up });
     foes.forEach(({ at, across, tall, cell, flash, gone, thin, slice }) => {

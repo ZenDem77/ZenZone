@@ -23,6 +23,12 @@ export class FlickerRehearsal {
     this.ctx = InkWorld.sheet(width, height).getContext('2d');
   }
 
+  static trial(state, settings) {
+    const { path, beats, parts } = new FlickerRehearsal(state);
+    const { strokes, lane, copies } = new InkWorld(parts);
+    return { settings, origin: path.from, center: path.to, angle: path.angle, targets: [], path, beats, strokes, lane, copies };
+  }
+
   inWorld(draw) {
     this.ctx.save();
     this.camera.apply(this.ctx);

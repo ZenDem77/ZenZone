@@ -30,6 +30,14 @@ export class ScorePlayer {
     return time < this.parts[part].duration ? time : null;
   }
 
+  drift(part, time, realDt) {
+    const heard = this.position(part);
+    if (heard === null) return 0;
+    const { ease, jump } = SCORE.drift;
+    const gap = heard - time;
+    return Math.abs(gap) > jump ? gap : gap * Math.min(1, realDt * ease);
+  }
+
   stop() {
     if (!this.playing) return;
     const { source, fader } = this.playing;
@@ -41,12 +49,12 @@ export class ScorePlayer {
     this.playing = null;
   }
 
-  release() {
-    this.audio.duck(1, SCORE.duck.up);
+  release(up = SCORE.duck.up) {
+    this.audio.duck(1, up);
   }
 
-  halt() {
+  halt(up) {
     this.stop();
-    this.release();
+    this.release(up);
   }
 }

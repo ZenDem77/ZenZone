@@ -1,6 +1,7 @@
 import { SOLID_ULTIMATE } from '../../../data/ultimates/solid.js';
 import { SeededRandom } from '../../../render/SeededRandom.js';
 import { Shapes } from '../../worldEnd/solid/shapes/Shapes.js';
+import { NearGrid } from './NearGrid.js';
 import { Ruin } from './Ruin.js';
 
 const TAU = Math.PI * 2;
@@ -10,13 +11,18 @@ const NEVER = 1000;
 export class RuinShape {
   static build(ruin, seed) {
     const random = new SeededRandom(seed);
-    const pieces = RuinShape.pieces(ruin, random);
+    const grid = RuinShape.grid(ruin);
+    const pieces = RuinShape.pieces(ruin, random, grid);
     const data = [];
-    pieces.forEach((piece) => RuinShape.slab(piece, RuinShape.cell(piece, pieces), RuinShape.motion(piece, random), random).forEach((value) => data.push(value)));
+    pieces.forEach((piece) => RuinShape.slab(piece, RuinShape.cell(piece, grid.around(piece.home)), RuinShape.motion(piece, random), random).forEach((value) => data.push(value)));
     return new Float32Array(data);
   }
 
-  static pieces({ bowls, cuts, wounds }, random) {
+  static grid({ wounds }) {
+    return new NearGrid(Math.max(...wounds.map(({ size }) => size)) * slab.reach * 2);
+  }
+
+  static pieces({ bowls, cuts, wounds }, random, grid) {
     const kept = [];
     const found = [...bowls.flatMap((bowl) => RuinShape.around(bowl, random)), ...cuts.flatMap((cut) => RuinShape.along(cut, random))];
     found.forEach((piece) => {
@@ -24,7 +30,9 @@ export class RuinShape {
       const inside = (wound) => Ruin.edge(wound, piece.home) < -0.15 * piece.size;
       piece.edge = Math.min(piece.edge, ...others.filter(({ from }) => from <= piece.from + slab.same).map((wound) => Ruin.edge(wound, piece.home)));
       piece.until = Math.min(NEVER, ...others.filter((wound) => wound.from > piece.from + slab.same && inside(wound)).map(({ from }) => from));
-      if (!kept.some(({ home, size, until }) => until > piece.from && Math.hypot(home[0] - piece.home[0], home[1] - piece.home[1]) < (size + piece.size) * slab.close)) kept.push(piece);
+      if (grid.around(piece.home).some(({ home, size, until }) => until > piece.from && Math.hypot(home[0] - piece.home[0], home[1] - piece.home[1]) < (size + piece.size) * slab.close)) return;
+      kept.push(piece);
+      grid.add(piece, piece.home);
     });
     return kept;
   }

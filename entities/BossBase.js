@@ -15,6 +15,10 @@ export class BossBase extends Enemy {
     return true;
   }
 
+  get comesApart() {
+    return false;
+  }
+
   get controlShare() {
     return CONFIG.boss.controlShare;
   }

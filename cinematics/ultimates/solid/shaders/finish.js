@@ -21,7 +21,7 @@ void main() {
   oColor = vec4(textureLod(uTexture, vSpot, 0.).rgb * air.a + air.rgb, textureLod(uTexture, vSpot, 0.).a);
 }`;
 
-export const FINISH = `${HEAD}
+export const finishOf = ({ given = '', added = '' } = {}) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
 uniform sampler2D uTexture, uGlow;
@@ -30,7 +30,7 @@ uniform vec2 uCenter;
 uniform vec4 uRing, uTear;
 uniform vec3 uTearColor, uHushTint;
 uniform vec4 uSlits[3];
-${NOISE}${SAFE_NOISE}${AGX}
+${given}${NOISE}${SAFE_NOISE}${AGX}
 vec3 seen(vec2 spot) { return textureLod(uTexture, clamp(spot, .0005, .9995), 0.).rgb; }
 vec3 parted(vec2 spot, vec2 shift) { return vec3(seen(spot + shift).r, seen(spot).g, seen(spot - shift).b); }
 float seam(float x) {
@@ -70,10 +70,12 @@ void main() {
   }
   vec3 plain = mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c));
   c += textureLod(uGlow, spot, 0.).rgb * uBloom * (1. + uHush * .5);
-  float light = dot(c, vec3(.3, .55, .15));
+  ${added}float light = dot(c, vec3(.3, .55, .15));
   c = mix(light * uHushTint, c, 1. - uHush * .42 * (1. - smoothstep(.10, .7, light)));
   c = agx(c * uExposure * (1. - r2 * (uEdge + uHush * .9)));
   c = mix(c, uTearColor, gash);
   c += (mixed(vec3(gl_FragCoord.xy, floor(uTime * 24.))).x - .5) * uGrain;
   oColor = vec4(mix(c, clamp(plain, 0., 1.), uPlain), 1.);
 }`;
+
+export const FINISH = finishOf();

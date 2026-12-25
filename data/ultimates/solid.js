@@ -34,7 +34,7 @@ export const SOLID_ULTIMATE = {
   slow: { steps: 400, most: 2, bars: 0.4, loom: 0.045, thin: 1, cool: 0.55, looks: [0, 0.2, 0.4, 0.6, 0.8, 0.92], ripple: { grow: 1.7, life: 0.55, wide: 0.16, push: 0.045 } },
   ruin: {
     seed: 4111, rubble: 77, margin: 7, loom: 0.11, most: { bowls: 12, cuts: 8 }, taper: [0.12, 0.45], steps: { rich: 16, plain: 6 },
-    scar: { seed: 219, hold: 0.9, fade: 1.3, hot: 0.3, cool: 0.8, rim: 0.6, core: 0.5, jag: 0.14, stones: 1.1, size: [3, 11], opacity: 0.5, rimOpacity: 0.4, glowOpacity: 0.55, stoneOpacity: 0.85, dark: '#1d1512', edge: 1.5 },
+    scar: { seed: 219, step: 0.7, slim: 1, wander: 0, hold: 0.9, fade: 1.3, hot: 0.3, cool: 0.8, rim: 0.6, core: 0.5, jag: 0.14, stones: 1.1, size: [3, 11], opacity: 0.5, rimOpacity: 0.4, glowOpacity: 0.55, stoneOpacity: 0.85, dark: '#1d1512', edge: 1.5 },
     slab: { rows: 2, same: 0.12, close: 0.27, reach: 1.05, gap: 0.965, loose: 0.3, tilt: [0.45, 1.15], push: 0.55, rise: [0.18, 0.6], speed: [5, 17], throw: [16, 46], spin: [7, 26], shrink: [0.45, 1], thick: [0.35, 0.85] },
   },
   ink: {

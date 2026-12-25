@@ -4,11 +4,12 @@ import { SceneMode } from '../../../systems/SceneMode.js';
 import { LoadingScreen } from '../../../ui/LoadingScreen.js';
 import { ShieldOutline } from '../../../ui/ShieldOutline.js';
 import { SceneTrouble } from '../../SceneTrouble.js';
+import { ScoreShelf } from '../ScoreShelf.js';
 import { BattleGround } from './BattleGround.js';
 import { InkFrames } from './InkFrames.js';
 import { UltimateSolid } from './UltimateSolid.js';
 
-const { levels, speed } = SOLID_ULTIMATE;
+const { speed } = SOLID_ULTIMATE;
 
 export class UltimateSet {
   constructor() {
@@ -21,6 +22,7 @@ export class UltimateSet {
     this.queue = [];
     this.queueLook = null;
     this.changes = SceneMode.changes;
+    this.scores = new ScoreShelf();
   }
 
   followChoice() {
@@ -33,16 +35,15 @@ export class UltimateSet {
     return !SceneMode.flat && !this.trouble;
   }
 
-  static settingsOf({ player }) {
-    if (player?.ultimate?.settings.solid) return player.ultimate.settings;
-    return player?.pathSkill?.settings.scene?.stage ?? null;
+  static stagesOf({ player }) {
+    return [player?.ultimate?.settings, player?.pathSkill?.settings.scene?.stage].filter((settings) => settings?.solid);
   }
 
   static lookOf(state) {
-    return UltimateSet.settingsOf(state) ? [state.player.classDef.id, ...state.player.path].join('-') : null;
+    return UltimateSet.stagesOf(state).length ? [state.player.classDef.id, ...state.player.path].join('-') : null;
   }
 
-  static firstLevel(scale) {
+  static firstLevel(levels, scale) {
     return levels.find(({ size }) => size <= Math.max(1.25, scale + 0.25)) ?? levels.at(-1);
   }
 
@@ -58,17 +59,20 @@ export class UltimateSet {
     this.followChoice();
     const look = UltimateSet.lookOf(state);
     if (!this.isWanted || !look || this.isReady(state)) return [];
-    const settings = UltimateSet.settingsOf(state);
+    const stages = UltimateSet.stagesOf(state);
+    const [settings] = stages;
+    const { picture: Picture = UltimateSolid, script } = settings.solid;
     const work = [
-      () => { this.picture = new UltimateSolid(UltimateSet.firstLevel(this.scale), settings); },
-      ...Object.keys(UltimateSolid.sources(settings.solid.script.kind)).map((name) => () => this.picture.compile(name)),
+      () => {
+        this.scores.prepare(settings.solid.score);
+        this.picture = new Picture(UltimateSet.firstLevel(Picture.levels, this.scale), settings);
+      },
+      ...Object.keys(Picture.sources(script.kind)).map((name) => () => this.picture.compile(name)),
       () => this.picture.build(),
       () => this.picture.sow(),
       () => this.picture.dress(state.player),
       () => (this.picture.settle() ? null : LoadingScreen.WAIT),
-      () => this.rehearse(state),
-      ...speed.times.map((time) => () => this.keepUp(state.game, (framing) => this.picture.render(time, framing))),
-      ...speed.inks.map((index) => () => this.keepUp(state.game, (framing) => this.picture.renderInk(this.inkFrames, index, 0, framing))),
+      ...stages.flatMap((stage) => this.tryOut(state, stage)),
       () => this.warmHud(state),
     ];
     return work.map((step, index) => () => {
@@ -97,13 +101,21 @@ export class UltimateSet {
     if (this.queue.length && this.queue[0]() !== LoadingScreen.WAIT) this.queue.shift();
   }
 
-  rehearse(state) {
+  tryOut(state, stage) {
+    const { times, inks } = stage.solid.script.rehearsal ?? speed;
+    return [
+      () => this.rehearse(state, stage),
+      ...times.map((time) => () => this.keepUp(state.game, (framing) => this.picture.render(time, framing))),
+      ...inks.map((index) => () => this.keepUp(state.game, (framing) => this.picture.renderInk(this.inkFrames, index, 0, framing))),
+    ];
+  }
+
+  rehearse(state, stage) {
     const { player } = state;
     const spot = { x: player.x, y: player.y };
-    const settings = UltimateSet.settingsOf(state);
-    const trial = { settings, origin: spot, center: spot, angle: 0, targets: [] };
-    this.picture.open(state, trial);
-    this.inkFrames = new InkFrames(new settings.art.type(trial));
+    const trial = stage.solid.trial?.(state, stage) ?? { settings: stage, origin: spot, center: spot, angle: 0, targets: [] };
+    this.picture.open(state, trial, stage.solid);
+    this.inkFrames = new InkFrames(new stage.art.type(trial));
   }
 
   begin(state, ultimate, solid = ultimate.settings.solid) {
@@ -138,6 +150,7 @@ export class UltimateSet {
   keepUp(game, render) {
     const { picture } = this;
     for (let index = 0; index < speed.tries; index++) if (game.timeOf(() => this.draw(render)) <= picture.level.limit) return null;
+    const { levels } = picture.constructor;
     const next = levels[levels.indexOf(picture.level) + 1];
     if (!next) throw new SceneTrouble('slow', 'This device draws the 3D ultimate too slowly');
     picture.tune(next);

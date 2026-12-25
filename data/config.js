@@ -1300,7 +1300,7 @@ export const CONFIG = {
     repeatGap: 0.03,
     stunLoopEnabled: true,
     stunLoopSafety: 1,
-    buses: { game: 1, ui: 0.9, ambience: 0.8, music: 0.9 },
+    buses: { game: 1, stage: 1, ui: 0.9, ambience: 0.8, music: 0.9 },
     muffle: { frequency: 320, close: 0.012, open: 0.4 },
     limiter: { knee: 0.85, ceiling: 0.98, range: 4, points: 2049 },
     reverb: { duration: 1.4, falloff: 3.2, level: 0.5, damping: 3200 },

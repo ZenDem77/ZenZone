@@ -209,6 +209,7 @@ export class BossRoomState extends CombatState {
   }
 
   exit() {
+    super.exit();
     if (this.ending) {
       this.ending.dispose();
       this.morning.free();

@@ -2,6 +2,7 @@ import { CLASSES } from '../../data/classes.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
 import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
+import { ScoreShelf } from '../../cinematics/ultimates/ScoreShelf.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
 import { FieldState } from './FieldState.js';
 
@@ -26,6 +27,7 @@ export class UltimatePage {
     this.look = LOOKS[0];
     this.slow = false;
     this.busy = false;
+    this.shelves = { full: this.game.ultimates.scores, empty: new ScoreShelf() };
     this.panel = Object.fromEntries(['play-solid', 'play-flat', 'break', 'slow', 'message', ...LOOKS.map((id) => `look-${id}`)].map((id) => [id, document.getElementById(id)]));
   }
 
@@ -75,10 +77,13 @@ export class UltimatePage {
     if (solid) {
       this.say(TEXT.building);
       ultimates.trouble = null;
+      ultimates.scores = this.shelves.full;
       for (const step of ultimates.steps(field)) {
         while (step() === LoadingScreen.WAIT) await UltimatePage.breathe();
         await UltimatePage.breathe();
       }
+      await ultimates.scores.prepare(field.player.ultimate.settings.solid.score);
+      if (this.slow) ultimates.scores = this.shelves.empty;
     } else ultimates.free();
     const ready = ultimates.isReady(field);
     field.speed = this.slow ? SLOW : 1;

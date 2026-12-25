@@ -3,6 +3,8 @@ import { SOLID_ULTIMATE } from '../../../data/ultimates/solid.js';
 import { Comfort } from '../../../systems/Comfort.js';
 import { SeededRandom } from '../../../render/SeededRandom.js';
 import { Track } from '../../worldEnd/Track.js';
+import { Beats } from '../Beats.js';
+import { InkReel } from '../InkReel.js';
 import { Tempo } from '../Tempo.js';
 import { Vec } from '../../worldEnd/solid/gl/Vec.js';
 import { Frame } from '../../worldEnd/solid/gl/Frame.js';
@@ -26,14 +28,19 @@ export class SolidPlay {
     this.plan();
     this.planRubble();
     this.hung = this.planHung(script.slow.stones);
-    this.ruin = new Ruin(this.wounds(), this.base, this.aim);
+    this.ruin = new Ruin(this.wounds(), this.base, this.ruinAim);
   }
 
   static beats() {
-    const { timing, impact } = CONFIG.ultimate;
-    const ink = timing.freeze + timing.closeUp;
-    const strikes = ink + impact.frames.reduce((sum, { hold }) => sum + hold, 0);
-    return { closeUp: timing.freeze, ink, strikes, land: strikes + timing.slashes, end: strikes + timing.slashes + timing.release };
+    return Beats.common();
+  }
+
+  get reel() {
+    return new InkReel(CONFIG.ultimate.impact.frames);
+  }
+
+  styleOf(index) {
+    return this.script.ink[index].style ?? index;
   }
 
   plan() {}
@@ -60,12 +67,20 @@ export class SolidPlay {
     return time > this.beats.strikes;
   }
 
+  fell() {
+    return false;
+  }
+
   others() {
     return [];
   }
 
   get base() {
     return this.heart;
+  }
+
+  get ruinAim() {
+    return this.aim;
   }
 
   wounds() {
@@ -169,7 +184,7 @@ export class SolidPlay {
 
   still(index, held = 0) {
     const { exposure, drift, frames } = SOLID_ULTIMATE.ink;
-    const { side, cut = SOLID_ULTIMATE.ink.cut } = frames[index];
+    const { side, cut = SOLID_ULTIMATE.ink.cut } = frames[this.styleOf(index)];
     const { time, at, look, fov, roll, from = 'hero', turned = false, ...own } = this.script.ink[index];
     const base = from === 'heart' ? this.heart : [0, 0, 0];
     const place = (spot) => (turned ? this.local(spot, base) : Vec.add(base, spot));
@@ -232,6 +247,14 @@ export class SolidPlay {
     const { exposure, rush, split = [[0, 0.012]] } = this.script.lens;
     const bright = Track.at(exposure, time);
     return { uExposure: 1 + Comfort.flash(bright - 1), uRush: Track.at(rush, time), uSplit: Track.at(split, time) };
+  }
+
+  landings() {
+    return [];
+  }
+
+  jog() {
+    return [0, 0, 0];
   }
 
   shake(time) {

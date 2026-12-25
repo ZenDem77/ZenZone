@@ -2,31 +2,32 @@ import { SOLID_ULTIMATE } from '../data/ultimates/solid.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { Shapes } from '../cinematics/worldEnd/solid/shapes/Shapes.js';
 
-const { unit, ruin: { scar } } = SOLID_ULTIMATE;
+const { unit, ruin } = SOLID_ULTIMATE;
 const TAU = Math.PI * 2;
 
 export class RuinScar {
-  constructor(ruin, origin, { soil, glow }, map) {
-    this.colors = { soil, glow };
-    this.age = 0;
-    this.random = new SeededRandom(scar.seed);
+  constructor(wound, origin, { wait = 0, ...settings }, map) {
+    this.look = { ...ruin.scar, ...settings };
+    this.age = -wait;
+    this.random = new SeededRandom(this.look.seed);
     this.spot = (local) => {
-      const [x, z] = ruin.place(local);
+      const [x, z] = wound.place(local);
       return [origin.x + x * unit, origin.y + z * unit];
     };
     const rims = [];
     const holes = [];
     const cores = [];
-    const layers = [[rims, 1, scar.rim], [holes, 1, 0], [cores, scar.core, 0]];
-    ruin.bowls.forEach((bowl) => layers.forEach(([list, share, grow]) => list.push(this.ring(bowl, share, grow))));
-    ruin.cuts.forEach((cut) => layers.forEach(([list, share, grow]) => list.push(this.gash(cut, share, grow, ruin.constructor.narrow))));
+    const { rim, core } = this.look;
+    const layers = [[rims, 1, rim], [holes, 1, 0], [cores, core, 0]];
+    wound.bowls.forEach((bowl) => layers.forEach(([list, share, grow]) => list.push(this.ring(bowl, share, grow))));
+    wound.cuts.forEach((cut) => layers.forEach(([list, share, grow]) => list.push(this.gash(cut, share, grow, wound.constructor.narrow))));
     this.rim = RuinScar.path(rims);
     this.hole = RuinScar.path(holes);
     this.core = RuinScar.path(cores);
-    this.rubble = RuinScar.path(ruin.wounds.flatMap((wound) => this.stones(wound)));
+    this.rubble = RuinScar.path(wound.wounds.flatMap((part) => this.stones(part)));
     const [x, y] = this.spot([0, 0]);
     this.bounds = [0, 0, map.width, map.height];
-    this.solids = RuinScar.solids(map, x, y, ruin.reach * unit);
+    this.solids = RuinScar.solids(map, x, y, wound.reach * unit);
   }
 
   static solids({ obstacles, ponds = [] }, x, y, reach) {
@@ -62,7 +63,7 @@ export class RuinScar {
   }
 
   rough() {
-    return 1 + this.random.range(-scar.jag, scar.jag);
+    return 1 + this.random.range(-this.look.jag, this.look.jag);
   }
 
   ring({ at, wide }, share, grow) {
@@ -73,28 +74,38 @@ export class RuinScar {
     });
   }
 
-  gash({ line: [[ax, az], [bx, bz]], wide, blunt }, thin, grow, narrow) {
+  static sway(wander, seed) {
+    if (!wander) return () => 0;
+    const random = new SeededRandom(seed);
+    const waves = [0.8, 2.1, 5.3, 9.7].map((rate, index) => [rate * random.range(0.85, 1.2), random.range(0, TAU), 1 / (index + 1)]);
+    return (share, long) => wander * Math.sin(share * Math.PI) ** 0.4 * waves.reduce((sum, [rate, phase, size]) => sum + Math.sin(share * long * rate + phase) * size, 0);
+  }
+
+  gash({ line: [[ax, az], [bx, bz]], wide: full, blunt }, thin, grow, narrow) {
+    const { wander, step, slim } = this.look;
+    const wide = full * (blunt || full > 0.4 ? 1 : slim);
     const long = Math.hypot(bx - ax, bz - az);
     const [dx, dz] = [(bx - ax) / long, (bz - az) / long];
-    const count = Math.ceil(long / 0.7);
+    const count = Math.ceil(long / step);
+    const sway = RuinScar.sway(wander, Math.round((ax + bz) * 97) + this.look.seed);
     const side = (way) => Array.from({ length: count + 1 }, (_, index) => {
       const share = index / count;
-      const out = way * ((wide * thin * narrow(share, blunt) + (index % count ? grow * 0.8 : 0)) * this.rough() + (index % 2 ? 0.12 * thin : 0));
+      const out = sway(share, long) + way * ((wide * thin * narrow(share, blunt) + (index % count ? grow * 0.8 : 0)) * this.rough() + (index % 2 ? 0.12 * thin * slim : 0));
       return this.spot([ax + dx * long * share - dz * out, az + dz * long * share + dx * out]);
     });
     return [...side(1), ...side(-1).reverse()];
   }
 
   stones({ at, line, wide }) {
-    const { random } = this;
-    const count = Math.round((line ? Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]) : wide * 3) * scar.stones);
+    const { random, look } = this;
+    const count = Math.round((line ? Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]) : wide * 3) * look.stones);
     return Array.from({ length: count }, () => {
       const share = random.next();
       const angle = random.range(0, TAU);
       const far = wide * random.range(0.9, 1.3) + random.range(0.2, 1.5);
       const [x, z] = line ? line[0].map((value, axis) => value + (line[1][axis] - value) * share) : at;
       const heart = this.spot([x + Math.cos(angle) * far, z + Math.sin(angle) * far]);
-      const size = random.range(...scar.size);
+      const size = random.range(...look.size);
       const corners = random.int(4, 6);
       const turn = random.range(0, TAU);
       return Array.from({ length: corners }, (_, index) => {
@@ -106,7 +117,7 @@ export class RuinScar {
   }
 
   get alive() {
-    return this.age < scar.hold + scar.fade;
+    return this.age < this.look.hold + this.look.fade;
   }
 
   update(realDt) {
@@ -114,9 +125,10 @@ export class RuinScar {
   }
 
   render(ctx) {
+    const { look: scar } = this;
+    const { soil, glow } = scar;
     const left = Math.min(1, Math.max(0, 1 - (this.age - scar.hold) / scar.fade));
     const heat = Math.min(1, Math.max(0, 1 - (this.age - scar.hot) / scar.cool));
-    const { soil, glow } = this.colors;
     ctx.save();
     this.stayOnGround(ctx);
     ctx.globalAlpha = scar.rimOpacity * left;

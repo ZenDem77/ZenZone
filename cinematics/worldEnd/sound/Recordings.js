@@ -6,10 +6,14 @@ export class Recordings {
     return NAMES;
   }
 
-  static async load(sampleRate) {
+  static get world() {
+    return Object.fromEntries(NAMES.map((name) => [name, `${FOLDER}/${name}.wav`]));
+  }
+
+  static async load(sampleRate, files = Recordings.world) {
     const decoder = new OfflineAudioContext(1, 1, sampleRate);
-    const clips = await Promise.all(NAMES.map(async (name) => {
-      const response = await fetch(`${FOLDER}/${name}.wav`);
+    const clips = await Promise.all(Object.entries(files).map(async ([name, file]) => {
+      const response = await fetch(file);
       if (!response.ok) throw new Error(`Missing recording: ${name}`);
       return [name, await decoder.decodeAudioData(await response.arrayBuffer())];
     }));
