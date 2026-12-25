@@ -3,6 +3,7 @@ import { MeleePlayer } from '../entities/MeleePlayer.js';
 import { RangedPlayer } from '../entities/RangedPlayer.js';
 import { SummonPlayer } from '../entities/SummonPlayer.js';
 import { CLASS_PATHS } from './classPaths.js';
+import { MAGE_CLASS } from './mage/class.js';
 import { KATANA_CLASS } from './katana/class.js';
 
 const DOUBLE_CHEVRON = [
@@ -158,6 +159,7 @@ export const CLASSES = [
     paths: CLASS_PATHS.summon,
     entity: SummonPlayer,
   },
+  MAGE_CLASS,
   KATANA_CLASS,
 ];
 

@@ -20,6 +20,8 @@ import { WindupAnimator } from '../animation/WindupAnimator.js';
 import { AttackPreview } from '../effects/AttackPreview.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
 
+const SIDE_HITS = ['beast', 'burst'];
+
 export class Enemy {
   constructor(tierId, tier, level, x, y, behavior = ENEMY_BEHAVIOR) {
     this.tierId = tierId;
@@ -460,7 +462,7 @@ export class Enemy {
   }
 
   struck(attackType, clock, world) {
-    if (this.state === 'windup' && this.surge && attackType !== 'beast') this.strikeSurge(attackType, clock, world);
+    if (this.state === 'windup' && this.surge && !SIDE_HITS.includes(attackType)) this.strikeSurge(attackType, clock, world);
   }
 
   strikeSurge(attackType, clock, world) {

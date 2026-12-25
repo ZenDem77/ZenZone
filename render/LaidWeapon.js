@@ -14,6 +14,7 @@ export class LaidWeapon {
     ctx.fill();
     if (player.katana) LaidWeapon.katana(ctx, player);
     else if (player.staff) LaidWeapon.staff(ctx, player);
+    else if (player.book) player.book.renderLaid(ctx, player.radius);
     else if (player.bow) LaidWeapon.bow(ctx, player);
     else LaidWeapon.sword(ctx, player);
     ctx.restore();

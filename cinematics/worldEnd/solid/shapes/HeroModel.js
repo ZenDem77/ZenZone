@@ -3,6 +3,7 @@ import { Tint } from '../../Tint.js';
 import { Frame } from '../gl/Frame.js';
 import { MeshShelf } from '../gl/MeshShelf.js';
 import { Vec } from '../gl/Vec.js';
+import { BookModel } from './BookModel.js';
 import { BowModel } from './BowModel.js';
 import { CapeCloth } from './CapeCloth.js';
 import { HeroAura } from './HeroAura.js';
@@ -13,7 +14,7 @@ import { Shapes } from './Shapes.js';
 import { StaffModel } from './StaffModel.js';
 import { SwordModel } from './SwordModel.js';
 
-const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, katana: KatanaModel };
+const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, book: BookModel, katana: KatanaModel };
 
 export class HeroModel {
   constructor(gl, hero) {

@@ -5,7 +5,7 @@ import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
 import { FieldState } from './FieldState.js';
 
-const LOOKS = ['dawnbringer', 'warbringer', 'astralHunter', 'stormlord', 'wildSovereign', 'titanWarden', 'wildheart', 'kensei'];
+const LOOKS = ['dawnbringer', 'warbringer', 'astralHunter', 'stormlord', 'wildSovereign', 'titanWarden', 'wildheart', 'cataclyst', 'winterborn', 'kensei'];
 const SLOW = 0.3;
 const FOES = [{ type: 'elite', x: 200, y: 0 }, { type: 'common', x: 260, y: 70 }, { type: 'common', x: 170, y: -90 }, { type: 'legend', x: 330, y: -30 }];
 const TEXT = {

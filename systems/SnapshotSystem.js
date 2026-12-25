@@ -1,4 +1,5 @@
 import { getItem } from '../data/items.js';
+import { ElementSystem } from './ElementSystem.js';
 import { CampSystem } from './CampSystem.js';
 import { WhistleSystem } from './WhistleSystem.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
@@ -7,6 +8,7 @@ import { CONFIG } from '../data/config.js';
 const CALM_STATES = ['idle', 'returning'];
 const BUFF_SOURCES = ['passive', 'pathSkill', 'ultimate'];
 
+
 export class SnapshotSystem {
   static remaining(value, clock) {
     return Number.isFinite(value) ? Math.max(0, value - clock) : 0;
@@ -14,6 +16,10 @@ export class SnapshotSystem {
 
   static isNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
+  }
+
+  static place(value) {
+    return Object.fromEntries(Object.entries(value ?? {}).filter(([, amount]) => SnapshotSystem.isNumber(amount)));
   }
 
   static capturePlayer(player, clock, position = player) {
@@ -52,7 +58,7 @@ export class SnapshotSystem {
     player.ultimate?.resume({ charge: Math.min(1, number(data.ultimateCharge)), readyAt: clock + number(data.ultimateCooldown) });
     for (const source of BUFF_SOURCES) {
       const buff = data.buffs?.[source];
-      if (buff) player[source]?.restoreBuff({ left: number(buff.left), shield: number(buff.shield), stacks: number(buff.stacks) }, clock);
+      if (buff) player[source]?.restoreBuff({ left: number(buff.left), shield: number(buff.shield), stacks: number(buff.stacks), place: SnapshotSystem.place(buff.place) }, clock);
     }
     player.beasts?.restore(data.beasts, clock);
     player.moon?.set(number(data.moon));
@@ -72,6 +78,7 @@ export class SnapshotSystem {
       ...(enemy.called ? { called: true } : {}),
       ...(enemy.eased ? { eased: true } : {}),
       aggro: !CALM_STATES.includes(enemy.state),
+      ...ElementSystem.save(enemy),
       ...(enemy.camp ? { camp: enemy.camp } : {}),
       ...(enemy.activity ? { activity: { id: enemy.activity.id, facing: enemy.activity.facing } } : {}),
     };
@@ -85,6 +92,7 @@ export class SnapshotSystem {
     enemy.camp = typeof data.camp === 'string' ? data.camp : null;
     enemy.activity = CampSystem.activityFrom(data.activity);
     enemy.state = data.aggro === true ? 'chasing' : 'idle';
+    ElementSystem.load(enemy, data.element);
     return enemy;
   }
 
@@ -129,6 +137,7 @@ export class SnapshotSystem {
       x: boss.x,
       y: boss.y,
       hp: boss.hp,
+      ...ElementSystem.save(boss),
       lastAttackKey: boss.lastAttackKey,
       normalsSinceRed: boss.normalsSinceRed,
       redsSinceGold: boss.redsSinceGold,
@@ -143,6 +152,7 @@ export class SnapshotSystem {
       boss.y = data.y;
     }
     if (isNumber(data.hp)) boss.hp = Math.min(boss.maxHp, Math.max(1, data.hp));
+    ElementSystem.load(boss, data.element);
     boss.lastAttackKey = typeof data.lastAttackKey === 'string' ? data.lastAttackKey : null;
     boss.normalsSinceRed = Number.isInteger(data.normalsSinceRed) ? data.normalsSinceRed : 0;
     boss.redsSinceGold = Number.isInteger(data.redsSinceGold) ? data.redsSinceGold : 0;

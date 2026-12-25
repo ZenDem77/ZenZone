@@ -10,8 +10,8 @@ import { KatanaBot } from './KatanaBot.mjs';
 const HP = 1e12;
 export const LEVEL = CONFIG.classUpgrades.levels[1];
 export const SCENES = {
-  single: { distance: { melee: 100, ranged: 240, summon: 190, katana: 100 }, offsets: [[0, 0]] },
-  group: { distance: { melee: 100, ranged: 240, summon: 190, katana: 100 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
+  single: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100 }, offsets: [[0, 0]] },
+  group: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
 };
 export const CONDITIONS = { steady: {}, skilled: { hpShare: 0.5, defendEvery: 6 } };
 
@@ -58,6 +58,10 @@ export const stand = ({ classId, path, rank, scene, condition, seconds = 60 }) =
       defendAt += defendEvery;
       player.passive?.onDefense(game.clock, state);
       player.ultimate?.gainDefense();
+      if (player.elements) {
+        player.elements.add(state.enemies[0], player.skillConfig.stacks, state);
+        player.heavy.cooldownEndsAt = game.clock;
+      }
     }
     game.update();
     player.hp = player.maxHp * hpShare;

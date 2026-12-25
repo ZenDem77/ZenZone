@@ -2,6 +2,8 @@ import { CONFIG } from '../data/config.js';
 import { DamageSystem } from './DamageSystem.js';
 import { TIER_PITCH } from '../data/sounds.js';
 
+const OWN_SOUND = ['beast', 'burst'];
+
 export class CombatSystem {
   static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, source = attacker, shot = attacker, effects = CONFIG.combat.hitEffects[attackType] }) {
     if (!target.alive || target.sheltered) return { outcome: 'ignored', amount: 0 };
@@ -19,7 +21,7 @@ export class CombatSystem {
       world.sound(effects.stagger > 0 ? stun : 'hurt');
       attacker.landHit?.(world);
     }
-    else if (attackType !== 'beast') world?.sound(CombatSystem.hitSound(attacker, attackType, target), { at: target, pitch: TIER_PITCH[target.tierId] });
+    else if (!OWN_SOUND.includes(attackType)) world?.sound(CombatSystem.hitSound(attacker, attackType, target), { at: target, pitch: TIER_PITCH[target.tierId] });
     if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
     if (target.alive) target.struck?.(attackType, clock, world);
     const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
@@ -29,6 +31,7 @@ export class CombatSystem {
     if (effects.knockback && target.alive) {
       world?.playGoldImpact?.(target, direction ?? CombatSystem.directionBetween(attacker, target), amount);
     }
+    attacker?.hitLanded?.(target, attackType, clock, world);
     return { outcome: 'hit', amount };
   }
 

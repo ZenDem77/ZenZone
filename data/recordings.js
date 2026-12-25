@@ -4,6 +4,8 @@ import { ZEN_RECORDINGS } from './zenRecordings.js';
 import { ULTIMATE_RECORDINGS } from './ultimateRecordings.js';
 import { SUMMON_RECORDINGS } from './summonRecordings.js';
 import { BEAST_SCENE_RECORDINGS } from './beastSceneRecordings.js';
+import { MAGE_SCENE_RECORDINGS } from './mage/sceneRecordings.js';
+import { MAGE_RECORDINGS } from './mage/recordings.js';
 import { KATANA_RECORDINGS } from './katana/recordings.js';
 
 const PLAYER = {
@@ -135,6 +137,6 @@ const LOOPS = {
   morningFire: record(1, 0.6, clip('fireLoop', 0.6, { rate: 0.7 })),
 };
 
-export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, ronin: KATANA_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS }, cutscenes: CUTSCENES };
+export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: CUTSCENES };
 export const RECORDINGS = Object.assign({}, ...Object.values(RECORDING_GROUPS));
 export const LOOP_RECORDINGS = LOOPS;

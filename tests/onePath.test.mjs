@@ -72,11 +72,9 @@ test('every class can be chosen from Class Select with keys, wheel and mouse', (
     game.changeState('ClassSelect');
     const state = game.currentState;
     run(game, 0.5);
-    if (index % 2) game.input.wheel = 1;
-    else press(game, 'ArrowRight');
-    run(game, 1);
-    if (!state.pager.isOpen(state.cards[index])) {
-      press(game, 'ArrowLeft');
+    for (let page = 0; page < CLASSES.length && !state.pager.isOpen(state.cards[index]); page++) {
+      if (index % 2) game.input.wheel = 1;
+      else press(game, 'ArrowRight');
       run(game, 1);
     }
     const card = state.cards[index];

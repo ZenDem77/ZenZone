@@ -18,7 +18,7 @@ export class DamageSystem {
     const calm = CALM.includes(target.state);
     target.takeDamage(amount, clock, attacker);
     if (world && attacker) attacker.unseen?.provoke(target, world, calm);
-    attacker?.noteCombat?.(clock);
+    if (attackType !== 'burn') attacker?.noteCombat?.(clock);
     target.noteCombat?.(clock);
     if (amount > 0) world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });
     if (sneaks) world.onSneakHit?.(target);

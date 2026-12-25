@@ -353,6 +353,10 @@ export class SolidPlay {
     return {};
   }
 
+  form() {
+    return null;
+  }
+
   stones(time, rocks, eye) {
     const { fall } = this.script.ruin;
     this.chunks.forEach((list) => this.hurl(rocks, list, { at: this.heart, from: this.beats.land, ...fall }, time, eye));

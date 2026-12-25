@@ -7,7 +7,7 @@ export const DUNGEON_RANKS = {
 
 export const GATE_RULES = {
   difficulties: {
-    2: { slots: 1, ranks: { C: 0.55, B: 0.45 } },
+    2: { slots: 1, ranks: { C: 0.55, B: 0.45 }, from: { B: 28 } },
     3: { slots: 3, ranks: { B: 0.4, A: 0.25, S: 0.35 }, always: 'A' },
   },
   respawn: 240,

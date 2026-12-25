@@ -2,6 +2,8 @@ import { CONFIG } from '../data/config.js';
 import { RESIDENT_RULES } from '../data/settlements.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
 import { BEAST_RULES } from '../data/beasts.js';
+import { ELEMENTS } from '../data/mage/elements.js';
+import { MAGE_HEAVY } from '../data/mage/combat.js';
 import { TUTORIAL_DEFEND, TUTORIAL_HEAVY } from '../data/tutorial.js';
 import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
@@ -62,8 +64,13 @@ export class TutorialText {
 
   static heavyValues(classDef) {
     const { effect, effectSimple } = TUTORIAL_HEAVY[classDef?.id] ?? TUTORIAL_HEAVY.melee;
-    const numbers = { callLife: CONFIG.classHeavy.summon.life.max, calmTime: BEAST_RULES.calmAfter };
+    const numbers = { callLife: CONFIG.classHeavy.summon.life.max, calmTime: BEAST_RULES.calmAfter, perMark: MAGE_HEAVY.perMark, ...TutorialText.elementValues() };
     return { ...numbers, heavyEffect: TutorialText.format(effect, numbers), heavyEffectSimple: effectSimple };
+  }
+
+  static elementValues() {
+    const { arcane, fire, water } = ELEMENTS;
+    return { markMost: arcane.max, markTime: arcane.time, burnMost: fire.max, burnTime: fire.time, soakMost: water.max, soakTime: water.time, soakSlowPct: Math.round(water.slow * 100), iceWait: water.ice.wait, iceBossWait: water.ice.bossWait };
   }
 
   static tierValues() {

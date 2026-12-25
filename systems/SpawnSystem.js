@@ -63,7 +63,7 @@ export class SpawnSystem {
     const enemies = saved.enemies
       .filter((data) => Object.hasOwn(ENEMY_TIERS, data?.tierId) && SnapshotSystem.isEnemyData(data))
       .map((data) => {
-        const level = Math.min(data.level, this.levelCap);
+        const level = Math.min(data.level, this.levelCap, this.highestLevel(data.roaming === true ? 'roaming' : data.tierId));
         return SnapshotSystem.restoreEnemy(this.createEnemy(data.tierId, data, level, data.eased === true), data);
       });
     const roaming = [...enemies, ...this.pending].filter((entry) => entry.roaming).length;
@@ -82,7 +82,7 @@ export class SpawnSystem {
   }
 
   createRoamingLegend(position) {
-    const level = Math.max(1, this.levelCap - ENEMY_SPAWNS.roamingLegend.levelsBelowCap);
+    const level = Math.max(1, Math.min(this.levelCap - ENEMY_SPAWNS.roamingLegend.levelsBelowCap, this.highestLevel('roaming')));
     const enemy = this.createEnemy('legend', position, level);
     enemy.roaming = true;
     return enemy;
@@ -144,6 +144,11 @@ export class SpawnSystem {
     return tier.levelRange.map((level) => Math.round(level * this.settings.enemyScale));
   }
 
+  highestLevel(kind) {
+    const lead = this.settings.levelLeads?.[kind];
+    return lead === undefined ? Infinity : this.playerLevel + lead;
+  }
+
   randomLevel(tierId, tier) {
     const [rangeMin, rangeMax] = this.levelRange(tierId, tier);
     const floorOffset = this.settings.levelFloors?.[tierId];
@@ -151,13 +156,13 @@ export class SpawnSystem {
     const ceiling = Math.min(this.settings.levelCeilings?.[tierId] ?? this.levelCap, this.levelCap);
     const minLevel = Math.min(Math.max(1, rangeMin, floor), ceiling);
     const lead = this.easing?.lead[tierId];
-    const top = Math.min(rangeMax, this.easing?.tops[tierId] ?? rangeMax, lead === undefined ? rangeMax : this.playerLevel + lead);
+    const top = Math.min(rangeMax, this.highestLevel(tierId), this.easing?.tops[tierId] ?? rangeMax, lead === undefined ? rangeMax : this.playerLevel + lead);
     const maxLevel = Math.min(Math.max(top, minLevel), ceiling);
     return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
   }
 
   expFor(tier, level) {
-    return tier.exp * this.settings.expMultiplier * (1 + tier.expPerLevel * (level - 1));
+    return StatSystem.killExp(tier, level, this.settings);
   }
 
   isReserved(point, settlementMargin = SETTLEMENT_RULES.spawnMargin) {

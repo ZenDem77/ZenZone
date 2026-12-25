@@ -119,7 +119,7 @@ test('the level gap weakens hits on Apex Zen by 70% at most, and by 30% on the o
 
 test('Zen fights on for minutes with every mind, never repeats a combo in a row and leaves openings', () => {
   for (const difficulty of KITS) {
-    for (const classId of ['melee', 'ranged', 'summon', 'katana']) {
+    for (const classId of ['melee', 'ranged', 'summon', 'mage', 'katana']) {
       const { boss, game, player, state } = zenRoom(difficulty, { classId });
       const { combos, rules } = boss.kit;
       const openings = [];

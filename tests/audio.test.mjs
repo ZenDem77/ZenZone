@@ -9,6 +9,7 @@ import { SOUNDS, LOOPS, AMBIENCE, ATTACK_SUFFIX, SKILL_READY_SOUNDS, WINDUP_SOUN
 import { BOSS_VOICES } from '../data/bossSounds.js';
 import { ZEN_VOICES } from '../data/zenSounds.js';
 import { FLICKER_SCENE } from '../data/katana/flicker.js';
+import { ELEMENTS } from '../data/mage/elements.js';
 import { ITEMS } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
@@ -36,6 +37,7 @@ const usedNames = () => {
   Object.values(CONFIG.water.interaction.splashes).forEach((entry) => names.add(entry.sound));
   Object.values(CONFIG.deathEffects.sounds).forEach((name) => names.add(name));
   CLASSES.forEach(({ sounds: { on = {}, ...sounds } }) => [...Object.values(sounds), ...Object.values(on)].forEach((name) => names.add(name)));
+  Object.values(ELEMENTS).forEach(({ bolt }) => [bolt?.sound, bolt?.hit].filter(Boolean).forEach((name) => names.add(name)));
   Object.values(CONFIG.ultimate.sounds).forEach((name) => names.add(name));
   CLASSES.flatMap(({ paths }) => paths.flatMap(({ finals }) => finals)).forEach(({ ultimate }) => [`${ultimate.sound}Solid`, ...[...ultimate.solid.script.cues, ...(ultimate.art.cues ?? [])].map(({ name }) => name)].forEach((name) => names.add(name)));
   const { full, quick, cut, home, last, open } = FLICKER_SCENE.cues;
@@ -140,7 +142,7 @@ test('voices are limited, but important sounds always play', () => {
 });
 
 test('a full heavy charge sounds once, and its hold loop ends on release', () => {
-  for (const classId of ['melee', 'ranged', 'summon']) {
+  for (const classId of ['melee', 'ranged', 'summon', 'mage']) {
     const { game } = quietMap(classId);
     game.audio.connect(new FakeAudioContext());
     const played = listen(game);
@@ -151,7 +153,7 @@ test('a full heavy charge sounds once, and its hold loop ends on release', () =>
     game.input.mouse.buttons.delete('Mouse0');
     run(game, 0.1);
     assert.equal(game.audio.beds.has('heavyHold'), false, classId);
-    assert.equal(heard(played, { melee: 'heavySlash', ranged: 'heavyShot', summon: 'beastCall' }[classId]), 1, classId);
+    assert.equal(heard(played, { melee: 'heavySlash', ranged: 'heavyShot', summon: 'beastCall', mage: 'arcaneBurst' }[classId]), 1, classId);
   }
 });
 

@@ -198,7 +198,7 @@ export class Boss extends BossBase {
 
   struck(attackType, clock, world) {
     super.struck(attackType, clock, world);
-    if (attackType !== 'beast') this.weakPoint?.onStruck(clock, world);
+    if (!['beast', 'burst'].includes(attackType)) this.weakPoint?.onStruck(clock, world);
   }
 
   releaseSurge(clock, world) {

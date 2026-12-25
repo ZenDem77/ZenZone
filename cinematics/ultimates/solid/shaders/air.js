@@ -118,6 +118,35 @@ vec4 medium(vec3 p) {
 }
 `;
 
+const CINDER = `
+vec4 medium(vec3 p) {
+  vec3 q = p - uHeart, t = p - uBolt.xyz;
+  float r = length(q.xz), h = max(p.y, 0.), reach = uShaft.x, high = uShaft.z;
+  vec3 w = vec3(q.xz * .36, h * .44 - uTime * 1.4);
+  float cloud = layered(w + layered3(w * .8 + 4., 2) * .9, 4);
+  float ring = exp(-pow((r - reach) / (1.5 + reach * .22), 2.)) * smoothstep(high * (.6 + cloud), 0., h), thick = max(cloud * 1.75 - .52, 0.) * ring * uShaft.y;
+  float along = dot(t, uAim), wide = uBolt.w * (1.05 + max(along, 0.) * .035), side = length(t - uAim * along);
+  vec3 f = vec3(side * .5, 0., 0.) + p * .32 - uAim * uTime * 9.;
+  float lick = layered(f + layered3(f * .7, 2) * .8, 4), body = exp(-pow(side / wide, 4.)) * smoothstep(-uBolt.w * .9, uBolt.w * .6, along) * exp(-max(along, 0.) / (uBolt.w * 4.5));
+  float fire = max(lick * 2.1 - .62 - side / wide * .35, 0.) * body * uShaft.w;
+  float low = exp(-h * .8) * layered(vec3(p.xz * .2, uTime * .3), 3) * .05;
+  vec3 light = mix(uGlowColor, uHotColor, clamp(fire * 1.1 - .15, 0., 1.)) * fire * 1.9 + uGlowColor * (thick * (.3 + 2.4 * exp(-h * .5) * exp(-r / 9.)) + low * .7) + uDeepColor * thick * .4;
+  return vec4(light, thick * 1.35 + fire * .8 + low);
+}
+`;
+
+const STILLWATER = `
+vec4 medium(vec3 p) {
+  vec3 q = p - uBolt.xyz;
+  float along = dot(q.xz, uAim.xz), side = dot(q.xz, vec2(-uAim.z, uAim.x)), h = max(p.y, 0.), wide = uShaft.x;
+  vec3 w = vec3(along * .30 - uTime * .9, h * .55 - uTime * .25, side * .34);
+  float cloud = layered(w + layered3(w * .8 + 3., 2) * .8, 4), lane = exp(-pow(abs(side) / wide, 4.));
+  float spray = max(cloud * 1.9 - .60, 0.) * lane * exp(-pow(along / (3. + uShaft.z), 2.)) * exp(-h * .22) * uShaft.y;
+  float cold = max(cloud * 1.8 - .5, 0.) * exp(-h * 1.05) * exp(-dot(q.xz, q.xz) / 420.) * uShaft.w;
+  return vec4((uGlowColor * .30 + uHotColor * .16) * spray + uGlowColor * cold * .20, spray * .75 + cold * .42);
+}
+`;
+
 const MOONLESS = `
 vec4 medium(vec3 p) {
   vec3 q = p - uHeart;
@@ -138,7 +167,7 @@ out vec4 oColor;
 uniform vec3 uHeart, uGlowColor, uHotColor, uDeepColor, uAim, uKey;
 uniform vec4 uShaft, uBolt;
 uniform vec2 uBound;
-${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS }[kind]}
+${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS, cinder: CINDER, stillwater: STILLWATER }[kind]}
 void main() {
   vec3 dir = lookThrough(vSpot);
   float wall = awayAt(vSpot) / max(dot(dir, uForward), .05), from = 0., to = min(wall, 130.);

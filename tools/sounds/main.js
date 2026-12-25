@@ -1,7 +1,7 @@
 import { AudioSystem } from '../../systems/AudioSystem.js';
 import { RECORDING_GROUPS } from '../../data/recordings.js';
 
-const TITLES = { player: 'Player', summoner: 'Summoner', ronin: 'Ronin', enemies: 'Enemies', bosses: 'Dungeon bosses', zen: "Zen's skills", ultimates: 'Class ultimates in 3D', cutscenes: 'Cutscenes' };
+const TITLES = { player: 'Player', summoner: 'Summoner', mage: 'Mage', ronin: 'Ronin', enemies: 'Enemies', bosses: 'Dungeon bosses', zen: "Zen's skills", ultimates: 'Class ultimates in 3D', cutscenes: 'Cutscenes' };
 
 const audio = new AudioSystem({ volume: 0.6, muted: false });
 const message = document.getElementById('message');

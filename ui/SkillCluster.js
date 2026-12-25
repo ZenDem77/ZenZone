@@ -52,7 +52,7 @@ export class SkillCluster {
 
   heavyRing({ heavy, classDef }, clock) {
     const ready = heavy.isReady(clock);
-    return { ready, color: classDef.heavy.color, remaining: ready ? 0 : heavy.cooldownRemaining(clock), progress: ready ? 1 : heavy.cooldownProgress(clock) };
+    return { ready, color: heavy.settings.color, remaining: ready ? 0 : heavy.cooldownRemaining(clock), progress: ready ? 1 : heavy.cooldownProgress(clock) };
   }
 
   update(realDt, player, clock, onReady = () => {}) {
@@ -67,7 +67,7 @@ export class SkillCluster {
 
   render(ctx, player, clock) {
     const stunned = player.isStaggered(clock) ? player.stunColor : null;
-    const charge = player.heavy.charging ? { fraction: player.heavy.fraction(clock), full: player.heavy.isFull(clock), color: player.classDef.heavy.color } : null;
+    const charge = player.heavy.charging ? { fraction: player.heavy.fraction(clock), full: player.heavy.isFull(clock), color: player.heavy.settings.color } : null;
     const states = {
       attack: { stunned, charge, ring: this.heavyRing(player, clock) },
       dash: { stunned, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },

@@ -21,6 +21,7 @@ export const CLIPS = {
   growl: many('beast/growl', 3), snarl: many('beast/snarl', 2), giant: one('beast/giant'), beastRoar: one('beast/roar'), troll: one('beast/troll'), beastDie: many('beast/die', 2),
   thunderCrack: ['assets/audio/worldEnd/thunder-crack.wav'], thunderRoll: ['assets/audio/worldEnd/thunder-roll.wav'],
   rockslide: ['assets/audio/worldEnd/rockslide.wav'], glacierBreak: ['assets/audio/worldEnd/ice-break.wav'], glacierCracks: ['assets/audio/worldEnd/ice-cracks.wav'], glacierGroan: ['assets/audio/worldEnd/ice-groan.wav'],
+  seaRumble: ['assets/audio/worldEnd/sea-rumble.wav'], steamRoar: ['assets/audio/worldEnd/steam-roar.wav'],
   coldWind: ['assets/audio/ending/wind.wav'],
   dawnBirds: ['assets/audio/ending/birds.wav'],
   wolfHowl: ['assets/audio/summoner/howl-1.wav', 'assets/audio/summoner/howl-2.wav'], wolfPack: ['assets/audio/summoner/pack.wav'], handBell: ['assets/audio/summoner/bell.wav'],

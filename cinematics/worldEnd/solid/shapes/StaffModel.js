@@ -87,6 +87,10 @@ export class StaffModel {
   }
 
   hands(hand, rise, guard, grip = null) {
+    return StaffModel.reach(hand, rise, guard, grip);
+  }
+
+  static reach(hand, rise, guard, grip) {
     const { left, radius, rest, steady } = HERO_MODEL.hands;
     const open = Vec.mix(Vec.mix(rest, left, rise), steady, guard);
     const free = grip ? Vec.mix(open, grip.free, grip.share) : open;
