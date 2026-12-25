@@ -36,6 +36,8 @@ export class ClassPassive {
 
   onKill() {}
 
+  onHit() {}
+
   status() {
     return null;
   }

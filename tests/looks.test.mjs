@@ -13,18 +13,24 @@ const luminance = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2),
 
 test('every upgraded class has its own look, and no look is left over', () => {
   const ids = [...new Set(CLASSES.flatMap(({ paths }) => paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3).flat())))];
-  assert.deepEqual(Object.keys(CLASS_LOOKS).sort(), [...ids].sort());
+  const first = CLASSES.map(({ id }) => id).filter((id) => CLASS_LOOKS[id]);
+  assert.deepEqual(Object.keys(CLASS_LOOKS).sort(), [...ids, ...first].sort());
   const { outlineColor } = CONFIG.player;
-  const bodies = Object.values(CLASS_LOOKS).map((look) => look.color);
+  const bodies = ids.map((id) => CLASS_LOOKS[id].color);
   assert.equal(new Set([...bodies, ...CLASSES.map(({ color }) => color)]).size, bodies.length + CLASSES.length);
   assert.ok(Object.entries(CLASS_LOOKS).every(([id, look]) => look.accent && (look.weapon || KATANA_FIGURES[id]) && luminance(look.color) > luminance(outlineColor)));
+});
+
+test('only the Ronin is dressed before the first upgrade', () => {
+  assert.deepEqual(CLASSES.map(({ id }) => id).filter((id) => CLASS_LOOKS[id]), []);
+  assert.ok(KATANA_FIGURES.base);
 });
 
 test('the look changes at major upgrades only, and never changes size or reach', () => {
   for (const classDef of CLASSES) {
     const { player } = newRun(classDef.id).currentState;
     const { radius, reach, color } = player;
-    assert.equal(player.look, null);
+    assert.equal(player.look?.look, CLASS_LOOKS[classDef.id]);
     for (const full of classDef.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3))) {
       for (const length of [1, 2, 3]) {
         const path = full.slice(0, length);

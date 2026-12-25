@@ -96,7 +96,7 @@ export class Player {
   }
 
   setLook(id) {
-    this.look = ClassLook.for(id);
+    this.look = ClassLook.for(id ?? this.classDef.id);
     this.wearWeapon(this.look?.weapon ?? null);
   }
 
@@ -906,6 +906,8 @@ export class Player {
   renderHeavyPreview() {}
 
   renderBeasts() {}
+
+  renderSigns() {}
 
   previewAttack() {}
 

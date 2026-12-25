@@ -35,7 +35,7 @@ export const GLOSSARY_TERMS = [
     id: 'gold attack',
     term: { standard: 'Gold attack', simple: 'Gold attack' },
     definition: {
-      standard: 'The strongest attack, marked in gold. It deals x{goldMultiplier} [[damage]], causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]] or an [[evade]].',
+      standard: 'The strongest attack, marked in gold. It deals x{goldMultiplier} [[damage]], causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
       simple: 'Gold attacks hit hardest. They push you back. Use Space or dash.',
     },
   },
@@ -43,7 +43,7 @@ export const GLOSSARY_TERMS = [
     id: 'blue attack',
     term: { standard: 'Blue attack', simple: 'Blue attack' },
     definition: {
-      standard: 'A boss gathers power inside a six-sided blue ring. [[Dash]], [[parry]] and [[evade]] do not stop it. Strike back instead: normal hits put out the marks below the boss, and one heavy, a [[class skill]] or an ultimate puts them all out. That breaks the attack and stuns the boss for at least {blueStun}s. Dungeon bosses give you {blueWindup}s for {blueMarks} marks, and {bossName} in {apexName} gives you {zenBlueWindup}s for {zenBlueMarks}. Fail, and it hits the whole room and empties your dashes.',
+      standard: 'A boss gathers power inside a six-sided blue ring. [[Dash]], [[parry]], [[evade]] and [[blink]] do not stop it. Strike back instead: normal hits put out the marks below the boss, and one heavy, a [[class skill]] or an ultimate puts them all out. That breaks the attack and stuns the boss for at least {blueStun}s. Dungeon bosses give you {blueWindup}s for {blueMarks} marks, and {bossName} in {apexName} gives you {zenBlueWindup}s for {zenBlueMarks}. Fail, and it hits the whole room and empties your dashes.',
       simple: 'Do not run from blue. Hit the boss until all marks are gone.',
     },
   },
@@ -67,8 +67,16 @@ export const GLOSSARY_TERMS = [
     id: 'evade',
     term: { standard: 'Evade', simple: 'Evade' },
     definition: {
-      standard: 'Archer only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. You slide aside, enemies and their shots slow down for {evadeSlow}s, and you get a [[dash]] charge back.',
-      simple: 'The Archer uses Space to slide away. Press it as the ring closes.',
+      standard: 'Archer and Summoner only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. You slide aside, enemies and their shots slow down for {evadeSlow}s, and you get a [[dash]] charge back.',
+      simple: 'The Archer and the Summoner use Space to slide away. Press it as the ring closes.',
+    },
+  },
+  {
+    id: 'blink',
+    term: { standard: 'Blink', simple: 'Blink' },
+    definition: {
+      standard: 'Mage only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. You jump a short way, the attacker is fully [[marked|mark]], your [[heavy attack]] is ready at once, and you get a [[dash]] charge back.',
+      simple: 'The Mage uses Space to jump away. Press it as the ring closes.',
     },
   },
   {
@@ -91,7 +99,7 @@ export const GLOSSARY_TERMS = [
     id: 'invincibility',
     term: { standard: 'Invincibility', simple: 'Safe time' },
     definition: {
-      standard: 'A short time when hits cannot hurt you. A [[dash]] gives {dashInvincibility}s. A successful [[parry]] or [[evade]] also gives a moment of it.',
+      standard: 'A short time when hits cannot hurt you. A [[dash]] gives {dashInvincibility}s. A successful [[parry]], [[evade]] or [[blink]] also gives a moment of it.',
       simple: 'For a moment, nothing can hurt you. Dashing gives you this.',
     },
   },
@@ -115,7 +123,7 @@ export const GLOSSARY_TERMS = [
     id: 'heavy attack',
     term: { standard: 'Heavy attack', simple: 'Big hit' },
     definition: {
-      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], the Summoner calls a [[beast]] to the cursor, and the Ronin makes one wide cut. Its [[cooldown]] is {heavyCooldown}s at most.',
+      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], the Summoner calls a [[beast]] to the cursor, the Mage sets off every [[mark]] there, and the Ronin makes one wide cut. Its [[cooldown]] is {heavyCooldown}s at most.',
       simple: 'Hold the left button. Let go for a big hit.',
     },
   },
@@ -125,6 +133,38 @@ export const GLOSSARY_TERMS = [
     definition: {
       standard: 'An animal the Summoner calls with a bell. Nothing can hurt it. It attacks the enemy your last shot hit, then a boss, then the nearest enemy fighting you. If you do not attack for {calmTime}s, it stops and comes back to you.',
       simple: 'An animal that fights for the Summoner. Shoot an enemy, and it bites that one.',
+    },
+  },
+  {
+    id: 'mark',
+    term: { standard: 'Mark', simple: 'Mark' },
+    definition: {
+      standard: 'A small sign the Mage\'s bolts leave on an enemy, up to {markMost} for {markTime}s. The [[heavy attack]] uses them up, and each one adds damage. Later the marks become [[burns|burn]] or [[soaks|soak]].',
+      simple: 'Your shots leave marks. Your big hit makes them explode.',
+    },
+  },
+  {
+    id: 'burn',
+    term: { standard: 'Burn', simple: 'On fire' },
+    definition: {
+      standard: 'Fire bolts set an enemy on fire, up to {burnMost} burns for {burnTime}s. Burns hurt it every second, and lightning makes a burning enemy explode. Fire never breaks a [[blue attack]].',
+      simple: 'Fire hurts the enemy again and again. Lightning makes it explode.',
+    },
+  },
+  {
+    id: 'soak',
+    term: { standard: 'Soak', simple: 'Wet' },
+    definition: {
+      standard: 'Water bolts soak an enemy up to {soakMost} times for {soakTime}s. Each soak slows it by {soakSlowPct}%, and ice [[freezes|freeze]] it. More soaks freeze it for longer.',
+      simple: 'A wet enemy is slow. Ice can freeze it.',
+    },
+  },
+  {
+    id: 'freeze',
+    term: { standard: 'Freeze', simple: 'Frozen' },
+    definition: {
+      standard: 'A frozen enemy cannot move until the ice melts. Your next hit shatters the ice and hurts everyone nearby. After thawing, an enemy cannot be held again for {iceWait}s. Bosses are held half as long, and not again for {iceBossWait}s.',
+      simple: 'A frozen enemy cannot move. Hit it to break the ice.',
     },
   },
   {

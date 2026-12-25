@@ -68,6 +68,8 @@ export class ClassSkill {
 
   onSlip() {}
 
+  onLightning() {}
+
   absorb(amount) {
     return amount;
   }

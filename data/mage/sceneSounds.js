@@ -1,0 +1,34 @@
+import { AAH, OOH } from '../soundParts.js';
+
+const BIG = { priority: true, reverb: 0.75 };
+const boom = (from, to, decay, peak) => ({ type: 'sine', from, to, attack: 0.03, decay, peak });
+const swell = (from, to, attack, peak) => ({ type: 'sine', from, to, attack, decay: 0.3, peak });
+const glass = (from, decay, peak, start = 0) => ({ from, ratio: 3.51, index: 0.9, start, attack: 0.002, decay, peak });
+const page = (start, peak) => ({ filter: 'bandpass', from: 2400, to: 5200, q: 0.9, start, attack: 0.012, decay: 0.06, peak });
+const pages = (count, gap, peak, start = 0) => Array.from({ length: count }, (_, index) => page(start + index * gap, peak));
+
+export const MAGE_SCENE_SOUNDS = {
+  cinderGather: { gain: 1.6, ...BIG, tones: [swell(32, 58, 0.7, 0.4)], noises: [{ filter: 'lowpass', from: 160, to: 760, attack: 0.65, decay: 0.3, peak: 0.42, buzz: { rate: 11, depth: 0.5 } }], crackles: [{ filter: 'bandpass', from: 900, to: 1900, speed: 0.8, attack: 0.4, decay: 0.6, peak: 0.8 }] },
+  cinderBook: { gain: 2.4, priority: true, reverb: 0.5, noises: [...pages(9, 0.055, 0.2), { filter: 'bandpass', from: 420, to: 2200, q: 0.8, start: 0.1, attack: 0.3, decay: 0.3, peak: 0.34 }] },
+  cinderInk: { gain: 1.6, priority: true, reverb: 0.45, noises: [{ filter: 'bandpass', from: 1700, to: 240, q: 0.6, attack: 0.003, decay: 0.32, peak: 0.48 }], tones: [boom(92, 40, 0.34, 0.26)], crackles: [{ filter: 'bandpass', from: 1900, to: 640, speed: 1, decay: 0.34, peak: 0.9 }] },
+  cinderPebble: { gain: 1.4, priority: true, gap: 0.05, reverb: 0.4, vary: { pitch: 0.05, gain: 0.1 }, noises: [{ filter: 'bandpass', from: 2600, to: 520, q: 1, attack: 0.08, decay: 0.05, peak: 0.3 }, { filter: 'lowpass', from: 1500, to: 220, start: 0.1, attack: 0.008, decay: 0.24, peak: 0.42 }], tones: [{ type: 'sine', from: 104, to: 46, start: 0.1, attack: 0.03, decay: 0.24, peak: 0.24 }] },
+  cinderBolt: { gain: 1.4, priority: true, reverb: 0.6, noises: [{ filter: 'highpass', from: 2800, attack: 0.001, decay: 0.07, peak: 0.42 }, { filter: 'bandpass', from: 1700, to: 260, q: 0.5, start: 0.02, attack: 0.004, decay: 0.4, peak: 0.42 }] },
+  cinderFall: { gain: 1.6, ...BIG, noises: [{ filter: 'bandpass', from: 1900, to: 300, q: 0.9, attack: 0.18, decay: 0.26, peak: 0.44, buzz: { rate: 19, depth: 0.35 } }], tones: [{ type: 'sine', from: 172, to: 50, attack: 0.08, decay: 0.4, peak: 0.32 }] },
+  cinderSlow: { gain: 1.5, ...BIG, tones: [swell(29, 44, 1, 0.44)], noises: [{ filter: 'lowpass', from: 130, to: 520, attack: 1, decay: 0.3, peak: 0.44, buzz: { rate: 5, depth: 0.45 } }], choirs: [{ notes: [98, 146.83], glide: 1.03, vowel: OOH, attack: 0.6, hold: 0.45, decay: 0.24, peak: 0.2 }] },
+  cinderVein: { gain: 1.3, priority: true, reverb: 0.7, crackles: [{ filter: 'bandpass', from: 1300, to: 2400, speed: 0.9, decay: 0.26, peak: 0.8 }], bells: [{ from: 293.66, ratio: 1.41, index: 2, attack: 0.004, decay: 0.6, peak: 0.1 }] },
+  cinderTouch: { gain: 1.4, priority: true, reverb: 0.9, crackles: [{ filter: 'bandpass', from: 1700, to: 800, speed: 0.6, decay: 0.24, peak: 0.6 }], bells: [{ from: 220, ratio: 1.41, index: 2, attack: 0.004, decay: 0.8, peak: 0.13 }], tones: [{ type: 'sine', from: 25, to: 52, attack: 0.21, decay: 0.03, peak: 0.42 }] },
+  cinderCrush: { gain: 1.7, priority: true, reverb: 0.6, tones: [boom(58, 26, 1.4, 0.46)], noises: [{ filter: 'lowpass', from: 900, to: 140, attack: 0.03, decay: 1.2, peak: 0.48, buzz: { rate: 12, depth: 0.5 } }], crackles: [{ filter: 'bandpass', from: 1500, to: 420, speed: 0.6, decay: 1.1, peak: 1.2 }] },
+  cinderfallSolid: { gain: 2.2, priority: true, reverb: 0.8, tones: [boom(76, 24, 2.1, 0.72)], noises: [{ filter: 'bandpass', from: 1700, to: 160, q: 0.5, attack: 0.004, decay: 1.2, peak: 0.54 }], crackles: [{ filter: 'bandpass', from: 1800, to: 480, speed: 0.7, start: 0.03, decay: 1.3, peak: 1.2 }] },
+
+  stillGather: { gain: 1.4, ...BIG, tones: [swell(41, 62, 0.7, 0.28)], choirs: [{ notes: [196, 293.66, 440], glide: 1.02, vowel: OOH, attack: 0.5, hold: 0.15, decay: 0.4, peak: 0.24 }], noises: [{ filter: 'highpass', from: 5200, attack: 0.6, decay: 0.4, peak: 0.1 }] },
+  stillBook: { gain: 1.3, priority: true, reverb: 0.7, noises: pages(5, 0.07, 0.16), bells: [glass(1174.66, 0.9, 0.1, 0.05), glass(1567.98, 0.8, 0.07, 0.18), glass(2093, 0.7, 0.05, 0.32)] },
+  stillInk: { gain: 1.5, priority: true, reverb: 0.5, noises: [{ filter: 'highpass', from: 2600, attack: 0.002, decay: 0.12, peak: 0.36 }, { filter: 'bandpass', from: 2800, to: 460, q: 0.7, attack: 0.003, decay: 0.26, peak: 0.36 }], bells: [glass(1318.51, 0.5, 0.12), glass(1975.53, 0.4, 0.07, 0.02)] },
+  stillJet: { gain: 1.4, priority: true, gap: 0.05, reverb: 0.45, noises: [{ filter: 'bandpass', from: 420, to: 2400, q: 0.7, attack: 0.05, decay: 0.34, peak: 0.46 }], tones: [{ type: 'sine', from: 70, to: 128, attack: 0.05, decay: 0.2, peak: 0.22 }] },
+  stillWave: { gain: 1.6, ...BIG, noises: [{ filter: 'lowpass', from: 260, to: 1500, attack: 0.36, decay: 0.4, peak: 0.5, buzz: { rate: 7, depth: 0.35 } }], tones: [swell(36, 64, 0.36, 0.36)] },
+  stillSlow: { gain: 1.4, ...BIG, tones: [swell(34, 48, 1, 0.34)], choirs: [{ notes: [220, 293.66, 440], glide: 1.03, vowel: AAH, attack: 0.65, hold: 0.45, decay: 0.24, peak: 0.24 }], noises: [{ filter: 'bandpass', from: 900, to: 300, q: 0.9, attack: 0.5, decay: 0.8, peak: 0.26 }] },
+  stillIce: { gain: 1.3, priority: true, reverb: 0.75, crackles: [{ filter: 'bandpass', from: 2800, to: 4600, speed: 1.4, attack: 0.05, decay: 0.42, peak: 0.6 }], bells: [glass(1567.98, 0.5, 0.06), glass(1864.66, 0.45, 0.05, 0.11), glass(2349.32, 0.4, 0.05, 0.22), glass(2793.83, 0.4, 0.04, 0.32)] },
+  stillTouch: { gain: 1.4, priority: true, reverb: 0.95, noises: [{ filter: 'highpass', from: 3000, attack: 0.001, decay: 0.04, peak: 0.36 }], bells: [glass(2093, 0.9, 0.12, 0.004)], tones: [{ type: 'sine', from: 28, to: 58, attack: 0.21, decay: 0.03, peak: 0.36 }] },
+  stillBreak: { gain: 1.6, priority: true, reverb: 0.6, noises: [{ filter: 'bandpass', from: 4200, to: 620, q: 0.6, attack: 0.004, decay: 0.7, peak: 0.42 }], crackles: [{ filter: 'bandpass', from: 3400, to: 1200, speed: 1, decay: 0.9, peak: 1 }], bells: [glass(1174.66, 1.1, 0.1), glass(1760, 1, 0.08, 0.04), glass(2637, 0.8, 0.06, 0.09)] },
+  stillRain: { gain: 1.3, priority: true, reverb: 0.7, crackles: [{ filter: 'bandpass', from: 4200, to: 2600, speed: 0.7, attack: 0.05, decay: 1, peak: 0.6 }], bells: [0, 0.09, 0.2, 0.28, 0.41, 0.5, 0.66].map((start, index) => glass([2093, 2637, 1760, 3135.96][index % 4], 0.5, 0.045, start)) },
+  stillwaterSolid: { gain: 2.1, priority: true, reverb: 0.8, tones: [boom(84, 28, 1.7, 0.58)], noises: [{ filter: 'highpass', from: 2200, attack: 0.002, decay: 0.5, peak: 0.36 }, { filter: 'bandpass', from: 2600, to: 280, q: 0.5, attack: 0.004, decay: 1, peak: 0.48 }], bells: [glass(880, 1.8, 0.13), glass(1318.51, 1.5, 0.1, 0.02), glass(1975.53, 1.2, 0.07, 0.05)] },
+};

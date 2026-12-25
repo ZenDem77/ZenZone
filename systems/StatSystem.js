@@ -65,7 +65,7 @@ export class StatSystem {
     const reference = StatSystem.referenceStats(level);
     const normal = CONFIG.damage.multipliers.normal;
     const defense = reference.defense * targets.defenseMultiplier;
-    const scale = CONFIG.difficulty.levels[difficulty - 1]?.enemyStatScale?.[tierId] ?? { hp: 1, damage: 1 };
+    const scale = StatSystem.enemyScale(tierId, level, difficulty);
     const stats = { defense };
     if (targets.playerHitsToKill) {
       const hit = reference.damage * normal * DamageSystem.mitigation(defense, reference.penetration, level);
@@ -77,6 +77,23 @@ export class StatSystem {
       stats.damage = perHit / (normal * DamageSystem.mitigation(reference.defense, 0, level)) * multiplier * scale.damage;
     }
     return stats;
+  }
+
+  static enemyScale(tierId, level, difficulty) {
+    const { enemyStatScale, softStart } = CONFIG.difficulty.levels[difficulty - 1] ?? {};
+    const { hp, damage } = enemyStatScale?.[tierId] ?? { hp: 1, damage: 1 };
+    if (!softStart || tierId === 'boss') return { hp, damage };
+    const start = softStart.tiers[tierId] ?? softStart.dungeon;
+    return { hp: hp * StatSystem.eased(softStart, start.hp, level), damage: damage * StatSystem.eased(softStart, start.damage, level) };
+  }
+
+  static eased({ from, to }, value, level) {
+    return value + (1 - value) * Math.min(1, Math.max(0, (level - from) / (to - from)));
+  }
+
+  static killExp({ exp, expPerLevel }, level, { expMultiplier, softStart }) {
+    const share = softStart ? StatSystem.eased(softStart, softStart.exp, level) : 1;
+    return exp * expMultiplier * share * (1 + expPerLevel * (level - 1));
   }
 
   static zenStatLevel(difficulty) {

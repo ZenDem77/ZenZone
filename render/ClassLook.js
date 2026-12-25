@@ -20,7 +20,7 @@ export class ClassLook {
       classDef.entity.renderIcon(ctx, path?.at(-1) ?? null, { x, y, radius, time });
       return;
     }
-    ClassLook.paintIcon(ctx, ClassLook.for(path?.at(-1)), classDef.color, { x, y, radius, time });
+    ClassLook.paintIcon(ctx, ClassLook.for(path?.at(-1) ?? classDef.id), classDef.color, { x, y, radius, time });
   }
 
   static paintIcon(ctx, look, color, { x, y, radius, time = 0, angle = -Math.PI / 2 }) {

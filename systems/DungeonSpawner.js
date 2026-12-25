@@ -27,7 +27,6 @@ export class DungeonSpawner {
   }
 
   static expFor(kind, level, run) {
-    const { exp, expPerLevel } = DUNGEON_TIERS[kind] ?? ENEMY_TIERS[kind];
-    return exp * run.settings.expMultiplier * (1 + expPerLevel * (level - 1)) * DUNGEON_RULES.expBonus;
+    return StatSystem.killExp(DUNGEON_TIERS[kind] ?? ENEMY_TIERS[kind], level, run.settings) * DUNGEON_RULES.expBonus;
   }
 }

@@ -1,6 +1,6 @@
 # ZenZone Class Blueprint
 
-Everything a new class needs, taken from the Swordsman, the Archer, the Summoner and the Ronin. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
+Everything a new class needs, taken from the Swordsman, the Archer, the Summoner, the Mage and the Ronin. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
 
 `CLAUDE.md` rules always apply. Current numbers are in the data files and `docs/GDD.md`; if they differ from this file, the game is right and this file must be updated.
 
@@ -55,6 +55,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | Class entry: id, name, color, weapon, range, Space skill, focus texts, stat multipliers, icons, hit and heavy sounds | `data/classes.js` |
 | Attack, Space skill, heavy attack and base stats | `classAttacks`, `classSkills`, `classHeavy`, `classStats` in `data/config.js` |
 | Player class: `attack`, `updateWeapon`, `onHeavyRelease`, `onDefendSuccess`, `wearWeapon`, weapon drawing, previews, cancel and reset | `entities/<Name>Player.js`, based on `entities/Player.js`, or on `entities/EvadePlayer.js` for a class that evades |
+| A caster whose heavy attack lands at the cursor | `entities/CasterPlayer.js`, used by the Summoner and the Mage |
 | Weapon with idle, attack, charge and release animation | `entities/<Weapon>.js`. For a whole body that moves with the weapon (poses, feet, hands, cloth), see `entities/katana/` |
 | A heavy attack that is not limited by a cooldown | A charge of its own with the methods of `entities/HeavyCharge.js`, such as `entities/katana/MoonCharge.js`, and `cooldown: 0` |
 | Weapon as a 3D model, used by all 3D scenes | `cinematics/worldEnd/solid/shapes/<Weapon>Model.js`, chosen in `HeroModel.js` |
@@ -86,6 +87,15 @@ The Summoner's beasts are the example: `data/beasts.js`, `systems/BeastSystem.js
 - They must survive saving, and leave on death, on changing area and when the weapon is laid down in the true ending.
 - Nothing may land or stay inside a wall, also when the player is pushed while aiming.
 
+### Elements that stay on enemies
+
+The Mage is the example: `data/mage/elements.js`, `systems/ElementSystem.js`, `render/ElementSigns.js`.
+
+- One element per enemy, up to 3 stacks, always shown as countable signs that stay clear of the name, the HP bar and warnings.
+- Damage over time and explosions have attack types of their own (`burn`, `burst`). They never break a blue attack, never set off passives and never cause another explosion.
+- Holding an enemy still needs a wait before it works again, longer for bosses, and the bonus damage must not depend on the hold.
+- Stacks are saved with the enemy (`ElementSystem.save` and `load`), and end on death, on changing area or path, and when the weapon is laid down.
+
 ## 4. Paths, passives and E skills
 
 - **Path entry** (`data/classPaths.js`, or a file of its own such as `data/summonPaths.js`): id, name, focus texts, icon, passive, four minor upgrades, `next` with the second upgrade and its skill, and `finals`. A path can also change the heavy attack (`heavy`). A minor upgrade only changes numbers of the passive, heavy attack or skill (`target` and `changes`).
@@ -98,7 +108,7 @@ The Summoner's beasts are the example: `data/beasts.js`, `systems/BeastSystem.js
   - 2D first, then 3D on the same beats. The 3D starts and ends in the game's own view with the real enemies in their real places, and any failure falls back to 2D.
   - A `rehearsal` that draws every part once out of sight (`cinematics/SceneRehearsals.js`), so the first use does not stutter.
 - **Buffs:** anything that lasts needs `status` for the HUD (`data/statusEffects.js`) and `saveBuff` and `restoreBuff`, so it survives saving.
-- **Looks:** one entry per step in `data/classLooks.js` (or a file of its own, such as `data/summonLooks.js`): body color, headgear, cape or scarves, weapon colors, swing or shot colors. Final classes add wings, a crown or an aura. Every step must look clearly richer than the one before, and no two classes may share a body color. The 3D model is built from the same entry.
+- **Looks:** one entry per step in `data/classLooks.js` (or a file of its own, such as `data/summonLooks.js`): body color, headgear, cape or scarves, weapon colors, swing or shot colors. Final classes add wings, a crown or an aura. A regular class starts as a plain colored circle with its weapon and has no entry for its base; only a special class such as the Ronin is dressed from level 1. Every step must look clearly richer than the one before, and no two classes may share a body color. The 3D model is built from the same entry.
 
 ## 5. The final class and its ultimate
 
@@ -109,7 +119,7 @@ Every ultimate has two versions with the same rules and damage:
 | | 2D (backup) | 3D (default) |
 | --- | --- | --- |
 | Length | 3.45s | Longer because of the slow motion, **never more than 2× the 2D**; seven last 5.03s, Moonless Night about 5.5s |
-| Files | `cinematics/ultimates/<Name>Art.js` | Script in `data/ultimates/<name>.js`, scene in `cinematics/ultimates/solid/plays/<Name>Play.js`, sky and air in `shaders/sky.js` and `shaders/air.js` under the script's `kind`. Wolves and the bear are ready as 3D models in `solid/beasts/` |
+| Files | `cinematics/ultimates/<Name>Art.js` | Script in `data/ultimates/<name>.js`, scene in `cinematics/ultimates/solid/plays/<Name>Play.js`, sky and air in `shaders/sky.js` and `shaders/air.js` under the script's `kind`. Wolves and the bear are ready as 3D models in `solid/beasts/`. A finisher that needs a body of its own, such as a meteor or a wave, is a mesh with its own shader in `solid/forms/`, moved by `form(time)` in the play |
 
 The 2D art can bring its own sounds (`cues` in its settings), backdrop (`renderBackdrop`), pose for the close-up (`poseFigure`) and hide the player during the strikes (`hidesPlayer`), like `MoonlessArt.js`.
 
@@ -130,6 +140,7 @@ Research first, and list the sources in the reply. Use `StormPlay.js` with `data
 - **Slow motion** (`slow` in the script, `Tempo.js`): each class shows its own detail that is only visible when time nearly stops, such as lightning crawling down or a blade touching the ground. The weapon touches first, there is a short near-silence, then time snaps back. It needs its own camera move, hanging stones, a color mood and four kinds of sound: the slowdown, the class's own tone, the heartbeat, and the touch.
 - **After the scene:** a scar of the same shape stays on the real ground for 2.2s (`scar` and `ruin`).
 - **Must stay true:** at most 3 full flashes in any second, also with Reduced Flashes. The hero and the targets stay visible: nothing may block the camera. Damage numbers never cover each other and stay under 1.75× their usual size. Nothing new shows up in the impact frames. If the 3D fails at any moment, the 2D carries on from there. Ultimates cannot be skipped.
+- **Flashes** are measured on the finished picture, not only counted from the script: a large dark hero in the first three ink frames adds one more flash, so keep the camera about 5 away there.
 - **Speed:** test all five quality levels in `data/ultimates/solid.js`.
 
 ## 6. Sounds
@@ -145,22 +156,24 @@ Every action gets its own sound in the same part of the work: attack, hit, heavy
 ## 7. Texts
 
 - Every text has a standard and a simple version, with `{placeholders}` for numbers.
+- On the Skills page a card has room for one line of text (about 62 characters) above its numbers, and an E skill or ultimate for two lines. Look at the page with all minor upgrades.
 - **Never compare classes with each other**, for example "more HP than the Archer" or "the ranged one". More classes will come, so each text describes only its own class.
 - The Class Select card needs `focus` texts for the class and both paths: a short role, and one or two sentences on how it plays.
 - Also update the glossary, lesson 9 (`data/tutorial.js`), and any text that names a single class, such as parry, evade, heavy attack and pierce in `data/glossary.js`.
 
 ## 8. Code that knows each class by name
 
-The Summoner and the Ronin made the game ready for more classes. A fifth one still has to be added here:
+The game is ready for more classes. A sixth one still has to be added here:
 
 - **Class Select** has pages (`ui/CardPager.js`), so it needs nothing.
-- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, skill cards (`data/skillCards.js`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Ronin's attack, heavy attack and stats are in its own folder instead of `data/config.js`; do the same for new classes.
+- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, skill cards (`data/skillCards.js`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Mage's and the Ronin's attack, heavy attack and stats are in their own folders (`data/mage/`, `data/katana/`) instead of `data/config.js`; do the same for new classes.
 - **Weapon by class:** `HeroModel.js`, `render/LaidWeapon.js`, and `hero.reach` in `UltimateSolid.js`.
 - **Enemy strength** no longer depends on the list of classes: `statGrowth.reference` in `data/config.js` stays as it is.
 - **Tools:** the buttons in `tools/classUltimates/`, `tools/morning/` and `tools/ultimates/`, and the distances and the bots in `tools/balance/`.
-- **Tests** loop over `CLASSES`, so a new class is covered by most of them at once.
+- **Tests** mostly loop over `CLASSES`. Some keep a list of ids (`audio`, `companion`, `game`, `rift`, `zen`, `zenSkills`, `zenUltimate`): add the new one there first, because they find real bugs.
+- **Class Select order** is the order of `CLASSES`; saves use the id. The Ronin stays last.
 
-Search for `melee`, `ranged`, `summon`, `katana`, `.sword`, `.bow` and `.staff` before starting, in case this list is out of date.
+Search for `melee`, `ranged`, `summon`, `mage`, `katana`, `.sword`, `.bow`, `.staff` and `.book` before starting, in case this list is out of date.
 
 ## 9. Phone version
 

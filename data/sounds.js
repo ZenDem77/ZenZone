@@ -7,6 +7,8 @@ import { ZEN_SOUNDS } from './zenSounds.js';
 import { ULTIMATE_SOUNDS } from './ultimateSounds.js';
 import { SUMMON_SOUNDS } from './summonSounds.js';
 import { BEAST_SCENE_SOUNDS } from './beastSceneSounds.js';
+import { MAGE_SCENE_SOUNDS } from './mage/sceneSounds.js';
+import { MAGE_SOUNDS } from './mage/sounds.js';
 import { KATANA_LOOPS, KATANA_SOUNDS } from './katana/sounds.js';
 import { AAH, OOH, VOID } from './soundParts.js';
 
@@ -48,8 +50,10 @@ export const SOUNDS = {
   ...ENDING_SOUNDS,
   ...ULTIMATE_SOUNDS,
   ...SUMMON_SOUNDS,
+  ...MAGE_SOUNDS,
   ...KATANA_SOUNDS,
   ...BEAST_SCENE_SOUNDS,
+  ...MAGE_SCENE_SOUNDS,
   uiHover: { gain: 2.2, ...UI, yields: 0.12, gap: 0.05, vary: { pitch: 0.02, gain: 0.1 }, tones: [{ ...WOOD, from: NOTE.A5, decay: 0.025, peak: 0.045 }] },
   uiPress: { gain: 1.2, ...UI, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.06, peak: 0.2 }], noises: [{ filter: 'bandpass', from: 1900, q: 1.4, attack: 0.001, decay: 0.025, peak: 0.12 }] },
   uiConfirm: { ...UI, reverb: 0.25, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.05, peak: 0.16 }], runs: [{ notes: [NOTE.D5, NOTE.A5], gap: 0.07, voice: { ...BELL, decay: 0.45, peak: 0.11 } }] },

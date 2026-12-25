@@ -27,6 +27,8 @@ import { Streaks } from '../../worldEnd/solid/shapes/Streaks.js';
 import { BeastModel } from './beasts/BeastModel.js';
 import { BattleGround } from './BattleGround.js';
 import { Dust } from './Dust.js';
+import { MeteorForm } from './forms/MeteorForm.js';
+import { WaveForm } from './forms/WaveForm.js';
 import { RelicShape } from './RelicShape.js';
 import { RubbleShape } from './RubbleShape.js';
 import { RuinShape } from './RuinShape.js';
@@ -45,6 +47,7 @@ const { units, view, shade, base } = SOLID_ULTIMATE;
 const { bold } = SOLID_ULTIMATE.ink;
 const TAU = Math.PI * 2;
 const BEASTLY = ['hunt', 'mountain', 'heart'];
+const FORMS = { cinder: MeteorForm, stillwater: WaveForm };
 const BLADE = [-1, 0, 1, 0, -0.9, 0.35, 0.9, 0.35, -0.6, 0.72, 0.6, 0.72, 0, 1];
 const STILL = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -72,6 +75,7 @@ export class UltimateSolid {
       relic: [SOLID_VERTEX, RELIC_FRAGMENT],
       hero: [SOLID_VERTEX, HERO_FRAGMENT],
       ...(BEASTLY.includes(kind) ? { beast: [SOLID_VERTEX, BEAST_FRAGMENT] } : {}),
+      ...(FORMS[kind]?.sources ?? {}),
       foe: [CARD_VERTEX, FOE_FRAGMENT],
       slash: [SLASH_VERTEX, SLASH_FRAGMENT],
       dust: [DUST_VERTEX, DUST_FRAGMENT],
@@ -126,6 +130,7 @@ export class UltimateSolid {
     this.blocks = shelf.mesh([0, 0, 0, 0, 1, 0], { places: null });
     this.relic = shelf.mesh(RelicShape.build());
     this.herds = Object.fromEntries(Object.entries(this.settings.solid.script.beasts ?? {}).map(([kind, { colors, trims }]) => [kind, new BeastModel(shelf, kind, colors, trims)]));
+    this.form = FORMS[this.kind] ? new FORMS[this.kind](shelf, this.settings.solid.script.form) : null;
     this.pebbles = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
     this.rubble = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
     this.rubble.mesh.fill(RubbleShape.build(new SeededRandom(SOLID_ULTIMATE.ruin.rubble)));
@@ -235,6 +240,7 @@ export class UltimateSolid {
     const uShadeNear = ShadowMap.straight(light.uKey, [heart[0], 0, heart[2]], shade, this.level.shade);
     this.relics = play.relics(time);
     this.beasts = Object.entries(play.beasts(time, hero, eye)).filter(([, poses]) => poses.length);
+    this.shape = play.form(time);
     this.rocks = ink ? this.pebbles : this.rubble;
     this.rocks.begin();
     if (ink) play.inkStones(time, this.rocks);
@@ -315,6 +321,11 @@ export class UltimateSolid {
       programs.castSolid.use({ uMatrix, uGrow: 0 });
       this.figures.forEach((pose) => hero.ready(pose).cast(programs.castSolid));
       this.beasts.forEach(([kind, poses]) => this.herds[kind].cast(programs.castSolid, poses));
+      if (this.shape) {
+        programs.castForm.use({ uMatrix, uGrow: 0, uTime: this.time, ...this.shape });
+        this.form.mesh.draw();
+        programs.castSolid.use();
+      }
       programs.castSolid.set({ uModel: STILL });
       if (rocks.data.length) {
         rocks.mesh.place(new Float32Array(rocks.data));
@@ -349,6 +360,11 @@ export class UltimateSolid {
     const { canvas, programs, play, eye, settingsNow: settings, gl, hero, rocks, streaks } = this;
     this.figures.forEach((pose) => hero.ready(pose).render(programs.hero, { ...settings, uCharge: play.charge(time) }));
     this.beasts.forEach(([kind, poses]) => this.herds[kind].render(gl, programs.beast, settings, poses));
+    if (this.shape) {
+      gl.disable(gl.CULL_FACE);
+      programs.form.use({ ...settings, uGrow: 0, ...this.shape });
+      this.form.mesh.draw();
+    }
     this.renderFoes(settings);
     if (rocks.data.length) rocks.render(programs.stone, { ...settings, uModel: STILL, uGrow: 0, uBase: play.script.colors.stone ?? play.script.colors.deep, uHeat: play.heat(time) });
     if (this.relics.length) this.placeRelics(this.relics, programs.relic.use({ ...settings, uGrow: 0 }));

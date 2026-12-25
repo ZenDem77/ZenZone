@@ -110,6 +110,42 @@ vec3 heaven(vec3 d, vec2 q, float far, float angle) {
 }
 `;
 
+const CINDER = `
+${STARS}
+vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+  vec2 w = q * .024 + (layered3(vec3(q * .017, uTime * .08), 3).xy - .45) * 2.2;
+  float thick = layered(vec3(w, uTime * .1), 6), lit = layered(vec3(w * .95 - normalize(q + .01) * .11, uTime * .1), 4);
+  float gap = uOpen.x * (1. + (thick - .45) * 1.6), hole = smoothstep(gap * 1.15, gap * .45, far), brink = exp(-abs(far - gap) / (2.5 + gap * .35));
+  float belly = clamp((lit - thick) * 5. + .32, 0., 1.), cover = smoothstep(.26, .54, thick) * (1. - hole);
+  vec3 clear = mix(uSkyLow * .55, uSkyHigh, smoothstep(0., .6, d.y)) + stars(d) * .8;
+  vec3 cloud = mix(uSkyHigh * .7, uSkyLow, belly) + uGlowColor * uOpen.y * (brink * (.25 + 2.4 * belly) + exp(-far / 40.) * belly * .6);
+  vec3 c = mix(clear, cloud, cover);
+  float veins = pow(max(1. - abs(layered(vec3(w * 2.2, uTime * .2), 4) - .46) * 15., 0.), 3.);
+  c += mix(uGlowColor, uHotColor, .3) * veins * cover * exp(-far / 60.) * uOpen.y * .8;
+  c += mix(uGlowColor, uHotColor, .6) * hole * uOpen.y * (.5 + .7 * noise(vec3(q * .16, uTime * 1.6)));
+  return c + (uHotColor * .9 + uGlowColor * belly) * exp(-length(q - uBolt.xy) / 20.) * uBolt.z;
+}
+`;
+
+const STILLWATER = `
+${STARS}
+vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+  float round_ = atan(d.z, d.x), rise = max(d.y, 0.);
+  vec3 c = mix(uSkyLow, uSkyHigh, smoothstep(0., .55, d.y));
+  float twinkle = .65 + .5 * sin(uTime * 4. + noise(d * 60.) * 40.);
+  c += (stars(d) + stars(normalize(d.zxy + .2)) * .5) * twinkle * uOpen.x * 1.5;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i), sway = (noise(vec3(cos(round_) * 1.8 + k * 3., sin(round_) * 1.8, uTime * .10 + k * 5.)) - .5) * .42;
+    float foot = .16 + k * .11 + sway, up = (rise - foot) / (.26 + k * .07);
+    float fold = noise(vec3(cos(round_) * 11. + sway * 14., sin(round_) * 11., k * 7. + uTime * .25)), fine = noise(vec3(cos(round_) * 44. + sway * 30., sin(round_) * 44., uTime * .4 + k));
+    float curtain = smoothstep(.0, .05, up) * exp(-max(up, 0.) * 2.6) * (.25 + 1.2 * fold * fold) * (.6 + .6 * fine);
+    c += mix(uGlowColor, uHotColor, exp(-max(up, 0.) * 9.) * .7) * curtain * uOpen.y * (.9 - k * .2);
+  }
+  float bank = smoothstep(.40, .62, layered(vec3(cos(round_) * 3.2, d.y * 7., sin(round_) * 3.2 + uTime * .04), 5)) * smoothstep(.30, .02, d.y);
+  return mix(c, uSkyLow * 1.5 + uGlowColor * .10 * uOpen.y, bank * .75);
+}
+`;
+
 const MOONLESS = `
 ${STARS}
 vec3 pits(vec3 p, float amount) {
@@ -165,7 +201,7 @@ uniform vec3 uSkyHigh, uSkyLow, uGlowColor, uHotColor, uDeepColor, uHazeColor, u
 uniform vec2 uHeartSpot, uOpen;
 uniform vec4 uBolt;
 uniform float uHigh;
-${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS }[kind]}
+${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS, cinder: CINDER, stillwater: STILLWATER }[kind]}
 void main() {
   vec3 d = lookThrough(vSpot);
   float rise = max(d.y, .012), t = (uHigh - uEye.y) / rise;

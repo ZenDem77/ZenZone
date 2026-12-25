@@ -237,7 +237,7 @@ export const TUTORIAL_LESSONS = [
     id: 'defend',
     number: 7,
     room: 'defend',
-    title: { standard: 'Parry or evade', simple: 'Block gold hits' },
+    title: { standard: 'Parry, evade or blink', simple: 'Block gold hits' },
     summary: { standard: 'Beat gold attacks with Space.', simple: 'Use Space on gold.' },
     steps: [
       {
@@ -689,6 +689,7 @@ export const TUTORIAL_HEAVY = {
   melee: { effect: 'You dash forward with a huge swing.', effectSimple: 'You swing very hard.' },
   ranged: { effect: 'A huge arrow flies out and can [[pierce]].', effectSimple: 'You shoot a huge arrow.' },
   katana: { effect: 'You draw your blade in one wide cut.', effectSimple: 'You cut everything in front of you.' },
+  mage: { effect: 'A burst goes off at your cursor. Every bolt that hit left a [[mark]], and each mark adds x{perMark} damage.', effectSimple: 'You make a blast. Enemies you shot first take much more.' },
   summon: { effect: 'A wolf leaps to your cursor, hits every enemy there, then fights beside you for up to {callLife}s ([[beast]]).', effectSimple: 'A wolf jumps to your cursor and helps you fight.' },
 };
 
@@ -710,6 +711,12 @@ export const TUTORIAL_DEFEND = {
     effect: 'You slide out of the way, and enemies slow down for {evadeSlow}s.',
     effectSimple: 'You slide away from gold attacks.',
     success: 'Evade',
+  },
+  mage: {
+    name: 'blink',
+    effect: 'You blink out of the way. The attacker is fully [[marked|mark]], and your heavy attack is ready at once.',
+    effectSimple: 'You jump away from gold attacks. Your big hit is ready again.',
+    success: 'Blink',
   },
   summon: {
     name: 'evade',

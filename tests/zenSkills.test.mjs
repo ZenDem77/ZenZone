@@ -18,7 +18,7 @@ import { DamageSystem } from '../systems/DamageSystem.js';
 import { ClearSpot } from '../ui/ClearSpot.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 
-const CLASS_IDS = ['melee', 'ranged', 'summon', 'katana'];
+const CLASS_IDS = ['melee', 'ranged', 'summon', 'mage', 'katana'];
 const { grasp, chain, rally, swap, friends, surge } = ZEN_SKILLS;
 const SHARES = CONFIG.damage.multipliers;
 const place = (entity, x, y) => Object.assign(entity, { x, y });
@@ -471,7 +471,7 @@ test('Collapse warns for 2.2 seconds, cannot be dashed, and the blast and the wa
 
 test('three normal hits break Collapse in time for a player who keeps attacking', () => {
   for (const classId of CLASS_IDS) {
-    const reach = { melee: 190, ranged: 320, summon: 230, katana: 190 }[classId];
+    const reach = { melee: 190, ranged: 320, summon: 230, mage: 250, katana: 190 }[classId];
     for (let offset = 0; offset < 0.8; offset += 0.2) {
       const visit = arena(classId);
       const { boss, game, player, hits } = visit;

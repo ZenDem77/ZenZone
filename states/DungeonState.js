@@ -13,6 +13,7 @@ import { ItemDrop } from '../entities/ItemDrop.js';
 import { DungeonProps } from '../render/DungeonProps.js';
 import { BlessingSystem } from '../systems/BlessingSystem.js';
 import { DungeonSpawner } from '../systems/DungeonSpawner.js';
+import { ElementSystem } from '../systems/ElementSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { BlessingPicker } from '../ui/BlessingPicker.js';
@@ -234,6 +235,7 @@ export class DungeonState extends CombatState {
     const { isNumber } = SnapshotSystem;
     if (!data || !isNumber(data.x) || !isNumber(data.y) || !isNumber(data.hp)) return;
     Object.assign(enemy, { x: data.x, y: data.y, hp: Math.min(enemy.maxHp, Math.max(1, data.hp)) });
+    ElementSystem.load(enemy, data.element);
   }
 
   snapshot() {
@@ -244,7 +246,7 @@ export class DungeonState extends CombatState {
       map: this.game.states.Map.snapshotWorld(),
       dungeon: {
         gateId: this.gate.id,
-        enemies: this.enemies.filter((enemy) => enemy.alive && enemy.spawnIndex !== undefined).map(({ spawnIndex, x, y, hp }) => ({ index: spawnIndex, x, y, hp })),
+        enemies: this.enemies.filter((enemy) => enemy.alive && enemy.spawnIndex !== undefined).map((enemy) => ({ index: enemy.spawnIndex, x: enemy.x, y: enemy.y, hp: enemy.hp, ...ElementSystem.save(enemy) })),
         drops: this.drops.drops.filter((drop) => drop.alive).map(SnapshotSystem.captureDrop),
       },
     };

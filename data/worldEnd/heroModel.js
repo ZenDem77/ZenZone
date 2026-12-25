@@ -43,6 +43,18 @@ export const HERO_MODEL = {
       sway: { idle: 0.09, rate: 2.3, ring: 15 },
     },
   },
+  book: {
+    wide: 1.06, tall: 0.9, open: 0.3, shine: 0.1,
+    half: { cover: 0.028, pages: 0.035, edge: 0.022, line: 0.008, spine: 0.045, loose: 0.008 },
+    lines: [[0.5, 0.3], [0.2, 0.34], [-0.1, 0.24], [-0.4, 0.32]],
+    orb: { along: 1.45, high: 0.24, shine: 1.1 },
+    lift: [0.02, 0.5, -0.12],
+    bob: { rate: 2.2, high: 0.045 },
+    flat: { hand: [1.02, 1, -0.12], along: [0, 0, -1], facing: [0, 1, 0], book: [0.12, 0, -0.62] },
+    raised: { hand: [1.14, 0.9, -0.5], along: [0, 0.62, -0.8], facing: [-0.1, 0.8, 0.62] },
+    guard: { hand: [0.5, 1, -1.1], along: [0, 1, -0.2], facing: [0, 0.16, 1] },
+    loose: { count: 8, size: 0.46, near: 0.25, far: 1.15, high: 2.1, rate: 0.85, tumble: 5 },
+  },
   pad: { y: 1.42, thick: 0.86, gem: 0.3, lift: 0.3 },
   stances: {
     wing: { y: 1.5, thick: 0.03, roll: 0.34, yaw: -0.1, pitch: 1.05, grow: 1.4, flap: 0.09, rate: 3.4 },

@@ -438,6 +438,7 @@ export class CombatState extends State {
     this.stopStunLoop();
     this.stopSound('charge');
     this.player.beasts?.dismiss();
+    this.player.elements?.clear();
     this.clearTimeEffects();
     this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
     this.effects.addScreen(new ScreenFlashEffect(settings.screenFlash));
@@ -1021,6 +1022,7 @@ export class CombatState extends State {
     enemies.filter((enemy) => enemy !== focus).forEach((enemy) => this.renderEnemy(ctx, enemy, clock + (scene?.creep ?? 0)));
     this.deathEffects.renderBodies(ctx);
     this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
+    if (!this.dying) this.player.renderSigns(ctx, clock, this);
     this.renderFadingProjectiles(ctx);
     this.effects.renderWorld(ctx);
     if (dim > 0) this.renderDim(ctx, dim);
