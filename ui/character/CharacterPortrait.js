@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { ClassSystem } from '../../systems/ClassSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { TITLE_LIMIT, TITLE_PAGE, TITLE_TEXT, TITLES } from '../../data/titles.js';
 import { TitleEffect } from '../../systems/TitleEffect.js';
@@ -8,8 +9,8 @@ import { TextFit } from '../TextFit.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class CharacterPortrait {
-  constructor({ showsTitles = true } = {}) {
-    this.showsTitles = showsTitles;
+  constructor() {
+    this.showsTitles = true;
     this.puppet = null;
     this.time = 0;
     this.hoveredCharacter = false;
@@ -60,7 +61,7 @@ export class CharacterPortrait {
 
   shownName(player) {
     if (this.lookId === (player.path.at(-1) ?? null)) return player.className;
-    const stage = player.classDef.paths.flatMap((branch) => [branch, branch.next, branch.final]).find(({ id }) => id === this.lookId);
+    const stage = player.classDef.paths.flatMap(ClassSystem.branchStages).find(({ id }) => id === this.lookId);
     return `${stage.name} (preview)`;
   }
 

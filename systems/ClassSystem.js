@@ -7,7 +7,7 @@ export class ClassSystem {
     const first = classDef.paths.find((branch) => branch.id === path?.[0]);
     if (!first) return [];
     if (path[1] !== first.next.id) return [first];
-    return path[2] === first.final.id ? [first, first.next, first.final] : [first, first.next];
+    return [first, first.next, first.finals.find((stage) => stage.id === path[2])].filter(Boolean);
   }
 
   static cleanPath(classDef, path) {
@@ -62,8 +62,17 @@ export class ClassSystem {
     return ClassSystem.stages(classDef, path).at(-1)?.name ?? classDef.name;
   }
 
-  static fullPath(branch, length) {
-    return [branch, branch.next, branch.final].slice(0, length).map((stage) => stage.id);
+  static branchStages(branch) {
+    return [branch, branch.next, ...branch.finals];
+  }
+
+  static fullPath(branch, length, final = branch.finals[0]) {
+    return [branch, branch.next, final].slice(0, length).map((stage) => stage.id);
+  }
+
+  static fullPaths(branch, length) {
+    const finals = length < ClassSystem.finalStage ? branch.finals.slice(0, 1) : branch.finals;
+    return finals.map((final) => ClassSystem.fullPath(branch, length, final));
   }
 
   static canSwitch(player) {
@@ -71,7 +80,7 @@ export class ClassSystem {
   }
 
   static isSwitch(player, path) {
-    return player.path.length > 0 && Boolean(path) && path[0] !== player.path[0];
+    return Boolean(path) && player.path.some((id, index) => id !== path[index]);
   }
 
   static price(player, path) {
@@ -93,7 +102,11 @@ export class ClassSystem {
   }
 
   static ownPath(player) {
-    return ClassSystem.options(player).find(([id, ...rest]) => rest.length === player.path.length && (id === player.path[0] || player.path.length === 0)) ?? null;
+    return ClassSystem.nextPaths(player)[0] ?? null;
+  }
+
+  static nextPaths(player) {
+    return ClassSystem.options(player).filter((path) => path.length > player.path.length);
   }
 
   static options(player) {
@@ -101,13 +114,15 @@ export class ClassSystem {
     if (player.path.length === 0) return paths.map((branch) => [branch.id]);
     const { length } = player.path;
     const own = paths.find((branch) => branch.id === player.path[0]);
-    const next = length < ClassSystem.finalStage ? [ClassSystem.fullPath(own, length + 1)] : [];
+    const next = length < ClassSystem.finalStage ? ClassSystem.fullPaths(own, length + 1) : [];
     if (!ClassSystem.canSwitch(player)) return next;
-    return [...next, ...paths.filter((branch) => branch !== own).map((branch) => ClassSystem.fullPath(branch, length))];
+    const others = paths.flatMap((branch) => ClassSystem.fullPaths(branch, length)).filter((path) => path.at(-1) !== player.path.at(-1));
+    return [...next, ...others];
   }
 
-  static optionFor(player, branchId) {
-    return ClassSystem.options(player).find(([id]) => id === branchId) ?? null;
+  static optionFor(player, id) {
+    const options = ClassSystem.options(player);
+    return options.find((path) => path.at(-1) === id) ?? options.find((path) => path.includes(id)) ?? null;
   }
 
   static crystals(player) {
@@ -138,8 +153,8 @@ export class ClassSystem {
     return path !== null && ClassSystem.requirement(player, path) === null;
   }
 
-  static upgrade(player, branchId, world, clock) {
-    const path = ClassSystem.optionFor(player, branchId);
+  static upgrade(player, id, world, clock) {
+    const path = ClassSystem.optionFor(player, id);
     if (!path || ClassSystem.lock(player, world, clock, path)) return false;
     const { item, cost } = ClassSystem.price(player, path);
     player.inventory.remove(item.id, cost);

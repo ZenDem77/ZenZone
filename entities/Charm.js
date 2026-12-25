@@ -37,13 +37,13 @@ export class Charm {
       this.chimeIn = chime.every;
       world.sound('charmChime', { at: this });
     }
-    if (distance(entrance, player) < door.reach) {
+    if (!world.charmWaits && distance(entrance, player) < door.reach) {
       if (!this.drifting) Object.assign(this, { drifting: true, ...this.nearby(player) });
       const left = distance(this, player);
       const step = Math.min(left, door.speed * dt);
       if (left > 0) Object.assign(this, { x: this.x + ((player.x - this.x) / left) * step, y: this.y + ((player.y - this.y) / left) * step });
     }
-    return distance(this, player) <= touch || entrance.touches(player);
+    return distance(this, player) <= touch || (!world.charmWaits && entrance.touches(player));
   }
 
   nearby(player) {

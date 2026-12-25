@@ -38,6 +38,10 @@ export class MoonTwin extends Enemy {
     if (!this.owner.alive || this.time > this.kit.split.life) this.alive = false;
   }
 
+  get disguised() {
+    return true;
+  }
+
   blocksHit(attacker, attackType, world) {
     this.alive = false;
     const { radius, delay } = this.kit.split.burst;

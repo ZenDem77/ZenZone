@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { RESIDENT_RULES } from '../data/settlements.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
-import { TUTORIAL_DEFEND } from '../data/tutorial.js';
+import { BEAST_RULES } from '../data/beasts.js';
+import { TUTORIAL_DEFEND, TUTORIAL_HEAVY } from '../data/tutorial.js';
 import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
 import { ZEN_SKILLS } from '../data/zenSkills.js';
@@ -26,7 +27,7 @@ export class TutorialText {
       dashInvincibility: CONFIG.dash.invincibility,
       heavyCooldown: heavy.cooldown,
       chargeTime: heavy.chargeTime,
-      maxMultiplier: CONFIG.heavyAttack.maxMultiplier.toFixed(1),
+      maxMultiplier: (heavy.maxMultiplier ?? CONFIG.heavyAttack.maxMultiplier).toFixed(1),
       tapThreshold: CONFIG.heavyAttack.heavyTapThreshold,
       attackSpeed,
       ringCount: CONFIG.tutorial.rooms.moving.rings.length,
@@ -35,6 +36,7 @@ export class TutorialText {
       goldStun: CONFIG.combat.hitEffects.gold.stagger,
       dodgeWindow: CONFIG.feel.dodgeWindow,
       ...TutorialText.defendValues(classDef),
+      ...TutorialText.heavyValues(classDef),
       ...TutorialText.tierValues(),
       ...TutorialText.worldValues(classDef),
       ...extra,
@@ -55,6 +57,12 @@ export class TutorialText {
       defendEffect: TutorialText.format(defend.effect, numbers),
       defendEffectSimple: defend.effectSimple,
     };
+  }
+
+  static heavyValues(classDef) {
+    const { effect, effectSimple } = TUTORIAL_HEAVY[classDef?.id] ?? TUTORIAL_HEAVY.melee;
+    const numbers = { callLife: CONFIG.classHeavy.summon.life.max, calmTime: BEAST_RULES.calmAfter };
+    return { ...numbers, heavyEffect: TutorialText.format(effect, numbers), heavyEffectSimple: effectSimple };
   }
 
   static tierValues() {

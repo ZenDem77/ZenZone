@@ -1,0 +1,36 @@
+import { clip, record } from './clips.js';
+
+export const BEAST_SCENE_RECORDINGS = {
+  huntGather: record(0.5, 0.65, clip('coldWind', 0.7, { rate: 0.9, length: 1.1, attack: 0.2 }), clip('growl', 0.7, { rate: 0.8, start: 0.25 }), clip('growl', 0.5, { rate: 1.05, start: 0.5 })),
+  huntBell: record(0.5, 0.6, clip('handBell', 1, { rate: 0.9 })),
+  huntInk: record(0.5, 0.55, clip('snarl', 0.9, { rate: 0.95 }), clip('slash', 0.6, { rate: 0.9 })),
+  huntRun: record(0.7, 0.5, clip('wolfHowl', 0.7, { rate: 1.05, length: 1.1 }), clip('rockslide', 0.8, { from: 3.15, rate: 1.4, length: 1, attack: 0.08 }), clip('gust', 0.6, { rate: 1.2, length: 0.8 })),
+  huntPass: record(0.45, 0.5, clip('airSweep', 0.9, { rate: 0.9 }), clip('snarl', 0.6, { rate: 1.15 })),
+  huntLeap: record(0.6, 0.55, clip('beastRoar', 0.6, { rate: 1.15, length: 0.6 }), clip('airRise', 0.8, { rate: 1.6, length: 0.35 })),
+  huntSlow: record(0.45, 0.65, clip('wolfHowl', 0.8, { rate: 0.5, length: 1.35, attack: 0.15 }), clip('coldWind', 0.7, { rate: 0.6, length: 1.35, attack: 0.3 })),
+  huntTouch: record(0.45, 0.75, clip('handBell', 0.9, { rate: 1.5, length: 0.6 })),
+  huntTear: record(0.9, 0.5, clip('rockBreak', 0.9, { rate: 0.85 }), clip('rockslide', 0.8, { from: 3.15, rate: 1.1, length: 1.2, attack: 0.04 }), clip('slash', 0.7, { rate: 0.7 })),
+  greatHuntSolid: record(1.4, 0.55, clip('boom', 0.8, { rate: 0.85 }), clip('slam', 0.9, { rate: 0.7 }), clip('beastRoar', 0.7, { rate: 0.85, start: 0.02 }), clip('wolfPack', 0.8, { start: 0.1, length: 2.2 }), clip('handBell', 0.4, { rate: 0.5 })),
+
+  mountainGather: record(0.6, 0.6, clip('stoneGrind', 0.8, { rate: 0.6, length: 1.1, attack: 0.1 }), clip('giant', 0.7, { rate: 0.65, start: 0.2 })),
+  mountainBell: record(0.6, 0.6, clip('handBell', 1, { rate: 0.4 })),
+  mountainInk: record(0.6, 0.5, clip('rockBreak', 0.9, { rate: 0.85 }), clip('handBell', 0.5, { rate: 0.5, length: 0.8 })),
+  mountainBolts: record(0.4, 0.6, clip('handBell', 0.7, { rate: 1.3, length: 0.5 }), clip('airSweep', 0.6, { rate: 1.4 }), clip('cast', 0.5, { rate: 1.1 })),
+  mountainRear: record(0.8, 0.55, clip('beastRoar', 0.9, { rate: 0.65, length: 1 }), clip('stoneGrind', 0.5, { rate: 0.8, length: 0.5 })),
+  mountainFall: record(0.7, 0.55, clip('gust', 0.9, { rate: 0.7, length: 0.8 }), clip('airRise', 0.7, { rate: 1.3, length: 0.4 })),
+  mountainSlow: record(0.5, 0.6, clip('handBell', 0.8, { rate: 0.25, length: 1.35, attack: 0.02 }), clip('giant', 0.6, { rate: 0.45, length: 1.3, attack: 0.25 }), clip('stoneGrind', 0.5, { rate: 0.45, length: 1.3, attack: 0.3 })),
+  mountainTouch: record(0.45, 0.75, clip('handBell', 0.9, { rate: 0.7, length: 0.7 }), clip('stoneGrind', 0.5, { rate: 1.2, length: 0.22 })),
+  mountainCrush: record(1, 0.5, clip('glacierBreak', 0.8, { rate: 0.65, length: 1.6 }), clip('rockslide', 0.9, { from: 3.15, rate: 0.9, length: 1.8, attack: 0.05 }), clip('rockBreak', 0.8, { rate: 0.65 })),
+  fallingMountainSolid: record(1.5, 0.55, clip('boom', 1, { rate: 0.7 }), clip('slam', 0.9, { rate: 0.55 }), clip('rockBreak', 1, { rate: 0.6 }), clip('beastRoar', 0.5, { rate: 0.6, start: 0.04 }), clip('handBell', 0.6, { rate: 0.28 })),
+
+  heartGather: record(0.45, 0.7, clip('giant', 0.5, { rate: 0.9, length: 1 }), clip('magicSwell', 0.7, { rate: 0.8, length: 1.1, attack: 0.2 })),
+  heartBell: record(0.4, 0.7, clip('handBell', 0.8, { rate: 1.05 }), clip('glint', 0.4, { rate: 0.8, start: 0.1 })),
+  heartInk: record(0.5, 0.55, clip('slash', 0.9, { rate: 0.85 }), clip('growl', 0.5, { rate: 0.9 })),
+  heartClaw: record(0.45, 0.5, clip('slash', 0.9, { rate: 1.15 }), clip('airSweep', 0.7, { rate: 1.2 }), clip('slice', 0.5, { rate: 1.1 })),
+  heartMaul: record(0.6, 0.5, clip('growl', 0.8, { rate: 0.85 }), clip('slash', 0.8, { rate: 0.75 }), clip('rockBreak', 0.5, { rate: 1.1 })),
+  heartRise: record(0.5, 0.65, clip('magicRise', 0.8, { rate: 1.9, length: 0.35 }), clip('airRise', 0.6, { rate: 1.8, length: 0.3 })),
+  heartSlow: record(0.45, 0.7, clip('magicSwell', 0.8, { rate: 0.6, length: 1.35, attack: 0.3 }), clip('shimmer', 0.6, { rate: 0.6, length: 1.3, attack: 0.3 }), clip('giant', 0.4, { rate: 0.6, length: 1, attack: 0.1 })),
+  heartTouch: record(0.45, 0.8, clip('handBell', 0.7, { rate: 1.7, length: 0.6 }), clip('glint', 0.6)),
+  heartRend: record(0.9, 0.5, clip('slash', 1, { rate: 0.65 }), clip('bladeSweep', 0.6, { rate: 0.7 }), clip('rockBreak', 0.8, { rate: 0.85, start: 0.02 })),
+  oneHeartSolid: record(1.4, 0.6, clip('boom', 0.8, { rate: 0.9 }), clip('blast', 0.8, { rate: 0.8 }), clip('beastRoar', 0.9, { rate: 0.8 }), clip('slash', 0.8, { rate: 0.6 }), clip('handBell', 0.5, { rate: 0.6, start: 0.05 })),
+};

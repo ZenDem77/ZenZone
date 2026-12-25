@@ -1,13 +1,14 @@
 import { newRun, press } from '../tests/helpers/headless.mjs';
 import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
 
 const SECONDS = 60;
 const HP = 1e12;
 const SCENES = {
-  single: { distance: { melee: 100, ranged: 240 }, offsets: [[0, 0]] },
-  group: { distance: { melee: 100, ranged: 240 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
+  single: { distance: { melee: 100, ranged: 240, summon: 190 }, offsets: [[0, 0]] },
+  group: { distance: { melee: 100, ranged: 240, summon: 190 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
 };
 
 const play = (classDef, path, rank, scene, { hpShare = 1, defendEvery = 0 }, report = {}) => {
@@ -22,7 +23,7 @@ const play = (classDef, path, rank, scene, { hpShare = 1, defendEvery = 0 }, rep
   const distance = scene.distance[classDef.id];
   state.enemies = scene.offsets.map(([x, y]) => {
     const enemy = state.spawner.createEnemy('elite', { x: player.x + distance + x, y: player.y + y });
-    return Object.assign(enemy, { hp: HP, maxHp: HP, level: player.level, dormantUntil: Infinity });
+    return Object.assign(enemy, { hp: HP, maxHp: HP, level: player.level, dormantUntil: Infinity, state: 'chasing' });
   });
   const home = { x: player.x, y: player.y };
   const spots = state.enemies.map(({ x, y }) => ({ x, y }));
@@ -58,8 +59,9 @@ const conditions = {
 };
 const rows = {};
 const charges = {};
-for (const classDef of CLASSES) {
-  const builds = [[[], 0], ...classDef.paths.flatMap((branch) => [[[branch.id], 0], [[branch.id], 2], [[branch.id, branch.next.id], 0], [[branch.id, branch.next.id], 4], [[branch.id, branch.next.id, branch.final.id], 4]])];
+const only = process.argv.slice(2);
+for (const classDef of CLASSES.filter(({ id }) => !only.length || only.includes(id))) {
+  const builds = [[[], 0], ...classDef.paths.flatMap((branch) => [[[branch.id], 0], [[branch.id], 2], [[branch.id, branch.next.id], 0], [[branch.id, branch.next.id], 4], ...ClassSystem.fullPaths(branch, 3).map((path) => [path, 4])])];
   const base = {};
   for (const [path, rank] of builds) {
     const row = {};

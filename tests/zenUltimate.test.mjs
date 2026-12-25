@@ -19,7 +19,7 @@ import { LevelBadge } from '../ui/LevelBadge.js';
 
 const { when, meter, warning, spots, hit, parry } = ZEN_ULTIMATE;
 const { beats } = FLAT;
-const CLASS_IDS = ['melee', 'ranged'];
+const CLASS_IDS = ['melee', 'ranged', 'summon'];
 const each = (name, check) => [['2D', 'flat'], ['3D', 'solid']].forEach(([label, version]) => test(`${name} (${label})`, () => check(version)));
 const near = (value, expected, slack = 0.02) => assert.ok(Math.abs(value - expected) < slack, `${value} instead of ${expected}`);
 const until = (game, ready, seconds = 12) => {

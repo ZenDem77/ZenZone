@@ -1,3 +1,5 @@
+import { SUMMON_LOOKS } from './summonLooks.js';
+
 const DARK = '#1f2a3a';
 
 const wing = (scale, fill, trim) => [
@@ -18,6 +20,7 @@ const quiver = (fill, feather, y = 0.55) => [
 ];
 
 export const CLASS_LOOKS = {
+  ...SUMMON_LOOKS,
   knight: {
     color: '#3f7fd8',
     accent: '#7ab8ff',

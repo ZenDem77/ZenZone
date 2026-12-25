@@ -30,8 +30,8 @@ test('a save from before the update loads and gets credit for what was already d
   assert.deepEqual([story.ended, keepsakes, waystone], [false, [], null]);
 });
 
-test('the charm cannot be missed: it wakes her before the player reaches Zen', () => {
-  const { game, state, player } = onMap(1);
+test('an older save past Casual still meets her at the entrance', () => {
+  const { game, state, player } = onMap(2);
   assert.ok(state.charm);
   Object.assign(player, { x: state.entrance.x, y: state.entrance.y + 300 });
   const start = player.y;
@@ -154,7 +154,7 @@ test('every lesson runs from the main menu, where no save is loaded', () => {
   const { game } = onMap(1);
   game.exitRun(false);
   for (const { id } of TUTORIAL_LESSONS) {
-    for (const classId of ['melee', 'ranged']) {
+    for (const classId of ['melee', 'ranged', 'summon']) {
       game.changeState('Tutorial', { lessonId: id, classId });
       for (let i = 0; i < 90; i++) {
         game.update();

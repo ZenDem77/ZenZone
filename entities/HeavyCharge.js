@@ -80,8 +80,8 @@ export class HeavyCharge {
   }
 
   multiplier(clock) {
-    const { heavyBaseMultiplier, maxMultiplier, stepDuration } = this.rules;
-    const perStep = (maxMultiplier * stepDuration) / this.settings.chargeTime;
+    const { heavyBaseMultiplier, maxMultiplier, stepDuration } = { ...this.rules, ...this.settings };
+    const perStep = ((maxMultiplier - heavyBaseMultiplier) * stepDuration) / this.settings.chargeTime;
     return Math.min(maxMultiplier, heavyBaseMultiplier + perStep * this.steps(clock));
   }
 

@@ -446,7 +446,7 @@ export class Enemy {
   }
 
   struck(attackType, clock, world) {
-    if (this.state === 'windup' && this.surge) this.strikeSurge(attackType, clock, world);
+    if (this.state === 'windup' && this.surge && attackType !== 'beast') this.strikeSurge(attackType, clock, world);
   }
 
   strikeSurge(attackType, clock, world) {

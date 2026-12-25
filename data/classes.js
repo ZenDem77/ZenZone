@@ -1,11 +1,17 @@
 import { CONFIG } from './config.js';
 import { MeleePlayer } from '../entities/MeleePlayer.js';
 import { RangedPlayer } from '../entities/RangedPlayer.js';
+import { SummonPlayer } from '../entities/SummonPlayer.js';
 import { CLASS_PATHS } from './classPaths.js';
 
 const DOUBLE_CHEVRON = [
   { type: 'line', points: [[-0.6, -0.5], [-0.12, 0], [-0.6, 0.5]] },
   { type: 'line', points: [[0.02, -0.5], [0.5, 0], [0.02, 0.5]] },
+];
+
+const PAW = [
+  { type: 'fill', points: [[0, -0.06], [0.34, 0.12], [0.52, 0.46], [0.32, 0.72], [0, 0.6], [-0.32, 0.72], [-0.52, 0.46], [-0.34, 0.12]] },
+  ...[[-0.62, -0.06], [-0.24, -0.5], [0.24, -0.5], [0.62, -0.06]].map(([cx, cy]) => ({ type: 'circle', cx, cy, r: 0.19, fill: true })),
 ];
 
 const SKILL_GLYPHS = {
@@ -53,6 +59,21 @@ const SKILL_GLYPHS = {
       { type: 'line', points: [[-0.96, 0], [-0.66, 0]] },
       { type: 'line', points: [[-0.86, 0.36], [-0.5, 0.36]] },
     ],
+    dash: DOUBLE_CHEVRON,
+    defend: [
+      { type: 'arc', cx: 0, cy: 0, r: 0.6, start: -2.8, end: -0.5 },
+      { type: 'fill', points: [[0.69, -0.02], [0.69, -0.4], [0.36, -0.2]] },
+      { type: 'arc', cx: 0, cy: 0, r: 0.6, start: 0.34, end: 2.64 },
+      { type: 'fill', points: [[-0.69, 0.02], [-0.69, 0.4], [-0.36, 0.2]] },
+    ],
+  },
+  summon: {
+    attack: [
+      { type: 'fill', points: [[-0.12, -0.72], [0.12, -0.72], [0.34, -0.36], [0.42, 0.12], [0.62, 0.36], [-0.62, 0.36], [-0.42, 0.12], [-0.34, -0.36]] },
+      { type: 'circle', cx: 0, cy: 0.56, r: 0.15, fill: true },
+      { type: 'line', points: [[0, -0.72], [0, -0.95]] },
+    ],
+    heavy: PAW,
     dash: DOUBLE_CHEVRON,
     defend: [
       { type: 'arc', cx: 0, cy: 0, r: 0.6, start: -2.8, end: -0.5 },
@@ -111,6 +132,30 @@ export const CLASSES = [
     skillGlyphs: SKILL_GLYPHS.ranged,
     paths: CLASS_PATHS.ranged,
     entity: RangedPlayer,
+  },
+  {
+    id: 'summon',
+    sounds: { hit: 'bellHit', heavy: 'pounceHit' },
+    name: 'Summoner',
+    color: '#8e2f4c',
+    weapon: 'Bell',
+    range: 'Medium',
+    spaceSkill: { name: 'Evade', description: 'Slows time on success' },
+    focus: {
+      role: { standard: 'Beast caller', simple: 'Wolves fight for you' },
+      text: {
+        standard: 'Calls wolves with a bell, points them at a target and keeps moving while they fight.',
+        simple: 'Call wolves to fight for you. Shoot an enemy to send them there.',
+      },
+    },
+    stats: CONFIG.classStats.summon,
+    statMultipliers: { damage: 1, maxHp: 1, defense: 0.95 },
+    attack: CONFIG.classAttacks.summon,
+    skill: CONFIG.classSkills.ranged,
+    heavy: CONFIG.classHeavy.summon,
+    skillGlyphs: SKILL_GLYPHS.summon,
+    paths: CLASS_PATHS.summon,
+    entity: SummonPlayer,
   },
 ];
 

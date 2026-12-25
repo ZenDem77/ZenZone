@@ -94,22 +94,25 @@ export class ClassCard {
     ctx.fillStyle = this.settings.roleColor;
     TextFit.fillLine(ctx, TutorialText.pick(focus.role, simple), intro.x, intro.roleY, width, intro.roleSize, { bold: true });
     ctx.fillStyle = theme.text;
-    TextFit.fillBlock(ctx, TutorialText.pick(focus.text, simple), intro.x, intro.textY, width, intro.textHeight, intro.textSize);
+    TextFit.fillBlock(ctx, TutorialText.pick(focus.text, simple), margin, intro.textY, this.width - margin * 2, intro.textHeight, intro.textSize);
     ctx.fillStyle = theme.textMuted;
     [
       `${weapon} · ${range} range`,
-      `Space: ${spaceSkill.name} (${spaceSkill.description.toLowerCase()})`,
+      `Space: ${spaceSkill.name}`,
+      spaceSkill.description,
     ].forEach((line, index) => TextFit.fillLine(ctx, line, intro.x, intro.rows[index], width, intro.rowSize));
   }
 
   renderStats(ctx) {
     const { theme } = CONFIG;
     const { margin, stats } = this.settings;
-    const width = (this.width - margin * 2 - stats.columnGap * (stats.columns - 1)) / stats.columns;
-    const rows = Math.ceil(CONFIG.stats.length / stats.columns);
+    const room = this.width - margin * 2 - stats.columnGap * (stats.columns.length - 1);
+    const rows = Math.ceil(CONFIG.stats.length / stats.columns.length);
     ctx.font = `${stats.size}px ${theme.font}`;
     CONFIG.stats.forEach((stat, index) => {
-      const x = margin + Math.floor(index / rows) * (width + stats.columnGap);
+      const column = Math.floor(index / rows);
+      const width = room * stats.columns[column];
+      const x = margin + stats.columns.slice(0, column).reduce((sum, share) => sum + room * share + stats.columnGap, 0);
       const y = stats.y + (index % rows) * stats.rowHeight;
       ctx.fillStyle = theme.textMuted;
       ctx.textAlign = 'left';
@@ -138,23 +141,39 @@ export class ClassCard {
     ctx.fillStyle = this.settings.roleColor;
     TextFit.fillLine(ctx, TutorialText.pick(path.focus.role, simple), margin, y, width, paths.roleSize, { bold: true });
     this.renderChain(ctx, path, y + paths.chainY, width);
+    ctx.textAlign = 'left';
     ctx.fillStyle = theme.text;
     TextFit.fillBlock(ctx, TutorialText.pick(path.focus.text, simple), margin, y + paths.textY, width, paths.textHeight, paths.textSize);
   }
 
   renderChain(ctx, path, y, width) {
     const { margin, paths } = this.settings;
-    const steps = [path, path.next, path.final];
-    const column = width / steps.length;
-    steps.forEach((step, index) => {
-      const room = column - paths.nameX - (step === path.final ? 0 : paths.arrowRoom);
-      const x = margin + index * column;
-      const build = ClassSystem.fullPath(path, index + 1);
-      if (index > 0) this.renderArrow(ctx, x + paths.arrowX, y);
-      ClassLook.renderIcon(ctx, this.classDef, build, x + paths.iconX, y, paths.radius, this.time);
+    const column = width / ClassSystem.finalStage;
+    for (let length = 1; length <= ClassSystem.finalStage; length++) {
+      const x = margin + (length - 1) * column;
+      const builds = ClassSystem.fullPaths(path, length);
+      if (length > 1) this.renderArrow(ctx, x, y + paths.arrowY);
+      if (builds.length > 1) this.renderFork(ctx, builds, x, y, column);
+      else this.renderStep(ctx, builds[0], x + column / 2, y, column);
+    }
+  }
+
+  renderStep(ctx, build, x, y, column) {
+    const { paths } = this.settings;
+    ClassLook.renderIcon(ctx, this.classDef, build, x, y, paths.radius, this.time);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = CONFIG.theme.text;
+    TextFit.fillLine(ctx, ClassSystem.nameFor(this.classDef, build), x, y + paths.nameY, column - paths.nameGap, paths.nameSize, { bold: true });
+  }
+
+  renderFork(ctx, builds, x, y, column) {
+    const { fork } = this.settings.paths;
+    builds.forEach((build, index) => {
+      const row = y + fork.y + (index - (builds.length - 1) / 2) * fork.spread * 2;
+      ClassLook.renderIcon(ctx, this.classDef, build, x + fork.iconX, row, fork.radius, this.time);
       ctx.textAlign = 'left';
       ctx.fillStyle = CONFIG.theme.text;
-      TextFit.fillLine(ctx, step.name, x + paths.nameX, y, room, paths.nameSize, { bold: true });
+      TextFit.fillLine(ctx, ClassSystem.nameFor(this.classDef, build), x + fork.nameX, row, column - fork.nameX, fork.nameSize, { bold: true });
     });
   }
 

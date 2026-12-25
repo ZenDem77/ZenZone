@@ -30,6 +30,10 @@ export class ClassPassive {
 
   onArrowHit() {}
 
+  onBoltHit() {}
+
+  onKill() {}
+
   status() {
     return null;
   }

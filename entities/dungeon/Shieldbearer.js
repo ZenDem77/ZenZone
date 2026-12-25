@@ -30,7 +30,7 @@ export class Shieldbearer extends Enemy {
       world.effects.sparks(at.x, at.y, face, shatter);
       return false;
     }
-    if (attackType !== 'normal') return false;
+    if (attackType !== 'normal' && attackType !== 'beast') return false;
     this.blockedAt = this.time;
     world.sound('shieldBlock', { at: this });
     world.effects.fanSparks(at.x, at.y, Math.atan2(direction.y, direction.x), face, sparks);

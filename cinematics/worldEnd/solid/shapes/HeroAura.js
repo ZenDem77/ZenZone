@@ -12,7 +12,7 @@ export class HeroAura {
     const { thick } = HERO_MODEL.aura;
     this.unit = unit;
     this.stance = HERO_MODEL.auras[aura?.stance ?? 'ring'];
-    this.rings = parts.filter(({ fill, stroke }) => fill || stroke).map((part) => ({ ...part, color: Tint.linear(part.fill ?? part.stroke), mesh: shelf.mesh(PartShape.build(part, { unit, thick })) }));
+    this.rings = parts.filter(({ fill, stroke }) => fill || stroke).map((part) => ({ ...part, color: Tint.linear(part.fill ?? part.stroke), mesh: shelf.mesh(PartShape.build(part, { unit, thick: this.stance.thick ?? thick })) }));
     this.lights = parts.filter(({ glow }) => glow).map(({ glow, pulse }) => ({ ...glow, pulse, paint: glow.color, color: Tint.linear(glow.color) }));
     this.motes = aura?.motes ? { ...aura.motes, color: Tint.linear(aura.motes.color) } : null;
   }

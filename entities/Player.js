@@ -109,7 +109,7 @@ export class Player {
     this.path = [first, second, third].filter(Boolean).map((stage) => stage.id);
     this.minorRank = ClassSystem.cleanMinorRank(this.classDef, this.path, minorRank);
     const improve = (settings, target) => ClassSystem.improved(settings, first, target, this.minorRank);
-    this.heavy.settings = improve(this.classDef.heavy, 'heavy');
+    this.heavy.settings = improve({ ...this.classDef.heavy, ...first?.heavy }, 'heavy');
     this.passive = first ? new first.passive.type(improve(first.passive, 'passive'), this) : null;
     this.pathSkill = second ? new second.skill.type(improve(second.skill, 'skill'), this) : null;
     if (this.pathSkill && previousSkill?.constructor === this.pathSkill.constructor) this.pathSkill.readyAt = previousSkill.readyAt;
@@ -299,6 +299,10 @@ export class Player {
     this.dashCharges = Math.min(CONFIG.dash.charges, this.dashCharges + amount);
   }
 
+  get shotReach() {
+    return null;
+  }
+
   onDefendSuccess() {}
 
   swat() {}
@@ -479,17 +483,11 @@ export class Player {
   onHeavyRelease() {}
 
   recordHeavyRelease(clock, world) {
-    const melee = this.classDef.id === 'melee';
-    this.heavyRelease = {
-      time: clock,
-      x: this.x,
-      y: this.y,
-      angle: this.aimAngle,
-      melee,
-      length: melee ? this.heavyTargetDistance(world) : this.heavy.settings.range,
-      reach: melee ? this.reach : 0,
-      radius: this.radius,
-    };
+    this.heavyRelease = { time: clock, x: this.x, y: this.y, angle: this.aimAngle, ...this.heavyShape(world) };
+  }
+
+  heavyShape() {
+    return { length: this.heavy.settings.range, halfWidth: this.radius };
   }
 
   heavyTargetDistance(world = null) {
@@ -886,6 +884,8 @@ export class Player {
 
 
   renderHeavyPreview() {}
+
+  renderBeasts() {}
 
   previewAttack() {}
 

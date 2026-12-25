@@ -5,6 +5,8 @@ import { ENDING_SOUNDS } from './endingSounds.js';
 import { ITEM_SOUNDS } from './itemSounds.js';
 import { ZEN_SOUNDS } from './zenSounds.js';
 import { ULTIMATE_SOUNDS } from './ultimateSounds.js';
+import { SUMMON_SOUNDS } from './summonSounds.js';
+import { BEAST_SCENE_SOUNDS } from './beastSceneSounds.js';
 import { AAH, OOH, VOID } from './soundParts.js';
 
 const NOTE = {
@@ -44,6 +46,8 @@ export const SOUNDS = {
   ...STORY_SOUNDS,
   ...ENDING_SOUNDS,
   ...ULTIMATE_SOUNDS,
+  ...SUMMON_SOUNDS,
+  ...BEAST_SCENE_SOUNDS,
   uiHover: { gain: 2.2, ...UI, yields: 0.12, gap: 0.05, vary: { pitch: 0.02, gain: 0.1 }, tones: [{ ...WOOD, from: NOTE.A5, decay: 0.025, peak: 0.045 }] },
   uiPress: { gain: 1.2, ...UI, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.06, peak: 0.2 }], noises: [{ filter: 'bandpass', from: 1900, q: 1.4, attack: 0.001, decay: 0.025, peak: 0.12 }] },
   uiConfirm: { ...UI, reverb: 0.25, tones: [{ ...WOOD, from: NOTE.D5, to: NOTE.A4, decay: 0.05, peak: 0.16 }], runs: [{ notes: [NOTE.D5, NOTE.A5], gap: 0.07, voice: { ...BELL, decay: 0.45, peak: 0.11 } }] },
@@ -239,6 +243,7 @@ export const SOUNDS = {
     { noises: [{ filter: 'bandpass', from: 260, to: 520, q: 3, attack: 0.9, decay: 1.4, peak: 0.07 }] },
   ] },
   portalWhisper: { gain: 1.7, bus: 'ambience', reverb: 0.7, vary: LIVELY, noises: [{ filter: 'bandpass', from: 1300, to: 2500, q: 7, attack: 0.25, decay: 0.5, peak: 0.12 }], bells: [{ from: VOID.Ab4, to: VOID.Eb4, ratio: 1.41, index: 1.8, attack: 0.2, decay: 0.8, peak: 0.03 }] },
+  doorHush: { reverb: 0.7, tones: [{ from: 98, to: 73, attack: 0.12, decay: 0.7, peak: 0.2 }], noises: [{ filter: 'bandpass', from: 700, to: 260, q: 1.2, attack: 0.15, decay: 0.6, peak: 0.12 }] },
   portalEnter: { priority: true, reverb: 0.7, tones: [{ from: 180, to: 38, attack: 0.03, decay: 0.95, peak: 0.42 }, { type: 'triangle', from: VOID.Eb4, to: VOID.Eb3, attack: 0.05, decay: 0.8, peak: 0.12, wobble: { rate: 11, depth: 16 } }], noises: [{ filter: 'bandpass', from: 3600, to: 260, q: 1.6, attack: 0.05, decay: 0.85, peak: 0.28 }], bells: [{ from: VOID.Ab4 * 2, to: VOID.Ab3, ratio: 1.41, index: 2.2, decay: 0.9, peak: 0.07 }] },
 
   birdFlutter: { gain: 1.9, bus: 'ambience', voices: 3, vary: LIVELY, variants: [0, 1].map((late) => ({ noises: Array.from({ length: 7 }, (_, index) => ({ filter: 'bandpass', from: 1500 + index * 160, to: 800, q: 1.1, start: index * (0.055 + late * 0.012), attack: 0.008, decay: 0.045, peak: 0.13 - index * 0.013 })) })) },

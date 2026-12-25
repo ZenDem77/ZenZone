@@ -11,7 +11,7 @@ const luminance = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2),
   .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
 
 test('every upgraded class has its own look, and no look is left over', () => {
-  const ids = CLASSES.flatMap((classDef) => classDef.paths.flatMap((branch) => ClassSystem.fullPath(branch, 3)));
+  const ids = [...new Set(CLASSES.flatMap(({ paths }) => paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3).flat())))];
   assert.deepEqual(Object.keys(CLASS_LOOKS).sort(), [...ids].sort());
   const { outlineColor } = CONFIG.player;
   const bodies = Object.values(CLASS_LOOKS).map((look) => look.color);
@@ -24,9 +24,9 @@ test('the look changes at major upgrades only, and never changes size or reach',
     const { player } = newRun(classDef.id).currentState;
     const { radius, reach, color } = player;
     assert.equal(player.look, null);
-    for (const branch of classDef.paths) {
+    for (const full of classDef.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3))) {
       for (const length of [1, 2, 3]) {
-        const path = ClassSystem.fullPath(branch, length);
+        const path = full.slice(0, length);
         player.setPath(path, 0);
         const { look } = player.look;
         assert.equal(look, CLASS_LOOKS[path.at(-1)]);

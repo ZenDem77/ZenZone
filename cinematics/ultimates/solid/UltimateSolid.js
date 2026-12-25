@@ -24,6 +24,7 @@ import { PaintedBall } from '../../worldEnd/solid/shapes/PaintedBall.js';
 import { Rocks } from '../../worldEnd/solid/shapes/Rocks.js';
 import { Shapes } from '../../worldEnd/solid/shapes/Shapes.js';
 import { Streaks } from '../../worldEnd/solid/shapes/Streaks.js';
+import { BeastModel } from './beasts/BeastModel.js';
 import { BattleGround } from './BattleGround.js';
 import { Dust } from './Dust.js';
 import { RelicShape } from './RelicShape.js';
@@ -36,12 +37,14 @@ import { BLOCK_FRAGMENT, BLOCK_VERTEX, GRASS_FRAGMENT, GRASS_VERTEX, GROUND_FRAG
 import { BLEND, FINISH } from './shaders/finish.js';
 import { INK } from './shaders/ink.js';
 import { SLAB_CAST_VERTEX, SLAB_FRAGMENT, SLAB_VERTEX } from './shaders/ruin.js';
+import { BEAST_FRAGMENT } from './shaders/beasts.js';
 import { DUST_FRAGMENT, DUST_VERTEX, RELIC_FRAGMENT, SLASH_FRAGMENT, SLASH_VERTEX } from './shaders/power.js';
 import { skyOf } from './shaders/sky.js';
 
 const { units, view, shade, base } = SOLID_ULTIMATE;
 const { bold } = SOLID_ULTIMATE.ink;
 const TAU = Math.PI * 2;
+const BEASTLY = ['hunt', 'mountain', 'heart'];
 const BLADE = [-1, 0, 1, 0, -0.9, 0.35, 0.9, 0.35, -0.6, 0.72, 0.6, 0.72, 0, 1];
 const STILL = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -68,6 +71,7 @@ export class UltimateSolid {
       slab: [SLAB_VERTEX, SLAB_FRAGMENT],
       relic: [SOLID_VERTEX, RELIC_FRAGMENT],
       hero: [SOLID_VERTEX, HERO_FRAGMENT],
+      ...(BEASTLY.includes(kind) ? { beast: [SOLID_VERTEX, BEAST_FRAGMENT] } : {}),
       foe: [CARD_VERTEX, FOE_FRAGMENT],
       slash: [SLASH_VERTEX, SLASH_FRAGMENT],
       dust: [DUST_VERTEX, DUST_FRAGMENT],
@@ -121,6 +125,7 @@ export class UltimateSolid {
     this.card = shelf.mesh([-1, -1, 1, -1, -1, 1, 1, 1], { parts: [2], mode: gl.TRIANGLE_STRIP, places: null });
     this.blocks = shelf.mesh([0, 0, 0, 0, 1, 0], { places: null });
     this.relic = shelf.mesh(RelicShape.build());
+    this.herds = Object.fromEntries(Object.entries(this.settings.solid.script.beasts ?? {}).map(([kind, { colors, trims }]) => [kind, new BeastModel(shelf, kind, colors, trims)]));
     this.pebbles = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
     this.rubble = new Rocks(gl, SOLID_ULTIMATE.noiseSeed);
     this.rubble.mesh.fill(RubbleShape.build(new SeededRandom(SOLID_ULTIMATE.ruin.rubble)));
@@ -230,6 +235,7 @@ export class UltimateSolid {
     const heart = Vec.add(ink?.shot.look ?? play.shot(time).look, light.uKey, 0);
     const uShadeNear = ShadowMap.straight(light.uKey, [heart[0], 0, heart[2]], shade, this.level.shade);
     this.relics = play.relics(time);
+    this.beasts = Object.entries(play.beasts(time, hero, eye)).filter(([, poses]) => poses.length);
     this.rocks = ink ? this.pebbles : this.rubble;
     this.rocks.begin();
     if (ink) play.inkStones(time, this.rocks);
@@ -301,6 +307,7 @@ export class UltimateSolid {
     const { shadows, programs, hero, rocks, relics, gl } = this;
     shadows.draw('near', () => {
       hero.cast(programs.castSolid.use({ uMatrix, uGrow: 0 }));
+      this.beasts.forEach(([kind, poses]) => this.herds[kind].cast(programs.castSolid, poses));
       programs.castSolid.set({ uModel: STILL });
       if (rocks.data.length) {
         rocks.mesh.place(new Float32Array(rocks.data));
@@ -334,6 +341,7 @@ export class UltimateSolid {
   renderWorld(time, plain) {
     const { canvas, programs, play, eye, settingsNow: settings, gl, hero, rocks, streaks } = this;
     hero.render(programs.hero, { ...settings, uCharge: play.charge(time) });
+    this.beasts.forEach(([kind, poses]) => this.herds[kind].render(gl, programs.beast, settings, poses));
     this.renderFoes(settings);
     if (rocks.data.length) rocks.render(programs.stone, { ...settings, uModel: STILL, uGrow: 0, uBase: play.script.colors.stone ?? play.script.colors.deep, uHeat: play.heat(time) });
     if (this.relics.length) this.placeRelics(this.relics, programs.relic.use({ ...settings, uGrow: 0 }));

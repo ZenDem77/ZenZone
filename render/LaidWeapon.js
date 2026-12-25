@@ -10,7 +10,8 @@ export class LaidWeapon {
     ctx.beginPath();
     ctx.ellipse(0, 7, 42, 8, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (player.bow) LaidWeapon.bow(ctx, player);
+    if (player.staff) LaidWeapon.staff(ctx, player);
+    else if (player.bow) LaidWeapon.bow(ctx, player);
     else LaidWeapon.sword(ctx, player);
     ctx.restore();
   }
@@ -23,6 +24,10 @@ export class LaidWeapon {
     sword.renderGuard(ctx, radius, false);
     sword.renderGrip(ctx, radius, false);
     sword.renderPommel(ctx, radius, false);
+  }
+
+  static staff(ctx, player) {
+    player.staff.renderLaid(ctx, player.radius);
   }
 
   static bow(ctx, player) {

@@ -64,6 +64,52 @@ vec3 heaven(vec3 d, vec2 q, float far, float angle) {
 }
 `;
 
+const HUNT = `
+${STARS}
+vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+  vec3 moon = normalize(uTilt), side = normalize(cross(moon, vec3(0., 1., 0.))), top = cross(side, moon);
+  vec2 face = vec2(dot(d, side), dot(d, top)) * 9.;
+  float near = dot(d, moon), l = length(face), disc = smoothstep(1.02, .97, l) * step(0., near), seas = layered(vec3(face * 1.3, 4.), 4);
+  vec2 w = q * .017 + (layered3(vec3(q * .012, uTime * .06), 3).xy - .45) * 1.9;
+  float thick = layered(vec3(w * vec2(1., 1.7), uTime * .07), 5), lit = layered(vec3(w * vec2(1., 1.7) - moon.xz * .16, uTime * .07), 4);
+  float cover = smoothstep(.42, .66, thick);
+  vec3 c = mix(uSkyLow, uSkyHigh, smoothstep(0., .6, d.y)) + stars(d) * (1. - cover) * uOpen.x;
+  c += uGlowColor * (exp(-max(l - 1., 0.) * .55) * .85 + exp(-max(l - 1., 0.) * 3.) * .8) * step(0., near) * uOpen.y;
+  c = mix(c, mix(uSkyHigh * .5, uSkyLow * 1.5, clamp((thick - lit) * 5. + .3, 0., 1.)) + uGlowColor * uOpen.y * exp(-l * .4) * step(0., near) * (.25 + 1.6 * clamp((thick - lit) * 5., 0., 1.)), cover * .85);
+  return mix(c, uHotColor * (.62 + .75 * smoothstep(.62, .3, seas)) * (1.05 - .25 * l) * uOpen.y * 1.5, disc * (1. - cover * .55));
+}
+`;
+
+const MOUNTAIN = `
+vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+  vec2 w = q * .021 + (layered3(vec3(q * .016, uTime * .09), 3).xy - .45) * 2.4;
+  float thick = layered(vec3(w, uTime * .1), 6), lit = layered(vec3(w * .95 - normalize(q + .01) * .12, uTime * .1), 4);
+  float gap = uOpen.x * (1. + (thick - .45) * 1.2), hole = smoothstep(gap * 1.2, gap * .4, far), brink = exp(-abs(far - gap) / (3. + gap * .4));
+  float belly = clamp((lit - thick) * 5. + .35, 0., 1.);
+  vec3 c = mix(uSkyHigh, uSkyLow, belly * smoothstep(.2, .6, thick + .1));
+  c += uGlowColor * uOpen.y * (brink * (.3 + 2.2 * belly) + exp(-far / 46.) * belly * .5);
+  c = mix(c, uGlowColor * .55 + uHotColor * uOpen.y * .3, hole * .75);
+  float ray = pow(noise(vec3(cos(angle) * 5., sin(angle) * 5., uTime * .4)), 2.4);
+  return c + uGlowColor * uOpen.y * ray * exp(-far / (gap * 1.8 + 3.)) * 1.3;
+}
+`;
+
+const HEART = `
+${STARS}
+vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+  float beat = pow(.5 + .5 * sin(uTime * 7.6), 4.);
+  vec3 w = d * 2.6 + (layered3(d * 1.9 + uTime * .06, 4) - .45) * 1.6;
+  float veil = layered(w * vec3(1., 2.2, 1.), 5), fold = layered(w * vec3(1.2, 2.6, 1.2) + vec3(0., .12, 0.), 4);
+  float silk = smoothstep(.34, .72, veil), edge = clamp((veil - fold) * 6. + .4, 0., 1.);
+  vec3 c = mix(uSkyLow, uSkyHigh, smoothstep(-.02, .7, d.y)) + stars(d) * uOpen.x * (1. - silk * .7);
+  c += (uGlowColor * edge * .75 + uDeepColor * .5) * silk * uOpen.y * (.7 + .5 * beat);
+  float rays = pow(noise(vec3(cos(angle) * 4., sin(angle) * 4., uTime * .5)), 2.);
+  c += mix(uGlowColor, uHotColor, .35) * exp(-far / (16. + 22. * uOpen.y)) * (.2 + 1.1 * rays) * uOpen.y;
+  float petal = smoothstep(.70, .78, noise(vec3(d.xz / max(d.y, .08) * 9. + uTime * vec2(.5, .3), 2.)));
+  return c + uHotColor * petal * .10 * uOpen.y;
+}
+`;
+
 export const skyOf = (kind) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
@@ -71,7 +117,7 @@ uniform vec3 uSkyHigh, uSkyLow, uGlowColor, uHotColor, uDeepColor, uHazeColor, u
 uniform vec2 uHeartSpot, uOpen;
 uniform vec4 uBolt;
 uniform float uHigh;
-${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM }[kind]}
+${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART }[kind]}
 void main() {
   vec3 d = lookThrough(vSpot);
   float rise = max(d.y, .012), t = (uHigh - uEye.y) / rise;

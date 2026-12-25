@@ -1,37 +1,52 @@
 import { CONFIG } from './config.js';
+import { BEASTS } from './beasts.js';
 import { PathText } from '../ui/character/PathText.js';
 
 const seconds = (value) => `${value}s`;
 const pixels = (value) => `${value} px`;
 const times = (value) => `x${value}`;
 
+const evade = ({ slowFactor, slowDuration }) => ({
+  title: 'Evade',
+  description: 'Slip past a gold attack just before it lands to slow time.',
+  stats: [['Window', seconds(CONFIG.defend.window)], ['Enemy slow', `${Math.round((1 - slowFactor) * 100)}% for ${seconds(slowDuration)}`], ['Stance', seconds(CONFIG.defend.stanceDuration)]],
+});
+
+const heavyStats = (heavy, range) => [['Full charge', seconds(heavy.chargeTime)], ['Max damage', times(CONFIG.heavyAttack.maxMultiplier.toFixed(1))], [range, pixels(heavy.range)]];
+
+const CARDS = {
+  melee: ({ attack }) => ({
+    attack: { title: 'Sword swing', description: 'Sweep your sword in an arc toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
+    heavy: (heavy) => ({ description: 'Hold to charge, release to dash forward and strike.', stats: heavyStats(heavy, 'Dash range') }),
+    defend: {
+      title: 'Parry',
+      description: 'Block a gold attack just before it lands to strike back.',
+      stats: [['Window', seconds(CONFIG.defend.window)], ['Counter damage', times(CONFIG.damage.multipliers.parry)], ['Stance', seconds(CONFIG.defend.stanceDuration)]],
+    },
+  }),
+  ranged: ({ attack, skill }) => ({
+    attack: { title: 'Bow shot', description: 'Fire an arrow toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Range', pixels(attack.arrow.arrowMaxRange)]] },
+    heavy: (heavy) => ({ description: 'Hold to charge, release an arrow that pierces enemies.', stats: heavyStats(heavy, 'Range') }),
+    defend: evade(skill),
+  }),
+  summon: ({ attack, skill }) => ({
+    attack: { title: 'Bell bolt', description: 'Fire a ringing bolt. Your beasts attack whatever it hits.', stats: [['Damage', times(attack.bolt.multiplier)], ['Range', pixels(attack.bolt.range)]] },
+    heavy: (heavy, guardian) => (guardian
+      ? { title: 'Command', description: 'Hold to charge, release to send your bear to slam the cursor.', stats: [['Full charge', seconds(heavy.chargeTime)], ['Slam', `${times(heavy.maxMultiplier)} in ${pixels(heavy.radius)}`], ['Range', pixels(heavy.range)]] }
+      : { title: 'Call', description: 'Hold, then release to call a wolf that pounces and stays to fight.', stats: [['Pounce', `${times(heavy.maxMultiplier)} in ${pixels(heavy.radius)}`], ['Wolf', `${times(BEASTS.wolf.strike.multiplier)} for ${seconds(heavy.life.max)}`], ['Range', pixels(heavy.range)]] }),
+    defend: evade(skill),
+  }),
+};
+
 export function skillCards(player, simple = false) {
   const { classDef, pathSkill, ultimate } = player;
-  const melee = classDef.id === 'melee';
-  const { dash, defend, damage, heavyAttack, classAttacks, classSkills, heal } = CONFIG;
+  const { dash, heal } = CONFIG;
+  const cards = CARDS[classDef.id](classDef);
   const heavy = player.heavy.settings;
-  const evade = classSkills.ranged;
+  const ability = (slot, source) => (source ? [{ slot, title: source.settings.name, cooldown: seconds(source.settings.cooldown), description: PathText.describe(source.settings, classDef, simple), stats: [] }] : []);
   return [
-    {
-      slot: 'attack',
-      title: melee ? 'Sword swing' : 'Bow shot',
-      cooldown: seconds(player.stat('attackSpeed')),
-      description: melee ? 'Sweep your sword in an arc toward the cursor.' : 'Fire an arrow toward the cursor.',
-      stats: melee
-        ? [['Damage', times(damage.multipliers.normal)], ['Reach', pixels(classAttacks.melee.reach)], ['Arc', `${classAttacks.melee.arcDegrees}°`]]
-        : [['Damage', times(damage.multipliers.normal)], ['Range', pixels(classAttacks.ranged.arrow.arrowMaxRange)]],
-    },
-    {
-      slot: 'heavy',
-      title: 'Heavy attack',
-      description: melee ? 'Hold to charge, release to dash forward and strike.' : 'Hold to charge, release an arrow that pierces enemies.',
-      cooldown: seconds(heavy.cooldown),
-      stats: [
-        ['Full charge', seconds(heavy.chargeTime)],
-        ['Max damage', times(heavyAttack.maxMultiplier.toFixed(1))],
-        [melee ? 'Dash range' : 'Range', pixels(heavy.range)],
-      ],
-    },
+    { slot: 'attack', cooldown: seconds(player.stat('attackSpeed')), ...cards.attack },
+    { slot: 'heavy', title: 'Heavy attack', cooldown: seconds(heavy.cooldown), ...cards.heavy(heavy, Boolean(player.beasts?.guardian)) },
     {
       slot: 'dash',
       title: 'Dash',
@@ -39,29 +54,9 @@ export function skillCards(player, simple = false) {
       cooldown: seconds(dash.cooldown),
       stats: [['Charges', dash.charges], ['Invincibility', seconds(dash.invincibility)]],
     },
-    {
-      slot: 'defend',
-      title: melee ? 'Parry' : 'Evade',
-      cooldown: 'None',
-      description: melee ? 'Block a gold attack just before it lands to strike back.' : 'Slip past a gold attack just before it lands to slow time.',
-      stats: melee
-        ? [['Window', seconds(defend.window)], ['Counter damage', times(damage.multipliers.parry)], ['Stance', seconds(defend.stanceDuration)]]
-        : [['Window', seconds(defend.window)], ['Enemy slow', `${Math.round((1 - evade.slowFactor) * 100)}% for ${seconds(evade.slowDuration)}`], ['Stance', seconds(defend.stanceDuration)]],
-    },
-    ...(pathSkill ? [{
-      slot: 'skill',
-      title: pathSkill.settings.name,
-      cooldown: seconds(pathSkill.settings.cooldown),
-      description: PathText.describe(pathSkill.settings, classDef, simple),
-      stats: [],
-    }] : []),
-    ...(ultimate ? [{
-      slot: 'ultimate',
-      title: ultimate.settings.name,
-      cooldown: seconds(ultimate.settings.cooldown),
-      description: PathText.describe(ultimate.settings, classDef, simple),
-      stats: [],
-    }] : []),
+    { slot: 'defend', cooldown: 'None', ...cards.defend },
+    ...ability('skill', pathSkill),
+    ...ability('ultimate', ultimate),
     {
       slot: 'heal',
       title: 'Heal',

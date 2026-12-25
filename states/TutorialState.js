@@ -83,7 +83,7 @@ export class TutorialState extends CombatState {
     const { branch } = this;
     if (!branch) return {};
     const { name, skill } = branch.next;
-    const { final } = branch;
+    const [final] = branch.finals;
     return {
       skillName: skill.name,
       skillPath: name,

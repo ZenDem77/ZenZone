@@ -8,7 +8,7 @@ import { StatusSystem } from '../systems/StatusSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 
 const arena = (finalId) => {
-  const classDef = CLASSES.find((entry) => entry.paths.some((branch) => branch.final.id === finalId));
+  const classDef = CLASSES.find((entry) => entry.paths.some(({ finals }) => finals.some(({ id }) => id === finalId)));
   const game = newRun(classDef.id);
   const state = game.currentState;
   Object.assign(state, { enemies: [], camps: null });
@@ -16,7 +16,7 @@ const arena = (finalId) => {
   const { player } = state;
   player.levelCap = 100;
   player.level = 80;
-  player.setPath(ClassSystem.fullPath(classDef.paths.find((branch) => branch.final.id === finalId), 3));
+  player.setPath(classDef.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3)).find((path) => path.includes(finalId)));
   player.hp = player.maxHp;
   return { state, player, clock: game.clock };
 };
@@ -28,6 +28,9 @@ const CASES = {
   lastDawn: ['dawnbringer', ({ player, clock }) => player.ultimate.empower(clock)],
   bloodrage: ['warbringer', ({ player }) => { player.hp = player.maxHp * 0.5; }],
   galeStep: ['stormlord', ({ state, player, clock }) => player.pathSkill.activate(clock, state, { x: 1, y: 0 })],
+  greatHunt: ['wildSovereign', ({ player, clock }) => player.ultimate.empower(clock)],
+  fallingMountain: ['titanWarden', ({ player, clock }) => player.ultimate.empower(clock)],
+  oneHeart: ['wildheart', ({ player, clock }) => player.ultimate.empower(clock)],
   eyeOfTheStorm: ['stormlord', ({ player, clock }) => player.ultimate.empower(clock)],
   stun: ['astralHunter', ({ player, clock }) => Object.assign(player, { staggeredUntil: clock + 1, staggerDuration: 1 })],
   chilled: ['astralHunter', ({ state }) => { state.groundSpeed = () => 0.6; }],

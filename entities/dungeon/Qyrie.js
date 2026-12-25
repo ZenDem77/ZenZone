@@ -44,6 +44,10 @@ export class Qyrie extends DungeonBoss {
     this.twins.forEach((twin) => { twin.phase = this.phase; });
   }
 
+  get disguised() {
+    return this.revealLeft > 0 && this.twins.some((twin) => twin.alive);
+  }
+
   struck(attackType, clock, world) {
     super.struck(attackType, clock, world);
     if (this.revealLeft <= 0) return;

@@ -43,7 +43,7 @@ test('Zen is full size and visible when the battle starts', () => {
 });
 
 test('the player death plays each sound once, then opens the end screen', () => {
-  for (const classId of ['melee', 'ranged']) {
+  for (const classId of ['melee', 'ranged', 'summon']) {
     const game = newRun(classId);
     const state = game.currentState;
     const played = [];

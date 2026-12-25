@@ -60,7 +60,7 @@ export class MercyWait {
     world.stopStunLoop();
     world.stopSound('charge');
     world.projectiles = [];
-    player.resetMotion();
+    player.resetMotion({ fade: true });
     boss.cancelAttack();
     boss.hazards = [];
     boss.spent = ZEN_FACES.spent;
@@ -137,7 +137,7 @@ export class MercyWait {
     this.spot = { x: player.x + Math.cos(angle) * reach, y: player.y + Math.sin(angle) * reach };
     this.layAge = 0;
     this.speech = null;
-    player.resetMotion();
+    player.resetMotion({ fade: true });
   }
 
   layDown(dt, input) {

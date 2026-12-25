@@ -29,6 +29,10 @@ export class MemoriesTab extends CharacterTab {
     return id === 'ending' ? story.ended : story.fires.includes(id);
   }
 
+  static any(run) {
+    return IDS.some((id) => MemoriesTab.seen(id, run));
+  }
+
   takeRequest() {
     const { request } = this;
     this.request = null;

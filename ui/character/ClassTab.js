@@ -42,7 +42,8 @@ export class ClassTab extends CharacterTab {
 
   defaultChoice(player) {
     if (ClassSystem.nextMinor(player) && !ClassSystem.canUpgrade(player)) return MINOR;
-    return player.path.length > 0 && player.path.length < ClassSystem.finalStage ? player.path[0] : null;
+    const next = player.path.length > 0 ? ClassSystem.nextPaths(player) : [];
+    return next.length === 1 ? next[0].at(-1) : null;
   }
 
   nodes(rect, player) {
@@ -52,9 +53,12 @@ export class ClassTab extends CharacterTab {
       const side = index === 0 ? -1 : 1;
       const x = centerX + side * node.spread;
       const stageY = (tier) => rect.y + node.top + tier * node.gap;
-      const looks = ClassSystem.fullPath(branch, ClassSystem.finalStage).map((id, tier) => (
-        { key: id, branch, side, tier, stage: [branch, branch.next, branch.final][tier], x, y: stageY(tier), radius: node.radius }
-      ));
+      const looks = ClassSystem.branchStages(branch).map((stage, step) => {
+        const tier = Math.min(step, ClassSystem.finalStage - 1);
+        const twin = tier === ClassSystem.finalStage - 1 && branch.finals.length > 1 ? branch.finals.indexOf(stage) : null;
+        const shift = twin === null ? 0 : twin * node.forkSpread;
+        return { key: stage.id, branch, side, tier, stage, twin, stem: x, x: x + side * shift, y: stageY(tier), radius: node.radius };
+      });
       const points = branch.minors.map((minor, rank) => {
         const group = branch.minors.filter(({ after }) => after === minor.after);
         const offset = (group.indexOf(minor) - (group.length - 1) / 2) * point.spacing;
@@ -78,12 +82,12 @@ export class ClassTab extends CharacterTab {
   choiceFor(player, node) {
     if (!node || this.owns(player, node)) return null;
     if (node.minor) return ClassSystem.nextMinor(player) === node.minor ? MINOR : null;
-    return ClassSystem.optionFor(player, node.branch.id)?.includes(node.stage.id) ? node.branch.id : null;
+    return ClassSystem.optionFor(player, node.stage.id)?.at(-1) ?? null;
   }
 
   isChosen(player, node) {
     if (this.selected === null || this.choiceFor(player, node) !== this.selected) return false;
-    return Boolean(node.minor) || ClassSystem.optionFor(player, this.selected).at(-1) === node.stage.id;
+    return Boolean(node.minor) || this.selected === node.stage.id;
   }
 
   lockFor(player, state) {
@@ -98,18 +102,19 @@ export class ClassTab extends CharacterTab {
   }
 
   isSwitching(player) {
-    return ClassSystem.canSwitch(player) && this.selected !== player.path[0];
+    return ClassSystem.canSwitch(player) && ClassSystem.isSwitch(player, ClassSystem.optionFor(player, this.selected));
   }
 
   status(player, lock) {
     const { text } = this.settings;
     const switching = this.isSwitching(player);
-    if (!this.selected) return { label: switching ? `${ClassSystem.priceName({ item: UPGRADE_CRYSTAL, cost: CONFIG.classUpgrades.switchCost })} can switch your path.` : 'Choose a path above.', color: text.muted };
+    const settled = player.path.length === ClassSystem.finalStage;
+    if (!this.selected) return { label: settled ? `${ClassSystem.priceName({ item: UPGRADE_CRYSTAL, cost: CONFIG.classUpgrades.switchCost })} can switch your path.` : 'Choose a path above.', color: text.muted };
     if (lock) return { label: lock.label, color: text.warning };
     if (this.selected === MINOR) return { label: `Costs ${CONFIG.classUpgrades.minorCost} ${UPGRADE_CRYSTAL.name}. You have ${ClassSystem.minorCrystals(player)}.`, color: text.good };
     const price = ClassSystem.price(player, ClassSystem.optionFor(player, this.selected));
     const name = ClassSystem.priceName(price);
-    if (this.confirming) return { label: switching ? `This spends ${name} and replaces your path.` : `This spends ${name}. You keep this path.`, color: text.warning };
+    if (this.confirming) return { label: switching ? `This spends ${name} and replaces your ${player.path[0] === ClassSystem.optionFor(player, this.selected)[0] ? 'final class' : 'path'}.` : `This spends ${name}. You keep this path.`, color: text.warning };
     return { label: `Costs ${name}. You have ${player.inventory.count(price.item.id)}.`, color: text.good };
   }
 
@@ -288,15 +293,18 @@ export class ClassTab extends CharacterTab {
         continue;
       }
       const start = look.y - node.gap + node.radius;
-      draw(false, () => {
-        ctx.moveTo(look.x, start);
-        ctx.lineTo(look.x, end);
-      });
+      const trace = () => {
+        ctx.moveTo(look.stem, start);
+        if (look.stem === look.x) ctx.lineTo(look.x, end);
+        else ctx.bezierCurveTo(look.stem, (start + end) / 2, look.x, (start + end) / 2, look.x, end);
+      };
+      draw(false, trace);
       const learned = nodes.filter((entry) => entry.minor?.after === look.tier && entry.branch === look.branch && this.owns(player, entry));
-      const reached = this.owns(player, look) ? end : learned.at(-1)?.y;
-      if (reached) draw(true, () => {
-        ctx.moveTo(look.x, start);
-        ctx.lineTo(look.x, reached);
+      const reached = learned.at(-1)?.y;
+      if (this.owns(player, look)) draw(true, trace);
+      else if (reached && !look.twin) draw(true, () => {
+        ctx.moveTo(look.stem, start);
+        ctx.lineTo(look.stem, reached);
       });
     }
     ctx.restore();
@@ -326,7 +334,8 @@ export class ClassTab extends CharacterTab {
     ctx.restore();
     ctx.save();
     if (!open && !hovered) ctx.globalAlpha *= lockedOpacity;
-    this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1, { size: text.heading, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
+    if (look.twin === null) this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1, { size: text.heading, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
+    else this.text(ctx, stage.name, x, y + node.radius + node.forkNameY, { size: text.body, bold: true, align: 'center', baseline: 'middle' });
     ctx.restore();
   }
 

@@ -10,7 +10,7 @@ export const zenRoom = (difficulty, { classId = 'melee', level = LEVELS[difficul
   game.run.difficulty = difficulty;
   player.levelCap = 100;
   player.level = level;
-  player.setPath([branch.id, branch.next.id, branch.final.id].slice(0, [0, 1, 3][difficulty - 1]));
+  player.setPath([branch.id, branch.next.id, branch.finals[0].id].slice(0, [0, 1, 3][difficulty - 1]));
   player.hp = player.maxHp;
   game.changeState('BossRoom', { player });
   const state = game.currentState;

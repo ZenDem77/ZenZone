@@ -2,6 +2,8 @@ import { clip, record } from './clips.js';
 import { BOSS_RECORDINGS } from './bossRecordings.js';
 import { ZEN_RECORDINGS } from './zenRecordings.js';
 import { ULTIMATE_RECORDINGS } from './ultimateRecordings.js';
+import { SUMMON_RECORDINGS } from './summonRecordings.js';
+import { BEAST_SCENE_RECORDINGS } from './beastSceneRecordings.js';
 
 const PLAYER = {
   bowDraw: record(0.08, 0.5, clip('bowString', 1, { rate: 0.8 })),
@@ -132,6 +134,6 @@ const LOOPS = {
   morningFire: record(1, 0.6, clip('fireLoop', 0.6, { rate: 0.7 })),
 };
 
-export const RECORDING_GROUPS = { player: PLAYER, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: ULTIMATE_RECORDINGS, cutscenes: CUTSCENES };
+export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS }, cutscenes: CUTSCENES };
 export const RECORDINGS = Object.assign({}, ...Object.values(RECORDING_GROUPS));
 export const LOOP_RECORDINGS = LOOPS;

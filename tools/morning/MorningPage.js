@@ -20,7 +20,7 @@ export class MorningPage {
     this.ending.onLeave = () => this.rest();
     this.classId = 'melee';
     this.busy = false;
-    this.panel = Object.fromEntries(['play-flat', 'play-solid', 'break', 'class-melee', 'class-ranged', 'message'].map((id) => [id, document.getElementById(id)]));
+    this.panel = Object.fromEntries(['play-flat', 'play-solid', 'break', 'class-melee', 'class-ranged', 'class-summon', 'message'].map((id) => [id, document.getElementById(id)]));
   }
 
   start() {
@@ -32,7 +32,7 @@ export class MorningPage {
     press('play-solid', () => this.play(true));
     press('play-flat', () => this.play(false));
     press('break', () => this.breakSolid());
-    ['melee', 'ranged'].forEach((id) => press(`class-${id}`, () => {
+    ['melee', 'ranged', 'summon'].forEach((id) => press(`class-${id}`, () => {
       this.classId = id;
       this.refresh();
     }));
@@ -86,8 +86,8 @@ export class MorningPage {
 
   refresh() {
     const { panel, busy, classId, ending } = this;
-    ['play-flat', 'play-solid', 'class-melee', 'class-ranged'].forEach((id) => { panel[id].disabled = busy; });
-    ['melee', 'ranged'].forEach((id) => panel[`class-${id}`].setAttribute('aria-pressed', String(classId === id)));
+    ['play-flat', 'play-solid', 'class-melee', 'class-ranged', 'class-summon'].forEach((id) => { panel[id].disabled = busy; });
+    ['melee', 'ranged', 'summon'].forEach((id) => panel[`class-${id}`].setAttribute('aria-pressed', String(classId === id)));
     panel.break.disabled = !busy || !ending.morning.ready;
   }
 }

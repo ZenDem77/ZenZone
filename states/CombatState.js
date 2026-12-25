@@ -388,6 +388,7 @@ export class CombatState extends State {
     this.sound('playerDeath');
     this.stopStunLoop();
     this.stopSound('charge');
+    this.player.beasts?.dismiss();
     this.clearTimeEffects();
     this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
     this.effects.addScreen(new ScreenFlashEffect(settings.screenFlash));
@@ -561,6 +562,7 @@ export class CombatState extends State {
 
   onEnemyDefeated(enemy) {
     this.player.title?.count('kills');
+    this.player.passive?.onKill(enemy, this.game.clock, this);
     if (enemy.tierId === 'legend') this.player.title?.count('legends');
     if (this.showsGuide) this.game.guide.noteKill();
     const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
@@ -738,6 +740,7 @@ export class CombatState extends State {
     this.tellSceneTrouble();
     this.skillCluster.update(realDt, this.player, this.game.clock, (slot) => this.sound(SKILL_READY_SOUNDS[slot]));
     if (!this.dying) this.player?.updateRealtime(realDt, this.game.clock, this);
+    this.player?.beasts?.fade(realDt);
     if (this.showsGuide) this.game.guide.updateRealtime(realDt);
     this.updateCompanion(realDt);
     this.updateBondNews(realDt);
@@ -945,6 +948,7 @@ export class CombatState extends State {
     this.deathEffects.renderGround(ctx);
     this.drops.render(ctx);
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
+    this.player.renderBeasts(ctx, clock);
     scene?.renderUnder(ctx);
     this.skillCast?.renderUnder(ctx, this.camera.visibleBounds());
     if (this.showsReachIndicator && !this.dying && !scene && this.hudAlpha() > 0.5) this.reachIndicator.render(ctx, this.player, this, clock);

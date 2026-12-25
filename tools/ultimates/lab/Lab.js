@@ -9,7 +9,7 @@ export class Lab {
     this.classId = 'melee';
     this.kind = null;
     this.reported = null;
-    this.panel = Object.fromEntries(['play-flat', 'play-solid', 'class-melee', 'class-ranged', 'pause', 'seek', 'time', 'message'].map((id) => [id, document.getElementById(id)]));
+    this.panel = Object.fromEntries(['play-flat', 'play-solid', 'class-melee', 'class-ranged', 'class-summon', 'pause', 'seek', 'time', 'message'].map((id) => [id, document.getElementById(id)]));
   }
 
   get room() {
@@ -44,6 +44,7 @@ export class Lab {
     press('play-solid', () => this.play('solid'));
     press('class-melee', () => this.chooseClass('melee'));
     press('class-ranged', () => this.chooseClass('ranged'));
+    press('class-summon', () => this.chooseClass('summon'));
     press('pause', () => this.togglePause());
     panel.seek.addEventListener('input', () => this.seek(Number(panel.seek.value)));
     panel.seek.addEventListener('change', () => panel.seek.blur());
@@ -129,8 +130,10 @@ export class Lab {
     panel['play-solid'].disabled = !ready || !sets.solid;
     panel['class-melee'].disabled = !ready;
     panel['class-ranged'].disabled = !ready;
+    panel['class-summon'].disabled = !ready;
     panel['class-melee'].setAttribute('aria-pressed', String(classId === 'melee'));
     panel['class-ranged'].setAttribute('aria-pressed', String(classId === 'ranged'));
+    panel['class-summon'].setAttribute('aria-pressed', String(classId === 'summon'));
     panel.pause.disabled = !scene;
     panel.seek.disabled = !scene;
     panel.pause.textContent = scene && room.held ? 'Resume' : 'Pause';

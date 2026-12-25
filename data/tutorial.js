@@ -1,7 +1,7 @@
 export const TUTORIAL_GROUPS = [
   { id: 'basics', title: { standard: 'Basics', simple: 'Basics' }, lessons: ['moving', 'attacking', 'heavy', 'dash'] },
   { id: 'combat', title: { standard: 'Combat', simple: 'Fighting' }, lessons: ['enemies', 'colors', 'defend', 'stun', 'skill'] },
-  { id: 'world', title: { standard: 'World', simple: 'The world' }, lessons: ['levels', 'map', 'boss', 'saving'] },
+  { id: 'world', title: { standard: 'World', simple: 'The world' }, lessons: ['levels', 'map', 'boss', 'saving', 'beyond'] },
 ];
 
 export const TUTORIAL_BASICS = ['moving', 'attacking', 'heavy', 'dash'];
@@ -85,8 +85,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Release', simple: 'Let go' },
         text: {
-          standard: 'Release at full charge to unleash the heavy attack.',
-          simple: 'Now let go of the button.',
+          standard: 'Release at full charge. {heavyEffect}',
+          simple: 'Now let go of the button. {heavyEffectSimple}',
         },
         keys: ['HOLD LMB'],
         task: { type: 'heavyRelease' },
@@ -585,6 +585,69 @@ export const TUTORIAL_LESSONS = [
       },
     ],
   },
+  {
+    id: 'beyond',
+    number: 14,
+    room: 'saving',
+    title: { standard: 'What comes later', simple: 'Later on' },
+    summary: { standard: 'Dungeons, towns and new pages.', simple: 'New things to find.' },
+    steps: [
+      {
+        title: { standard: 'Your book grows', simple: 'Your book grows' },
+        text: {
+          standard: 'Your book starts with Stats, Level, Skills and Inventory. More pages appear when you can use them: Class, [[Titles|title]], Companion, [[Quests|quest]] and Memories.',
+          simple: 'New pages appear in your book when you need them.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'Titles', simple: 'Titles' },
+        text: {
+          standard: 'Special deeds earn [[titles|title]] on every difficulty. Wear up to 3 at once on the Titles page to use their effects.',
+          simple: 'Do special things to get titles. Wear them to get stronger.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'Companion', simple: 'A friend' },
+        text: {
+          standard: 'You do not have to walk alone. A companion never fights, but she helps in small ways, and your [[bond]] with her only grows. [[Keepsakes|keepsake]] from dungeon bosses sit on her page.',
+          simple: 'You can find a friend. She helps you, and she likes gifts.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'Dungeons', simple: 'Dungeons' },
+        text: {
+          standard: 'From {challengerName} on, [[dungeon gates|dungeon gate]] open on the map. Clear the rooms, pick [[blessings|blessing]] and beat the boss at the end. Rank A dungeons on {apexName} give an [[Octa Crystal]].',
+          simple: 'Later you can enter dungeons. Beat the boss at the end.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'Towns and quests', simple: 'Towns' },
+        text: {
+          standard: 'On {apexName} there are a kingdom and villages. Press {talkKey} to talk. A gold ! offers a [[quest]] and a green ? pays you. The Quests page holds up to {maxQuests}.',
+          simple: 'In {apexName} there are towns. A gold ! means someone needs help.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+      {
+        title: { standard: 'Memories', simple: 'Memories' },
+        text: {
+          standard: 'On {apexName} you can uncover an old story. What you find is kept on the Memories page, where you can watch it again.',
+          simple: 'You find old memories. Watch them again in your book.',
+        },
+        keys: [],
+        hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
+      },
+    ],
+  },
 ];
 
 export const TUTORIAL_EXHIBITS = {
@@ -618,6 +681,12 @@ export const TUTORIAL_EXHIBITS = {
   },
 };
 
+export const TUTORIAL_HEAVY = {
+  melee: { effect: 'You dash forward with a huge swing.', effectSimple: 'You swing very hard.' },
+  ranged: { effect: 'A huge arrow flies out and can [[pierce]].', effectSimple: 'You shoot a huge arrow.' },
+  summon: { effect: 'A wolf leaps to your cursor, hits every enemy there, then fights beside you for up to {callLife}s ([[beast]]).', effectSimple: 'A wolf jumps to your cursor and helps you fight.' },
+};
+
 export const TUTORIAL_DEFEND = {
   melee: {
     name: 'parry',
@@ -629,6 +698,12 @@ export const TUTORIAL_DEFEND = {
     name: 'evade',
     effect: 'You slide out of the way, and enemies slow down for {evadeSlow}s.',
     effectSimple: 'You slide away from gold attacks.',
+    success: 'Evade',
+  },
+  summon: {
+    name: 'evade',
+    effect: 'You slide out of the way, and enemies slow down for {evadeSlow}s. Your beasts do not.',
+    effectSimple: 'You slide away from gold attacks. Your beasts keep biting.',
     success: 'Evade',
   },
 };

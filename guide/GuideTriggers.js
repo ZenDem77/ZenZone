@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
 import { GUIDE_MOMENTS } from '../data/guide.js';
+import { BookPages } from '../systems/BookPages.js';
 
 export class GuideTriggers {
   constructor(guide) {
@@ -36,6 +37,7 @@ export class GuideTriggers {
     if (this.nearEntrance(state)) this.guide.request('bossEntrance');
     const difficulty = GUIDE_MOMENTS.find((moment) => moment.difficulty === state.game.run.difficulty);
     if (difficulty) this.guide.request(difficulty.id);
+    GUIDE_MOMENTS.filter(({ page }) => page && BookPages.isOpen({ id: page }, state.game.run, player)).forEach(({ id }) => this.guide.request(id));
     this.observePickups(player);
     if (this.canLevel(state)) this.guide.request('levelUp');
     if (player.hp < player.maxHp * CONFIG.guide.triggers.lowHp) this.guide.request('heal');

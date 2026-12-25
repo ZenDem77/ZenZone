@@ -115,8 +115,16 @@ export const GLOSSARY_TERMS = [
     id: 'heavy attack',
     term: { standard: 'Heavy attack', simple: 'Big hit' },
     definition: {
-      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings; the Archer fires a huge arrow that can [[pierce]]. It has a {heavyCooldown}s [[cooldown]].',
+      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], and the Summoner calls a [[beast]] to the cursor. It has a {heavyCooldown}s [[cooldown]].',
       simple: 'Hold the left button. Let go for a big hit.',
+    },
+  },
+  {
+    id: 'beast',
+    term: { standard: 'Beast', simple: 'Beast' },
+    definition: {
+      standard: 'An animal the Summoner calls with a bell. Nothing can hurt it. It attacks the enemy your last shot hit, then a boss, then the nearest enemy fighting you. If you do not attack for {calmTime}s, it stops and comes back to you.',
+      simple: 'An animal that fights for the Summoner. Shoot an enemy, and it bites that one.',
     },
   },
   {

@@ -56,19 +56,14 @@ export class HeavyDodgeBehavior {
   lane(release) {
     const { enemy } = this.brain;
     const direction = { x: Math.cos(release.angle), y: Math.sin(release.angle) };
-    const halfWidth = this.halfWidth(release);
     const along = (enemy.x - release.x) * direction.x + (enemy.y - release.y) * direction.y;
     const across = (enemy.x - release.x) * -direction.y + (enemy.y - release.y) * direction.x;
     const lane = { direction, across };
-    if (along >= -enemy.radius && along <= release.length + enemy.radius && Math.abs(across) <= halfWidth + enemy.radius) return lane;
-    if (!release.melee) return null;
     const center = { x: release.x + direction.x * release.length, y: release.y + direction.y * release.length };
-    return CombatSystem.circleInArc(center, release.angle, release.reach, this.settings.fanArcDegrees, enemy) ? lane : null;
-  }
-
-  halfWidth(release) {
-    if (release.melee) return (release.radius * 2 + CONFIG.heavyAttack.meleePreview.lane.padding) / 2;
-    return CONFIG.classAttacks.ranged.arrow.radius * CONFIG.classHeavy.ranged.arrow.maxScale;
+    if (release.landing) return Math.hypot(enemy.x - center.x, enemy.y - center.y) <= release.landing.radius + enemy.radius ? lane : null;
+    if (along >= -enemy.radius && along <= release.length + enemy.radius && Math.abs(across) <= release.halfWidth + enemy.radius) return lane;
+    if (!release.fan) return null;
+    return CombatSystem.circleInArc(center, release.angle, release.fan.reach, this.settings.fanArcDegrees, enemy) ? lane : null;
   }
 
   start(clock, world) {

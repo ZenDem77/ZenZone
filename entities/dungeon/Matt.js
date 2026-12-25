@@ -34,10 +34,10 @@ export class Matt extends DungeonBoss {
 
   blocksHit(attacker, attackType, world) {
     if (!attacker || !this.barkUp || !this.frontFaces(Math.atan2(attacker.y - this.y, attacker.x - this.x))) return false;
-    if (attackType !== 'normal' && attackType !== 'heavy') return false;
-    const { heavyChip, face, sparks } = this.kit.bark;
+    const { chips, face, sparks } = this.kit.bark;
+    if (!chips[attackType]) return false;
     const direction = CombatSystem.directionBetween(this, attacker);
-    this.bark -= attackType === 'heavy' ? heavyChip : 1;
+    this.bark -= chips[attackType];
     this.barkHitAt = this.time;
     if (this.bark <= 0) this.breakBark(world);
     if (attackType === 'heavy') return false;

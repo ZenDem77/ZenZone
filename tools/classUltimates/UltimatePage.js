@@ -5,7 +5,7 @@ import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
 import { FieldState } from './FieldState.js';
 
-const LOOKS = ['dawnbringer', 'warbringer', 'astralHunter', 'stormlord'];
+const LOOKS = ['dawnbringer', 'warbringer', 'astralHunter', 'stormlord', 'wildSovereign', 'titanWarden', 'wildheart'];
 const SLOW = 0.3;
 const FOES = [{ type: 'elite', x: 200, y: 0 }, { type: 'common', x: 260, y: 70 }, { type: 'common', x: 170, y: -90 }, { type: 'legend', x: 330, y: -30 }];
 const TEXT = {
@@ -55,13 +55,13 @@ export class UltimatePage {
   }
 
   arrange() {
-    const { classDef, branch } = CLASSES.flatMap((entry) => entry.paths.map((path) => ({ classDef: entry, branch: path }))).find((entry) => entry.branch.final.id === this.look);
+    const { classDef, path } = CLASSES.flatMap((entry) => entry.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3)).map((build) => ({ classDef: entry, path: build }))).find((entry) => entry.path.at(-1) === this.look);
     this.game.running = false;
     this.game.startRun(classDef.id, 1);
     this.game.run.guide.skipped = true;
     this.game.guide.reset();
     this.field.closeGuide?.();
-    this.field.arrange(ClassSystem.fullPath(branch, 3), FOES);
+    this.field.arrange(path, FOES);
   }
 
   async play(solid) {

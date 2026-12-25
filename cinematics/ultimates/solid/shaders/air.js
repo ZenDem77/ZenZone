@@ -75,13 +75,56 @@ vec4 medium(vec3 p) {
 }
 `;
 
+const HUNT = `
+vec4 medium(vec3 p) {
+  vec3 q = p - uHeart;
+  float along = dot(q.xz, uAim.xz), side = dot(q.xz, vec2(-uAim.z, uAim.x)), h = max(p.y, 0.), wide = uShaft.x;
+  float ahead = smoothstep(uShaft.z, uShaft.z - 5., along) * smoothstep(-uShaft.w - 4., -uShaft.w + 6., along);
+  vec3 w = vec3(along * .32 - uTime * 3.4, h * .7 - uTime * .4, side * .42);
+  float cloud = layered(w + layered3(w * .7 + 3., 2) * .8, 4), low = exp(-h * .62);
+  float lane = exp(-pow(abs(side) / wide, 3.)), crest = exp(-pow((along - uShaft.z + 3.) / 3.4, 2.));
+  float thick = max(cloud * 1.8 - .56, 0.) * lane * ahead * (low + crest * exp(-h * .24) * .6) * uShaft.y;
+  float mist = exp(-h * 1.1) * layered(vec3(p.xz * .2 + uTime * .2, uTime * .2), 3) * .05;
+  float strand = pow(noise(vec3(along * .16 - uTime * 6., h * 2.6, side * 2.6)), 6.) * lane * ahead * exp(-h * .5);
+  return vec4(uGlowColor * (thick * .30 + mist * .35) + uDeepColor * thick * .5 + uHotColor * strand * .7 * uShaft.y, thick * 1.05 + mist * .5);
+}
+`;
+
+const MOUNTAIN = `
+vec4 medium(vec3 p) {
+  vec3 q = p - uHeart;
+  float r = length(q.xz), h = max(p.y, 0.), reach = uShaft.x, high = uShaft.z, angle = atan(q.z, q.x);
+  vec3 w = vec3(q.xz * .34, h * .42 - uTime * 1.2);
+  float cloud = layered(w + layered3(w * .8 + 4., 2) * .9, 4);
+  float ring = exp(-pow((r - reach) / (1.6 + reach * .22), 2.)) * smoothstep(high * (.6 + cloud), 0., h);
+  float thick = max(cloud * 1.75 - .52, 0.) * ring * uShaft.y;
+  float shaft = exp(-r * r / 110.) * pow(noise(vec3(cos(angle) * 3., sin(angle) * 3., uTime * .25)), 2.4) * smoothstep(0., 10., h) * uShaft.w;
+  float low = exp(-h * .8) * layered(vec3(p.xz * .2, uTime * .3), 3) * .05;
+  return vec4(uGlowColor * (thick * (.24 + 1.4 * exp(-h * .5) * exp(-r / 9.)) + shaft * .16 + low * .5) + uDeepColor * thick * .4, thick * 1.35 + low);
+}
+`;
+
+const HEART = `
+vec4 medium(vec3 p) {
+  vec3 q = p - uHeart - vec3(0., uAim.y, 0.);
+  float d2 = dot(q, q), r = sqrt(d2), h = max(p.y, 0.), flat_ = length(q.xz), angle = atan(q.z, q.x), wide = uShaft.x;
+  float swirl = pow(noise(vec3(q / max(r, .1) * 3.4 + r * .3 - uTime * 1.6)), 3.) * 3.;
+  float shell = exp(-pow((r - wide) / (.5 + wide * .12), 2.)) * (.4 + swirl);
+  float core = .30 / (.10 + d2) + exp(-d2 * .5) * swirl * .4;
+  float petals = pow(max(sin(angle * 2.5 + flat_ * .22 - uTime * 1.4), 0.), 6.) * exp(-pow((flat_ - uShaft.z) / (1. + uShaft.z * .3), 2.)) * exp(-h * .7);
+  float mist = exp(-h * .9) * layered(vec3(p.xz * .24, uTime * .3), 3) * .05;
+  vec3 light = mix(uGlowColor, uHotColor, .4) * core * uShaft.y + uGlowColor * (shell * .45 * uShaft.w + petals * 1.1 * uShaft.w + mist * .5);
+  return vec4(light, .008 + mist * .4);
+}
+`;
+
 export const airOf = (kind) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
 uniform vec3 uHeart, uGlowColor, uHotColor, uDeepColor, uAim, uKey;
 uniform vec4 uShaft, uBolt;
 uniform vec2 uBound;
-${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM }[kind]}
+${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART }[kind]}
 void main() {
   vec3 dir = lookThrough(vSpot);
   float wall = awayAt(vSpot) / max(dot(dir, uForward), .05), from = 0., to = min(wall, 130.);

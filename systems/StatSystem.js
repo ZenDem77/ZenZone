@@ -55,13 +55,8 @@ export class StatSystem {
   }
 
   static referenceStats(level) {
-    const average = (key) => CLASSES.reduce((total, classDef) => total + StatSystem.levelValue(classDef, key, level), 0) / CLASSES.length;
-    return {
-      damage: average('damage'),
-      maxHp: average('maxHp'),
-      defense: average('defense'),
-      penetration: average('penetration'),
-    };
+    const typical = { statMultipliers: CONFIG.statGrowth.reference };
+    return Object.fromEntries(['damage', 'maxHp', 'defense', 'penetration'].map((key) => [key, StatSystem.levelValue(typical, key, level)]));
   }
 
   static enemyStats(tierId, level, difficulty) {

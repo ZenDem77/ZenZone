@@ -17,7 +17,7 @@ const pathOf = (branch) => ClassSystem.fullPath(branch, 3);
 const branches = CLASSES.flatMap((classDef) => classDef.paths.map((branch) => ({ classDef, branch })));
 
 const arena = (id) => {
-  const { classDef, branch } = branches.find((entry) => entry.branch.final.id === id);
+  const { classDef, branch } = branches.find((entry) => entry.branch.finals[0].id === id);
   const game = newRun(classDef.id);
   const state = game.currentState;
   Object.assign(state, { enemies: [], camps: null });
@@ -126,7 +126,7 @@ test('hits, parries and perfect dodges charge it, extra targets count for less, 
 
 test('every ultimate freezes the fight for over 2 seconds, lands once for x10, and guards you after', () => {
   for (const { branch } of branches) {
-    const { game, state, player } = arena(branch.final.id);
+    const { game, state, player } = arena(branch.finals[0].id);
     const enemy = dummy(state, 200);
     const unit = DamageSystem.calculate(player, enemy, 'normal');
     game.update();
@@ -135,10 +135,10 @@ test('every ultimate freezes the fight for over 2 seconds, lands once for x10, a
     const { duration, landAt } = state.ultimateScene;
     assert.ok(duration >= 2);
     while (state.ultimateScene.time < landAt - 0.05) { game.update(); game.render(); }
-    assert.equal(enemy.hp, HP, branch.final.id);
+    assert.equal(enemy.hp, HP, branch.finals[0].id);
     finish(game, state);
     near(game.clock, clock);
-    near((HP - enemy.hp) / unit, 10, branch.final.id);
+    near((HP - enemy.hp) / unit, 10, branch.finals[0].id);
     assert.equal(player.isInvincible(game.clock + CONFIG.ultimate.guardAfter - 0.05), true);
     assert.equal(state.camera.baseZoom, 1);
   }

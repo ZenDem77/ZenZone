@@ -28,7 +28,7 @@ export class HeroGear {
   }
 
   collar(part) {
-    const { rows, thick } = HERO_MODEL.collar;
+    const { thick, [part.stance ?? 'rows']: rows } = HERO_MODEL.collar;
     return rows.flatMap(({ y, rise, turn, size }) => {
       const angle = (turn / part.count) * TAU;
       const place = ([x, z]) => [(x * Math.cos(angle) - z * Math.sin(angle)) * size, (x * Math.sin(angle) + z * Math.cos(angle)) * size];
@@ -52,9 +52,9 @@ export class HeroGear {
 
   padPieces(ball) {
     const { y: high, thick, gem, lift } = HERO_MODEL.pad;
-    return this.pads.flatMap(({ x, y, r, color }) => [-1, 1].map((side) => {
+    return this.pads.flatMap(({ x, y, r, color, stance }) => [-1, 1].map((side) => {
       const small = r < gem;
-      const at = [y * side, small ? high + lift : high, -x];
+      const at = [y * side, HERO_MODEL.stances[stance]?.y ?? (small ? high + lift : high), -x];
       return { mesh: ball, frame: Frame.of({ at, x: [r, 0, 0], y: [0, r * thick, 0], z: [0, 0, r] }), color, bold: !small, shine: small ? 0.25 : 0 };
     }));
   }
