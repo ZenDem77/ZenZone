@@ -6,10 +6,10 @@ import { FallingHalf } from './FallingHalf.js';
 const UP = [0, 1, 0];
 
 export class CutBody {
-  constructor({ rim, thick, plane, axes, at, scale, late = 0 }, settings) {
+  constructor({ rim, thick, plane, axes, at, scale, late = 0, floor = () => 0 }, settings) {
     const face = FallingHalf.carry(axes, plane);
     const upper = face[1] >= 0 ? 1 : -1;
-    Object.assign(this, { axes, at, scale, plane, late, settings, upper, clock: 0 });
+    Object.assign(this, { axes, at, scale, plane, late, floor, settings, upper, clock: 0 });
     const over = Vec.scale(face, upper);
     const down = Vec.add(Vec.scale(over, over[1]), UP, -1);
     this.rate = settings.pull * Math.max(settings.leastSlope, Vec.length(down));
@@ -53,7 +53,7 @@ export class CutBody {
     const { settings, axes, way, flat, tip, off, rate, late } = this;
     const speed = first ? Vec.scale(way, rate * (off - settings.wait - late)) : Vec.scale(flat, -settings.recoil);
     const spin = Vec.scale(tip, first ? settings.tip : -settings.topple);
-    return new FallingHalf({ axes, at: Vec.add(this.spotOf(half), way, first ? this.slid(off) : 0), points: half.points, size: this.scale }, { speed, spin }, settings);
+    return new FallingHalf({ axes, at: Vec.add(this.spotOf(half), way, first ? this.slid(off) : 0), points: half.points, size: this.scale, floor: this.floor }, { speed, spin }, settings);
   }
 
   advance(age) {

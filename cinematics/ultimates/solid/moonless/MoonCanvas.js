@@ -5,9 +5,21 @@ import { MorningCanvas } from '../../../morning/solid/MorningCanvas.js';
 
 const { depth: DEPTH } = SOLID_MORNING.units;
 const { rays: RAYS, streak: STREAK } = LENS;
-const { units, mirror } = MOONLESS_LOOK;
+const { units, mirror, wound } = MOONLESS_LOOK;
 
 export class MoonCanvas extends MorningCanvas {
+  constructor() {
+    super({ ...LENS.context, alpha: true, premultipliedAlpha: true });
+  }
+
+  print(program) {
+    const { gl } = this;
+    this.resolve();
+    gl.disable(gl.BLEND);
+    this.show(this.scene.texture);
+    this.sweep(program, null, { uTexture: { unit: 0 } });
+  }
+
   resize(size) {
     super.resize(size);
     const { width, height } = this;
@@ -16,6 +28,8 @@ export class MoonCanvas extends MorningCanvas {
     this.rays = pair(RAYS.share);
     this.streak = pair(STREAK.share);
     this.blank = this.target(1, 1);
+    this.wound = this.target(wound, wound);
+    this.carved = null;
     this.mirror = this.room(Math.ceil(width * mirror.share), Math.ceil(height * mirror.share));
   }
 
@@ -30,6 +44,17 @@ export class MoonCanvas extends MorningCanvas {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, buffer);
     this.verify();
     return target;
+  }
+
+  carve(program, settings, { play, share }) {
+    const { gl, carved } = this;
+    if (carved?.play !== play || carved.share !== share) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      this.sweep(program, this.wound, settings);
+      this.carved = { play, share };
+    }
+    this.show(this.wound.texture, units.wound);
   }
 
   reflect(draw) {

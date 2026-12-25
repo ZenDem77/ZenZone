@@ -31,6 +31,22 @@ export const moonCut = (at, index) => {
   ];
 };
 
+export const boltAlong = (at, index, next) => {
+  const share = index / (PULSES.length - 1);
+  const pan = -SIDES[index] * 0.7;
+  const length = Math.min(0.26, next - at + 0.04);
+  return [
+    { kind: 'clip', at, clip: 'strike', bus: 'close', speed: 1.5 + share * 0.2, from: 0.01, length: Math.min(0.13, length), fadeIn: 0.001, fadeOut: 0.07, high: 520, gain: 0.62 + share * 0.5, drive: 1.6, pan, send: 0.14 },
+    { kind: 'clip', at: at + 0.004, clip: 'bolt', bus: 'close', speed: 1.35 + share * 0.35, from: (index * 0.29) % 0.95, length, fadeIn: 0.002, fadeOut: length * 0.6, high: 900, gain: 1 + share * 0.9, drive: 2, pan: [[0, pan], [length, -pan]], send: 0.12 },
+  ];
+};
+
+export const thunderBreaks = (at) => [
+  { kind: 'clip', at, clip: 'strike', bus: 'close', wide: 0.6, speed: 1, length: 1.3, fadeIn: 0.001, fadeOut: 0.95, gain: 0.95, drive: 1.3, send: 0.4 },
+  { kind: 'clip', at: at + 0.02, clip: 'thunder', bus: 'close', wide: 0.8, speed: 0.82, length: 3.6, fadeIn: 0.004, fadeOut: 2.2, gain: [[0, 1], [0.6, 0.9], [1.8, 0.7], [3.6, 0]], drive: 1.6, pan: [[0, -0.2], [3.6, 0.3]], send: 0.35 },
+  { kind: 'clip', at: at + 0.34, clip: 'strike', wide: 0.9, speed: 0.72, from: 0.05, length: 2.8, fadeIn: 0.02, fadeOut: 2.1, low: 2600, gain: [[0, 0.6], [2.8, 0]], pan: 0.3, send: 0.5 },
+];
+
 export const underCuts = (from, times, until) => {
   const beats = times.map((at, index) => ({ at: at - from, next: (times[index + 1] ?? until) - from, pitch: PULSES[index], power: 0.3 + index * 0.022 }));
   return {

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FINALS, arena, cast, enemyAt, hurt, left, play, prepare, quietly, withGl } from './helpers/solid.mjs';
 import { Track } from '../cinematics/worldEnd/Track.js';
+import { FallingHalf } from '../cinematics/ultimates/solid/moonless/FallingHalf.js';
+import { MoonSolid } from '../cinematics/ultimates/solid/moonless/MoonSolid.js';
+import { Ruin } from '../cinematics/ultimates/solid/Ruin.js';
 import { InkFrames } from '../cinematics/ultimates/solid/InkFrames.js';
 import { FlickerScene } from '../cinematics/flicker/FlickerScene.js';
 import { CONFIG } from '../data/config.js';
@@ -267,7 +270,7 @@ test('a slow computer drops the extras in order and keeps solid enemies, then fa
   assert.match(visit.game.ultimates.trouble.message, /slowly/);
 }));
 
-test('the scar and the dust stay on the ground for up to 2 seconds after the scene', () => {
+test('the mark stays on the ground for about 6 seconds after the scene, the dust for up to 2', () => {
   const flat = arena(ENTRY);
   cast(flat);
   play(flat);
@@ -276,12 +279,41 @@ test('the scar and the dust stay on the ground for up to 2 seconds after the sce
     play(visit, () => {}, some(5.5, 7.9));
     assert.equal(state.deathEffects.craters.length, 2);
     assert.ok(state.deathEffects.craters.every(({ age }) => age > 0 && age < 0.4));
-    for (let i = 0; i < 130; i++) {
-      game.update();
-      if (i % 20 === 0) game.render();
-    }
-    assert.equal(state.deathEffects.craters.length, 0);
+    const wait = (seconds) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        game.update();
+        if (i % 20 === 0) game.render();
+      }
+      return state.deathEffects.craters.length;
+    };
+    assert.equal(wait(2.2), 1);
+    assert.equal(wait(3.2), 1);
+    assert.equal(wait(1.2), 0);
   });
+});
+
+test('the ground of the scene is printed onto the map once cold and once glowing, at its real place and size', () => solid(({ visit, state, picture, scene }) => {
+  const takes = [];
+  const { print } = picture;
+  picture.print = (take) => {
+    const made = print.call(picture, take);
+    takes.push({ ...take, ...made });
+    return made;
+  };
+  play(visit, () => {}, some(5.5, 6.1, 6.2, 7.9));
+  assert.deepEqual(takes.map(({ melt }) => melt > 0), [false, true]);
+  const [mark] = state.deathEffects.craters;
+  assert.equal(mark.prints.length, 2);
+  takes.forEach(({ x, y, reach, picture: { width, height } }) => {
+    assert.ok(Math.hypot(x - scene.ground.origin.x - scene.ruin.heart[0] * unit, y - scene.ground.origin.y - scene.ruin.heart[2] * unit) < 1e-6);
+    assert.ok(Math.abs(reach - scene.ruin.reach * unit) < 1e-6 && width === height);
+  });
+}));
+
+test('the shaders of Moonless Night keep the broken ground until the scene hands over', () => {
+  const { water, slab } = MoonSolid.sources('moonless');
+  assert.ok(water[1].includes('mix(1., broken, uPrint)') && !water[1].includes('uSoil * .2, smoothstep'));
+  assert.ok(!slab[1].includes(', uPlain), 1.)'));
 });
 
 test('Moonless Night plays with nobody but a far enemy, a crowd and enemies all around', () => {
@@ -309,4 +341,43 @@ test('Flicker keeps its own settings, whatever happens to Moonless Night', () =>
     Object.assign(colors, { hot: kept[1] });
     Object.assign(moon, { lift: kept[2] });
   }
+});
+
+test('the rift crosses the whole attack area, and the Ronin never stands in it', () => {
+  const { radius } = ENTRY.branch.finals[0].ultimate;
+  [0, 1.1, 2.4, -2.2].forEach((angle) => solid(({ scene: { ruin } }) => {
+    const { line: [from, to], wide, deep } = ruin.main;
+    assert.ok(Math.hypot(to[0] - from[0], to[1] - from[1]) * unit > 800);
+    assert.ok(wide * 2 * unit > 95 && deep > 3);
+    assert.ok(ruin.gapTo([0, 0, 0]) > 1);
+    ruin.cuts.forEach((cut) => {
+      assert.ok(Ruin.edge(cut, [0, 0]) > 0.7);
+      cut.line.forEach((end) => assert.ok(Math.hypot(...end) * unit < radius + 25));
+    });
+  }, [[Math.cos(angle) * 200, Math.sin(angle) * 200]]));
+});
+
+test('whoever survives over the rift keeps rock under their feet', () => {
+  const spots = Array.from({ length: 10 }, (_, index) => [Math.cos(index * 0.63) * 120, Math.sin(index * 0.63) * 120, { tier: 'elite', hp: 1e9 }]);
+  solid(({ visit, scene }) => {
+    const over = visit.foes.filter((foe) => scene.ruin.gapTo(scene.ground.place(foe)) < 0);
+    assert.ok(over.length > 0);
+    over.forEach((foe) => {
+      const [x, , z] = scene.ground.place(foe);
+      assert.ok(scene.isles.some(([across, along, size]) => Math.hypot(x - across, z - along) < 0.01 && size > 0));
+    });
+  }, spots);
+});
+
+test('a half that falls into the rift sinks to its bed and never jumps back out', () => {
+  const settings = MOONLESS_LOOK.body.fall;
+  const points = [[-0.5, -0.4, 0], [0.5, -0.4, 0], [0, 0.6, 0.1]];
+  const half = new FallingHalf({ axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], at: [0, 1, 0], points, size: 1, floor: ([x]) => (x < 1 ? -3 : 0) }, { speed: [1.1, 0, 0], spin: [0, 0, 1] }, settings);
+  let high = half.at[1];
+  for (let step = 0; step < 480; step++) {
+    half.step(1 / 240, step / 240);
+    assert.ok(half.at[1] < high + 0.1);
+    high = half.at[1];
+  }
+  assert.ok(half.at[0] > 1 && half.at[1] < -1.8);
 });

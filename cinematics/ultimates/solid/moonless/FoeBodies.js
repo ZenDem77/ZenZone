@@ -14,6 +14,7 @@ export class FoeBodies {
     this.meshes = Array.from({ length: most }, () => shelf.mesh([0, 0, 0, 0, 0, 1], { parts: [3, 3], places: null }));
     this.shapes = [];
     this.count = 0;
+    this.floor = () => 0;
   }
 
   take(sheet, count) {
@@ -65,7 +66,7 @@ export class FoeBodies {
   }
 
   fallen(index, { shape: { rim, thick }, ...body }) {
-    this.cuts[index] ??= new CutBody({ rim, thick, ...body }, this.settings.fall);
+    this.cuts[index] ??= new CutBody({ rim, thick, ...body, floor: this.floor }, this.settings.fall);
     return this.cuts[index];
   }
 

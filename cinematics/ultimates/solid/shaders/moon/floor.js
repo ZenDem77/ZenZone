@@ -1,9 +1,10 @@
 import { groundOf } from '../field.js';
+import { CRUST, riven } from './rift.js';
 import { moonlit } from './sheet.js';
 
 export const RINGS = 10;
 
-export const FLOOR_FRAGMENT = moonlit(groundOf({
+export const FLOOR_FRAGMENT = riven(moonlit(groundOf({
   given: `
 uniform sampler2D uMirror;
 uniform vec4 uFlood, uMirrorSet, uRings[${RINGS}];
@@ -40,7 +41,7 @@ vec3 mirrored(vec2 at, float rough, float turn) {
   return sum / total;
 }
 `,
-  added: `float shore = uFlood.y + (noise(vec3(vPoint.xz * .55, 5.)) - .5) * 2.2 - length(vPoint.xz), flood = uFlood.x * smoothstep(0., 1.1, shore);
+  added: `${CRUST}float shore = uFlood.y + (noise(vec3(vPoint.xz * .55, 5.)) - .5) * 2.2 - length(vPoint.xz), flood = uFlood.x * smoothstep(0., 1.1, shore) * (1. - .86 * broken);
   if (flood > .003) {
     float pool = smoothstep(.34, .56, layered(vec3(vPoint.xz * .19, 11.), 4)), calm = 1. / (1. + far * .06);
     vec2 tilt = ringed(vPoint.xz) * uFlood.w + (noise3(vec3(vPoint.xz * vec2(1.3, 1.9), uTime * .55)).xy - .5) * .055 * uFlood.z + grain.xy * .10 * (1. - pool) * near;
@@ -58,4 +59,4 @@ vec3 mirrored(vec2 at, float rough, float turn) {
     c = mix(c, wet, flood) + mix(uGlowColor, uHotColor, .4) * exp(-shore * shore * 1.6) * uFlood.x * .22 * step(uFlood.y, 60.);
   }
   `,
-}));
+})));

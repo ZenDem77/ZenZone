@@ -5,8 +5,11 @@ import { Frame } from '../../../worldEnd/solid/gl/Frame.js';
 import { Vec } from '../../../worldEnd/solid/gl/Vec.js';
 import { Track } from '../../../worldEnd/Track.js';
 import { InkReel } from '../../InkReel.js';
+import { MoonBranches } from '../moonless/MoonBranches.js';
 import { MoonCamera } from '../moonless/MoonCamera.js';
 import { MoonStage } from '../moonless/MoonStage.js';
+import { RiftAir } from '../moonless/RiftAir.js';
+import { Ruin } from '../Ruin.js';
 import { SolidPlay } from '../SolidPlay.js';
 import { MoonPlay } from './MoonPlay.js';
 
@@ -32,7 +35,33 @@ export class MoonlessPlay extends MoonPlay {
   }
 
   get ruinAim() {
-    return this.toward;
+    const { toward, crowd } = this;
+    const burden = (aim) => {
+      const ruin = new Ruin(this.wounds(), this.base, aim);
+      return this.standing.filter((foe) => ruin.gapTo(this.ground.place(foe)) < 0).length * 100 + ruin.gapTo(crowd);
+    };
+    const away = Vec.scale(toward, -1);
+    return burden(toward) <= burden(away) ? toward : away;
+  }
+
+  get standing() {
+    return this.ground.foes.filter((foe) => !this.fell(foe));
+  }
+
+  get isles() {
+    const { around, own } = this.script.rift.isles;
+    const near = this.standing.map((foe) => ({ spot: this.ground.place(foe), size: (foe.radius / SOLID_ULTIMATE.unit) * around })).map(({ spot, size }) => ({ spot, size, gap: this.ruin.gapTo(spot) - size }));
+    return [[0, 0, own, 0], ...near.filter(({ gap }) => gap < 0).sort((a, b) => a.gap - b.gap).map(({ spot, size }) => [spot[0], spot[2], size, 0])];
+  }
+
+  floorAt(spot) {
+    const { edge, low } = this.script.rift.bed;
+    const { main } = this.ruin;
+    return this.ruin.gapTo(spot) < -main.wide * edge ? -main.deep * low : 0;
+  }
+
+  falling(time) {
+    return Track.at(this.script.rift.falls, time);
   }
 
   plan() {
@@ -52,6 +81,8 @@ export class MoonlessPlay extends MoonPlay {
     this.puffs = this.planBits(38);
     this.motes = this.planBits(70);
     this.falls = [];
+    this.rift = new RiftAir(this, script.rift);
+    this.branches = new MoonBranches(this, script.branches);
     const aim = Math.atan2(this.aim[2], this.aim[0]);
     this.ahead = this.planBits(script.wake.count).map((bit) => ({ ...bit, angle: aim + (bit.angle / Math.PI - 1) * script.wake.fan }));
   }
@@ -214,7 +245,7 @@ export class MoonlessPlay extends MoonPlay {
       if (age <= 0 || age >= 1 || weight < least) return;
       this.motes.slice(index % 40, (index % 40) + puffs).forEach(({ angle, speed: own, lift, wide, turn, seed }) => {
         const far = speed * (0.5 + own) * Track.ease('out', age) * weight;
-        const spot = [hit.at[0] + Math.cos(angle) * far, 0.08 + high * lift * age, hit.at[2] + Math.sin(angle) * far];
+        const spot = [hit.at[0] + Math.cos(angle) * far, hit.at[1] + 0.08 + high * lift * age, hit.at[2] + Math.sin(angle) * far];
         dust.add(spot, size * wide * (0.35 + age) * weight, this.script.colors.dust, power * weight * (1 - age) ** 1.5 * Math.min(1, age * 14), seed, { turn: turn + age, stretch: 1.5 });
       });
     });
@@ -275,6 +306,7 @@ export class MoonlessPlay extends MoonPlay {
     return [
       { at: spot, power: time < this.script.hidden[0] ? 0 : Math.max(flash, base), color },
       { at: this.mouth ?? [0, 1, 0], power: Track.at(blade, time), color },
+      this.rift.lamp(time),
     ];
   }
 
@@ -394,6 +426,8 @@ export class MoonlessPlay extends MoonPlay {
     this.mouth = Frame.carry(hero.model, hero.weapon.worn.at);
     if (time < this.tempo.snap + 0.03) this.cuts.forEach((cut) => this.renderLine(streaks, eye, cut, time));
     this.renderShards(streaks, time);
+    this.rift.glow(time, streaks);
+    if (!this.inking) this.branches.render(streaks, time, eye);
     glint.forEach((star) => this.flare(streaks, eye, (time - star.from) / star.life, star));
     if (time >= vanish.from) this.spray(streaks, this.ashes, time, { ...vanish, at: [0, 0.9, 0], speed: [2, 9], pull: -2 });
     if (time >= this.tempo.snap) this.spray(streaks, this.flecks, time, { ...flecks, at: Vec.add(this.heart, this.aim, 3), from: this.tempo.snap });
@@ -458,6 +492,7 @@ export class MoonlessPlay extends MoonPlay {
     this.blast(dust, this.puffs, time, { ...burst, at: Vec.add(this.heart, this.aim, burst.ahead) });
     this.blast(dust, this.ahead, time, { at: this.heart, ...wake });
     this.thuds(time, dust);
+    this.rift.dust(time, dust);
     if (time < hidden[0] || time > hidden[1] + 0.5) return;
     this.cuts.forEach(({ at, heart, way, reach }) => {
       const age = (time - at) / 0.5;

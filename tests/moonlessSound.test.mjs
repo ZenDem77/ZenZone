@@ -95,7 +95,11 @@ test('the click stands alone: a tenth of a second of real silence follows it', (
 test('each cut and the hit sound on the frame they are seen', () => {
   const starts = (name) => layers.filter(({ clip }) => clip?.startsWith(name)).map(({ at }) => at);
   cuts.forEach((cut) => assert.ok(starts('slice').some((at) => Math.abs(at - cut) < 0.01), `${cut}`));
-  assert.ok(starts('thunder').some((at) => Math.abs(at - land) < 1e-6));
+  cuts.forEach((cut) => assert.ok(starts('bolt').some((at) => at - cut >= 0 && at - cut < 0.01), `lightning at ${cut}`));
+  layers.filter(({ clip, at }) => ['bolt', 'strike'].includes(clip) && at < still).forEach(({ at, length }) => assert.ok(at + length <= still + 0.01, 'no lightning in the silence'));
+  assert.ok(layers.some(({ clip, at, length }) => clip === 'thunder' && at - land < FRAME * 2 && length > 3));
+  assert.ok(starts('strike').some((at) => Math.abs(at - land) < 1e-6));
+  assert.ok(starts('thunder-crack').some((at) => Math.abs(at - land) < 1e-6));
   assert.ok(starts('click').some((at) => Math.abs(at - click) < 0.02));
   assert.ok(starts('sheathe').every((at) => at > still && at < click));
   const { out } = MOONLESS_SCRIPT.still;

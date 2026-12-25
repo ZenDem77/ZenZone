@@ -1,7 +1,7 @@
 import { SCORE } from '../worldEnd/score.js';
 import { heartbeat } from '../worldEnd/voices.js';
 import { MOONLESS_TIMES } from './moonless.js';
-import { guardOpens, hangingLine, homeClick, inkTick, moonChord, moonCut, moonDies, nightOpens, nightWind, sheathing, skySplits, steelRises, stonesFall, temple, underCuts, waterReturns } from './moonlessVoices.js';
+import { boltAlong, guardOpens, hangingLine, homeClick, inkTick, moonChord, moonCut, moonDies, nightOpens, nightWind, sheathing, skySplits, steelRises, stonesFall, thunderBreaks, temple, underCuts, waterReturns } from './moonlessVoices.js';
 
 const { cuts, draw, push, dark, still, click, land, rise } = MOONLESS_TIMES;
 const RONIN = 'assets/audio/ronin';
@@ -12,7 +12,7 @@ const COMBAT = 'assets/audio/combat';
 const several = (name, count, folder) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`${name}-${index + 1}`, `${folder}/${name}-${index + 1}.wav`]));
 
 const files = {
-  ...Object.fromEntries(['bell', 'water', 'cloth-1', 'cloth-2', 'drop'].map((name) => [name, `${OWN}/${name}.wav`])),
+  ...Object.fromEntries(['bell', 'water', 'cloth-1', 'cloth-2', 'drop', 'strike', 'bolt', 'thunder'].map((name) => [name, `${OWN}/${name}.wav`])),
   ...Object.fromEntries(['ice-cracks', 'ice-break', 'ice-howl', 'ice-groan', 'lake-song', 'rockslide', 'thunder-crack'].map((name) => [name, `${WORLD}/${name}.wav`])),
   ...several('swing', 8, RONIN), ...several('slice', 2, `${COMBAT}/blade`), ...several('sweep', 2, `${COMBAT}/blade`), ...several('shatter', 2, `${COMBAT}/ice`),
   'clash-1': `${RONIN}/clash-1.wav`, 'clash-4': `${RONIN}/clash-4.wav`,
@@ -45,6 +45,7 @@ const itGoesOut = [
 
 const theCuts = [
   ...cuts.flatMap(moonCut),
+  ...cuts.flatMap((at, index) => boltAlong(at, index, cuts[index + 1] ?? still - 0.045)),
   underCuts(dark, cuts, still - 0.02),
   ...cuts.map((at, index) => hangingLine(at, index, click - 0.02)),
   { kind: 'noise', at: dark, length: still - dark, wide: 0.7, pitch: [[0, 380], [0.9, 3600], [1, 2600]], q: 0.7, gain: [[0, 0], [0.55, 0.08], [0.9, 0.22], [1, 0]], send: 0.3 },
@@ -66,6 +67,7 @@ const theClick = [
 
 const theMoonReturns = [
   ...nightOpens(land),
+  ...thunderBreaks(land),
   ...skySplits(land),
   ...stonesFall(land),
   waterReturns(5.9, 3.6),
@@ -80,7 +82,7 @@ export const MOONLESS_SCORE = {
   release: { at: 6.9, up: 1.1, broken: 0.05 },
   scene: {
     seconds: 9.8,
-    level: [[0, 0.5], [push, 0.5], [1.97, 0.5], [2.035, 0.07], [2.075, 0.07], [2.085, 0.42], [still, 0.42], [3.5, 0.6], [click - 0.04, 0.6], [click - 0.014, 0.05], [click - 0.01, 1.1], [click + CLICKING - 0.002, 1.1], [click + CLICKING, 0], [wake - 0.001, 0], [wake, 0.5], [land - 0.012, 0.5], [land - 0.006, 0.02], [land - 0.001, 0.02], [land, 0.45], [5.75, 0.42], [6.3, 0.4], [7.7, 0.4], [9.8, 0]],
+    level: [[0, 0.5], [push, 0.5], [1.97, 0.5], [2.035, 0.07], [2.075, 0.07], [2.085, 0.42], [still, 0.42], [3.5, 0.6], [click - 0.04, 0.6], [click - 0.014, 0.05], [click - 0.01, 1.1], [click + CLICKING - 0.002, 1.1], [click + CLICKING, 0], [wake - 0.001, 0], [wake, 0.5], [land - 0.012, 0.5], [land - 0.006, 0.02], [land - 0.001, 0.02], [land, 0.42], [5.75, 0.44], [6.3, 0.4], [7.7, 0.4], [9.8, 0]],
     layers: [...theMoon, ...itGoesOut, ...theCuts, ...theSilence, ...theClick, ...theMoonReturns],
   },
 };

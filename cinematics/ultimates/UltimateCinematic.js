@@ -125,6 +125,7 @@ export class UltimateCinematic {
   solidTimeline() {
     const { state, ultimate } = this;
     const { sound, solid: { script, score } } = ultimate.settings;
+    const wear = (take) => this.attempt(({ picture }) => this.mark?.wear(picture.print(take)));
     const { tempo, view: { calmAt } } = this.view.picture.play;
     const strike = () => {
       if (!this.sound) state.sound(`${sound}Solid`);
@@ -134,6 +135,7 @@ export class UltimateCinematic {
       ...(calmAt === undefined ? [] : [{ at: calmAt, action: () => state.enemies.forEach((enemy) => enemy.calm()) }]),
       ...(this.sound ? [{ at: score.release.at, action: () => this.sound?.release(score.release.up) }] : script.cues.map(({ slow, ...cue }) => ({ ...this.heard({ at: tempo.at(slow), ...cue }), slow: slow !== undefined }))),
       { at: this.strikeAt, lands: true, action: strike },
+      ...(script.prints ?? []).map(({ at, ...take }) => ({ at, action: () => wear(take) })),
     ].sort((a, b) => a.at - b.at);
   }
 
@@ -179,7 +181,8 @@ export class UltimateCinematic {
     const { state: { deathEffects, map }, ultimate: { origin, settings } } = this;
     const { ruin } = this.view.picture.play;
     const { scar, haze } = settings.solid.script;
-    deathEffects.addScar(new RuinScar(ruin, origin, scar, map));
+    this.mark = new RuinScar(ruin, origin, scar, map);
+    deathEffects.addScar(this.mark);
     if (haze) deathEffects.addScar(new RuinDust(ruin, origin, haze));
   }
 

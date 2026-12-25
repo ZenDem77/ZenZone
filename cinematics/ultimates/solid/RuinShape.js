@@ -22,7 +22,7 @@ export class RuinShape {
     return new NearGrid(Math.max(...wounds.map(({ size }) => size)) * slab.reach * 2);
   }
 
-  static pieces({ bowls, cuts, wounds }, random, grid) {
+  static pieces({ bowls, cuts, wounds, clear }, random, grid) {
     const kept = [];
     const found = [...bowls.flatMap((bowl) => RuinShape.around(bowl, random)), ...cuts.flatMap((cut) => RuinShape.along(cut, random))];
     found.forEach((piece) => {
@@ -30,6 +30,7 @@ export class RuinShape {
       const inside = (wound) => Ruin.edge(wound, piece.home) < -0.15 * piece.size;
       piece.edge = Math.min(piece.edge, ...others.filter(({ from }) => from <= piece.from + slab.same).map((wound) => Ruin.edge(wound, piece.home)));
       piece.until = Math.min(NEVER, ...others.filter((wound) => wound.from > piece.from + slab.same && inside(wound)).map(({ from }) => from));
+      if (piece.edge > 0 && Math.hypot(...piece.home) < clear) return;
       if (grid.around(piece.home).some(({ home, size, until }) => until > piece.from && Math.hypot(home[0] - piece.home[0], home[1] - piece.home[1]) < (size + piece.size) * slab.close)) return;
       kept.push(piece);
       grid.add(piece, piece.home);

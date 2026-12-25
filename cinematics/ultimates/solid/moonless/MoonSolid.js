@@ -1,7 +1,10 @@
 import { MOONLESS_LOOK } from '../../../../data/ultimates/moonlessLook.js';
+import { CONFIG } from '../../../../data/config.js';
 import { SOLID_ULTIMATE } from '../../../../data/ultimates/solid.js';
+import { Eye } from '../../../worldEnd/solid/gl/Eye.js';
 import { SCREEN_VERTEX } from '../../../worldEnd/solid/shaders/common.js';
 import { RAYS, STREAKED } from '../../../worldEnd/solid/shaders/post.js';
+import { ShadowMap } from '../../../morning/solid/ShadowMap.js';
 import { SOLID_VERTEX } from '../../../worldEnd/solid/shaders/solids.js';
 import { Vec } from '../../../worldEnd/solid/gl/Vec.js';
 import { GRASS_FRAGMENT, GROUND_VERTEX } from '../shaders/field.js';
@@ -10,15 +13,18 @@ import { BODY_CAST, BODY_FRAGMENT, BODY_VERTEX } from '../shaders/moon/body.js';
 import { FLOOR_FRAGMENT, RINGS } from '../shaders/moon/floor.js';
 import { MOON_FINISH, MOTION } from '../shaders/moon/lens.js';
 import { NIGHT } from '../shaders/moon/night.js';
+import { lasting, PRINTED } from '../shaders/moon/print.js';
 import { REEDS_VERTEX } from '../shaders/moon/reeds.js';
+import { CARVED, ISLES, riven, RIVEN_SLAB } from '../shaders/moon/rift.js';
 import { dusky, moonlit } from '../shaders/moon/sheet.js';
 import { STEEL_HERO } from '../shaders/moon/steel.js';
 import { UltimateSolid } from '../UltimateSolid.js';
 import { FoeBodies } from './FoeBodies.js';
 import { MoonCanvas } from './MoonCanvas.js';
 
+const { shade } = SOLID_ULTIMATE;
 const { units, mirror, motion, levels, body, lines, feet } = MOONLESS_LOOK;
-const DUSKY = ['stone', 'slab', 'block'];
+const DUSKY = ['stone', 'block'];
 const NONE = [0, 0, 0, 0];
 
 export class MoonSolid extends UltimateSolid {
@@ -33,10 +39,14 @@ export class MoonSolid extends UltimateSolid {
     DUSKY.forEach((name) => { sources[name] = [sources[name][0], dusky(sources[name][1])]; });
     return {
       ...sources,
+      slab: [sources.slab[0], dusky(lasting(RIVEN_SLAB))],
       night: [SCREEN_VERTEX, NIGHT],
-      water: [GROUND_VERTEX, FLOOR_FRAGMENT],
-      reeds: [REEDS_VERTEX, moonlit(GRASS_FRAGMENT)],
+      water: [GROUND_VERTEX, lasting(FLOOR_FRAGMENT)],
+      printed: [SCREEN_VERTEX, PRINTED],
+      reeds: [riven(REEDS_VERTEX), moonlit(GRASS_FRAGMENT)],
       ronin: [SOLID_VERTEX, STEEL_HERO],
+      carved: [SCREEN_VERTEX, CARVED],
+      glassSlab: [sources.slab[0], dusky(sources.slab[1])],
       body: [BODY_VERTEX, BODY_FRAGMENT],
       castBody: [BODY_VERTEX, BODY_CAST],
       beams: [SCREEN_VERTEX, BEAMS],
@@ -49,7 +59,7 @@ export class MoonSolid extends UltimateSolid {
 
   settle() {
     if (!super.settle()) return false;
-    Object.values(this.programs).forEach((program) => program.use({ uMirror: { unit: units.mirror } }));
+    Object.values(this.programs).forEach((program) => program.use({ uMirror: { unit: units.mirror }, uPitMap: { unit: units.wound } }));
     return true;
   }
 
@@ -60,6 +70,7 @@ export class MoonSolid extends UltimateSolid {
 
   open(state, ultimate, solid) {
     const play = super.open(state, ultimate, solid);
+    this.bodies.floor = (spot) => play.floorAt(spot);
     if (ultimate.actors) this.bodies.grow(ultimate.actors.length);
     return play;
   }
@@ -102,7 +113,7 @@ export class MoonSolid extends UltimateSolid {
 
   foeSpots() {
     const spots = super.foeSpots();
-    const [x, y, z] = this.figures.at(-1).at;
+    const [x, y, z] = this.figures.at(-1)?.at ?? [0, -1, 0];
     if (!this.deep || y < 0 || spots.uFoeCount >= SOLID_ULTIMATE.foes.most) return spots;
     spots.uFoes.all.set([x, y + feet.high, z, feet.wide], spots.uFoeCount * 4);
     return { ...spots, uFoeCount: spots.uFoeCount + 1 };
@@ -174,15 +185,62 @@ export class MoonSolid extends UltimateSolid {
     const [amount, front, waves, rings] = play.flood(time);
     const shown = level.mirror && amount > 0.003 && plain < 0.98 && eye.at[1] > 0.05;
     const all = new Float32Array(RINGS * 4);
+    const isles = new Float32Array(ISLES * 4);
+    const kept = play.isles.slice(0, ISLES);
+    kept.forEach((isle, index) => isles.set(isle, index * 4));
     play.rings(time).sort((a, b) => b[3] - a[3]).slice(0, RINGS).forEach((ring, index) => all.set(ring, index * 4));
-    Object.assign(settings, play.moonlight(time), { uFlood: [amount, front, waves, rings], uRings: { each: 4, all }, uMirrorSet: [1 / width, 1 / height, shown ? 1 : 0, mirror.strength], uDetail: level.detail, uBeam: level.beams ? play.beam(time) : NONE, ...this.steel(time) });
+    Object.assign(settings, play.moonlight(time), { uFlood: [amount, front, waves, rings], uRings: { each: 4, all }, uMirrorSet: [1 / width, 1 / height, shown ? 1 : 0, mirror.strength], uDetail: level.detail, uIsles: { each: 4, all: isles }, uIsleCount: kept.length, uFalls: play.falling(time), uBeam: level.beams ? play.beam(time) : NONE, ...this.steel(time) });
+    settings.uPrint = 0;
+    canvas.carve(this.programs.carved, settings, { play, share: play.ruin.opened(time) });
     if (!shown) return;
     const glass = this.mirrored(settings);
     canvas.reflect(() => {
+      const { used } = this;
+      this.used = { ...used, slab: used.glassSlab };
       this.renderSolids(time, glass);
+      this.used = used;
       this.renderSky(time, glass);
       this.renderLights(time, plain, glass);
     });
+  }
+
+  overhead([x, z], reach) {
+    const { topFov, near } = SOLID_ULTIMATE.view;
+    return new Eye({ at: [x, reach / Math.tan((topFov * Math.PI) / 360), z], pitch: -90, fov: topFov, near }, CONFIG.canvas, this.canvas.size);
+  }
+
+  print({ time, melt }) {
+    const { play, canvas, programs, textures } = this;
+    const { uRuin: [x, z, reach], ...ruin } = play.ruin.at(time);
+    const light = play.light(time);
+    this.deep = true;
+    this.used = this.programsFor(null);
+    Object.assign(this, { time, eye: this.overhead([x, z], reach), foes: [], figures: [], beasts: [], relics: [], shape: null, broken: true });
+    this.rocks.begin();
+    Object.values(textures).forEach((texture) => texture.bind());
+    const uShadeNear = ShadowMap.straight(light.uKey, [x, 0, z], shade, this.level.shade);
+    this.renderShadows(uShadeNear, light.uKey, 0);
+    this.settingsNow = {
+      ...this.settingsNow, ...this.eye.uniforms, ...light, ...ruin, ...play.rubble(time), ...this.lampsOf([]), ...this.foeSpots(),
+      uRuin: [x, z, reach, 1], uMelt: melt, uTime: time, uPlain: 1, uPrint: 1, uTall: 0, uVeil: NONE, uFlood: NONE, uSheet: NONE, uFalls: 0, uShadeNear,
+    };
+    canvas.carve(programs.carved, this.settingsNow, { play, share: play.ruin.opened(time) });
+    this.shadows.bind();
+    canvas.begin();
+    programs.slab.use(this.settingsNow);
+    this.slabs.draw();
+    programs.water.use(this.settingsNow);
+    this.floor.draw();
+    canvas.print(programs.printed);
+    this.shadows.unbind();
+    return { picture: MoonSolid.cropped(canvas.element), reach: reach * SOLID_ULTIMATE.unit, x: play.ground.origin.x + x * SOLID_ULTIMATE.unit, y: play.ground.origin.y + z * SOLID_ULTIMATE.unit };
+  }
+
+  static cropped(element) {
+    const { width, height } = element;
+    const picture = Object.assign(document.createElement('canvas'), { width: height, height });
+    picture.getContext('2d').drawImage(element, (height - width) / 2, 0);
+    return picture;
   }
 
   steel(time) {

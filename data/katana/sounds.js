@@ -355,6 +355,16 @@ export const KATANA_SOUNDS = {
     bells: [{ from: NOTE.D5, ...STEEL, start: 0.06, decay: 1.7, peak: 0.08 }, { from: NOTE.D6, ...GLASS, start: 0.1, attack: 0.03, decay: 1.8, peak: 0.07 }, { from: NOTE.A6, ...GLASS, start: 0.16, attack: 0.03, decay: 1.4, peak: 0.03 }],
     choirs: [{ notes: [NOTE.D3, NOTE.A3, NOTE.D4, NOTE.A4], vowel: AAH, start: 0.06, attack: 0.06, hold: 0.22, decay: 1.3, peak: 0.5 }],
   },
+  moonlessBolt: {
+    priority: true,
+    voices: 8,
+    gap: 0.01,
+    vary: { pitch: 0.05, gain: 0.1 },
+    reverb: 0.25,
+    gain: 1.1,
+    noises: [edge(0.4, 0, 0.03), { filter: 'bandpass', from: 4200, to: 1100, q: 0.7, attack: 0.001, decay: 0.12, peak: 0.24 }],
+    crackles: [{ filter: 'highpass', from: 4800, to: 2600, speed: 1.6, decay: 0.14, peak: 0.34 }],
+  },
   moonlessNightSolid: {
     bus: 'clear',
     priority: true,

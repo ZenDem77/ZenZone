@@ -151,3 +151,25 @@ Screenshots can't show motion, and Claude can't hear the result. These need the 
 - **Falling halves** have their own landing sounds beside the score, so nothing splashes when nobody falls.
 - **Eight quality levels** instead of the usual five, so each extra can be dropped alone.
 - **The sound is not waited for.** It is ready a few seconds after loading starts, usually before the loading screen ends. Until then, separate sounds play at the same moments.
+
+## 11. Second round: a bigger mark and more thunder
+
+Approved by the user on 2026-12-26 after the first playtest: the hit did not feel strong enough, and the marks on the ground were small and plain next to Zen's worlds.
+
+**Kept:** 8s, the damage and area, every current sound, and clean sword cuts instead of a crater like Zen's.
+
+| | Before | Goal |
+|---|---|---|
+| Main rift | 33 px wide, 410 px long | about 100 px wide, about 825 px long |
+| Six side cuts | 7 px wide, 480 to 640 px long | 20 to 25 px wide, edge to edge of the attack area |
+| Broken slabs | a thin strip | about 60 to 100 px on each side of the main rift |
+| Marks back in the game | thin lines, gone after about 2s | the same size as in the scene, for about 6s (part 3) |
+
+**Part 1, the ground (built 2026-12-26):** the rift, the cuts, the slabs, layered rock, running water, light and mist from below. The camera had been so low that the marks were almost edge-on, so the pull back is higher and the last shot climbs above the whole wound.
+
+**Part 2, sound and light (built 2026-12-26):**
+- A deep thunder crack on the hit and a roll of 3 to 4s under it, added to the current sounds.
+- A short, sharp lightning crack on each of the eight cuts, each a little stronger, stopping dead when the silence begins.
+- A thin branch of pale moonlight along each cut, with no full-screen flash.
+
+**Part 3, back in the game (built 2026-12-26):** a top-down picture of the finished 3D ground lies on the map at its real place and size. Its glow cools in about 2s, it turns fainter so enemies and warnings stay clear, and it is gone after about 6s. The scene also keeps the detail of the stone until the very end, so nothing changes at the handover.

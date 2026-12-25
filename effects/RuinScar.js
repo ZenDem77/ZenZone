@@ -42,6 +42,19 @@ export class RuinScar {
     ];
   }
 
+  wear({ picture, reach, x, y }) {
+    const left = x - reach;
+    const top = y - reach;
+    const sharp = picture.width / (reach * 2);
+    const kept = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height });
+    const page = kept.getContext('2d');
+    page.scale(sharp, sharp);
+    page.translate(-left, -top);
+    this.stayOnGround(page);
+    page.drawImage(picture, left, top, reach * 2, reach * 2);
+    (this.prints ??= []).push((target) => target.drawImage(kept, left, top, reach * 2, reach * 2));
+  }
+
   stayOnGround(ctx) {
     ctx.beginPath();
     ctx.rect(...this.bounds);
@@ -124,11 +137,28 @@ export class RuinScar {
     this.age += realDt;
   }
 
+  renderPrints(ctx, left, heat) {
+    const [cold, warm = cold] = this.prints;
+    const { calm } = this.look;
+    ctx.save();
+    ctx.globalAlpha = left * (calm + (1 - calm) * heat);
+    cold(ctx);
+    if (heat > 0) {
+      ctx.globalAlpha = left * heat;
+      warm(ctx);
+    }
+    ctx.restore();
+  }
+
   render(ctx) {
     const { look: scar } = this;
     const { soil, glow } = scar;
     const left = Math.min(1, Math.max(0, 1 - (this.age - scar.hold) / scar.fade));
     const heat = Math.min(1, Math.max(0, 1 - (this.age - scar.hot) / scar.cool));
+    if (this.prints) {
+      this.renderPrints(ctx, left, heat);
+      return;
+    }
     ctx.save();
     this.stayOnGround(ctx);
     ctx.globalAlpha = scar.rimOpacity * left;

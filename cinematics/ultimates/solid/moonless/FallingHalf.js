@@ -3,9 +3,10 @@ import { Vec } from '../../../worldEnd/solid/gl/Vec.js';
 const UP = [0, 1, 0];
 
 export class FallingHalf {
-  constructor({ axes, at, points, size }, { speed, spin }, settings) {
-    Object.assign(this, { axes, at, points, speed, spin, settings, heft: settings.heft * size });
+  constructor({ axes, at, points, size, floor = () => 0 }, { speed, spin }, settings) {
+    Object.assign(this, { axes, at, points, speed, spin, floor, settings, heft: settings.heft * size });
     this.hits = [];
+    this.ground = 0;
     this.quiet = 0;
   }
 
@@ -23,16 +24,17 @@ export class FallingHalf {
   }
 
   step(step, time) {
-    const { pull, calm, sink } = this.settings;
+    const { pull, calm, sink, brink } = this.settings;
     this.speed = Vec.add(this.speed, UP, -pull * step);
     this.at = Vec.add(this.at, this.speed, step);
     this.axes = FallingHalf.turned(this.axes, this.spin, step);
     this.quiet -= step;
     const arms = this.points.map((point) => FallingHalf.carry(this.axes, point));
+    if (this.at[1] > -brink) this.ground = this.floor(this.at);
     let low = 0;
     let force = 0;
     arms.forEach((arm) => {
-      const high = this.at[1] + arm[1];
+      const high = this.at[1] + arm[1] - this.ground;
       if (high >= 0) return;
       low = Math.min(low, high);
       force = Math.max(force, this.push(arm));
@@ -71,6 +73,6 @@ export class FallingHalf {
     const { thud, gap } = this.settings;
     if (force < thud || this.quiet > 0) return;
     this.quiet = gap;
-    this.hits.push({ at: [this.at[0], 0, this.at[2]], time, force });
+    this.hits.push({ at: [this.at[0], this.ground, this.at[2]], time, force });
   }
 }

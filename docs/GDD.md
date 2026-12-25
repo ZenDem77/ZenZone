@@ -880,12 +880,13 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **2.1–3.1s, the cuts:** the Ronin vanishes. Eight cuts cross the dark, faster and faster. Each lights the enemies and the water for an instant and leaves a hairline of light. The camera follows in one unbroken shot and always arrives a moment late (ChaseCamera.js).
   - **3.1–5.0s, the silence:** the Ronin stands with their back to the enemies and slowly slides the blade home. The camera circles in on blade and hand. Only dust, breath and cloth still move.
   - **5.0–5.6s, the click:** nothing happens for 0.1s, then five impact frames in 0.38s, then every cut opens at once. All damage lands at 5.48s.
-  - **5.6–8.0s, the moon returns:** the last cut runs on into the sky and splits the night. Moonlight pours through onto the broken floor while the camera rises from the water to the sky, and it is back in the game's own view for the last 0.5s.
+  - **5.6–8.0s, the moon returns:** the last cut runs on into the sky and splits the night. Moonlight pours through onto the broken floor while the camera rises from the water to the sky, then climbs above the whole wound until 7.42s and turns into the game's own view.
+  - **The broken ground (ruin and rift in data/ultimates/moonless.js, shaders/moon/rift.js):** one rift, about 100 px wide and 825 px long, passes beside the Ronin, and six side cuts of 20 to 25 px cross the whole attack area. Slabs tilt and lift along them. The rift has layered rock walls with water running down, light flowing along its bed, and mist and motes rising from it (RiftAir.js). Its side is chosen so that as few survivors as possible stand over it, and rock always stays under those who do and under the Ronin. Halves of defeated enemies can fall in. It is only a picture: nobody is blocked by it. The shape is drawn into a map once, so the detail stays cheap.
   - **Solid enemies:** every enemy and boss becomes a rounded body made from the outline of its own picture (BodyShape.js), so new ones need no model. An enemy the hit defeats is cut in two: the halves slide apart, tip over and land in the water (CutBody.js, FallingHalf.js), and it does not play its death effect a second time. Survivors, Legends and bosses always stay whole: their cuts glow and close again.
   - **Water and light:** the scene is drawn a second time upside down for the mirror, and ripples run from feet, cuts and falling halves. Beams of moonlight cross the mist and are blocked by bodies. The blade has a temper line and a highlight that runs along it. Feet and stones have contact shadows. Motion blur is only used on the cuts and on the pull back after the hit.
   - **Shake:** none under the moon and none in the silence, one low pulse as the moon goes out, a short kick along each cut, and the strongest jolt at the hit, followed by a rumble and small bumps as halves land. It follows the Screen Shake setting.
   - **Quality:** eight levels (levels in data/ultimates/moonlessLook.js). Lens streaks and ground detail go first, then motion blur, the beams, and the mirror, which becomes a soft glow. Solid enemies stay at every level. The loading screen tries it with a crowd of 12 stand-ins.
-  - **After it:** the cuts stay on the real ground and dust drifts below the fighters for up to 2s (effects/RuinScar.js, RuinDust.js).
+  - **After it:** the broken ground stays on the map for about 6s at the same place and size as in the scene. It is a real top-down picture of the 3D ground (shaders/moon/print.js), taken once cold and once glowing as the last shot begins. The glow cools in about 2s and the mark turns fainter (calm in the script), always below fighters, drops and warnings and never over rocks or water. Dust drifts for up to 2s (effects/RuinScar.js, RuinDust.js). If the 3D fails before the picture is taken, a drawn mark takes its place.
   - **If the 3D fails,** the 2D version takes over at the matching moment of its own scene (flat in the script), and the hit still lands once.
 - **Zen's ultimate scene:** real time, and it cannot be skipped or shortened; Escape pauses it, sound included (cinematics/worldEnd/, data/worldEnd/). There are two versions with the same rules, the same 14 impact frames and the same ending.
   - **Worldfall, in 3D (WebGL 2 without any library, worldEnd/solid/):** 22s until control returns. 0–2.5s: it opens on the exact picture of the fight, the HUD fades, the flat floor grows grass, and the camera sinks behind the player until Zen stands against a night sky. The player is a 3D model of their own class look, for all 26 looks. 2.5–6.5s: he tears the sky open, and two worlds, painted from the game's own Casual and Challenger maps, come through. 6.5–10s: the ground breaks and lifts the player toward them under a red sky. 10–14s: a rock sweeps past, and the player hangs on a last piece of meadow between the closing worlds. 14–15s: the colors drain, only a heartbeat is left, and the gold ring closes. 15–16s: the impact frames. 16–18.5s: from far away, the worlds touch without a sound. 18.5–21.5s: they burst, and the player falls burning through the sky, back into the room.
@@ -959,7 +960,8 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
     - **Moon:** night wind, cloth and one low temple bell far away. The guard opens, and the wind and a high tone die with the moon.
     - **Cuts:** real swings and slices, each from its own side, over one bass that climbs with every cut.
     - **Silence:** one long sheathing in two slides, and one heartbeat.
-    - **Click:** the real click alone, then a tenth of a second with no sound at all. Steel rises under the impact frames, and blades, ice and rock break at once with one deep boom.
+    - **Click:** the real click alone, then a tenth of a second with no sound at all. Steel rises under the impact frames, and blades, ice and rock break at once with one deep boom, a close thunder strike and a roll that lasts through the splitting sky.
+    - **Lightning:** each cut has its own short crack of real lightning, a little stronger every time, and a branch of pale moonlight along it (MoonBranches.js). Both stop dead when the silence begins. More branches run along the rift at the hit. Reduce Flashes dims them.
     - **Moon returns:** ice cracks across the sky, stones fall, then water, wind, a warm low chord and the bell again. It rings out for 1.8s in the game.
     - **Falling halves** splash when and where they land, on a channel of their own that is not lowered, so nothing splashes when nobody falls.
     - **Recordings:** assets/audio/moonless/ (sources in CREDITS.md), with clips the game already had. Until the score is ready, separate sounds play at the same moments.
@@ -1229,11 +1231,13 @@ cinematics/
         CutBody.js
         FallingHalf.js
         FoeBodies.js
+        MoonBranches.js
         MoonCamera.js
         MoonCanvas.js
         MoonRehearsal.js
         MoonSolid.js
         MoonStage.js
+        RiftAir.js
         StandIn.js
       plays/
         AstralPlay.js
@@ -1267,7 +1271,9 @@ cinematics/
           floor.js
           lens.js
           night.js
+          print.js
           reeds.js
+          rift.js
           sheet.js
           steel.js
   worldEnd/
