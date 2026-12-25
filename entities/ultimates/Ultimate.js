@@ -66,8 +66,8 @@ export class Ultimate {
 
   aim(world) {
     const { player } = this;
-    const { castRange = 0 } = this.settings;
-    const distance = Math.min(castRange, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y));
+    const { castRange = 0, castLeast = 0 } = this.settings;
+    const distance = Math.min(castRange, Math.max(castLeast, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y)));
     this.angle = player.aimAngle;
     this.origin = { x: player.x, y: player.y };
     this.center = { x: player.x + Math.cos(this.angle) * distance, y: player.y + Math.sin(this.angle) * distance };
@@ -103,6 +103,10 @@ export class Ultimate {
 
   moveMultiplier() {
     return 1;
+  }
+
+  beastBoost() {
+    return null;
   }
 
   status() {

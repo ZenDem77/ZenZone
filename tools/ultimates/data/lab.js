@@ -4,6 +4,7 @@ export const LAB = {
   classes: {
     melee: ['knight', 'paladin'],
     ranged: ['windrunner', 'tempest'],
+    summon: ['houndmaster', 'packAlpha'],
   },
   save: { version: 3, minorRank: 2, level: 90, levelProgress: 0, difficulty: 3, playtime: 0, bossesDefeated: [1, 2], inventory: {}, guide: { seen: [], skipped: true } },
   text: {

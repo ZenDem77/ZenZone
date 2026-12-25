@@ -8,7 +8,10 @@ import { CapeCloth } from './CapeCloth.js';
 import { HeroAura } from './HeroAura.js';
 import { HeroGear } from './HeroGear.js';
 import { Shapes } from './Shapes.js';
+import { StaffModel } from './StaffModel.js';
 import { SwordModel } from './SwordModel.js';
+
+const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel };
 
 export class HeroModel {
   constructor(gl, hero) {
@@ -23,7 +26,7 @@ export class HeroModel {
     this.cape = look.cape ? new CapeCloth(this.shelf, look.cape) : null;
     this.gear = new HeroGear(this.shelf, look, hero.radius);
     this.aura = new HeroAura(this.shelf, look.aura, hero.radius);
-    this.weapon = hero.puppet.sword ? new SwordModel(this.shelf, hero) : new BowModel(this.shelf, hero);
+    this.weapon = new WEAPONS[Object.keys(WEAPONS).find((name) => hero.puppet[name])](this.shelf, hero);
   }
 
   static aimed(at, { forward, up }, size) {
@@ -49,9 +52,9 @@ export class HeroModel {
     return Frame.join(stand, Frame.of({ y: [0, Math.max(HERO_MODEL.leastRise, rise), 0] }));
   }
 
-  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ...pose }) {
+  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ring = 0, ...pose }) {
     const { weapon } = this;
-    const { hand, frame } = weapon.hold(rise, guard, side, grip);
+    const { hand, frame } = weapon.hold(rise, guard, side, grip, { time, ring });
     const hands = armed ? weapon.hands(hand, rise, guard, grip) : HeroModel.empty(swing);
     const ball = (at, scale, color) => ({ mesh: this.ball, frame: Frame.of({ at, scale }), color, bold: true });
     const pieces = [
@@ -59,7 +62,7 @@ export class HeroModel {
       ...hands.filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
       ...this.gear.pieces(this.ball, rise, time),
       ...this.aura.pieces(rise, time),
-      ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame })),
+      ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame: part.place ? Frame.join(frame, part.place) : frame })),
     ];
     this.cape?.update(time, wind);
     this.armed = armed;

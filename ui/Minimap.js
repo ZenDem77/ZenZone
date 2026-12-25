@@ -43,7 +43,7 @@ export class Minimap {
     const corner = this.toScreen(player, 0, 0);
     map.image.draw(ctx, corner.x, corner.y, this.scale);
     this.renderGaze(ctx, player);
-    const reaching = (marker) => ['entrance', 'gate'].includes(marker.type) || marker.tracked === true;
+    const reaching = (marker) => ['entrance', 'gate', 'chime'].includes(marker.type) || marker.tracked === true;
     markers.filter((marker) => !reaching(marker)).forEach((marker) => this.renderMarker(ctx, player, marker, this.settings.markerSize));
     this.renderEnemies(ctx, player, enemies);
     ctx.restore();

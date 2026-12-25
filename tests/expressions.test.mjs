@@ -21,7 +21,7 @@ const duel = (tierId = 'elite', distance = 200) => {
   return { game, state, enemy };
 };
 const heavyAt = (game, player) => {
-  player.heavyRelease = { time: game.clock, angle: 0, x: player.x, y: player.y, length: 600, melee: false };
+  player.heavyRelease = { time: game.clock, angle: 0, x: player.x, y: player.y, length: 600, halfWidth: 24 };
 };
 
 test('only enemies that have noticed the player can dodge a heavy attack', () => {

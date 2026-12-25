@@ -15,7 +15,7 @@ export class PathText {
   }
 
   static minor(minor, branch, classDef, simple = false) {
-    const target = { passive: branch.passive, heavy: classDef.heavy, skill: branch.next.skill }[minor.target];
+    const target = { passive: branch.passive, heavy: { ...classDef.heavy, ...branch.heavy }, skill: branch.next.skill }[minor.target];
     const before = ClassSystem.improved(target, branch, minor.target, branch.minors.indexOf(minor));
     const values = Object.entries(minor.changes).filter(([, value]) => typeof value === 'number').flatMap(([key, value]) => [
       [key, value],

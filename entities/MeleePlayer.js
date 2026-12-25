@@ -85,6 +85,11 @@ export class MeleePlayer extends Player {
     world.effects.sparks(enemy.x + direction.x * enemy.radius, enemy.y + direction.y * enemy.radius, sparks.color, sparks);
   }
 
+  heavyShape(world) {
+    const { padding } = CONFIG.heavyAttack.meleePreview.lane;
+    return { length: this.heavyTargetDistance(world), halfWidth: this.radius + padding / 2, fan: { reach: this.reach } };
+  }
+
   onHeavyRelease(clock, world, release) {
     const heavy = this.classDef.heavy;
     const { dash, swing } = heavy;

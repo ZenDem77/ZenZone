@@ -1,3 +1,4 @@
+import { ShapePainter } from '../../../../render/ShapePainter.js';
 import { Frame } from '../gl/Frame.js';
 import { Shapes } from './Shapes.js';
 
@@ -26,6 +27,7 @@ export class PartShape {
     if (shape === 'circle' && fill) return Shapes.moved(Shapes.ball(1), Frame.of({ at: stood([[x, y]])[0], scale: r }));
     if (shape === 'circle' || shape === 'arc') return Shapes.tube(stood(PartShape.arc(part)), width / 2 / unit, 6, UP);
     if (shape === 'rays') return Shapes.star(part).flatMap((ray) => Shapes.card(flat(ray), thick));
+    if (shape === 'symmetric') return Shapes.card(Shapes.smoothLoop(flat(ShapePainter.reflect(points))), thick);
     return Shapes.card(shape === 'blob' ? Shapes.smoothLoop(flat(points)) : flat(points), thick);
   }
 }

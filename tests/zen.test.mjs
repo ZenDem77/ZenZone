@@ -77,13 +77,29 @@ test('every combo uses attacks Zen really has, and planning never shortens a war
 });
 
 test('Apex Zen is level 105 with 10% less HP, 20% less damage and the same defense', () => {
-  const plain = StatSystem.enemyStats('boss', 90, 2);
+  const eased = StatSystem.enemyStats('boss', 90, 2);
+  const { hp, damage } = CONFIG.difficulty.levels[1].enemyStatScale.boss;
+  const plain = { hp: eased.hp / hp, damage: eased.damage / damage, defense: eased.defense };
   const boss = new Boss(0, 0, 3);
   assert.equal(boss.level, 105);
   assert.ok(Math.abs(boss.maxHp / plain.hp - 0.9) < 0.001);
   assert.ok(Math.abs(boss.stat('damage') / plain.damage - 0.8) < 0.001);
   assert.equal(boss.stat('defense'), plain.defense);
   assert.deepEqual([1, 2].map((difficulty) => new Boss(0, 0, difficulty).level), [18, 45]);
+});
+
+test('Zen has 20% less HP and damage on Casual and 15% less on Challenger', () => {
+  for (const [difficulty, share] of [[1, 0.8], [2, 0.85]]) {
+    const boss = new Boss(0, 0, difficulty);
+    const { enemyStatScale } = CONFIG.difficulty.levels[difficulty - 1];
+    const { boss: scale } = enemyStatScale;
+    delete enemyStatScale.boss;
+    const plain = new Boss(0, 0, difficulty);
+    enemyStatScale.boss = scale;
+    assert.ok(Math.abs(boss.maxHp / plain.maxHp - share) < 0.01);
+    assert.ok(Math.abs(boss.stat('damage') / plain.stat('damage') - share) < 1e-9);
+    assert.equal(boss.stat('defense'), plain.stat('defense'));
+  }
 });
 
 test('the level gap weakens hits on Apex Zen by 70% at most, like every other enemy', () => {
@@ -104,7 +120,7 @@ test('the level gap weakens hits on Apex Zen by 70% at most, like every other en
 
 test('Zen fights on for minutes with every mind, never repeats a combo in a row and leaves openings', () => {
   for (const difficulty of KITS) {
-    for (const classId of ['melee', 'ranged']) {
+    for (const classId of ['melee', 'ranged', 'summon']) {
       const { boss, game, player, state } = zenRoom(difficulty, { classId });
       const { combos, rules } = boss.kit;
       const openings = [];

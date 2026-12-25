@@ -2,6 +2,7 @@ import { CONFIG } from '../../data/config.js';
 import { CHARACTER_TABS } from '../../data/characterTabs.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
+import { BookPages } from '../../systems/BookPages.js';
 import { BookRenderer } from './BookRenderer.js';
 import { CharacterPortrait } from './CharacterPortrait.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
@@ -12,14 +13,15 @@ export class CharacterScreen {
   static lastId = null;
 
   constructor(tabs = CHARACTER_TABS) {
-    this.tabs = tabs.map((definition) => new definition.tab(definition));
+    this.pages = tabs.map((definition) => new definition.tab(definition));
+    this.tabs = this.pages;
     this.activeIndex = 0;
     this.phase = 'closed';
     this.time = 0;
     this.hoveredRibbon = null;
     this.turn = null;
     this.book = new BookRenderer();
-    this.portrait = new CharacterPortrait({ showsTitles: tabs.some(({ id }) => id === 'titles') });
+    this.portrait = new CharacterPortrait();
     this.closeButton = new CloseButton(this.book.rect);
     this.seenPath = null;
     this.openedAtLevel = 0;
@@ -53,6 +55,8 @@ export class CharacterScreen {
     this.phase = 'opening';
     this.time = 0;
     this.turn = null;
+    this.tabs = this.pages.filter(({ definition }) => BookPages.isOpen(definition, context.state.game.run, context.player));
+    this.portrait.showsTitles = this.indexOf('titles') !== -1;
     this.selectTab(this.startingIndex(context));
     this.tabs.forEach((tab) => tab.onOpen(context));
     this.portrait.reset(context.player);

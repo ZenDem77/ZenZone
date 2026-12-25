@@ -56,6 +56,18 @@ export class MapIcons {
     ctx.fill();
   }
 
+  static chime(ctx) {
+    const { chime, chimeEdge } = MapIcons.colors;
+    MapIcons.fillShape(ctx, chimeEdge, Array.from({ length: 8 }, (_, index) => {
+      const reach = index % 2 ? 0.45 : 1.3;
+      return [Math.cos((index / 8) * TAU) * reach, Math.sin((index / 8) * TAU) * reach];
+    }));
+    ctx.fillStyle = chime;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.42, 0, TAU);
+    ctx.fill();
+  }
+
   static waystone(ctx) {
     const { waystone, waystoneCore } = MapIcons.colors;
     MapIcons.fillShape(ctx, waystone, [[-0.1, -1.25], [0.75, -0.4], [0.55, 0.7], [0, 1.15], [-0.7, 0.5], [-0.75, -0.5]]);

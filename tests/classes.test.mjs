@@ -323,7 +323,7 @@ test('the X closes the book from any page', () => {
 test('every passive and skill text fills in its numbers', () => {
   for (const classDef of CLASSES) {
     for (const branch of classDef.paths) {
-      for (const ability of [branch.passive, branch.next.skill, branch.final.ultimate]) {
+      for (const ability of [branch.passive, branch.next.skill, branch.finals[0].ultimate]) {
         for (const simple of [false, true]) {
           const text = PathText.describe(ability, classDef, simple);
           assert.ok(text.length > 0 && !/[{}]|NaN|undefined/.test(text), text);

@@ -80,11 +80,11 @@ const play = ({ game, state }, watch = () => {}, draws = () => true) => {
 };
 const hurt = ({ foes }) => foes.map((foe) => 1e9 - foe.hp);
 
-const tempoOf = ({ branch }) => new Tempo(branch.final.ultimate.solid.script.slow, SOLID_ULTIMATE.slow.steps);
+const tempoOf = ({ branch }) => new Tempo(branch.finals[0].ultimate.solid.script.slow, SOLID_ULTIMATE.slow.steps);
 const left = (gl) => [...gl.fake.living].filter(([, count]) => count !== 0);
 
 FINALS.forEach((entry) => {
-  const { name } = entry.branch.final.ultimate;
+  const { name } = entry.branch.finals[0].ultimate;
   test(`${name} in 3D takes its slow motion, never twice the 2D time, hits the same enemies and cleans up`, () => {
     const flat = arena(entry);
     cast(flat);
@@ -101,7 +101,7 @@ FINALS.forEach((entry) => {
       const frames = play(solid, ({ view }) => assert.ok(view));
       assert.ok(frames > flatFrames + 60 && frames <= flatFrames * SOLID_ULTIMATE.slow.most, `${frames} frames against ${flatFrames}`);
       hurt(solid).forEach((amount, index) => assert.ok(amount > 0 && hurt(flat)[index] > 0));
-      assert.ok(heard.includes(`${entry.branch.final.ultimate.sound}Solid`));
+      assert.ok(heard.includes(`${entry.branch.finals[0].ultimate.sound}Solid`));
       heard.forEach((sound) => assert.ok(SOUNDS[sound], sound));
       const { gl } = solid.game.ultimates.picture;
       assert.ok(gl.fake.drawn > 1000);
@@ -133,7 +133,7 @@ FINALS.forEach((entry) => {
   });
 
   test(`${name} has one 3D ink picture for each impact frame`, () => {
-    const { ink, cues } = entry.branch.final.ultimate.solid.script;
+    const { ink, cues } = entry.branch.finals[0].ultimate.solid.script;
     assert.equal(ink.length, CONFIG.ultimate.impact.frames.length);
     const starts = ImpactFrames.starts().filter((_, index) => CONFIG.ultimate.impact.frames[index].hit).map((start) => CONFIG.ultimate.timing.freeze + CONFIG.ultimate.timing.closeUp + start);
     const inked = cues.filter(({ name: sound }) => /^ink|^solidInk|Ink$/.test(sound));
@@ -143,7 +143,7 @@ FINALS.forEach((entry) => {
 
   test(`${name} never repeats a sound so fast that the game drops it`, () => {
     const tempo = tempoOf(entry);
-    const cues = entry.branch.final.ultimate.solid.script.cues.map(({ at, slow, ...cue }) => ({ ...cue, at: tempo.start + (slow ?? tempo.since(at)) }));
+    const cues = entry.branch.finals[0].ultimate.solid.script.cues.map(({ at, slow, ...cue }) => ({ ...cue, at: tempo.start + (slow ?? tempo.since(at)) }));
     const heardAt = (at) => Math.ceil(at * 60 - 1e-6) / 60;
     cues.forEach(({ at, name: sound }) => {
       const before = cues.filter((cue) => cue.name === sound && cue.at < at).map((cue) => heardAt(at) - heardAt(cue.at));
@@ -154,7 +154,7 @@ FINALS.forEach((entry) => {
   test(`${name} never asks for more copies of a sound than the game can play`, () => {
     const tempo = tempoOf(entry);
     const voices = new VoiceLimiter();
-    entry.branch.final.ultimate.solid.script.cues
+    entry.branch.finals[0].ultimate.solid.script.cues
       .map(({ at, slow, name: sound }) => ({ sound, at: tempo.start + (slow ?? tempo.since(at)) }))
       .sort((a, b) => a.at - b.at)
       .forEach(({ sound, at }) => assert.ok(voices.claim(sound, SOUNDS[sound], at, SoundLibrary.duration(SOUNDS[sound])), `${sound} at ${at}`));
@@ -176,7 +176,7 @@ FINALS.forEach((entry) => {
     const visit = arena(entry);
     prepare(visit);
     const heard = cast(visit);
-    const boom = `${entry.branch.final.ultimate.sound}Solid`;
+    const boom = `${entry.branch.finals[0].ultimate.sound}Solid`;
     const { snap } = tempoOf(entry);
     play(visit, ({ time }) => {
       assert.equal(heard.includes(boom), time >= snap);
@@ -328,7 +328,7 @@ test('a rock next to the player never stands in front of an impact frame camera'
   picture.blocks.fill = (data) => { shapes.push(data.length); fill.call(picture.blocks, data); };
   const { unit } = SOLID_ULTIMATE;
   const rock = (x, z) => { state.map.obstacles = [{ x: player.x + x * unit, y: player.y + z * unit, width: 10, height: 10 }]; };
-  const { at } = FINALS[0].branch.final.ultimate.solid.script.ink[1];
+  const { at } = FINALS[0].branch.finals[0].ultimate.solid.script.ink[1];
   rock(at[0], at[2]);
   cast(visit);
   assert.equal(shapes.pop(), 6);
@@ -465,7 +465,7 @@ test('a class changed during a run gets its own 3D ultimate without a loading sc
   assert.equal(visit.game.ultimates.isReady(visit.state), false);
   for (let i = 0; i < 300 && !visit.game.ultimates.isReady(visit.state); i++) visit.game.update();
   assert.equal(visit.game.ultimates.isReady(visit.state), true);
-  assert.equal(visit.game.ultimates.picture.kind, FINALS[1].branch.final.ultimate.solid.script.kind);
+  assert.equal(visit.game.ultimates.picture.kind, FINALS[1].branch.finals[0].ultimate.solid.script.kind);
 }));
 
 test('loading steps that never run do not block the 3D ultimate', () => withGl(() => {

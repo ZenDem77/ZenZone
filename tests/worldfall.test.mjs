@@ -23,7 +23,7 @@ const { beats } = SOLID;
 const { zen, player: middle } = ZEN_ULTIMATE.spots;
 const PATHS = CLASSES.flatMap(({ id, paths }) => [
   { classId: id, path: [] },
-  ...paths.flatMap(({ id: first, next, final }) => [[first], [first, next.id], [first, next.id, final.id]].map((path) => ({ classId: id, path }))),
+  ...paths.flatMap(({ id: first, next, finals }) => [[first], [first, next.id], ...finals.map((final) => [first, next.id, final.id])].map((path) => ({ classId: id, path }))),
 ]);
 const until = (game, ready, seconds = 12) => {
   for (let i = 0; i < seconds * 60 && !ready(); i++) game.update();

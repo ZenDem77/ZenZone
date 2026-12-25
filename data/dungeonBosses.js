@@ -59,7 +59,7 @@ export const DUNGEON_BOSSES = {
       { intent: 'pressure', weight: 2, phase: 2, suits: ['early'], moves: ['charge', 'sweep', { move: 'stomp', hold: 0.3 }] },
     ],
     signature: { cooldown: 20, moves: ['roots'], enraged: ['roots', 'thicket'], combined: ['roots', 'thicket', 'charge'] },
-    bark: { arcDegrees: 170, health: 12, heavyChip: 4, broken: 9, offset: 8, width: 13, face: '#c79a6b', edge: '#3b2320', sparks: { count: 7, duration: 0.22, speed: 260, size: 5, fanDegrees: 120 }, shatter: { count: 26, duration: 0.5, speed: 460, size: 10 } },
+    bark: { arcDegrees: 170, health: 12, chips: { normal: 1, heavy: 4, beast: 0.4 }, broken: 9, offset: 8, width: 13, face: '#c79a6b', edge: '#3b2320', sparks: { count: 7, duration: 0.22, speed: 260, size: 5, fanDegrees: 120 }, shatter: { count: 26, duration: 0.5, speed: 460, size: 10 } },
     back: { bonus: 0.25 },
     crash: { stun: 2, shake: { magnitude: 11, duration: 0.3, decay: true } },
     roots: { fan: [-28, 0, 28], length: 1500, width: 74, delay: 0.95, gap: 0.26, thicket: { rows: 4, delay: 1, gap: 0.3 } },

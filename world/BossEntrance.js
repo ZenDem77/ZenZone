@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { PATH_HINT_RULES } from '../data/pathHints.js';
 import { GroundLight } from '../render/GroundLight.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
 
@@ -18,18 +19,21 @@ export class BossEntrance {
     return Math.hypot(entity.x - this.x, entity.y - this.y) < this.radius + entity.radius * 0.5;
   }
 
-  render(ctx, clock) {
+  render(ctx, clock, quiet = false) {
     const { theme } = CONFIG;
     const { outlineWidth, outlineColor, light, spinSpeed, pulse } = CONFIG.bossEntranceView;
     const sides = CONFIG.boss.sides;
     GroundLight.render(ctx, this.x, this.y, this.radius, light);
+    const { quietOpacity, quietSpin } = PATH_HINT_RULES;
+    const spin = clock * spinSpeed * (quiet ? quietSpin : 1);
     ctx.save();
+    ctx.globalAlpha = quiet ? quietOpacity : 1;
     ctx.fillStyle = theme.portal;
     ctx.strokeStyle = outlineColor;
     ctx.lineWidth = outlineWidth;
     ctx.beginPath();
     for (let i = 0; i < sides; i++) {
-      const angle = clock * spinSpeed + (i * Math.PI * 2) / sides;
+      const angle = spin + (i * Math.PI * 2) / sides;
       const vx = this.x + Math.cos(angle) * this.radius;
       const vy = this.y + Math.sin(angle) * this.radius;
       if (i === 0) ctx.moveTo(vx, vy);
@@ -39,6 +43,10 @@ export class BossEntrance {
     ctx.fill();
     ctx.stroke();
 
+    if (quiet) {
+      ctx.restore();
+      return;
+    }
     ctx.strokeStyle = light.color;
     ctx.globalAlpha = pulse.opacity;
     ctx.lineWidth = pulse.width;

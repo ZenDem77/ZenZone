@@ -81,7 +81,7 @@ export const DUNGEON_TIERS = {
     children: 2, seam: { color: '#dcf8ff', width: 3 },
   },
   summoner: {
-    ...ALL_ROOM, name: 'Summoner', sides: 3, radius: 30, color: '#7c4fd0', outline: '#efe0ff', face: { ink: '#f1e6ff' }, mapDot: { color: '#a37bff', radius: 3.5 }, moveSpeed: 90,
+    ...ALL_ROOM, name: 'Caller', sides: 3, radius: 30, color: '#7c4fd0', outline: '#efe0ff', face: { ink: '#f1e6ff' }, mapDot: { color: '#a37bff', radius: 3.5 }, moveSpeed: 90,
     windups: { normal: 0.7, red: null, gold: null }, recovery: 1.2, exp: 70, attackTypeWeights: { normal: 1 },
     call: { count: 2, max: 4, channel: 1.1, cooldown: 7, first: 2, color: '#d3b8ff', radius: 58, width: 4 },
   },

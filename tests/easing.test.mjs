@@ -65,6 +65,7 @@ test('a saved elite keeps the strength it had, whatever level the player is now'
 
 test('the screen before Apex warns at every level, even at the Challenger cap', () => {
   const game = newRun();
+  game.run.keepsakes.push('matt');
   for (const simpleMode of [false, true]) {
     for (const level of [40, 50]) {
       game.run.difficulty = 2;

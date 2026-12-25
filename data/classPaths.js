@@ -1,4 +1,5 @@
 import { CLASS_FINALS } from './classFinals.js';
+import { SUMMON_PATHS } from './summonPaths.js';
 import { Oathguard } from '../entities/passives/Oathguard.js';
 import { Bloodrage } from '../entities/passives/Bloodrage.js';
 import { LongShot } from '../entities/passives/LongShot.js';
@@ -61,10 +62,11 @@ const GUST = [
 ];
 
 export const CLASS_PATHS = {
+  summon: SUMMON_PATHS,
   melee: [
     {
       id: 'knight',
-      final: CLASS_FINALS.knight,
+      finals: [CLASS_FINALS.knight],
       minors: [
         { level: 30, after: 1, target: 'passive', name: 'Long Vow', text: { standard: 'Empowered swing window {windowFrom}s → {window}s', simple: 'More time for your big swing' }, changes: { window: 5 } },
         { level: 40, after: 1, target: 'heavy', name: 'Drilled Charge', text: { standard: 'Heavy cooldown {cooldownFrom}s → {cooldown}s', simple: 'Heavy attack is ready sooner' }, changes: { cooldown: 4 } },
@@ -134,7 +136,7 @@ export const CLASS_PATHS = {
     },
     {
       id: 'barbarian',
-      final: CLASS_FINALS.barbarian,
+      finals: [CLASS_FINALS.barbarian],
       minors: [
         { level: 30, after: 1, target: 'passive', name: 'Short Temper', text: { standard: 'Full rage at {fullAtFromPct}% → {fullAtPct}% HP', simple: 'Rage fills up sooner' }, changes: { fullAt: 0.4 } },
         { level: 40, after: 1, target: 'heavy', name: 'Bloodthirst', text: { standard: 'Heavy hits heal {healSharePct}% max HP', simple: 'Heavy hits heal you' }, changes: { healShare: 0.03 } },
@@ -207,7 +209,7 @@ export const CLASS_PATHS = {
   ranged: [
     {
       id: 'marksman',
-      final: CLASS_FINALS.marksman,
+      finals: [CLASS_FINALS.marksman],
       minors: [
         { level: 30, after: 1, target: 'passive', name: 'Keen Eye', text: { standard: 'Long Shot bonus {bonusFromPct}% → {bonusPct}%', simple: 'Far arrows hurt more' }, changes: { bonus: 0.22 } },
         { level: 40, after: 1, target: 'heavy', name: 'Heavy String', text: { standard: 'Heavy arrow {rangeFrom} → {range} px', simple: 'The big arrow flies farther' }, changes: { range: 500, cruiseDistance: 380 } },
@@ -273,7 +275,7 @@ export const CLASS_PATHS = {
     },
     {
       id: 'windrunner',
-      final: CLASS_FINALS.windrunner,
+      finals: [CLASS_FINALS.windrunner],
       minors: [
         { level: 30, after: 1, target: 'passive', name: 'Light Feet', text: { standard: 'Move {moveSpeedBonusPct}% faster', simple: 'You run faster' }, changes: { moveSpeedBonus: 0.05 } },
         { level: 40, after: 1, target: 'heavy', name: 'Quick Pull', text: { standard: 'Heavy charge {chargeTimeFrom}s → {chargeTime}s', simple: 'Heavy attack charges faster' }, changes: { chargeTime: 0.35 } },

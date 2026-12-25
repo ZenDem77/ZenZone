@@ -21,6 +21,7 @@ export const CLIPS = {
   rockslide: ['assets/audio/worldEnd/rockslide.wav'], glacierBreak: ['assets/audio/worldEnd/ice-break.wav'], glacierCracks: ['assets/audio/worldEnd/ice-cracks.wav'], glacierGroan: ['assets/audio/worldEnd/ice-groan.wav'],
   coldWind: ['assets/audio/ending/wind.wav'],
   dawnBirds: ['assets/audio/ending/birds.wav'],
+  wolfHowl: ['assets/audio/summoner/howl-1.wav', 'assets/audio/summoner/howl-2.wav'], wolfPack: ['assets/audio/summoner/pack.wav'], handBell: ['assets/audio/summoner/bell.wav'],
 };
 
 export const clip = (name, gain = 1, shape = {}) => ({ clip: name, gain, ...shape });

@@ -57,8 +57,8 @@ export const GUIDE_MOMENTS = [
         target: 'attackIcon',
         title: { standard: 'Heavy attack', simple: 'Big hit' },
         text: {
-          standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to x{maxMultiplier} damage. Let go to fire. Then it needs {heavyCooldown}s before you can use it again.',
-          simple: 'Hold the left mouse button, then let go for a big hit. Then wait {heavyCooldown}s.',
+          standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to x{maxMultiplier} damage. Let go to use it. {heavyEffect} Then it needs {heavyCooldown}s before you can use it again.',
+          simple: 'Hold the left mouse button, then let go. {heavyEffectSimple} Then wait {heavyCooldown}s.',
         },
       },
     ],
@@ -261,6 +261,48 @@ export const GUIDE_MOMENTS = [
     ],
   },
   {
+    id: 'companionPage',
+    page: 'companion',
+    pages: [
+      {
+        target: 'characterButton',
+        title: { standard: 'Someone is with you', simple: 'A new friend' },
+        text: {
+          standard: 'Your little companion has a page of her own in your book. Press {characterKey} to see how she helps and what brings you closer.',
+          simple: 'Your new friend has a page in your book. Press {characterKey}.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'titlesPage',
+    page: 'titles',
+    pages: [
+      {
+        target: 'characterButton',
+        title: { standard: 'Titles', simple: 'Titles' },
+        text: {
+          standard: 'Special deeds earn titles, and your book has a new page for them. Worn titles make you a little stronger. Press {characterKey} to see them.',
+          simple: 'You can wear titles to get stronger. Press {characterKey} to see them.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'classPage',
+    page: 'class',
+    pages: [
+      {
+        target: 'characterButton',
+        title: { standard: 'A stronger class', simple: 'A stronger class' },
+        text: {
+          standard: 'Your book has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there lets you choose one of two paths for your class.',
+          simple: 'Open the Class page in your book. At level {firstUpgradeLevel} you can pick a path.',
+        },
+      },
+    ],
+  },
+  {
     id: 'challenger',
     difficulty: 2,
     pages: [
@@ -270,6 +312,14 @@ export const GUIDE_MOMENTS = [
         text: {
           standard: 'On {challengerName}, a fall costs {challengerLoss} level and your level progress. Checkpoints are at levels {challengerOffsets} of every {challengerPeriod}, and a fall never takes you below the last one you reached.',
           simple: 'Falling now costs {challengerLoss} level. Checkpoints keep you safe.',
+        },
+      },
+      {
+        target: 'minimap',
+        title: { standard: 'Dungeon gates', simple: 'Dungeon gates' },
+        text: {
+          standard: 'Dungeon gates open on this map, marked with the letter of their rank. Stand in one for {gateDwell}s to go in. A boss waits in the last room.',
+          simple: 'Look for a letter on the small map. It is a dungeon. Stand in the gate to go in.',
         },
       },
     ],
@@ -284,6 +334,22 @@ export const GUIDE_MOMENTS = [
         text: {
           standard: 'On {apexName}, a fall costs {apexLoss} level, and only every {apexInterval}th level is a checkpoint. Enemy levels now follow yours, so they grow as you do.',
           simple: 'Falling now costs {apexLoss} level. Enemies grow with you.',
+        },
+      },
+      {
+        target: 'minimap',
+        title: { standard: 'People live here', simple: 'People live here' },
+        text: {
+          standard: 'There are a kingdom and villages on this map. Press {talkKey} to talk to someone. A gold ! means they need help.',
+          simple: 'Find the towns. Press {talkKey} to talk. A gold ! means they need help.',
+        },
+      },
+      {
+        target: 'characterButton',
+        title: { standard: 'Quests and Memories', simple: 'Two new pages' },
+        text: {
+          standard: 'Your book has two new pages. Quests lists what you promised to do, up to {maxQuests} at once. Memories keeps the story you uncover.',
+          simple: 'Your book has new pages for quests and memories.',
         },
       },
     ],

@@ -34,8 +34,8 @@ const usedNames = () => {
   Object.values(ITEMS).forEach((item) => names.add(item.sound));
   Object.values(CONFIG.water.interaction.splashes).forEach((entry) => names.add(entry.sound));
   Object.values(CONFIG.deathEffects.sounds).forEach((name) => names.add(name));
-  CLASSES.forEach((entry) => names.add(entry.sounds.hit));
-  CLASSES.flatMap(({ paths }) => paths).forEach(({ final: { ultimate } }) => [`${ultimate.sound}Solid`, ...ultimate.solid.script.cues.map(({ name }) => name)].forEach((name) => names.add(name)));
+  CLASSES.forEach(({ sounds }) => [sounds.hit, sounds.heavy].filter(Boolean).forEach((name) => names.add(name)));
+  CLASSES.flatMap(({ paths }) => paths.flatMap(({ finals }) => finals)).forEach(({ ultimate }) => [`${ultimate.sound}Solid`, ...ultimate.solid.script.cues.map(({ name }) => name)].forEach((name) => names.add(name)));
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
   Object.values(AMBIENCE).forEach(({ step, details }) => [step, ...details.map((entry) => entry.sound)].forEach((name) => names.add(name)));
   Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
@@ -136,7 +136,7 @@ test('voices are limited, but important sounds always play', () => {
 });
 
 test('a full heavy charge sounds once, and its hold loop ends on release', () => {
-  for (const classId of ['melee', 'ranged']) {
+  for (const classId of ['melee', 'ranged', 'summon']) {
     const { game } = quietMap(classId);
     game.audio.connect(new FakeAudioContext());
     const played = listen(game);
@@ -147,7 +147,7 @@ test('a full heavy charge sounds once, and its hold loop ends on release', () =>
     game.input.mouse.buttons.delete('Mouse0');
     run(game, 0.1);
     assert.equal(game.audio.beds.has('heavyHold'), false, classId);
-    assert.equal(heard(played, classId === 'melee' ? 'heavySlash' : 'heavyShot'), 1, classId);
+    assert.equal(heard(played, { melee: 'heavySlash', ranged: 'heavyShot', summon: 'beastCall' }[classId]), 1, classId);
   }
 });
 

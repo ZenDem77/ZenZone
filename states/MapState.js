@@ -25,6 +25,8 @@ import { AiLodSystem } from '../systems/AiLodSystem.js';
 import { SpawnSystem } from '../systems/SpawnSystem.js';
 import { BossEntrance } from '../world/BossEntrance.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
+import { PathHint } from '../systems/PathHint.js';
+import { PATH_HINT_RULES } from '../data/pathHints.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { LOADING_TEXT } from '../data/loading.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
@@ -123,7 +125,26 @@ export class MapState extends CombatState {
     const settlements = (this.settlements?.settlements ?? []).map(({ id, mark, name, kind }) => ({ type: 'settlement', id, ...mark, name, kind, known: discoveries.has('settlements', this.area.id, id), ...this.townNews(id) }));
     const { waystone } = this;
     const own = waystone ? [{ type: 'waystone', id: WAYSTONE.id, x: waystone.x, y: waystone.y, name: TutorialText.pick(ITEM_TEXT.waystone.name, this.game.tutorialProgress.simpleMode) }] : [];
-    return [...settlements, ...camps, ...waypoints, ...own, ...gates, ...(this.quests?.markers(this) ?? []), ...this.spots.markers(), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+    return [...settlements, ...camps, ...waypoints, ...own, ...gates, ...(this.quests?.markers(this) ?? []), ...this.spots.markers(), ...this.chimes(), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+  }
+
+  chimes() {
+    if (!this.charm || !this.game.run.story.told.includes('chime')) return [];
+    return [{ type: 'chime', id: 'chime', x: this.charm.x, y: this.charm.y }];
+  }
+
+  get charmWaits() {
+    return PathHint.for(this.game.run)?.needs === 'snow';
+  }
+
+  hintAtDoor(hint) {
+    if (this.clockOfHint !== null && this.game.clock - this.clockOfHint < PATH_HINT_RULES.every) return;
+    this.clockOfHint = this.game.clock;
+    this.announce(hint.text, '');
+    this.sound('doorHush');
+    if (hint.needs !== 'snow') return;
+    this.sound('charmChime');
+    if (this.game.run.story.tell('chime')) this.game.saveRun();
   }
 
   get waystone() {
@@ -580,6 +601,7 @@ export class MapState extends CombatState {
     this.charm = this.game.run.companion.found ? null : new Charm(Charm.find(this));
     this.resetCombat();
     this.autosaveTimer = 0;
+    this.clockOfHint = null;
     if (params.message) this.announce(params.message);
     const gate = snapshot?.area === 'dungeon' ? this.game.run.gates.find(snapshot.dungeon.gateId) : null;
     if (gate) this.game.changeState('Dungeon', { player: this.player, gate, snapshot });
@@ -698,6 +720,11 @@ export class MapState extends CombatState {
       return;
     }
     if (!this.entrance.touches(this.player)) return;
+    const hint = PathHint.for(this.game.run);
+    if (hint) {
+      this.hintAtDoor(hint);
+      return;
+    }
     this.player.resetMotion();
     this.drops.collectPermanent(this.player);
     this.sound('portalEnter');
@@ -749,6 +776,7 @@ export class MapState extends CombatState {
   }
 
   guideTarget(name, context) {
+    if (name === 'minimap') return GuideTarget.circle(this.minimap.centerX, this.minimap.centerY, this.minimap.radius);
     if (name === 'entrance') return this.worldTarget(this.entrance, this.entrance.radius);
     if (name !== 'minimapEntrance') return super.guideTarget(name, context);
     const marker = this.minimap.entrancePoint(this.player, this.entrance);
@@ -823,7 +851,7 @@ export class MapState extends CombatState {
     }
     if (this.quests) QuestRenderer.render(ctx, this, this.map.visuals.time);
     this.spots.render(ctx, this.map.visuals.time);
-    this.entrance.render(ctx, clock);
+    this.entrance.render(ctx, clock, PathHint.for(this.game.run) !== null);
     this.renderGates(ctx);
     const { time } = this.map.visuals;
     if (this.waystone && this.isOnScreen(this.waystone)) WaystoneRenderer.render(ctx, this.waystone, time);

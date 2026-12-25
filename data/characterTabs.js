@@ -104,4 +104,4 @@ export const CHARACTER_TABS = [
   },
 ];
 
-export const PRACTICE_TABS = CHARACTER_TABS.filter(({ id }) => ['stats', 'level', 'skills', 'class', 'inventory'].includes(id));
+export const PRACTICE_TABS = CHARACTER_TABS.filter(({ id }) => ['stats', 'level', 'skills', 'class', 'inventory'].includes(id)).map((tab) => ({ ...tab, always: true }));

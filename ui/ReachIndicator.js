@@ -3,7 +3,6 @@ import { CONFIG } from '../data/config.js';
 export class ReachIndicator {
   constructor() {
     this.settings = CONFIG.classAttacks.ranged.reachIndicator;
-    this.arrow = CONFIG.classAttacks.ranged.arrow;
     this.visibility = 0;
   }
 
@@ -12,7 +11,7 @@ export class ReachIndicator {
   }
 
   applies(player) {
-    return Boolean(player?.bow) && player.classDef.id === 'ranged';
+    return Boolean(player?.shotReach);
   }
 
   update(dt, player, clock) {
@@ -25,33 +24,26 @@ export class ReachIndicator {
     this.visibility = Math.min(1, Math.max(0, this.visibility + (hidden ? -step : step)));
   }
 
-  reach(player) {
-    if (!player.heavy?.charging) return { range: this.arrow.arrowMaxRange, cruise: this.arrow.cruiseDistance };
-    const { range, cruiseDistance } = player.heavy.settings;
-    return { range, cruise: cruiseDistance };
-  }
-
   path(player, world) {
     const { probeStep } = this.settings;
-    const reach = this.reach(player);
+    const { range, cruise, radius, start, spawn } = player.shotReach;
     const angle = player.aimAngle;
     const direction = { x: Math.cos(angle), y: Math.sin(angle) };
-    const spawn = player.bow.arrowSpawn(player.x, player.y, angle);
     const spawnDistance = Math.hypot(spawn.x - player.x, spawn.y - player.y);
     const pointAt = (distance) => ({ x: player.x + direction.x * distance, y: player.y + direction.y * distance });
-    const fullEnd = spawnDistance + reach.range;
+    const fullEnd = spawnDistance + range;
     let end = spawnDistance;
     for (let distance = spawnDistance; distance <= fullEnd; distance = Math.min(fullEnd, distance + probeStep)) {
-      if (world.map.blocksCircle({ ...pointAt(distance), radius: this.arrow.radius })) break;
+      if (world.map.blocksCircle({ ...pointAt(distance), radius })) break;
       end = distance;
       if (distance === fullEnd) break;
     }
-    return { direction, pointAt, spawnDistance, start: player.bow.settings.radius, end, range: reach.range, cruise: reach.cruise };
+    return { direction, pointAt, spawnDistance, start, end, range, cruise, radius };
   }
 
   crossesEnemy(path, world) {
     if (!this.settings.reachIndicatorEnemyHighlight) return false;
-    return this.enemiesOnLine(path, world, this.arrow.radius).length > 0;
+    return this.enemiesOnLine(path, world, path.radius).length > 0;
   }
 
   enemiesOnLine(path, world, arrowRadius) {
@@ -74,7 +66,7 @@ export class ReachIndicator {
       const charge = player.heavy.fraction(clock);
       return { opacity: between(restOpacity, drawnOpacity, charge), bracket: between(marker.bracketOpen, marker.bracketClosed, charge), flash: false };
     }
-    if (bow.cycleStart === null) return state;
+    if (!bow || bow.cycleStart === null) return state;
     if (bow.drawing) {
       const pull = Math.min(1, Math.max(0, (clock - bow.cycleStart) / (bow.drawEnd - bow.cycleStart)));
       return { opacity: between(restOpacity, drawnOpacity, pull), bracket: between(marker.bracketOpen, marker.bracketClosed, pull), flash: false };
@@ -113,7 +105,7 @@ export class ReachIndicator {
     ctx.strokeStyle = player.classDef.heavy.color;
     ctx.lineWidth = lineWidth;
     ctx.globalAlpha = opacity * this.visibility;
-    for (const enemy of this.enemiesOnLine(path, world, this.arrow.radius * scale)) {
+    for (const enemy of this.enemiesOnLine(path, world, path.radius * scale)) {
       const reach = enemy.radius + gap;
       for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         ctx.beginPath();

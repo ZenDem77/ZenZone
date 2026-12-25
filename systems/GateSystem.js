@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { AREA_THEMES, DUNGEON_RANKS, GATE_RULES } from '../data/dungeons.js';
 import { QUEST_RULES } from '../data/quests.js';
+import { PathHint } from './PathHint.js';
 import { GateBoard } from '../world/GateBoard.js';
 import { SETTLEMENT_RULES } from '../data/settlements.js';
 
@@ -36,6 +37,7 @@ export class GateSystem {
     const { run } = world.game;
     const { gates, settings } = run;
     const { player } = world;
+    if (PathHint.waitsForGate(run)) gates.hurry(GATE_RULES.retry);
     gates.tick(dt);
     gates.refreshLevels(player.level, settings.levelCap);
     if (gates.isDue) this.openGate(world);

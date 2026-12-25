@@ -9,6 +9,7 @@ import { ItemIcon } from '../ui/ItemIcon.js';
 import { UiSounds } from '../ui/UiSounds.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { Button } from '../ui/Button.js';
+import { PathHint } from '../systems/PathHint.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
 import { Run } from '../world/Run.js';
@@ -98,6 +99,11 @@ export class EndState extends State {
   }
 
   showWarning() {
+    const hint = PathHint.for(this.game.run);
+    if (hint) {
+      this.stayInDifficulty(hint);
+      return;
+    }
     this.confirming = true;
     this.buttons = this.warningButtons();
   }
@@ -111,8 +117,9 @@ export class EndState extends State {
     this.game.changeState('BossRoom', { player: this.player });
   }
 
-  stayInDifficulty() {
+  stayInDifficulty(hint = null) {
     this.game.changeState('Map', { resume: true, player: this.player });
+    if (hint) this.game.currentState.hintAtDoor(hint);
   }
 
   lossButtons() {

@@ -75,6 +75,10 @@ export class GateBoard {
     this.waiting = this.waiting.map((left) => Math.max(0, left - dt));
   }
 
+  hurry(time) {
+    this.waiting = this.waiting.map((left) => Math.min(left, time));
+  }
+
   get isDue() {
     return this.waiting.some((left) => left <= 0);
   }

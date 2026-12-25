@@ -20,7 +20,7 @@ const context = {};
 ['save', 'restore', 'drawImage', 'translate', 'scale', 'fillRect'].forEach((name) => { context[name] = () => {}; });
 const looks = CLASSES.flatMap(({ id, paths }) => [
   { id, path: [] },
-  ...paths.flatMap(({ id: first, next, final }) => [[first], [first, next.id], [first, next.id, final.id]].map((path) => ({ id, path }))),
+  ...paths.flatMap(({ id: first, next, finals }) => [[first], [first, next.id], ...finals.map((final) => [first, next.id, final.id])].map((path) => ({ id, path }))),
 ]);
 const withGl = (action) => {
   const made = [];

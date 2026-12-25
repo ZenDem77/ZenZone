@@ -143,7 +143,7 @@ test('the mouse wheel does not carry over between updates', () => {
 
 test('every lesson runs from start to end for both classes', () => {
   const game = newRun();
-  for (const classId of ['melee', 'ranged']) {
+  for (const classId of ['melee', 'ranged', 'summon']) {
     for (const lesson of TUTORIAL_LESSONS) {
       game.changeState('Tutorial', { lessonId: lesson.id, classId });
       run(game, 1);
@@ -156,7 +156,7 @@ test('every lesson runs from start to end for both classes', () => {
   }
 });
 
-for (const classId of ['melee', 'ranged']) {
+for (const classId of ['melee', 'ranged', 'summon']) {
   for (const area of ['map', 'boss room']) {
     test(`one minute of random play stays valid: ${classId}, ${area}`, () => {
       const game = newRun(classId, 7);
@@ -213,7 +213,7 @@ const defeatZen = (classId = 'melee') => {
   return { game, room };
 };
 
-for (const classId of ['melee', 'ranged']) {
+for (const classId of ['melee', 'ranged', 'summon']) {
   test(`beating Zen plays the full scene and ends in victory as ${classId}`, () => {
     const { game, room } = defeatZen(classId);
     const { clock } = game;
@@ -291,7 +291,7 @@ test('the boss intro walks the player in and starts the battle at the spawn poin
 });
 
 test('the attack button carries the heavy charge and its cooldown ring', () => {
-  for (const classId of ['melee', 'ranged']) {
+  for (const classId of ['melee', 'ranged', 'summon']) {
     const game = newRun(classId);
     const { player, skillCluster } = game.currentState;
     assert.equal('heavy' in skillCluster.icons, false);
@@ -333,7 +333,7 @@ test('loading a save made mid-fight keeps the player where they were', () => {
   assertBattleReady(game.currentState, { x: 400, y: 500 });
 });
 
-for (const classId of ['melee', 'ranged']) {
+for (const classId of ['melee', 'ranged', 'summon']) {
   test(`the class skill lesson lends both path skills: ${classId}`, () => {
     const game = newRun();
     game.changeState('Tutorial', { lessonId: 'skill', classId });

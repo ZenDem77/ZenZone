@@ -30,6 +30,7 @@ export class SnapshotSystem {
       ultimateCooldown: player.ultimate ? SnapshotSystem.remaining(player.ultimate.readyAt, clock) : 0,
       ultimateCharge: player.ultimate?.charge ?? 0,
       buffs: Object.fromEntries(BUFF_SOURCES.map((source) => [source, player[source]?.saveBuff(clock) ?? null])),
+      ...(player.beasts ? { beasts: player.beasts.save(clock) } : {}),
       healLeft: SnapshotSystem.remaining(player.healSkill.endsAt, clock),
       sinceCombat: Number.isFinite(player.lastCombatAt) ? clock - player.lastCombatAt : null,
     };
@@ -52,6 +53,7 @@ export class SnapshotSystem {
       const buff = data.buffs?.[source];
       if (buff) player[source]?.restoreBuff({ left: number(buff.left), shield: number(buff.shield) }, clock);
     }
+    player.beasts?.restore(data.beasts, clock);
     player.healSkill.endsAt = clock + number(data.healLeft);
     player.lastCombatAt = SnapshotSystem.isNumber(data.sinceCombat) ? clock - number(data.sinceCombat) : -Infinity;
   }
