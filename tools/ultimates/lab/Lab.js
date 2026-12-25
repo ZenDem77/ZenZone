@@ -73,7 +73,7 @@ export class Lab {
     this.stop();
     this.kind = kind;
     this.say(LAB.text.warning);
-    this.room.warn(() => this.begin(kind));
+    this.room.warn(this.workshop.sets[kind], () => this.begin(kind));
     this.refresh();
   }
 

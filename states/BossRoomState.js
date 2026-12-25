@@ -130,6 +130,10 @@ export class BossRoomState extends CombatState {
     return this.ultimateScene instanceof WorldEnd ? this.ultimateScene : null;
   }
 
+  warnOfWorldEnd(time) {
+    this.backstage.warn(this, time);
+  }
+
   startWorldEnd(ultimate) {
     this.holdFight();
     this.ultimateScene = this.backstage.open(this, ultimate);
@@ -144,6 +148,7 @@ export class BossRoomState extends CombatState {
   }
 
   pause() {
+    this.backstage.hushWarning();
     this.worldEnd?.halt();
     if (this.ending) {
       this.endingHeld = true;
@@ -343,6 +348,7 @@ export class BossRoomState extends CombatState {
   }
 
   startDying() {
+    this.backstage.hushWarning();
     const { boss } = this;
     if (!boss.alive) {
       super.startDying();

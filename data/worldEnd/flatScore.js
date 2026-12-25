@@ -1,4 +1,5 @@
 import { FLAT } from './flat.js';
+import { endOfWorld, endOfWorldWarning } from './endOfWorld.js';
 import { VOWELS, goldRing, heartbeat, inkHit, worldBreak, worldHum } from './voices.js';
 
 const { away, card, rip, turn, close, hush, decide, light, boom, land, end } = FLAT.beats;
@@ -16,6 +17,7 @@ const inkHits = () => {
 const before = [
   { kind: 'hush', points: [[0, 1], [hush - 0.07, 1], [hush, 0], [decide, 0]] },
   { kind: 'game', name: 'ultimateFreeze', at: 0, gain: 0.9, send: 0.4 },
+  endOfWorld(hush),
   { kind: 'tone', at: 0, length: away + 0.5, pitch: [[0, 44], [away, 52]], voices: [1, [2, 0.5, 6], [3, 0.3, -4]], drive: 2, gain: [[0, 0], [0.5, 0.5], [away + 0.5, 0]], send: 0.2 },
   { kind: 'made', at: 0.1, send: 0.6, recipe: { choirs: [{ notes: [73.4, 110, 155.6], glide: 0.97, vowel: VOWELS.ooh, attack: 0.5, hold: 0.8, decay: 1.4, peak: 0.55 }] } },
   { kind: 'clip', at: 0.05, clip: 'ice-swell', speed: 0.42, length: 2.6, fadeIn: 0.3, fadeOut: 1.4, gain: 0.55, send: 0.4 },
@@ -58,6 +60,7 @@ const crash = (size) => [
 ];
 
 export const FLAT_SCORE = {
+  warning: endOfWorldWarning(hush, 0.5),
   before: { seconds: decide, level: [[0, 0.5], [card, 0.46], [rip, 0.3], [turn, 0.32], [turn + 0.4, 0.4], [close, 0.42], [hush - 0.1, 0.5], [hush, 0.8], [decide, 0.8]], layers: before },
   hit: {
     seconds: end - decide + 1.5,

@@ -1550,7 +1550,7 @@ export const CONFIG = {
       restAngle: { melee: -3.4, ranged: -0.35, summon: 0.2, mage: -0.3, katana: 0.55 },
       clickRadius: 1.3,
       grass: { width: 150, height: 34, offset: 0.95, color: '#6f8f3a', ink: '#3b2a1a', tufts: 9, tuftHeight: { min: 8, max: 16 }, opacity: 0.85 },
-      info: { top: 405, lineGap: 24, nameSize: 22, hpBar: { width: 220, height: 12, fill: '#9a3b2a', back: 'rgba(59, 42, 26, 0.18)' } },
+      info: { top: 405, lineGap: 24, nameSize: 22, halo: { color: '#ead9b0', width: 7 }, hpBar: { width: 220, height: 12, fill: '#9a3b2a', back: 'rgba(59, 42, 26, 0.18)' } },
       slots: { top: 540, radius: 25, gap: 104, dash: [3, 5], lineWidth: 2, labelGap: 16 },
     },
     stats: { valueSize: 20, swatch: 10, swatchOpacity: 0.75, nameOffset: 22, leaderGap: 8, leaderSpacing: 6, leaderDot: 1.1, leaderOpacity: 0.55, detailGap: 20, detailLineHeight: 16, ruleOpacity: 0.15 },

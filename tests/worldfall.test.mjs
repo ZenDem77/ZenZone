@@ -6,6 +6,7 @@ import { apexRoom, finish, stageRoom } from './helpers/worldEnd.mjs';
 import { CLASSES } from '../data/classes.js';
 import { CLASS_LOOKS } from '../data/classLooks.js';
 import { SOUNDS } from '../data/sounds.js';
+import { END_OF_WORLD } from '../data/worldEnd/endOfWorld.js';
 import { FALL_SHOT } from '../data/worldEnd/fallShot.js';
 import { FLAT } from '../data/worldEnd/flat.js';
 import { FLAT_SCORE } from '../data/worldEnd/flatScore.js';
@@ -289,11 +290,50 @@ test('every recording in the soundtracks exists, is credited and is needed', () 
   const credits = readFileSync(new URL('CREDITS.md', folder), 'utf8');
   const used = new Set([SOLID_SCORE, FLAT_SCORE].flatMap((score) => Object.values(score)).flatMap(({ layers }) => layers).map(({ clip }) => clip).filter(Boolean));
   Recordings.names.forEach((name) => {
-    assert.ok(existsSync(new URL(`${name}.wav`, folder)), `${name}.wav is missing`);
-    assert.ok(credits.includes(`\`${name}.wav\``), `${name} has no credit`);
+    const file = Recordings.world[name].split('/').at(-1);
+    assert.ok(existsSync(new URL(file, folder)), `${file} is missing`);
+    assert.ok(credits.includes(`\`${file}\``), `${name} has no credit`);
     assert.ok(used.has(name), `${name} is loaded but never heard`);
   });
   used.forEach((name) => assert.ok(Recordings.names.includes(name), `${name} is never loaded`));
+});
+
+test('the end of the world runs from the warning to the exact moment Space counts, without a gap', () => {
+  const { clip, seconds } = END_OF_WORLD;
+  const { duration } = ZEN_ULTIMATE.warning;
+  for (const [score, { hush }] of [[SOLID_SCORE, beats], [FLAT_SCORE, FLAT.beats]]) {
+    const [warning, scene] = [score.warning, score.before].map(({ layers }) => layers.find((layer) => layer.clip === clip));
+    assert.ok(warning.from >= 0);
+    assert.ok(Math.abs(warning.from + duration - scene.from) < 1e-9);
+    assert.ok(Math.abs(scene.at + scene.length - hush) < 1e-9);
+    assert.ok(Math.abs(scene.from + scene.length - seconds) < 1e-9);
+    assert.equal(score.warning.level[0][1], score.before.level[0][1]);
+    assert.ok(score.warning.seconds >= duration);
+  }
+});
+
+test('the warning plays its sound in time, stops with a pause and hands over to the scene', async () => {
+  const visit = await fresh('flat');
+  const { game, state, boss, player } = visit;
+  const heard = [];
+  state.backstage.set.score = { player: () => ({ accompany: (part, time) => heard.push([part, time]), stop: () => heard.push('stop'), play() {}, halt() {}, release() {}, drift: () => 0 }) };
+  player.immortal = true;
+  boss.brain.surgeAt = Infinity;
+  boss.brain.restUntil = Infinity;
+  boss.brain.greed.watch = () => {};
+  boss.hp = boss.maxHp * 0.45;
+  boss.ultimate.charge = 1;
+  until(game, () => boss.ultimate.casting);
+  run(game, 0.5);
+  assert.equal(heard.at(-1)[0], 'warning');
+  assert.ok(Math.abs(heard.at(-1)[1] - boss.scriptTime) < 1e-9);
+  state.pause();
+  assert.equal(heard.at(-1), 'stop');
+  state.paused = false;
+  run(game, 0.2);
+  assert.equal(heard.at(-1)[0], 'warning');
+  until(game, () => state.worldEnd);
+  assert.equal(heard.at(-1), 'stop');
 });
 
 test('the world goes silent just before the boom and just before you hit the ground', () => {

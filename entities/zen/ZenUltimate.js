@@ -93,6 +93,7 @@ export class ZenUltimate extends ZenSkill {
     const { warning, spots } = this.settings;
     boss.glideTo(spots.zen, dt, warning.glide);
     boss.brain.turnFacing(world.player, dt);
+    if (world.player.alive && boss.scriptTime < warning.duration) world.warnOfWorldEnd(boss.scriptTime);
     if (boss.scriptTime < warning.duration || world.cinematic || !world.player.alive) return;
     world.player.seize(this);
     world.startWorldEnd(this);

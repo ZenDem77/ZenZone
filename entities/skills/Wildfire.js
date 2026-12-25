@@ -26,8 +26,8 @@ export class Wildfire extends ClassSkill {
     world.sound('wildfire', { at: this.wall });
   }
 
-  raise(place, clock, left) {
-    this.wall = { ...place, endsAt: clock + left, startedAt: clock + left - this.settings.duration, nextAt: clock, art: new FireWallArt(place, this.settings) };
+  raise(place, clock, left, wait = 0) {
+    this.wall = { ...place, endsAt: clock + left, startedAt: clock + left - this.settings.duration, nextAt: clock + wait, art: new FireWallArt(place, this.settings) };
   }
 
   reach({ x, y }, angle, side, world) {
@@ -83,14 +83,14 @@ export class Wildfire extends ClassSkill {
 
   saveBuff(clock) {
     if (!this.wall) return null;
-    const { x, y, angle, near, far, endsAt } = this.wall;
-    return { left: Math.max(0, endsAt - clock), place: { x, y, angle, near, far } };
+    const { x, y, angle, near, far, endsAt, nextAt } = this.wall;
+    return { left: Math.max(0, endsAt - clock), place: { x, y, angle, near, far, wait: Math.max(0, nextAt - clock) } };
   }
 
-  restoreBuff({ left, place }, clock) {
+  restoreBuff({ left, place: { wait = 0, ...place } }, clock) {
     const half = this.settings.length / 2;
     if (left <= 0 || !['x', 'y', 'angle', 'near', 'far'].every((key) => key in place)) return;
-    this.raise({ ...place, near: Math.max(-half, Math.min(0, place.near)), far: Math.min(half, Math.max(0, place.far)) }, clock, Math.min(left, this.settings.duration));
+    this.raise({ ...place, near: Math.max(-half, Math.min(0, place.near)), far: Math.min(half, Math.max(0, place.far)) }, clock, Math.min(left, this.settings.duration), Math.min(this.settings.interval, Math.max(0, wait)));
   }
 
   renderGround(ctx, clock) {

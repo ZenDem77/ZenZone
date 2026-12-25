@@ -444,7 +444,7 @@ export class CombatState extends State {
     this.stopStunLoop();
     this.stopSound('charge');
     this.player.beasts?.dismiss();
-    this.player.elements?.clear();
+    this.player.endSpells?.();
     this.clearTimeEffects();
     this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
     this.effects.addScreen(new ScreenFlashEffect(settings.screenFlash));

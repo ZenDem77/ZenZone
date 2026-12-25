@@ -202,11 +202,17 @@ export class CharacterPortrait {
     ctx.restore();
   }
 
-  label(ctx, value, x, y, { size = this.text.body, bold = false, color = this.text.color, align = 'center' } = {}) {
+  label(ctx, value, x, y, { size = this.text.body, bold = false, color = this.text.color, align = 'center', halo = null } = {}) {
     ctx.font = `${bold ? 'bold ' : ''}${size}px ${this.font}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
+    if (halo) {
+      ctx.strokeStyle = halo.color;
+      ctx.lineWidth = halo.width;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(value, x, y);
+    }
     ctx.fillText(value, x, y);
   }
 
@@ -215,11 +221,11 @@ export class CharacterPortrait {
     const x = page.x + page.width / 2;
     let y = page.y + info.top;
     const difficulty = CONFIG.difficulty.levels[player.difficulty - 1]?.name ?? '';
-    this.label(ctx, this.shownName(player), x, y, { size: info.nameSize, bold: true });
+    this.label(ctx, this.shownName(player), x, y, { size: info.nameSize, bold: true, halo: info.halo });
     y += info.lineGap;
-    this.label(ctx, `Lv ${player.level} / ${player.levelCap}`, x, y, { bold: true, color: this.text.accent });
+    this.label(ctx, `Lv ${player.level} / ${player.levelCap}`, x, y, { bold: true, color: this.text.accent, halo: info.halo });
     y += info.lineGap;
-    this.label(ctx, difficulty, x, y, { color: this.text.muted });
+    this.label(ctx, difficulty, x, y, { color: this.text.muted, halo: info.halo });
     y += info.lineGap * 0.6;
     const bar = info.hpBar;
     const left = x - bar.width / 2;

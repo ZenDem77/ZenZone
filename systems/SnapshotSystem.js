@@ -123,12 +123,14 @@ export class SnapshotSystem {
     return Boolean(entry) && typeof entry.tierId === 'string' && SnapshotSystem.isNumber(entry.remaining);
   }
 
-  static capturePending(entry) {
+  static capturePending({ tierId, roaming, remaining, fixedPosition }) {
+    const { isNumber } = SnapshotSystem;
+    const placed = isNumber(fixedPosition?.x) && isNumber(fixedPosition?.y);
     return {
-      tierId: entry.tierId,
-      roaming: entry.roaming === true,
-      remaining: Math.max(0, entry.remaining),
-      fixedPosition: entry.fixedPosition ? { x: entry.fixedPosition.x, y: entry.fixedPosition.y } : null,
+      tierId,
+      roaming: roaming === true,
+      remaining: Math.max(0, remaining),
+      fixedPosition: placed ? { x: fixedPosition.x, y: fixedPosition.y } : null,
     };
   }
 

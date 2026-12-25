@@ -7,12 +7,16 @@ export class ScorePlayer {
     this.playing = null;
   }
 
-  play(part, time) {
+  accompany(part, time) {
+    if (this.position(part) === null) this.play(part, time, { alone: false });
+  }
+
+  play(part, time, { alone = true } = {}) {
     this.stop();
     const { audio } = this;
     const buffer = this.parts[part];
     if (!buffer || !audio.canPlay || time < 0 || time >= buffer.duration) return;
-    audio.duck(0, SCORE.duck.down);
+    if (alone) audio.duck(0, SCORE.duck.down);
     const { context, master } = audio;
     const source = context.createBufferSource();
     const fader = context.createGain();

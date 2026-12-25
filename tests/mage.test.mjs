@@ -405,3 +405,76 @@ test('elements survive a reload inside a dungeon, in a room and on its boss', ()
     near(enemy.element.left, 3.8);
   }
 });
+
+test('an enemy that avoids the ice keeps its soaks and their slow', () => {
+  const setup = arena(TIDE.slice(0, 1));
+  const enemy = foe(setup, 200);
+  give(setup, enemy, 3);
+  wait(setup, 1);
+  const { left } = enemy.element;
+  enemy.isInvincible = () => true;
+  heavy(setup, 200);
+  assert.equal(stacks(enemy, 'soak'), 3);
+  near(enemy.terrainSpeed(setup.state), 0.7);
+  near(enemy.slow.until - enemy.time, left);
+});
+
+test('soaked enemies are still slow after a saved moment', () => {
+  const setup = arena(TIDE.slice(0, 1));
+  const enemy = foe(setup, 200);
+  give(setup, enemy, 2);
+  wait(setup, 1);
+  const copy = SnapshotSystem.restoreEnemy(foe(setup, 200, 50), JSON.parse(JSON.stringify(SnapshotSystem.captureEnemy(enemy))));
+  near(copy.terrainSpeed(setup.state), 0.8);
+  near(copy.slow.until - copy.time, enemy.element.left);
+});
+
+test('loaded stacks of the other path fade at once', () => {
+  const setup = arena(TIDE.slice(0, 1));
+  const enemy = foe(setup, 200);
+  ElementSystem.load(enemy, { kind: 'burn', stacks: 3, left: 3 });
+  const { hp } = enemy;
+  wait(setup, 1.5);
+  assert.ok(!enemy.element);
+  assert.equal(enemy.hp, hp);
+  const frozen = foe(setup, 100);
+  ElementSystem.load(frozen, { kind: 'ice', stacks: 3, left: 3 });
+  wait(setup, 0.1);
+  assert.equal(stacks(frozen, 'ice'), 3);
+});
+
+test('a reload does not make the fire wall burn early', () => {
+  const setup = arena(EMBER.slice(0, 2));
+  const { player, game } = setup;
+  const enemy = foe(setup, 200);
+  skill(setup, 200);
+  run(game, cast + 0.7);
+  const wait = player.pathSkill.wall.nextAt - game.clock;
+  assert.ok(wait > 0.05);
+  const copy = JSON.parse(JSON.stringify(SnapshotSystem.capturePlayer(player, game.clock)));
+  player.pathSkill.reset();
+  SnapshotSystem.restorePlayer(player, copy, game.clock);
+  near(player.pathSkill.wall.nextAt - game.clock, wait);
+  const { hp } = enemy;
+  run(game, 1 / 60);
+  assert.equal(enemy.hp, hp);
+});
+
+test('the fire wall, the whirlpool and running lightning end on death', () => {
+  for (const [path, key] of [[EMBER, 'wall'], [TIDE, 'pool']]) {
+    const setup = arena(path.slice(0, 2));
+    const { player, state, game } = setup;
+    const enemies = [foe(setup, 200), foe(setup, 350)];
+    skill(setup, -300);
+    run(game, cast + 0.2);
+    enemies.forEach((enemy) => give(setup, enemy, 3));
+    heavy(setup, 200);
+    assert.ok(player.pathSkill[key]);
+    if (key === 'wall') assert.equal(player.spell.chains.length, 1);
+    player.hp = 0;
+    state.startDying();
+    assert.equal(player.pathSkill[key], null);
+    assert.equal(player.spell.chains?.length ?? 0, 0);
+    enemies.forEach((enemy) => assert.ok(!enemy.element));
+  }
+});
