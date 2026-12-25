@@ -13,6 +13,7 @@ export class ZenUltimate extends ZenSkill {
     this.charge = 0;
     this.used = false;
     this.ready = false;
+    this.waitingSince = null;
     this.tally = null;
     this.heldAt = -Infinity;
   }
@@ -48,15 +49,25 @@ export class ZenUltimate extends ZenSkill {
     const { meter } = this.settings;
     const { defends, dodges } = world.player.counters;
     this.ready = world.worldEndReady === true;
+    this.wait(world);
     this.tally = { parry: defends, dodge: dodges.red + dodges.gold, surge: boss.surgesBroken, full };
     if (!tally || this.used || this.casting) return;
     ['parry', 'dodge', 'surge'].forEach((kind) => this.drain((this.tally[kind] - tally[kind]) * meter[kind]));
     if (full && !tally.full) world.sound('worldsTouch', { at: boss });
   }
 
-  absorb(amount) {
-    const { boss, ready, used, settings } = this;
-    return used || !ready ? amount : Math.min(amount, Math.max(0, boss.hp - boss.maxHp * settings.when.floor));
+  wait(world) {
+    if (this.ready || !this.due || !world.worldEndPromised) {
+      this.waitingSince = null;
+      return;
+    }
+    this.waitingSince ??= this.boss.time;
+    if (this.boss.time - this.waitingSince >= this.settings.when.patience) world.hurryWorldEnd();
+  }
+
+  absorb(amount, clock, world) {
+    const { boss, used, settings } = this;
+    return used || !world?.worldEndPromised ? amount : Math.min(amount, Math.max(0, boss.hp - boss.maxHp * settings.when.floor));
   }
 
   hasRoom(world) {

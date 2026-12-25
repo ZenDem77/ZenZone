@@ -3,6 +3,8 @@ const FOLDER = 'assets/audio/combat';
 const one = (name) => [`${FOLDER}/${name}.wav`];
 const many = (name, count) => Array.from({ length: count }, (_, index) => `${FOLDER}/${name}-${index + 1}.wav`);
 
+const blade = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/ronin/${name}-${index + 1}.wav`);
+
 export const CLIPS = {
   slash: many('blade/slash', 4), bladeSweep: many('blade/sweep', 2), clash: many('blade/clash', 4), bladeDraw: many('blade/draw', 2), slice: many('blade/slice', 2), bladeRing: one('blade/ring'),
   swing: many('air/swing', 4), airSweep: many('air/sweep', 3), gust: one('air/gust'), airRise: one('air/rise'),
@@ -22,6 +24,7 @@ export const CLIPS = {
   coldWind: ['assets/audio/ending/wind.wav'],
   dawnBirds: ['assets/audio/ending/birds.wav'],
   wolfHowl: ['assets/audio/summoner/howl-1.wav', 'assets/audio/summoner/howl-2.wav'], wolfPack: ['assets/audio/summoner/pack.wav'], handBell: ['assets/audio/summoner/bell.wav'],
+  katanaDraw: blade('draw', 4), katanaSlide: ['assets/audio/ronin/draw-long.wav'], katanaSlow: ['assets/audio/ronin/draw-slow.wav'], katanaHome: blade('home', 3), katanaClick: blade('click', 3), katanaSwing: blade('swing', 8), katanaClash: blade('clash', 5), katanaThumb: blade('thumb', 3),
 };
 
 export const clip = (name, gain = 1, shape = {}) => ({ clip: name, gain, ...shape });

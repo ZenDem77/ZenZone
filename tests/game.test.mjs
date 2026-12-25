@@ -143,7 +143,7 @@ test('the mouse wheel does not carry over between updates', () => {
 
 test('every lesson runs from start to end for both classes', () => {
   const game = newRun();
-  for (const classId of ['melee', 'ranged', 'summon']) {
+  for (const classId of ['melee', 'ranged', 'summon', 'katana']) {
     for (const lesson of TUTORIAL_LESSONS) {
       game.changeState('Tutorial', { lessonId: lesson.id, classId });
       run(game, 1);
@@ -156,7 +156,7 @@ test('every lesson runs from start to end for both classes', () => {
   }
 });
 
-for (const classId of ['melee', 'ranged', 'summon']) {
+for (const classId of ['melee', 'ranged', 'summon', 'katana']) {
   for (const area of ['map', 'boss room']) {
     test(`one minute of random play stays valid: ${classId}, ${area}`, () => {
       const game = newRun(classId, 7);
@@ -213,7 +213,7 @@ const defeatZen = (classId = 'melee') => {
   return { game, room };
 };
 
-for (const classId of ['melee', 'ranged', 'summon']) {
+for (const classId of ['melee', 'ranged', 'summon', 'katana']) {
   test(`beating Zen plays the full scene and ends in victory as ${classId}`, () => {
     const { game, room } = defeatZen(classId);
     const { clock } = game;

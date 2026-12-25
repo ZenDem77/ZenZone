@@ -6,7 +6,11 @@ export const CRYSTAL_TEXT = {
     source: { standard: 'Beat {bossName} for the first time on each difficulty. Rematches give none.', simple: 'Beat {bossName} once on each difficulty.' },
   },
   pentaCrystal: {
-    about: { standard: 'Pays for minor upgrades, {minorCost} each. From the second class upgrade on, {switchCost} can switch your path.', simple: 'Buys small upgrades. Save {switchCost} to switch your path.' },
+    about: {
+      katana: { standard: 'Pays for minor upgrades, {minorCost} each.', simple: 'Buys small upgrades.' },
+      standard: 'Pays for minor upgrades, {minorCost} each. From the second class upgrade on, {switchCost} can switch your path.',
+      simple: 'Buys small upgrades. Save {switchCost} to switch your path.',
+    },
     source: { standard: 'Legends have a {pentaChancePct}% chance to drop one, and the {pentaGuarantee}th in a row without one always does. Rank S dungeons on {apexName} and some quests give them too.', simple: 'Beat Legends. Rank S dungeons and some quests on {apexName} give them too.' },
   },
   octaCrystal: {

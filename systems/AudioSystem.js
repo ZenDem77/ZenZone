@@ -54,11 +54,32 @@ export class AudioSystem {
     this.master.connect(limiter.input);
     limiter.output.connect(context.destination);
     const { game, ui, ambience, music } = CONFIG.audio.buses;
-    this.buses = { game: this.createBus(game, this.master), ui: this.createBus(ui, this.master) };
+    const clear = this.createBus(game, this.master);
+    this.buses = { game: this.createSoftener(clear), clear, ui: this.createBus(ui, this.master) };
     this.buses.ambience = this.createBus(ambience, this.buses.game);
     this.buses.music = this.createBus(music * this.music.level, this.master);
     this.reverbs = { game: this.createSend(this.buses.game), ui: this.createSend(this.buses.ui), music: this.createSend(this.buses.music) };
     this.reverbs.ambience = this.reverbs.game;
+    this.reverbs.clear = this.reverbs.ui;
+  }
+
+  createSoftener(output) {
+    const filter = this.context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = this.context.sampleRate / 2;
+    filter.connect(output);
+    return filter;
+  }
+
+  muffle(duration) {
+    if (!this.buses) return;
+    const { frequency, close, open } = CONFIG.audio.muffle;
+    const now = this.context.currentTime;
+    const param = this.buses.game.frequency;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(frequency, now + close);
+    param.setValueAtTime(frequency, now + close + duration);
+    param.exponentialRampToValueAtTime(this.context.sampleRate / 2, now + close + duration + open);
   }
 
   createBus(level, output) {
@@ -226,7 +247,7 @@ export class AudioSystem {
   duck(level, duration) {
     if (!this.buses) return;
     const now = this.context.currentTime;
-    const { gain } = this.buses.game;
+    const { gain } = this.buses.clear;
     gain.cancelScheduledValues(now);
     gain.setValueAtTime(gain.value, now);
     gain.linearRampToValueAtTime(level * CONFIG.audio.buses.game, now + duration);
@@ -251,7 +272,7 @@ export class AudioSystem {
     return this.clips?.prepare(table[name]) ?? null;
   }
 
-  play(name, { at = null, pitch = 1, gain = 1 } = {}) {
+  play(name, { at = null, side = null, pitch = 1, gain = 1 } = {}) {
     if (!this.canPlay) return false;
     const sampled = this.samples.has(name);
     const recipe = SOUNDS[name];
@@ -271,7 +292,7 @@ export class AudioSystem {
     if (!this.voices.claim(name, recipe, now, length)) return false;
     this.lastPlayed.set(name, now);
     if (recipe.bus === 'ui' && !recipe.yields) this.lastUiAt = now;
-    this.library.play(recipe, this.channel(recipe, place.pan).input, { pitch, gain: gain * place.gain, recording });
+    this.library.play(recipe, this.channel(recipe, side ?? place.pan).input, { pitch, gain: gain * place.gain, recording });
     return true;
   }
 }

@@ -1,7 +1,14 @@
 export const SOLID = {
   areas: { meadow: 0, amber: 1, night: 2 },
   rehearsal: [0, 1.4, 4.2, 8.4, 9.97, 10.6, 13, 14.5, 15.05, 15.3, 15.6, 17, 18.7, 19.4, 20.5, 21.3, 21.6, 22.6],
-  speed: { times: [4.2, 8.4, 13, 17, 20.5, 21.3], tries: 3, limit: 0.022, sizes: [1, 0.667] },
+  levels: [
+    { size: 1.5, shade: 2048, rich: true, grass: 1, limit: 0.0125 },
+    { size: 1.25, shade: 2048, rich: true, grass: 1, limit: 0.0135 },
+    { size: 1, shade: 2048, rich: true, grass: 1, limit: 0.0145 },
+    { size: 1, shade: 1024, rich: false, grass: 0.7, limit: 0.018 },
+    { size: 0.667, shade: 1024, rich: false, grass: 0.5, limit: 0.022 },
+  ],
+  speed: { times: [4.2, 8.4, 13, 17, 20.5, 21.3, 21.62], tries: 4 },
   leave: 18.82,
   white: '#f6efff',
   hudLeave: 0.35,

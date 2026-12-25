@@ -13,9 +13,10 @@ import { RichText } from './RichText.js';
 
 export class TutorialText {
   static values(classDef = null, extra = {}) {
-    const heavy = classDef?.heavy ?? CONFIG.classHeavy.melee;
+    const heavy = classDef && !classDef.ownGuide ? classDef.heavy : CONFIG.classHeavy.melee;
     const attackSpeed = classDef?.stats.attackSpeed ?? CONFIG.classStats.melee.attackSpeed;
     return {
+      wording: classDef?.id,
       weapon: (classDef?.weapon ?? 'Sword').toLowerCase(),
       dashCharges: CONFIG.dash.charges,
       dashCooldown: CONFIG.dash.cooldown,
@@ -108,7 +109,8 @@ export class TutorialText {
       apexLoss: intervalRule.deathLevelLoss,
       bossName: CONFIG.boss.name,
       apexBossLevel: apex.zen.level,
-      apexBossGuardPct: percent(apex.zen.maxLevelLoss),
+      apexBossGuardPct: percent(apex.maxLevelLoss),
+      levelLossPct: percent(casual.maxLevelLoss),
       firstUpgradeLevel: CONFIG.classUpgrades.levels[0],
       secondUpgradeLevel: CONFIG.classUpgrades.levels[1],
       upgradeCost: CONFIG.classUpgrades.cost,
@@ -170,7 +172,8 @@ export class TutorialText {
 
   static pickRich(entry, simple, values = {}) {
     if (!entry) return '';
-    const text = simple ? entry.simple ?? entry.standard : entry.standard;
+    const own = entry[values.wording] ?? entry;
+    const text = simple ? own.simple ?? own.standard : own.standard;
     return TutorialText.format(text, values);
   }
 

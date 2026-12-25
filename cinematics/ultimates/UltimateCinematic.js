@@ -80,17 +80,25 @@ export class UltimateCinematic {
   timeline() {
     if (this.view) return this.solidTimeline();
     const { state, ultimate } = this;
-    const { impact, slashSounds } = this.settings;
-    const { sound } = ultimate.settings;
+    const { impact } = this.settings;
+    const { sound, art } = ultimate.settings;
     return [
-      { at: 0, action: () => state.sound('ultimateFreeze') },
-      { at: this.closeUpAt, action: () => state.sound('ultimateCloseUp') },
+      ...(art.cues ?? this.commonCues()).map((cue) => this.heard(cue)),
       ...ImpactFrames.starts().flatMap((start, index) => (
         impact.frames[index].hit ? [{ at: this.impactAt + start, action: () => state.sound('ultimateInk', { pitch: impact.pitchFrom + index * impact.pitchStep }) }] : []
       )),
-      ...slashSounds.map((share) => ({ at: this.slashesAt + (this.landAt - this.slashesAt) * share, action: () => state.sound('ultimateSlash') })),
       { at: this.landAt, action: () => { state.sound(sound); this.land(); } },
     ].sort((a, b) => a.at - b.at);
+  }
+
+  commonCues() {
+    const { slashSounds, sounds } = this.settings;
+    const slash = (share) => ({ at: this.slashesAt + (this.landAt - this.slashesAt) * share, name: sounds.slash });
+    return [{ at: 0, name: sounds.freeze }, { at: this.closeUpAt, name: sounds.closeUp }, ...slashSounds.map(slash)];
+  }
+
+  heard({ at, name, pitch = 1, side = null }) {
+    return { at, action: () => this.state.sound(name, { pitch, side }) };
   }
 
   solidTimeline() {
@@ -98,7 +106,7 @@ export class UltimateCinematic {
     const { sound, solid } = ultimate.settings;
     const { tempo } = this.view.picture.play;
     return [
-      ...solid.script.cues.map(({ at, slow, name, pitch }) => ({ at: at ?? tempo.at(slow), slow: slow !== undefined, action: () => state.sound(name, pitch ? { pitch } : undefined) })),
+      ...solid.script.cues.map(({ slow, ...cue }) => ({ ...this.heard({ at: tempo.at(slow), ...cue }), slow: slow !== undefined })),
       { at: this.strikeAt, action: () => { state.sound(`${sound}Solid`); this.land(); } },
     ].sort((a, b) => a.at - b.at);
   }
@@ -157,6 +165,10 @@ export class UltimateCinematic {
 
   playerLift() {
     return this.time < this.landAt && !this.isSolid ? this.art.playerLift(this.slashShare) : 0;
+  }
+
+  hidesPlayer() {
+    return this.art.hidesPlayer && this.time >= this.slashesAt && this.time < this.landAt && !this.isSolid;
   }
 
   renderUnder(ctx) {

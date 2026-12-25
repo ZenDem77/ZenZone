@@ -28,6 +28,8 @@ export class ClassPassive {
 
   onDefense() {}
 
+  onWound() {}
+
   onArrowHit() {}
 
   onBoltHit() {}

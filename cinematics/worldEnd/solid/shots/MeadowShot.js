@@ -1,4 +1,5 @@
 import { SeededRandom } from '../../../../render/SeededRandom.js';
+import { LENS } from '../../../../data/worldEnd/lens.js';
 import { MEADOW } from '../../../../data/worldEnd/meadow.js';
 import { MEADOW_SHOT } from '../../../../data/worldEnd/meadowShot.js';
 import { Jolt } from '../../Jolt.js';
@@ -6,9 +7,11 @@ import { Track } from '../../Track.js';
 import { Vec } from '../gl/Vec.js';
 import { HeroDrag } from '../HeroDrag.js';
 import { LastOmen } from '../LastOmen.js';
+import { Stage } from '../Stage.js';
 import { Field } from '../shapes/Field.js';
 
 const DEGREES = Math.PI / 180;
+const TAU = Math.PI * 2;
 
 export class MeadowShot {
   constructor(stage, start) {
@@ -18,6 +21,13 @@ export class MeadowShot {
     const random = new SeededRandom(MEADOW.seed + 5);
     this.stones = this.scatterStones(random);
     this.embers = this.scatterEmbers(random);
+    this.crumbs = this.scatterCrumbs(random);
+    this.clouds = this.scatterClouds(random);
+    this.shards = this.scatterShards(random);
+  }
+
+  static way(random) {
+    return [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)];
   }
 
   scatterStones(random) {
@@ -25,13 +35,38 @@ export class MeadowShot {
     return Array.from({ length: count }, (_, index) => {
       const z = 5 - (5 - back) * random.next() ** 1.5;
       const x = (index % 2 ? 1 : -1) * (near + random.next() * (5 + (5 - z) * spread));
-      return { x, z, high: 0.3 + 8 * random.next() ** 2.2, size: random.range(...size) * (random.next() < big ? 2.2 : 1) * Math.min(1, (close + 2 - z) / close), axis: [random.range(-1, 1), random.range(-1, 1), random.range(-1, 1)], spin: random.range(0.2, 1.1), phase: random.range(0, 6), late: random.range(...delay) };
+      return { x, z, high: 0.3 + 8 * random.next() ** 2.2, size: random.range(...size) * (random.next() < big ? 2.2 : 1) * Math.min(1, (close + 2 - z) / close), axis: MeadowShot.way(random), spin: random.range(0.2, 1.1), phase: random.range(0, 6), late: random.range(...delay) };
     });
   }
 
   scatterEmbers(random) {
     const { count, spread, back, front, rise, size } = MEADOW.embers;
     return Array.from({ length: count }, () => ({ x: random.range(-spread, spread), z: random.range(back, front), rate: random.range(...rise), size: random.range(...size), phase: random.next(), sway: random.range(0, 6) }));
+  }
+
+  scatterCrumbs(random) {
+    const { count, size, drop } = MEADOW.crumbs;
+    const { plates } = this.stage.field;
+    return Array.from({ length: count }, () => {
+      const plate = random.pick(plates);
+      const from = random.pick(plate.points);
+      const share = random.range(0.75, 1);
+      return { plate, x: plate.center.x + (from.x - plate.center.x) * share, z: plate.center.y + (from.y - plate.center.y) * share, low: random.range(0, plate.depth * 0.8), size: random.range(...size) * (random.next() < 0.12 ? 2.4 : 1), late: random.range(...drop), axis: MeadowShot.way(random), spin: random.range(-5, 5), phase: random.range(0, TAU) };
+    });
+  }
+
+  scatterClouds(random) {
+    const { count, spread, size, high } = MEADOW.dust;
+    return Array.from({ length: count }, () => {
+      const angle = random.range(0, TAU);
+      const reach = Math.sqrt(random.next());
+      return { x: Math.cos(angle) * reach * spread[0], z: -6.75 + Math.sin(angle) * reach * spread[1], size: random.range(...size), high: random.range(...high), late: random.range(0, 0.7), rate: random.range(0.25, 0.7), seed: random.next(), turn: random.range(0, TAU), drift: random.range(-1, 1) };
+    });
+  }
+
+  scatterShards(random) {
+    const { count, size } = MEADOW.shards;
+    return Array.from({ length: count }, (_, index) => ({ side: index % 2 ? 1 : -1, high: random.range(-1, 1), born: random.next(), size: random.range(...size), fast: random.range(0.4, 1.6), fall: random.range(0.5, 1.5), spin: random.range(2, 9), phase: random.range(0, TAU) }));
   }
 
   pull(time) {
@@ -43,9 +78,10 @@ export class MeadowShot {
   }
 
   heroPose(time) {
-    const { solid, wind } = MEADOW_SHOT.hero;
-    const { at: [x, , z], ...pose } = this.drag.at(time);
-    return { ...pose, at: [x, this.lift(time), z], rise: Track.at(solid, time), time, wind: Track.at(wind, time) };
+    const { hero } = MEADOW_SHOT;
+    const pull = this.pull(time);
+    const away = Track.smooth(time, 6.95, 8);
+    return { ...this.drag.at(time), at: Vec.add(this.drag.at(time).at, [0, this.lift(time) + 0.1 * away + Math.sin(time * 1.7) * 0.05 * away, 0]), rise: Track.at(hero.solid, time), time, wind: Track.at(hero.wind, time), pitch: Track.at(hero.pitch, time) + Math.sin(pull * 1.3) * 0.06 * away, roll: Math.sin(pull * 0.9) * 0.08 * away };
   }
 
   eye(time) {
@@ -63,66 +99,111 @@ export class MeadowShot {
   }
 
   settings(time) {
-    const { zen, worlds, tear, grip, dawn, red, hole, burn, lamps, lit } = MEADOW_SHOT;
+    const shot = MEADOW_SHOT;
+    const at = (name) => Track.at(shot[name], time);
     const world = ({ toward, size }) => [...Vec.scale(Vec.unit(toward), 1000), Track.at(size, time)];
     return {
-      uZen: [...Track.at(zen.at, time), Track.at(zen.size, time)],
-      uZenGlow: Track.at(zen.glow, time),
-      uShade: Track.at(zen.shade, time),
-      uLit: Track.at(lit, time),
-      uTear: Track.at(tear, time),
-      uGrip: Track.at(grip, time),
-      uDawn: Track.at(dawn, time),
-      uRed: Track.at(red, time),
-      uHole: Track.at(hole, time),
-      uBurn: Track.at(burn, time),
-      uLamps: Track.at(lamps, time),
+      uZen: [...Track.at(shot.zen.at, time), Track.at(shot.zen.size, time)],
+      uZenGlow: Track.at(shot.zen.glow, time),
+      uUnderZen: Track.at(shot.zen.shade, time),
+      uLit: at('lit'),
+      uTear: at('tear'),
+      uGrip: at('grip'),
+      uDawn: at('dawn'),
+      uRed: at('red'),
+      uHole: at('hole'),
+      uBurn: at('burn'),
+      uLamps: at('lamps'),
+      uDeck: at('deck'),
+      uBolt: at('bolt'),
       uAfter: 0,
-      uWorldA: world(worlds.meadow),
-      uWorldB: world(worlds.amber),
+      uWorldA: world(shot.worlds.meadow),
+      uWorldB: world(shot.worlds.amber),
       uPull: this.pull(time),
+      uShift: [0, 0, 0, 1],
+      uSpace: 0,
+      uWindAt: Track.travel(shot.grass.wind, time),
       ...this.omen.settings(time),
       ...this.omen.pools(time, this.stage.hero.aura, this.drag.at(time).at),
     };
   }
 
-  light(time, settings) {
-    const { dusk, red } = MEADOW_SHOT.light;
-    const share = settings.uRed;
-    const eye = this.stage.eye;
-    return { uKey: Vec.unit(Vec.sub(settings.uZen.slice(0, 3), [0, 1, 0])), uKeyColor: Vec.scale(Vec.mix(dusk.key, red.key, share), Math.max(0.25, settings.uZenGlow)), uBack: Vec.unit(dusk.toward), uBackColor: Vec.mix(dusk.back, red.back, share), uFill: Vec.mix(dusk.fill, red.fill, share), uRim: dusk.rim, uPoint: 0, uEye: eye.at, uMatrix: eye.matrix, uHaze: 0 };
+  light(time, { uZen, uZenGlow, uRed }) {
+    const { dusk, red, plain } = MEADOW_SHOT.light;
+    const tint = (name) => Vec.mix(dusk[name], red[name], uRed);
+    const lit = Track.at(MEADOW_SHOT.lit, time);
+    const under = MEADOW_SHOT.light.under;
+    const power = Track.at(under.power, time);
+    return {
+      uKey: Vec.unit(Vec.sub(uZen.slice(0, 3), [0, 1, 0])),
+      uKeyColor: Vec.mix(plain, tint('key'), uZenGlow),
+      uAmbient: tint('ambient'),
+      uBounce: tint('bounce'),
+      uRimColor: Vec.scale(tint('rim'), uZenGlow * lit),
+      uUnder: Vec.scale(Vec.mix(under.dusk, under.red, uRed), power),
+      uHazeColor: [0, 0, 0],
+      uHaze: 0,
+      ...Stage.lamps({ at: [0, -5, -5], power: power * 26, color: Vec.mix(under.dusk, under.red, uRed) }),
+    };
   }
 
   render(time) {
     const { stage } = this;
-    const { programs, field, hero, rocks, streaks, gl } = stage;
-    const { hero: pose, grass, light: colors, haze } = MEADOW_SHOT;
+    const { programs, field, hero, rocks, streaks, gl, level } = stage;
+    const { grass, hero: pose, focus, rays, mist } = MEADOW_SHOT;
     const settings = this.settings(time);
-    stage.begin(this.eye(time), time);
+    const { shutter } = LENS.motion;
+    const eye = this.eye(time);
+    const light = this.light(time, settings);
+    const flat = Track.at(pose.flat, time);
+    const spot = this.heroPose(time);
+    const pulling = settings.uPull > 0;
+    hero.ready(spot);
+    this.placeStones(time);
+    const half = Track.at(MEADOW_SHOT.shade, time);
+    stage.shine(light.uKey, Vec.add([0, this.lift(time) * 0.8, 0], MEADOW_SHOT.shadeHeart), half, (uMatrix) => {
+      stage.castHero(uMatrix);
+      stage.castRocks(uMatrix);
+      if (pulling) stage.castPlates(uMatrix, field.ground, { uPull: settings.uPull });
+    });
+    stage.begin(eye, time);
     stage.backdrop('night', settings);
-    const { eye } = stage;
     streaks.begin();
     this.omen.place(streaks, time);
     streaks.render(stage.canvas, programs.streak, eye);
-    const light = this.light(time, settings);
-    if (settings.uPull > 0) {
-      programs.plate.use({ ...eye.uniforms, ...settings, uShift: [0, 0, 0, 1], uSpace: 0, uKey: [0, 1, 0], uKeyColor: [0, 0, 0], uFill: [0, 0, 0] });
+    const near = { ...eye.uniforms, ...light, ...settings, ...stage.shading, uTime: time };
+    if (pulling) {
+      programs.plate.use(near);
       field.ground.draw();
     }
     const tall = Track.at(grass.tall, time);
     if (tall > 0) {
-      programs.grass.use({ ...eye.uniforms, ...settings, uTime: time, uTall: tall, uWind: Track.at(grass.wind, time) });
+      const { copies } = field.grass;
+      field.grass.copies = Math.round(copies * level.grass);
+      programs.grass.use({ ...near, uTall: tall, uWind: Track.at(grass.wind, time), uBladeLight: [0, 0, 0] });
       field.grass.draw();
+      field.grass.copies = copies;
     }
-    this.placeStones(time);
     gl.disable(gl.CULL_FACE);
-    rocks.render(programs.solid, { ...light, uModel: IDENTITY, uCel: 0, uSkin: 0, uFlat: 0, uGrow: 0, uSplitAt: -9, uShine: [0, 0, 0], uBase: colors.stone, uBaseB: colors.stone, uRim: 0.32, uHaze: haze.rate, uHazeColor: [...Vec.mix(haze.from, haze.to, settings.uRed), 0.85] });
-    hero.ready(this.heroPose(time)).render(programs.solid, { ...light, uFlat: Track.at(pose.flat, time) });
+    const colors = MEADOW_SHOT.light.stone;
+    stage.renderRocks(near, { uBase: colors.dark, uBaseB: colors.pale, uTurf: 0.8, uRimColor: light.uKeyColor });
+    hero.render(programs.hero, { ...near, uFlat: flat, uSoot: 0, uStand: spot.at[1] });
     streaks.begin();
     hero.glow(streaks);
     this.placeEmbers(time, settings);
+    this.placeShards(time, settings, eye);
     streaks.render(stage.canvas, programs.streak, eye);
-    return stage.finish({ uExposure: Track.at(MEADOW_SHOT.exposure, time), uPlain: Track.at(MEADOW_SHOT.plain, time) });
+    this.placeDust(time, settings);
+    const before = this.eye(time - shutter);
+    const was = this.heroPose(time - shutter);
+    const zen = eye.project(settings.uZen.slice(0, 3));
+    return stage.finish({ uExposure: Track.at(MEADOW_SHOT.exposure, time), uPlain: Track.at(MEADOW_SHOT.plain, time), uStreakPower: Track.at(MEADOW_SHOT.streak, time) }, {
+      light,
+      air: Track.at(mist.thick, time) > 0 ? { name: 'airMeadow', settings: { ...light, uRed: settings.uRed, uWindAt: settings.uWindAt, uMist: [Track.at(mist.thick, time), mist.falloff, Track.at(mist.under, time), Track.at(mist.plume, time)] } } : null,
+      motion: time > 1.9 ? stage.motion(before, { spot: Vec.add(spot.at, [0, 1, 0]), step: Vec.sub(spot.at, was.at), size: 2.2 }) : null,
+      focus: Track.at(focus.power, time) > 0 ? [Vec.length(Vec.sub(eye.at, spot.at)), Track.at(focus.power, time), focus.most] : null,
+      rays: zen.depth > 0 ? { source: [zen.x / eye.width, 1 - zen.y / eye.height], reach: rays.reach, power: Track.at(rays.power, time) } : null,
+    });
   }
 
   placeStones(time) {
@@ -136,6 +217,16 @@ export class MeadowShot {
       const y = -size + (high + size) * lift * lift * (3 - 2 * lift) + Math.sin(time * 0.9 + phase) * 0.12 * lift + fast * fast * (1.4 + spin * 0.8);
       rocks.add([x, y, z], size, axis, phase + (time - 3) * spin * 0.6);
     }
+    if (pull <= 0) return;
+    const { weight } = MEADOW.crumbs;
+    for (const { plate, x, z, low, size, late, axis, spin, phase } of this.crumbs) {
+      const age = pull - plate.delay - late;
+      if (age <= 0) continue;
+      const left = Field.rise(plate.delay + late, plate.delay);
+      const speed = Math.min(6, 1.2 + late * 3);
+      const y = left - low + speed * age * 0.55 - weight * age * age;
+      if (y > -16) rocks.add([x * (1 + age * 0.03), y, z * (1 + age * 0.03)], size, axis, phase + age * spin);
+    }
   }
 
   placeEmbers(time, { uRed }) {
@@ -147,12 +238,42 @@ export class MeadowShot {
     const speed = 1 + Track.smooth(time, 6.5, 8.5) * 5;
     for (const { x, z, rate, size, phase, sway } of this.embers) {
       const life = (time * rate * 0.16 + phase) % 1;
-      const y = life * 11;
-      const at = [x + Math.sin(time * 0.7 + sway) * 0.6, y, z];
-      const glow = Math.sin(life * Math.PI) * strength * (2.2 + uRed * 2);
+      const at = [x + Math.sin(time * 0.7 + sway) * 0.6, life * 11, z];
+      const glow = Math.sin(life * Math.PI) * strength * (1.6 + uRed * 2) * (0.6 + 0.4 * Math.sin(time * 7 + sway * 9));
       streaks.add(at, Vec.add(at, [0, rate * 0.05 * speed, 0]), size, Vec.scale(color, glow), 0.4);
     }
   }
-}
 
-const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  placeShards(time, { uTear, uRed }, eye) {
+    const { from, to, far, color } = MEADOW_SHOT.shards;
+    if (time < from || time > to + 2) return;
+    const { streaks } = this.stage;
+    for (const { side, high, born, size, fast, fall, spin, phase } of this.shards) {
+      const start = from + (to - from) * born;
+      const age = time - start;
+      if (age <= 0 || age > 1.9) continue;
+      const open = 0.03 + 1.25 * Track.at(MEADOW_SHOT.tear, start) ** 2.2;
+      const angle = side * (open + age * fast * 0.10);
+      const tall = 0.376 + high * 0.42 * Math.min(1, 0.35 + uTear) + (0.10 * age - 0.16 * fall * age * age);
+      const spot = Vec.add(eye.at, [Math.sin(angle) * Math.cos(tall) * far, Math.sin(tall) * far, -Math.cos(angle) * Math.cos(tall) * far]);
+      const glint = Math.max(0.12, Math.abs(Math.sin(phase + age * spin))) ** 2;
+      const long = Vec.scale(Vec.unit([side * fast * 0.5, 0.4 - fall * age, 0]), size * (1.2 + fast * 2));
+      streaks.add(spot, Vec.add(spot, long), size, Vec.scale(Vec.mix(color, [1.6, 0.5, 0.4], uRed), glint * (1 - age / 1.9) * 7), 0.15, size * 0.15);
+    }
+  }
+
+  placeDust(time, { uPull, uRed }) {
+    if (uPull <= 0) return;
+    const { dust } = this.stage;
+    const { color, power } = MEADOW.dust;
+    const tint = Vec.mix(color.dusk, color.red, uRed);
+    for (const { x, z, size, high, late, rate, seed, turn, drift } of this.clouds) {
+      const age = uPull - late;
+      if (age <= 0) continue;
+      const life = Math.min(1, age * rate * 0.62);
+      const grown = size * (0.35 + 1.25 * Math.sqrt(life));
+      const y = -1.2 + high * life + age * age * 0.35;
+      dust.add([x * (1 + age * 0.05) + drift * age * 0.6, y, z * (1 + age * 0.05)], grown, tint, power * Track.smooth(life, 0, 0.12) * (1 - Track.smooth(life, 0.35, 1)), seed * 40, { turn: turn + age * drift * 0.3 });
+    }
+  }
+}

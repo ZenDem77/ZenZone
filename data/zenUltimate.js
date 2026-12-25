@@ -1,5 +1,5 @@
 export const ZEN_ULTIMATE = {
-  when: { half: 0.5, last: 0.25, floor: 0.05 },
+  when: { half: 0.5, last: 0.25, floor: 0.05, patience: 12 },
   meter: { hits: 6, parry: 1.5, dodge: 0.75, surge: 2 },
   warning: { duration: 2, glide: 0.9, face: 'closed' },
   spots: { zen: { x: 640, y: 236 }, player: { x: 640, y: 540 } },

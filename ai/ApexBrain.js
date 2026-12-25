@@ -31,6 +31,7 @@ export class ApexBrain extends BossBrain {
   engage(dt, seen, distance, world) {
     const { noticed } = this.greed;
     if (this.mustWait(world)) {
+      this.enemy.foresight.drop();
       this.stepStartedAt = this.enemy.time;
       this.turnFacing(seen, dt);
       this.reposition(dt, seen, distance, world);

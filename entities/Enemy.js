@@ -4,6 +4,7 @@ import { ATTACK_SUFFIX, TIER_PITCH, WINDUP_SOUNDS } from '../data/sounds.js';
 import { HealAura } from '../effects/HealAura.js';
 import { ENEMY_BEHAVIOR, ENEMY_PROFILES } from '../data/enemies.js';
 import { EnemyBrain } from '../ai/EnemyBrain.js';
+import { Foresight } from '../ai/Foresight.js';
 import { AiDebugView } from '../ai/AiDebugView.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
@@ -33,6 +34,7 @@ export class Enemy {
     this.hp = this.maxHp;
     this.damageValue = tier.damage;
     this.exp = tier.exp;
+    this.weakestHit = tier.weakestHit;
     this.showsHpBar = true;
     this.alive = true;
 
@@ -46,8 +48,13 @@ export class Enemy {
     this.feintCancelAt = null;
     this.surge = null;
     this.surgesBroken = 0;
+    this.cutLine = null;
+    this.split = null;
     this.hitsLanded = 0;
     this.brain = this.createBrain();
+    this.foresight = new Foresight(this);
+    this.provoked = false;
+    this.hunts = false;
     this.planAttack();
     this.hitAt = 0;
     this.lungeStart = null;
@@ -244,8 +251,9 @@ export class Enemy {
     this.brain?.sense(player);
     const seen = this.brain ? this.brain.perceived() : player;
     const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
-    const detects = seen.alive && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
+    const detects = seen.alive && !player.unseen?.hides(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
+    this.foresight.update(world);
     if (!this.brain?.heavyDodge.update(dt, clock, world)) {
       switch (this.state) {
         case 'idle':
@@ -261,6 +269,7 @@ export class Enemy {
             this.startAlert(seen, world);
           } else if (this.returnHome(dt, world) <= this.behavior.homeTolerance) {
             this.state = 'idle';
+            this.provoked = false;
           }
           break;
         case 'alerted':
@@ -345,7 +354,7 @@ export class Enemy {
     this.faceToward(player);
     if (this.tooCloseForColoredProjectile(distance)) this.attackStyle = 'lunge';
     if (distance <= this.attackSettings().triggerRange && this.hasClearShot(player, world)) {
-      this.beginWindup();
+      if (!this.foresight.waiting) this.foresight.begin(world, () => this.beginWindup());
       return;
     }
     this.navigateTo(player, this.tier.moveSpeed * dt, this.radius + player.radius, world);
@@ -371,12 +380,16 @@ export class Enemy {
     return this.tier.windups[this.attackType];
   }
 
-  forceAttack(player, type, style) {
-    if (!['idle', 'returning', 'alerted', 'chasing'].includes(this.state)) return false;
+  get omen() {
+    return this.attackType;
+  }
+
+  forceAttack(world, type, style) {
+    if (this.foresight.waiting || !['idle', 'returning', 'alerted', 'chasing'].includes(this.state)) return false;
     this.attackType = type;
     this.attackStyle = style;
-    this.faceToward(player);
-    this.beginWindup();
+    this.faceToward(world.player);
+    this.foresight.begin(world, () => this.beginWindup());
     return true;
   }
 
@@ -387,6 +400,7 @@ export class Enemy {
   }
 
   planAttack() {
+    this.foresight?.drop();
     this.attackStyle = this.brain ? null : this.chooseStyle();
     this.attackType = this.chooseType();
     this.brain?.resetPlan();
@@ -618,8 +632,8 @@ export class Enemy {
     this.staggerColor = colors[type] ?? colors.enemy;
   }
 
-  applyParryStagger() {
-    this.startStun(CONFIG.combat.parryEnemyStagger);
+  applyParryStagger(duration = CONFIG.combat.parryEnemyStagger) {
+    this.startStun(duration);
     this.planAttack();
   }
 
@@ -713,7 +727,9 @@ export class Enemy {
       ctx.rotate(-squash.angle);
       ctx.translate(-body.x, -body.y);
     }
-    this.paintBody(ctx, pose, body, clock);
+    const paint = () => this.paintBody(ctx, pose, body, clock);
+    if (this.split) this.split.paintBody(ctx, body, this.radius, paint);
+    else paint();
     ctx.restore();
 
     if (mood) MoodRenderer.render(ctx, this, mood);

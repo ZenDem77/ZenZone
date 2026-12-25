@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { CLASS_SELECT_TEXT } from '../data/menuText.js';
 import { ClassLook } from '../render/ClassLook.js';
+import { PlainFigure } from '../render/PlainFigure.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
@@ -11,11 +12,18 @@ import { UiSounds } from './UiSounds.js';
 export class ClassCard {
   constructor(classDef, x, y, width, height) {
     Object.assign(this, { classDef, x, y, width, height });
-    this.puppet = new classDef.entity(classDef, 0, 0);
-    this.puppet.aimAngle = CONFIG.characterScreen.portrait.restAngle[classDef.id];
+    this.puppet = this.createPuppet();
     this.values = TutorialText.values(classDef);
     this.time = 0;
     this.hover = 0;
+  }
+
+  createPuppet() {
+    const { classDef } = this;
+    if (classDef.card) return new PlainFigure({ ...classDef.card.figure, angle: classDef.card.angle });
+    const puppet = new classDef.entity(classDef, 0, 0);
+    puppet.aimAngle = CONFIG.characterScreen.portrait.restAngle[classDef.id];
+    return puppet;
   }
 
   get settings() {
@@ -130,55 +138,65 @@ export class ClassCard {
     ctx.fillStyle = theme.textMuted;
     ctx.font = `italic ${paths.labelSize}px ${theme.font}`;
     ctx.fillText(TutorialText.pick(CLASS_SELECT_TEXT.paths, simple, this.values), this.width / 2, paths.labelY);
-    this.classDef.paths.forEach((path, index) => this.renderPath(ctx, path, paths.y + index * paths.rowHeight, simple));
+    const layout = this.pathLayout();
+    this.classDef.paths.forEach((path, index) => this.renderPath(ctx, path, layout.y + index * layout.rowHeight, simple, layout));
   }
 
-  renderPath(ctx, path, y, simple) {
+  pathLayout() {
+    const { paths } = this.settings;
+    return this.classDef.paths.length > 1 ? paths : { ...paths, ...paths.single };
+  }
+
+  renderPath(ctx, path, y, simple, paths) {
     const { theme } = CONFIG;
-    const { margin, paths } = this.settings;
+    const { margin } = this.settings;
     const width = this.width - margin * 2;
     ctx.textAlign = 'left';
     ctx.fillStyle = this.settings.roleColor;
     TextFit.fillLine(ctx, TutorialText.pick(path.focus.role, simple), margin, y, width, paths.roleSize, { bold: true });
-    this.renderChain(ctx, path, y + paths.chainY, width);
+    this.renderChain(ctx, path, y + paths.chainY, width, paths);
     ctx.textAlign = 'left';
     ctx.fillStyle = theme.text;
     TextFit.fillBlock(ctx, TutorialText.pick(path.focus.text, simple), margin, y + paths.textY, width, paths.textHeight, paths.textSize);
   }
 
-  renderChain(ctx, path, y, width) {
-    const { margin, paths } = this.settings;
+  renderChain(ctx, path, y, width, paths) {
+    const { margin } = this.settings;
     const column = width / ClassSystem.finalStage;
     for (let length = 1; length <= ClassSystem.finalStage; length++) {
       const x = margin + (length - 1) * column;
       const builds = ClassSystem.fullPaths(path, length);
-      if (length > 1) this.renderArrow(ctx, x, y + paths.arrowY);
+      if (length > 1) this.renderArrow(ctx, x, y + paths.arrowY, paths.arrow);
       if (builds.length > 1) this.renderFork(ctx, builds, x, y, column);
-      else this.renderStep(ctx, builds[0], x + column / 2, y, column);
+      else this.renderStep(ctx, builds[0], x + column / 2, y, column, paths);
     }
   }
 
-  renderStep(ctx, build, x, y, column) {
-    const { paths } = this.settings;
-    ClassLook.renderIcon(ctx, this.classDef, build, x, y, paths.radius, this.time);
+  renderStep(ctx, build, x, y, column, paths) {
+    this.renderLook(ctx, build, x, y, paths.radius);
     ctx.textAlign = 'center';
     ctx.fillStyle = CONFIG.theme.text;
     TextFit.fillLine(ctx, ClassSystem.nameFor(this.classDef, build), x, y + paths.nameY, column - paths.nameGap, paths.nameSize, { bold: true });
+  }
+
+  renderLook(ctx, build, x, y, radius) {
+    const { classDef, time } = this;
+    if (!classDef.card) ClassLook.renderIcon(ctx, classDef, build, x, y, radius, time);
+    else ClassLook.paintIcon(ctx, new ClassLook(classDef.card.looks[build.at(-1)]), classDef.color, { x, y, radius, time });
   }
 
   renderFork(ctx, builds, x, y, column) {
     const { fork } = this.settings.paths;
     builds.forEach((build, index) => {
       const row = y + fork.y + (index - (builds.length - 1) / 2) * fork.spread * 2;
-      ClassLook.renderIcon(ctx, this.classDef, build, x + fork.iconX, row, fork.radius, this.time);
+      this.renderLook(ctx, build, x + fork.iconX, row, fork.radius);
       ctx.textAlign = 'left';
       ctx.fillStyle = CONFIG.theme.text;
       TextFit.fillLine(ctx, ClassSystem.nameFor(this.classDef, build), x + fork.nameX, row, column - fork.nameX, fork.nameSize, { bold: true });
     });
   }
 
-  renderArrow(ctx, x, y) {
-    const { size, width } = this.settings.paths.arrow;
+  renderArrow(ctx, x, y, { size, width }) {
     ctx.strokeStyle = CONFIG.theme.textMuted;
     ctx.lineWidth = width;
     ctx.beginPath();

@@ -37,6 +37,7 @@ export class Rehearsal {
     else {
       scene.floor.age = time - land;
       scene.floor.render(ctx);
+      scene.renderLanding(ctx, time - land);
     }
     this.settle();
   }

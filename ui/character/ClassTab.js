@@ -42,27 +42,36 @@ export class ClassTab extends CharacterTab {
 
   defaultChoice(player) {
     if (ClassSystem.nextMinor(player) && !ClassSystem.canUpgrade(player)) return MINOR;
-    const next = player.path.length > 0 ? ClassSystem.nextPaths(player) : [];
+    const next = player.path.length > 0 || this.isSingle(player) ? ClassSystem.nextPaths(player) : [];
     return next.length === 1 ? next[0].at(-1) : null;
+  }
+
+  isSingle({ classDef }) {
+    return classDef.paths.length === 1;
+  }
+
+  baseX(rect, player) {
+    return rect.x + (this.isSingle(player) ? this.page.node.single : rect.width / 2);
   }
 
   nodes(rect, player) {
     const { node, point } = this.page;
-    const centerX = rect.x + rect.width / 2;
+    const single = this.isSingle(player);
     return player.classDef.paths.flatMap((branch, index) => {
-      const side = index === 0 ? -1 : 1;
-      const x = centerX + side * node.spread;
+      const side = index === 0 && !single ? -1 : 1;
+      const opens = single ? 1 : -side;
+      const x = this.baseX(rect, player) + (single ? 0 : side * node.spread);
       const stageY = (tier) => rect.y + node.top + tier * node.gap;
       const looks = ClassSystem.branchStages(branch).map((stage, step) => {
         const tier = Math.min(step, ClassSystem.finalStage - 1);
         const twin = tier === ClassSystem.finalStage - 1 && branch.finals.length > 1 ? branch.finals.indexOf(stage) : null;
         const shift = twin === null ? 0 : twin * node.forkSpread;
-        return { key: stage.id, branch, side, tier, stage, twin, stem: x, x: x + side * shift, y: stageY(tier), radius: node.radius };
+        return { key: stage.id, branch, side, opens, tier, stage, twin, stem: x, x: x + side * shift, y: stageY(tier), radius: node.radius };
       });
       const points = branch.minors.map((minor, rank) => {
         const group = branch.minors.filter(({ after }) => after === minor.after);
         const offset = (group.indexOf(minor) - (group.length - 1) / 2) * point.spacing;
-        return { key: `${branch.id}-${rank}`, branch, side, minor, rank, x, y: stageY(minor.after - 0.5) + offset, radius: point.radius };
+        return { key: `${branch.id}-${rank}`, branch, side, opens, minor, rank, x, y: stageY(minor.after - 0.5) + offset, radius: point.radius };
       });
       return [...looks, ...points];
     });
@@ -109,6 +118,7 @@ export class ClassTab extends CharacterTab {
     const { text } = this.settings;
     const switching = this.isSwitching(player);
     const settled = player.path.length === ClassSystem.finalStage;
+    if (!this.selected && settled && this.isSingle(player)) return { label: 'You have walked this path to its end.', color: text.muted };
     if (!this.selected) return { label: settled ? `${ClassSystem.priceName({ item: UPGRADE_CRYSTAL, cost: CONFIG.classUpgrades.switchCost })} can switch your path.` : 'Choose a path above.', color: text.muted };
     if (lock) return { label: lock.label, color: text.warning };
     if (this.selected === MINOR) return { label: `Costs ${CONFIG.classUpgrades.minorCost} ${UPGRADE_CRYSTAL.name}. You have ${ClassSystem.minorCrystals(player)}.`, color: text.good };
@@ -127,7 +137,7 @@ export class ClassTab extends CharacterTab {
       y: rect.y + rect.height - height,
       width,
       height,
-      label: name ? `${this.confirming ? 'Confirm: ' : ''}${action} ${name}` : 'Choose a path',
+      label: name ? `${this.confirming ? 'Confirm: ' : ''}${action} ${name}` : this.isSingle(player) ? 'Path complete' : 'Choose a path',
       enabled: name !== null && !lock,
       sound: null,
     });
@@ -204,8 +214,14 @@ export class ClassTab extends CharacterTab {
     const status = this.status(player, lock);
     this.text(ctx, status.label, rect.x + rect.width / 2, this.upgradeButton.y - this.page.statusGap, { size: text.small, color: status.color, align: 'center' });
     this.upgradeButton.render(ctx, mouse);
-    if (this.hovered) this.renderDetails(ctx, rect, this.hovered, player, state.game.tutorialProgress.simpleMode);
-    if (this.hoveredCrystal) this.renderCrystalDetails(ctx, rect, this.hoveredCrystal, state.game.tutorialProgress.simpleMode);
+    const shown = this.hovered ?? this.resting(nodes, player);
+    if (shown) this.renderDetails(ctx, rect, shown, player, state.game.tutorialProgress.simpleMode);
+    if (this.hoveredCrystal) this.renderCrystalDetails(ctx, rect, this.hoveredCrystal, state.game.tutorialProgress.simpleMode, player.classDef);
+  }
+
+  resting(nodes, player) {
+    if (!this.isSingle(player)) return null;
+    return nodes.find((node) => this.isChosen(player, node)) ?? nodes.filter((node) => node.stage && this.owns(player, node)).at(-1) ?? nodes[0];
   }
 
   crystalLabels(rect, player) {
@@ -236,10 +252,10 @@ export class ClassTab extends CharacterTab {
     });
   }
 
-  renderCrystalDetails(ctx, rect, { item, area }, simple) {
+  renderCrystalDetails(ctx, rect, { item, area }, simple, classDef) {
     const { text } = this.settings;
     const { width, padding, gap, title, lineHeight, sectionGap } = this.page.crystals.tooltip;
-    const values = TutorialText.values();
+    const values = TutorialText.values(classDef);
     const section = (entry) => this.wrap(ctx, TutorialText.pick(entry, simple, values), width - padding * 2, text.small);
     const about = section(CRYSTAL_TEXT[item.id].about);
     const source = section(CRYSTAL_TEXT[item.id].source);
@@ -261,16 +277,17 @@ export class ClassTab extends CharacterTab {
     source.forEach((value) => write(value));
   }
 
-  renderBase(ctx, rect, { classDef }) {
+  renderBase(ctx, rect, player) {
+    const { classDef } = player;
     const { base } = this.page;
-    const x = rect.x + rect.width / 2;
+    const x = this.baseX(rect, player);
     ClassLook.renderIcon(ctx, classDef, [], x, rect.y + base.y, base.radius);
     this.text(ctx, classDef.name, x + base.nameGap, rect.y + base.y + 1, { size: this.settings.text.body, bold: true, baseline: 'middle' });
   }
 
   renderLinks(ctx, rect, nodes, player) {
     const { link, base, node, ownedColor } = this.page;
-    const centerX = rect.x + rect.width / 2;
+    const centerX = this.baseX(rect, player);
     const draw = (owned, trace) => {
       ctx.strokeStyle = owned ? ownedColor : this.settings.text.color;
       ctx.globalAlpha = owned ? opacity : opacity * link.opacity;
@@ -334,8 +351,10 @@ export class ClassTab extends CharacterTab {
     ctx.restore();
     ctx.save();
     if (!open && !hovered) ctx.globalAlpha *= lockedOpacity;
-    if (look.twin === null) this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1, { size: text.heading, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
+    const single = this.isSingle(player);
+    if (look.twin === null) this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1 - (single ? node.singleNote / 2 : 0), { size: text.heading, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
     else this.text(ctx, stage.name, x, y + node.radius + node.forkNameY, { size: text.body, bold: true, align: 'center', baseline: 'middle' });
+    if (single) this.text(ctx, this.stageNote(look, owned), x + node.radius + node.nameGap, y + 1 + node.singleNote / 2, { size: text.small, color: owned ? text.good : text.muted, baseline: 'middle' });
     ctx.restore();
   }
 
@@ -367,15 +386,19 @@ export class ClassTab extends CharacterTab {
     ctx.restore();
   }
 
-  lookDetails({ branch, stage, tier }, player, owned, simple) {
+  stageNote({ tier }, owned) {
     const { levels, final } = CONFIG.classUpgrades;
+    const level = levels[tier] ?? final?.level;
+    return owned ? 'Yours' : level ? `Level ${level}` : 'Final class';
+  }
+
+  lookDetails({ branch, stage, tier }, player, owned, simple) {
     const { skill, ultimate } = CONFIG.skillCluster.icons;
     const target = ['passive', 'skill', 'ultimate'][tier];
     const ability = ClassSystem.improved(stage[target], branch, target, owned ? player.minorRank : 0);
-    const level = levels[tier] ?? final?.level;
     return {
       title: stage.name,
-      note: owned ? 'Yours' : level ? `Level ${level}` : 'Final class',
+      note: this.stageNote({ tier }, owned),
       kind: ['Passive', `Skill (${skill.key})`, `Ultimate (${ultimate.key})`][tier],
       name: ability.name,
       cooldown: ability.cooldown,
@@ -396,13 +419,16 @@ export class ClassTab extends CharacterTab {
   renderDetails(ctx, rect, node, player, simple) {
     const { details, node: look } = this.page;
     const { text } = this.settings;
-    const { width, gap, padding, lineHeight } = details;
+    const { gap, padding, lineHeight } = details;
+    const single = this.isSingle(player);
+    const width = single ? details.single : details.width;
     const owned = this.owns(player, node);
     const info = node.minor ? this.pointDetails(node, player, owned, simple) : this.lookDetails(node, player, owned, simple);
     const lines = this.wrap(ctx, info.text, width - padding * 2, text.small);
     const height = padding + details.body + lines.length * lineHeight + padding / 2;
-    const away = (look.radius * look.hoverScale + gap) * -node.side;
-    const x = node.side < 0 ? node.x + away : node.x + away - width;
+    const away = look.radius * look.hoverScale + gap;
+    const beside = node.opens > 0 ? node.x + away : node.x - away - width;
+    const x = single ? rect.x + rect.width - width : beside;
     const y = Math.min(Math.max(node.y - height / 2, rect.y), this.upgradeButton.y - gap - height);
     const left = x + padding;
     const top = y + padding;

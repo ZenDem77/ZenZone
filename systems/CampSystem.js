@@ -90,7 +90,7 @@ export class CampSystem {
       const at = camp.alarm.wakeAt.get(enemy);
       if (at === undefined || camp.alarm.time < at) continue;
       camp.alarm.wakeAt.delete(enemy);
-      if (enemy.state === 'idle' && world.player.alive) enemy.startAlert(world.player, world);
+      if (enemy.state === 'idle' && world.player.alive && !world.player.unseen?.hides(enemy)) enemy.startAlert(world.player, world);
     }
   }
 

@@ -1,3 +1,4 @@
+import { KATANA_LOOKS } from './katana/looks.js';
 import { SUMMON_LOOKS } from './summonLooks.js';
 
 const DARK = '#1f2a3a';
@@ -21,6 +22,7 @@ const quiver = (fill, feather, y = 0.55) => [
 
 export const CLASS_LOOKS = {
   ...SUMMON_LOOKS,
+  ...KATANA_LOOKS,
   knight: {
     color: '#3f7fd8',
     accent: '#7ab8ff',

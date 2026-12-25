@@ -24,6 +24,7 @@ export class BossBase extends Enemy {
   }
 
   planAttack() {
+    this.foresight?.drop();
     this.attackStyle = null;
     this.attackType = 'normal';
     this.brain?.resetPlan();
@@ -107,8 +108,8 @@ export class BossBase extends Enemy {
     this.brain.interrupted();
   }
 
-  applyParryStagger() {
-    super.applyParryStagger();
+  applyParryStagger(duration) {
+    super.applyParryStagger(duration);
     this.brain.interrupted({ parried: true });
   }
 

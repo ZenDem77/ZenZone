@@ -1,3 +1,5 @@
+import { KATANA_GLYPHS } from './katana/glyphs.js';
+
 const FLAKE = [0, 1, 2].map((arm) => ({ type: 'line', points: [[Math.cos(arm * Math.PI / 3) * 0.85, Math.sin(arm * Math.PI / 3) * 0.85], [-Math.cos(arm * Math.PI / 3) * 0.85, -Math.sin(arm * Math.PI / 3) * 0.85]] }));
 const PLUS = [{ type: 'fill', points: [[-0.22, -0.8], [0.22, -0.8], [0.22, -0.22], [0.8, -0.22], [0.8, 0.22], [0.22, 0.22], [0.22, 0.8], [-0.22, 0.8], [-0.22, 0.22], [-0.8, 0.22], [-0.8, -0.22], [-0.22, -0.22]] }];
 const BLADE = [
@@ -31,6 +33,7 @@ export const STATUS_EFFECTS = {
     name: { standard: 'Bloodrage', simple: 'Bloodrage' },
     text: { standard: 'You deal {bonusPct}% more damage. This grows as your HP drops.', simple: 'You are hurt, so you hit harder.' },
   },
+  unbroken: { kind: 'buff', glyph: KATANA_GLYPHS.duelist, name: { standard: 'Unbroken', simple: 'Unbroken' }, text: { standard: 'You deal {bonusPct}% more damage. Red and gold hits lower it.', simple: 'You hit harder. A red or gold hit ends it.' } },
   aegis: {
     kind: 'buff',
     name: { standard: 'Aegis', simple: 'Aegis' },

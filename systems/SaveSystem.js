@@ -36,6 +36,7 @@ export class SaveSystem {
       crystalsClaimed: [...run.crystalsClaimed],
       legendsSinceCrystal: run.legendsSinceCrystal,
       guide: run.guide.serialize(),
+      scroll: run.scroll.serialize(),
       discoveries: run.discoveries.serialize(),
       gates: run.gates.serialize(),
       quests: run.quests.serialize(),
@@ -88,6 +89,12 @@ export class SaveSystem {
     const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
     if (!stored || typeof stored !== 'object') return false;
     return SaveSystem.write(slot, { ...stored, guide });
+  }
+
+  static saveScroll(slot, scroll) {
+    const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
+    if (!stored || typeof stored !== 'object') return false;
+    return SaveSystem.write(slot, { ...stored, scroll });
   }
 
   static saveRevive(run) {

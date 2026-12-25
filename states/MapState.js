@@ -591,6 +591,7 @@ export class MapState extends CombatState {
     this.titleCard.clear();
     this.player.title ??= new TitleEffect(this.player, this.game.run.titles);
     this.player.title.refresh();
+    this.followScroll();
     this.player.levelCap = settings.levelCap;
     this.player.difficulty = this.game.run.difficulty;
     const { snapshot } = params;

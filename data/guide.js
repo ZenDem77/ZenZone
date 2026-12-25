@@ -57,6 +57,7 @@ export const GUIDE_MOMENTS = [
         target: 'attackIcon',
         title: { standard: 'Heavy attack', simple: 'Big hit' },
         text: {
+          katana: { standard: 'Hold left mouse to charge a heavy attack, and let go to use it. {heavyEffect}', simple: 'Hold the left mouse button, then let go. {heavyEffectSimple}' },
           standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to x{maxMultiplier} damage. Let go to use it. {heavyEffect} Then it needs {heavyCooldown}s before you can use it again.',
           simple: 'Hold the left mouse button, then let go. {heavyEffectSimple} Then wait {heavyCooldown}s.',
         },
@@ -296,6 +297,7 @@ export const GUIDE_MOMENTS = [
         target: 'characterButton',
         title: { standard: 'A stronger class', simple: 'A stronger class' },
         text: {
+          katana: { standard: 'Your book has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Open the Class page in your book. At level {firstUpgradeLevel} you can make your class stronger.' },
           standard: 'Your book has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there lets you choose one of two paths for your class.',
           simple: 'Open the Class page in your book. At level {firstUpgradeLevel} you can pick a path.',
         },

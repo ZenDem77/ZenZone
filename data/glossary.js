@@ -59,8 +59,8 @@ export const GLOSSARY_TERMS = [
     id: 'parry',
     term: { standard: 'Parry', simple: 'Parry' },
     definition: {
-      standard: 'Swordsman only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. Your sword blocks it, the attacker is [[staggered|stagger]] for {parryStagger}s, and you get a [[dash]] charge back.',
-      simple: 'The Swordsman uses Space to block gold attacks. Press it as the ring closes.',
+      standard: 'Swordsman and Ronin only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. Your blade stops it, the attacker is [[staggered|stagger]] for up to {parryStagger}s, and you get a [[dash]] charge back.',
+      simple: 'The Swordsman and the Ronin use Space against gold attacks. Press it as the ring closes.',
     },
   },
   {
@@ -115,7 +115,7 @@ export const GLOSSARY_TERMS = [
     id: 'heavy attack',
     term: { standard: 'Heavy attack', simple: 'Big hit' },
     definition: {
-      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], and the Summoner calls a [[beast]] to the cursor. It has a {heavyCooldown}s [[cooldown]].',
+      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], the Summoner calls a [[beast]] to the cursor, and the Ronin makes one wide cut. Its [[cooldown]] is {heavyCooldown}s at most.',
       simple: 'Hold the left button. Let go for a big hit.',
     },
   },
@@ -131,6 +131,7 @@ export const GLOSSARY_TERMS = [
     id: 'charge',
     term: { standard: 'Charge', simple: 'Charge' },
     definition: {
+      katana: { standard: 'Holding left mouse to power up a [[heavy attack]]. Let go to use it.', simple: 'Hold the button, then let go.' },
       standard: 'Holding left mouse to power up a [[heavy attack]]. Charging starts after {tapThreshold}s of holding and is full after {chargeTime}s more. The bar under you shows the [[multiplier]].',
       simple: 'Hold the button. A bar fills under you.',
     },
@@ -139,6 +140,7 @@ export const GLOSSARY_TERMS = [
     id: 'multiplier',
     term: { standard: 'Multiplier', simple: 'Multiplier' },
     definition: {
+      katana: { standard: 'A number your [[damage]] is multiplied by. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.', simple: 'It makes a hit stronger. x2 means twice the damage.' },
       standard: 'A number your [[damage]] is multiplied by. A full [[charge]] gives x{maxMultiplier}. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.',
       simple: 'It makes a hit stronger. x2 means twice the damage.',
     },
@@ -147,7 +149,7 @@ export const GLOSSARY_TERMS = [
     id: 'cooldown',
     term: { standard: 'Cooldown', simple: 'Rest time' },
     definition: {
-      standard: 'The wait before you can use something again. The [[heavy attack]] needs {heavyCooldown}s, your [[dash]] charges {dashCooldown}s and [[heal]] {healCooldown}s. The icons at the bottom right count it down.',
+      standard: 'The wait before you can use something again. The [[heavy attack]] needs {heavyCooldown}s at most, your [[dash]] charges {dashCooldown}s and [[heal]] {healCooldown}s. The icons at the bottom right count it down.',
       simple: 'A skill needs a rest after use. Its icon counts down.',
     },
   },
@@ -195,7 +197,7 @@ export const GLOSSARY_TERMS = [
     id: 'level',
     term: { standard: 'Level', simple: 'Level' },
     definition: {
-      standard: 'How strong you are. Each level raises your [[damage]], [[max HP]] and [[defense]] by {statGrowthPct}%, up to level {growthMaxLevel}; after that your stats stay the same. Spend [[materials|exp material]] on the Level page ({characterKey}) to level up. The cap is {casualCap} in {casualName}, {challengerCap} in {challengerName} and {apexCap} in {apexName}. Each level you are above a target adds {levelFactor}% damage.',
+      standard: 'How strong you are. Each level raises your [[damage]], [[max HP]] and [[defense]] by {statGrowthPct}%, up to level {growthMaxLevel}; after that your stats stay the same. Spend [[materials|exp material]] on the Level page ({characterKey}) to level up. The cap is {casualCap} in {casualName}, {challengerCap} in {challengerName} and {apexCap} in {apexName}. Each level you are above a target adds {levelFactor}% damage, and each level below takes as much away, though never more than {levelLossPct}% in {casualName} and {challengerName}.',
       simple: 'Spend materials to level up. Each level makes you stronger.',
     },
   },
@@ -387,7 +389,7 @@ export const GLOSSARY_TERMS = [
     id: 'class upgrade',
     term: { standard: 'Class upgrade', simple: 'Class upgrade' },
     definition: {
-      standard: 'A stronger form of your class, chosen on the Class page of your book. The first, at [[level]] {firstUpgradeLevel}, picks one of two paths and gives a [[passive]]. The second, at level {secondUpgradeLevel}, gives a [[class skill]]. Each costs {upgradeCost} [[Hexa Crystal]].',
+      standard: 'A stronger form of your class, chosen on the Class page of your book. The first, at [[level]] {firstUpgradeLevel}, sets your path and gives a [[passive]]. The second, at level {secondUpgradeLevel}, gives a [[class skill]]. Each costs {upgradeCost} [[Hexa Crystal]].',
       simple: 'Make your class stronger at levels {firstUpgradeLevel} and {secondUpgradeLevel}. Press {characterKey} and open the Class page.',
     },
   },
@@ -395,6 +397,7 @@ export const GLOSSARY_TERMS = [
     id: 'penta crystal',
     term: { standard: 'Penta Crystal', simple: 'Penta Crystal' },
     definition: {
+      katana: { standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes. Use it for small class upgrades.' },
       standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
       simple: 'Legends drop it sometimes. Use it for small class upgrades, or save {switchCost} to switch your path.',
     },

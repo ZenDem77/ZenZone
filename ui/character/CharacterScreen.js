@@ -88,7 +88,9 @@ export class CharacterScreen {
     if (classIndex !== -1 && ClassSystem.hasUpgrade(player) && !LevelSystem.battleLock(player, state, state.game.clock)) return classIndex;
     const levelIndex = this.indexOf(this.settings.levelTabId);
     const ready = LevelSystem.canAffordLevel(player) && !LevelSystem.levelLock(player, state, state.game.clock);
-    return ready && levelIndex !== -1 ? levelIndex : Math.max(0, this.indexOf(CharacterScreen.lastId));
+    if (ready && levelIndex !== -1) return levelIndex;
+    const fresh = this.tabs.findIndex((tab) => tab.definition.tab.hasNews?.(state.game.run));
+    return fresh !== -1 ? fresh : Math.max(0, this.indexOf(CharacterScreen.lastId));
   }
 
   selectTab(index) {
@@ -212,9 +214,9 @@ export class CharacterScreen {
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
     ctx.globalAlpha = opacity;
     ctx.translate(0, this.offsetY());
-    this.renderRibbons(ctx, true);
+    this.renderRibbons(ctx, true, context);
     this.book.render(ctx);
-    this.renderRibbons(ctx, false);
+    this.renderRibbons(ctx, false, context);
     this.portrait.render(ctx, this.book.pages.left, context);
     if (this.turn) this.renderTurningPage(ctx, context);
     else this.activeTab.render(ctx, this.contentRect, context);
@@ -247,7 +249,7 @@ export class CharacterScreen {
     ctx.restore();
   }
 
-  renderRibbons(ctx, behind) {
+  renderRibbons(ctx, behind, { state }) {
     const { ribbons } = this.settings;
     this.tabs.forEach((tab, index) => {
       const ribbon = this.ribbonRect(index);
@@ -274,7 +276,21 @@ export class CharacterScreen {
       ctx.translate(ribbon.x + ribbons.inset + (ribbon.width - ribbons.inset - ribbons.notch) / 2, ribbon.y + ribbon.height / 2);
       GlyphRenderer.draw(ctx, tab.definition.icon, ribbons.iconSize / 2, { color: ribbons.iconColor, lineWidth: ribbons.iconLineWidth });
       ctx.restore();
+      if (tab.definition.tab.hasNews?.(state.game.run)) this.renderNews(ctx, tail - ribbons.notch, ribbon.y);
     });
+  }
+
+  renderNews(ctx, x, y) {
+    const { radius, color, outline } = this.settings.ribbons.news;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y + 3, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   renderRibbonLabel(ctx, index) {

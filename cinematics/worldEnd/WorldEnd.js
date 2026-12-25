@@ -49,9 +49,12 @@ export class WorldEnd {
     return this.result === null ? this.time : this.time - this.beats.decide;
   }
 
+  get nowTime() {
+    return this.time + (this.halted ? 0 : this.state.game.accumulator);
+  }
+
   get shownTime() {
-    const ahead = this.halted ? 0 : this.state.game.accumulator;
-    return Math.min(this.beats.land, this.time + ahead);
+    return Math.min(this.beats.land, this.nowTime);
   }
 
   update(realDt) {
@@ -112,6 +115,10 @@ export class WorldEnd {
     return Track.smooth(this.time, this.beats.land, this.beats.land + WORLD_END.hudFade);
   }
 
+  hidesPlayer() {
+    return false;
+  }
+
   playerLift() {
     return 0;
   }
@@ -119,6 +126,8 @@ export class WorldEnd {
   renderCover(ctx) {
     this.render(ctx, this.shownTime);
   }
+
+  renderLanding() {}
 
   renderUnder() {}
 

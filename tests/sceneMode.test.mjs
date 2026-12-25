@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { graphics, newRun, press, run, storage } from './helpers/headless.mjs';
 import { fakeGl } from './helpers/fakeGl.mjs';
+import { onMap, readyForEnding } from './helpers/adventure.mjs';
 import { apexRoom, finish, stageRoom } from './helpers/worldEnd.mjs';
 import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
@@ -203,4 +204,25 @@ test('switching while Zen warns of his ultimate changes the version he casts', a
 test('every cinematics text has a standard and a simple version', () => {
   Object.values({ ...SCENE_TEXT.details, ...SCENE_TEXT.notices }).forEach((entry) => assert.ok(entry.standard && entry.simple));
   assert.deepEqual(Object.keys(SCENE_TEXT.notices).sort(), ['lost', 'missing', 'slow']);
+});
+
+test('changing the cinematics while dying in the last fight waits until the fall is over', () => {
+  const visit = onMap(3, 90);
+  const { game, player } = visit;
+  readyForEnding(game);
+  game.changeState('BossRoom', { player });
+  const state = game.currentState;
+  state.intro.finish(false);
+  run(game, 0.1);
+  assert.ok(state.leadsToMorning);
+  player.hp = 0;
+  state.startDying();
+  assert.equal(game.run.player, null);
+  SceneMode.toggle();
+  try {
+    run(game, 0.5);
+    assert.ok(state.dying);
+  } finally {
+    SceneMode.toggle();
+  }
 });

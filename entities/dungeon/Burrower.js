@@ -18,6 +18,10 @@ export class Burrower extends Enemy {
     return this.burrowed;
   }
 
+  get omen() {
+    return 'gold';
+  }
+
   isInvincible(clock) {
     return this.burrowed || super.isInvincible(clock);
   }

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="../../">
+  <title>ZenZone: Move lab</title>
+  <link rel="stylesheet" href="tools/ultimates/page.css">
+  <style>
+    main { gap: 8px; padding: 8px; }
+    main > div { flex: 1; height: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; }
+    .row + .row { margin-top: 8px; }
+    button { padding: 6px 11px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main><div><canvas id="left"></canvas></div><div><canvas id="right"></canvas></div></main>
+  <section id="panel">
+    <div class="row" id="moves"></div>
+    <div class="row" id="speeds"></div>
+    <div class="row" id="looks"></div>
+    <p id="message">Both sides play the same move at the same moment. Click once on the page to turn the sound on. Your saves are never touched here.</p>
+  </section>
+  <script type="module" src="tools/moves/main.js"></script>
+</body>
+</html>

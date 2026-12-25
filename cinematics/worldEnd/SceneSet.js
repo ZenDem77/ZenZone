@@ -23,6 +23,10 @@ export class SceneSet {
     return { ...this.assets, score: new Score() };
   }
 
+  goSilent() {
+    this.score ??= new Score();
+  }
+
   drop() {
     this.dropped = true;
   }

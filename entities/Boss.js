@@ -110,11 +110,6 @@ export class Boss extends BossBase {
     return this.hp <= this.maxHp * BOSS_PHASE.at ? 2 : 1;
   }
 
-  get weakestHit() {
-    const { zen } = CONFIG.difficulty.levels[this.difficulty - 1];
-    return zen ? 1 - zen.maxLevelLoss : CONFIG.damage.levelFactorMin;
-  }
-
   createBrain() {
     if (!this.kit) return super.createBrain();
     return new MINDS[this.kit.mind](this, ENEMY_PROFILES.boss);

@@ -62,7 +62,7 @@ export class CharacterPortrait {
   shownName(player) {
     if (this.lookId === (player.path.at(-1) ?? null)) return player.className;
     const stage = player.classDef.paths.flatMap(ClassSystem.branchStages).find(({ id }) => id === this.lookId);
-    return `${stage.name} (preview)`;
+    return stage ? `${stage.name} (preview)` : player.className;
   }
 
   get restAngle() {

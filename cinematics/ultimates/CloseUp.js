@@ -11,6 +11,7 @@ export class CloseUp {
     this.puppet = new player.constructor(player.classDef, 0, 0);
     this.puppet.setLook(player.path.at(-1));
     this.puppet.aimAngle = this.settings.aim[player.classDef.id];
+    art.poseFigure(this.puppet);
     const random = new SeededRandom(art.settings.art.seed + 5);
     this.streaks = Array.from({ length: this.settings.streaks }, () => ({ y: random.range(-0.2, 1.1), bend: random.range(80, 260), width: random.range(6, 46), speed: random.range(0.25, 0.7), offset: random.range(0, 1) }));
     this.sparks = Array.from({ length: this.settings.sparks }, () => ({ x: random.range(0, 1), y: random.range(0, 1), size: random.range(1.5, 4.5), speed: random.range(0.03, 0.12) }));
@@ -40,6 +41,15 @@ export class CloseUp {
     ctx.save();
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
+    (this.art.renderBackdrop ? this.art : this).renderBackdrop(ctx, time, share);
+    ctx.globalAlpha = 1;
+    this.renderFigure(ctx, zoomFrom + (zoomTo - zoomFrom) * Easing.out(share), time);
+    this.renderTitle(ctx, share);
+    ctx.restore();
+  }
+
+  renderBackdrop(ctx, time) {
+    const { width, height } = CONFIG.canvas;
     for (const streak of this.streaks) {
       const shift = ((time * streak.speed + streak.offset) % 1) * 1.6 - 0.3;
       Ribbon.render(ctx, (t) => ({ x: width * (shift - 0.6 + t * 1.2), y: height * streak.y + Math.sin(t * Math.PI) * streak.bend }), {
@@ -54,10 +64,6 @@ export class CloseUp {
       ctx.arc(spark.x * width, y * height, spark.size, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    this.renderFigure(ctx, zoomFrom + (zoomTo - zoomFrom) * Easing.out(share), time);
-    this.renderTitle(ctx, share);
-    ctx.restore();
   }
 
   renderTitle(ctx, share) {

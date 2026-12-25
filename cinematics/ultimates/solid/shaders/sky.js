@@ -110,6 +110,54 @@ vec3 heaven(vec3 d, vec2 q, float far, float angle) {
 }
 `;
 
+const MOONLESS = `
+${STARS}
+vec3 pits(vec3 p, float amount) {
+  vec3 i = floor(p), f = p - i, slope = vec3(0);
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+    vec3 g = vec3(x, y, z), r = hash3(i + g);
+    if (r.z > amount) continue;
+    vec3 way = f - g - .25 - .5 * r.yzx;
+    float size = .14 + .5 * r.x * r.x, l = length(way) / size;
+    if (l < 1.8) slope += way / max(l * size, .001) * (l < 1. ? l * l * l * 1.5 : -1.3 * exp(-(l - 1.) * 5.5));
+  }
+  return slope;
+}
+vec3 moonFace(vec2 face, float l) {
+  vec3 n = vec3(face, sqrt(max(1. - l * l, 0.))), sun = normalize(vec3(-sin(uBolt.x), sin(uBolt.x) * .28, cos(uBolt.x)));
+  float seas = smoothstep(.40, .56, layered(n * 1.45 + vec3(8.3, 2.1, 5.7), 4)), rough = layered(n * 9. + 1.2, 4);
+  vec3 slope = pits(n * 3.3 + 7., .42) + pits(n * 7.7 + 3., .6) * .8 + (layered3(n * 12., 3) - .45) * .9;
+  vec3 worn = normalize(n + (slope - n * dot(slope, n)) * -.34);
+  vec2 from = face - vec2(-.24, -.52);
+  float spread = length(from), turn = atan(from.y, from.x), rays = smoothstep(.50, .74, noise(vec3(cos(turn) * 5.5, sin(turn) * 5.5, 2.5))) * exp(-spread * 1.5) + exp(-spread * 26.);
+  float tone = mix(.93, .44, seas) * (.72 + rough * .62) + rays * .34;
+  float day = smoothstep(-.05, .30, dot(worn, sun)) * smoothstep(-.06, .10, dot(n, sun));
+  return mix(uGlowColor, uHotColor, .86) * tone * day * uBolt.z * 1.75 + uDeepColor * tone * .028 * (1. - day);
+}
+vec3 heaven(vec3 d, vec2 q, float far, float angle) {
+  vec3 moon = normalize(uTilt), side = normalize(cross(moon, vec3(0., 1., 0.))), top = cross(side, moon);
+  vec2 face = vec2(dot(d, side), dot(d, top)) * uOpen.y;
+  float near = step(0., dot(d, moon)), l = length(face) + (1. - near) * 20., lit = pow(.5 + .5 * cos(uBolt.x), 1.3) * uBolt.z, out_ = max(l - 1., 0.);
+  float disc = smoothstep(1.004, .988, l), edge = abs(l - 1.), turn = atan(face.y, face.x);
+  vec3 w = vec3(dot(d, side) * 2.3 + uTime * .05, d.y * 9., 3.);
+  vec3 drift = layered3(w * .7, 3) - .45;
+  float thick = layered(w + drift * 1.5, 5), high = layered(w + drift * 1.5 + vec3(0., .2, 0.), 4), veil = smoothstep(.46, .70, thick) * smoothstep(-.02, .10, d.y);
+  vec3 c = mix(uSkyLow, uSkyHigh, smoothstep(-.04, .5, d.y)) * uBolt.w;
+  float dust = layered(d * 3.4 + 5., 5), lane = exp(-pow(dot(d, normalize(vec3(.62, .55, -.4))) * 2.6, 2.));
+  c += uDeepColor * pow(dust * 1.5, 4.) * lane * .30 * uOpen.x;
+  float twinkle = .6 + .6 * sin(uTime * 4.5 + noise(d * 60.) * 44.);
+  c += (stars(d) + stars(normalize(d.zxy + .21)) * (.45 + lane)) * twinkle * uOpen.x * 1.5 * (1. - disc) * (1. - veil * .7);
+  c += uGlowColor * lit * (exp(-out_ * .85) * .15 + exp(-out_ * 3.6) * .30);
+  if (disc > 0.) c = mix(c, moonFace(face, min(l, 1.)), disc);
+  vec3 cloud = mix(uSkyHigh * .8, uSkyLow * 1.1, clamp((thick - high) * 5. + .35, 0., 1.)) * uBolt.w;
+  cloud += mix(uGlowColor, uHotColor, .5) * lit * exp(-out_ * 1.5) * (.10 + 1.1 * clamp((thick - high) * 5. + .1, 0., 1.));
+  c = mix(c, cloud, veil * .82);
+  float shine = .55 + .45 * noise(vec3(cos(turn) * 2.6, sin(turn) * 2.6, uTime * .5)), run = pow(max(cos(turn + uTime * 1.6), 0.), 60.);
+  c += mix(uGlowColor, uHotColor, .62) * uBolt.y * near * (exp(-edge * 95.) * 2.5 * shine + exp(-edge * 16.) * .12 + exp(-edge * 40.) * run * 2.2);
+  return c;
+}
+`;
+
 export const skyOf = (kind) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
@@ -117,7 +165,7 @@ uniform vec3 uSkyHigh, uSkyLow, uGlowColor, uHotColor, uDeepColor, uHazeColor, u
 uniform vec2 uHeartSpot, uOpen;
 uniform vec4 uBolt;
 uniform float uHigh;
-${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART }[kind]}
+${CAMERA}${NOISE}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS }[kind]}
 void main() {
   vec3 d = lookThrough(vSpot);
   float rise = max(d.y, .012), t = (uHigh - uEye.y) / rise;

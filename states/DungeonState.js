@@ -201,6 +201,7 @@ export class DungeonState extends CombatState {
       enemy.dormantUntil = clock + DUNGEON_RULES.enemyDelay;
       enemy.faceToward(this.player);
       this.restoreEnemy(enemy, saved?.enemies.find((entry) => entry?.index === index));
+      this.player.unseen?.settle(enemy);
       return [enemy];
     });
     this.drops.clear();

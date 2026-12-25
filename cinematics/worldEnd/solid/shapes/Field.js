@@ -16,6 +16,7 @@ export class Field {
     this.ground = new Mesh(gl, carved.flat(), { parts: [3, 3, 4], places: null });
     this.slab = new Mesh(gl, carved[0], { parts: [3, 3, 4], places: null });
     this.grass = new Mesh(gl, BLADE, { parts: [2], mode: gl.TRIANGLE_STRIP, places: this.sow(), placeParts: [4, 4, 4] });
+    this.tufts = new Mesh(gl, BLADE, { parts: [2], mode: gl.TRIANGLE_STRIP, places: this.sowSlab(), placeParts: [4, 4, 4] });
   }
 
   static rise(pull, delay = 0) {
@@ -58,11 +59,11 @@ export class Field {
 
   carve({ points, center, delay, seed, depth }) {
     const { random } = this;
-    const { taper, shoulder } = MEADOW.plates;
+    const { taper, rings, step: stride } = MEADOW.plates;
     const plate = [center.x, center.y, delay, seed];
     const rim = points.flatMap((point, index) => {
       const next = points[(index + 1) % points.length];
-      const steps = Math.max(1, Math.round(Math.hypot(next.x - point.x, next.y - point.y) / 1.3));
+      const steps = Math.max(1, Math.round(Math.hypot(next.x - point.x, next.y - point.y) / stride));
       return Array.from({ length: steps }, (_, step) => ({ x: point.x + ((next.x - point.x) * step) / steps, y: point.y + ((next.y - point.y) * step) / steps }));
     });
     const low = random.range(...taper);
@@ -70,15 +71,14 @@ export class Field {
       const loose = scale * random.range(1 - rough, 1 + rough);
       return [center.x + (x - center.x) * loose, y * random.range(1 - rough, 1 + rough), center.y + (z - center.y) * loose];
     });
-    const top = ring(1, 0, 0);
-    const middle = ring(shoulder, -depth * 0.38, 0.09);
-    const under = ring(low, -depth * 0.86, 0.16);
-    const rings = [top, middle, under];
-    const tip = [center.x, -depth * 1.12, center.y];
+    const levels = [ring(1, 0, 0), ...rings.map(([share, deep, rough]) => ring(1 - (1 - low) * share, -depth * deep, rough))];
+    const top = levels[0];
+    const under = levels.at(-1);
+    const tip = [center.x, -depth * 1.16, center.y];
     const flat = top.flatMap((corner, index) => Shapes.triangle([center.x, 0, center.y], top[(index + 1) % top.length], corner));
-    const walls = [0, 1].flatMap((level) => rings[level].flatMap((corner, index) => {
+    const walls = rings.flatMap((_, level) => levels[level].flatMap((corner, index) => {
       const next = (index + 1) % rim.length;
-      return Shapes.quad(rings[level + 1][index], rings[level + 1][next], rings[level][next], corner);
+      return Shapes.quad(levels[level + 1][index], levels[level + 1][next], levels[level][next], corner);
     }));
     const bottom = under.flatMap((corner, index) => Shapes.triangle(tip, under[(index + 1) % under.length], corner));
     const data = [];
@@ -93,10 +93,10 @@ export class Field {
     return data;
   }
 
-  covers(x, z) {
+  static within(points, x, z) {
     let inside = false;
-    this.border.forEach((point, index) => {
-      const next = this.border[(index + 1) % this.border.length];
+    points.forEach((point, index) => {
+      const next = points[(index + 1) % points.length];
       if (point.y > z !== next.y > z && x < ((next.x - point.x) * (z - point.y)) / (next.y - point.y) + point.x) inside = !inside;
     });
     return inside;
@@ -117,6 +117,19 @@ export class Field {
     return best;
   }
 
+  sowSlab() {
+    const random = new SeededRandom(MEADOW.seed + 1);
+    const { count, tall, lean, brink } = MEADOW.slabGrass;
+    const { points, center, delay, seed } = this.plates[0];
+    const reach = Math.max(...points.map(({ x, y }) => Math.hypot(x, y)));
+    const spots = [];
+    while (spots.length < count) {
+      const [x, z] = [random.range(-reach, reach), random.range(-reach, reach)];
+      if (Field.within(points, x / brink, z / brink)) spots.push([x, 0, z, random.range(...tall), random.range(0, TAU), random.range(0, TAU), random.range(...lean), random.next(), center.x, center.y, delay, seed]);
+    }
+    return new Float32Array(spots.flat());
+  }
+
   sow() {
     const { random } = this;
     const { count, even, from, reach, power, spread, near, tall, front, lean } = MEADOW.grass;
@@ -127,7 +140,7 @@ export class Field {
       const z = wide ? random.range(back - 6, from + 2) : from - reach * random.next() ** power;
       const x = wide ? random.range(left - 5, right + 5) : random.range(-1, 1) * (near + (from + 0.4 - z) * spread);
       const size = random.range(...tall) * (z > 5.6 ? front : 1);
-      const inside = x > left - 4 && x < right + 4 && z > back - 3 && z < edge + 3 && this.covers(x, z);
+      const inside = x > left - 4 && x < right + 4 && z > back - 3 && z < edge + 3 && Field.within(this.border, x, z);
       const plate = inside ? this.plateAt(x, z) : null;
       data.set([x, 0, z, size, random.range(0, TAU), random.range(0, TAU), random.range(...lean), random.next(), plate?.center.x ?? 0, plate?.center.y ?? 0, plate?.delay ?? 0, plate ? Math.max(plate.seed, 0.01) : 0], index * 12);
     }

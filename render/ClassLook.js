@@ -16,13 +16,20 @@ export class ClassLook {
   }
 
   static renderIcon(ctx, classDef, path, x, y, radius, time = 0) {
-    const look = ClassLook.for(path?.at(-1));
+    if (classDef.entity.renderIcon) {
+      classDef.entity.renderIcon(ctx, path?.at(-1) ?? null, { x, y, radius, time });
+      return;
+    }
+    ClassLook.paintIcon(ctx, ClassLook.for(path?.at(-1)), classDef.color, { x, y, radius, time });
+  }
+
+  static paintIcon(ctx, look, color, { x, y, radius, time = 0, angle = -Math.PI / 2 }) {
     const { outlineColor, outlineWidth } = CONFIG.player;
-    const player = { x: 0, y: 0, radius, aimAngle: -Math.PI / 2 };
+    const player = { x: 0, y: 0, radius, aimAngle: angle };
     ctx.save();
     ctx.translate(x, y);
     look?.renderBack(ctx, player, time);
-    ctx.fillStyle = look?.color ?? classDef.color;
+    ctx.fillStyle = look?.color ?? color;
     ctx.strokeStyle = outlineColor;
     ctx.lineWidth = outlineWidth;
     ctx.beginPath();

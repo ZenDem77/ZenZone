@@ -3,21 +3,23 @@ import { DamageSystem } from './DamageSystem.js';
 import { TIER_PITCH } from '../data/sounds.js';
 
 export class CombatSystem {
-  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, source = attacker, effects = CONFIG.combat.hitEffects[attackType] }) {
+  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, source = attacker, shot = attacker, effects = CONFIG.combat.hitEffects[attackType] }) {
     if (!target.alive || target.sheltered) return { outcome: 'ignored', amount: 0 };
     if (attackType !== 'blue' && target.isInvincible?.(clock)) {
       target.onDashAvoid?.(attackType, clock, world);
       return { outcome: 'avoided', amount: 0 };
     }
     if (target.blocksHit?.(source, attackType, world)) return { outcome: 'blocked', amount: 0 };
-    if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world)) return { outcome: 'defended', amount: 0 };
+    if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world, shot)) return { outcome: 'defended', amount: 0 };
+    if (target.driftsPast?.(attackType, direction ?? CombatSystem.directionBetween(source, target), clock, world)) return { outcome: 'avoided', amount: 0 };
     const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
     const targetIsPlayer = target === world?.player;
     if (targetIsPlayer) {
-      world.sound(effects.stagger > 0 ? `${attackType}Stun` : 'hurt');
+      const stun = attackType === 'gold' ? 'goldStun' : 'redStun';
+      world.sound(effects.stagger > 0 ? stun : 'hurt');
       attacker.landHit?.(world);
     }
-    else if (attackType !== 'beast') world?.sound(CombatSystem.hitSound(attacker, attackType), { at: target, pitch: TIER_PITCH[target.tierId] });
+    else if (attackType !== 'beast') world?.sound(CombatSystem.hitSound(attacker, attackType, target), { at: target, pitch: TIER_PITCH[target.tierId] });
     if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
     if (target.alive) target.struck?.(attackType, clock, world);
     const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
@@ -35,9 +37,11 @@ export class CombatSystem {
     return { gain: gain.min + (gain.max - gain.min) * fraction, pitch: pitch.min + (pitch.max - pitch.min) * fraction };
   }
 
-  static hitSound(attacker, attackType) {
-    if (attackType === 'heavy') return attacker?.classDef?.sounds.heavy ?? 'heavyHit';
-    return (attackType === 'normal' && attacker?.classDef?.sounds.hit) || 'hit';
+  static hitSound(attacker, attackType, target = null) {
+    const sounds = attacker?.classDef?.sounds ?? {};
+    if (attackType === 'heavy') return sounds.heavy ?? 'heavyHit';
+    if (attackType !== 'normal') return sounds[attackType] ?? 'hit';
+    return sounds.on?.[target?.tier?.material] ?? sounds.hit ?? 'hit';
   }
 
   static resolveMiss(attackType, target, { clock, world }) {

@@ -154,7 +154,7 @@ test('every lesson runs from the main menu, where no save is loaded', () => {
   const { game } = onMap(1);
   game.exitRun(false);
   for (const { id } of TUTORIAL_LESSONS) {
-    for (const classId of ['melee', 'ranged', 'summon']) {
+    for (const classId of ['melee', 'ranged', 'summon', 'katana']) {
       game.changeState('Tutorial', { lessonId: id, classId });
       for (let i = 0; i < 90; i++) {
         game.update();

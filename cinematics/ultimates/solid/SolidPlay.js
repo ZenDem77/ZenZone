@@ -19,7 +19,7 @@ export class SolidPlay {
     this.heart = ground.place(ultimate.center);
     this.aim = [Math.cos(ultimate.angle), 0, Math.sin(ultimate.angle)];
     this.aimYaw = Math.atan2(-this.aim[0], -this.aim[2]);
-    this.beats = SolidPlay.beats();
+    this.beats = this.constructor.beats(ultimate);
     this.tempo = new Tempo(script.slow, SOLID_ULTIMATE.slow.steps);
     this.inking = false;
     this.random = new SeededRandom(this.settings.art.seed + 31);
@@ -37,6 +37,32 @@ export class SolidPlay {
   }
 
   plan() {}
+
+  get view() {
+    return SOLID_ULTIMATE.view;
+  }
+
+  sights() {
+    const { tempo, script } = this;
+    const slowly = SOLID_ULTIMATE.slow.looks.map((share) => tempo.at(tempo.length * share));
+    return [...[0.45, 0.8, 1.1, 2.06, 2.45, 3.08, ...slowly].map((time) => this.shot(time)), ...script.ink.map((_, index) => this.still(index).shot)];
+  }
+
+  between({ at, look }, spot, high, top) {
+    return { at: Vec.mix(at, Vec.add(spot, [0, high, 0.03]), top), look: Vec.mix(look, spot, top) };
+  }
+
+  flow(time) {
+    return time;
+  }
+
+  breaks(time) {
+    return time > this.beats.strikes;
+  }
+
+  others() {
+    return [];
+  }
 
   get base() {
     return this.heart;

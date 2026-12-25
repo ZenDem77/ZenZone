@@ -1,6 +1,7 @@
 export const SOLID_ULTIMATE = {
   units: { ground: 2, foes: 3, noise: 4, marks: 5, air: 6, paint: 7, shade: 8, shadeDepth: 9, depth: 10 },
   unit: 26.6667,
+  hero: 0.9,
   noiseSeed: 99991,
   levels: [
     { size: 1.5, shade: 2048, blades: 1, rich: true, limit: 0.0125 },
@@ -13,7 +14,7 @@ export const SOLID_ULTIMATE = {
   view: {
     fadeIn: [0.05, 0.12], dive: [0.06, 0.42], leave: [3.12, 3.34], fadeOut: [3.33, 3.44],
     plainIn: [0.08, 0.3], plainOut: [3.24, 3.38], topFov: 34, near: 0.12, far: 4000,
-    numberHigh: 1.9, numberSize: 1, numberGap: 1.05, numberEdge: 30, numberTop: 130, numberWait: 0.055,
+    numberHigh: 1.9, numberSize: 1, numberMost: 1.75, numberGap: 1.05, numberEdge: 30, numberTop: 130, numberWait: 0.055,
   },
   picture: { width: 1664, height: 1152 },
   spread: 260,
@@ -28,7 +29,7 @@ export const SOLID_ULTIMATE = {
   face: [0.35, 0.55, 0.85],
   base: {
     uExposure: 1.15, uBloom: 0.34, uEdge: 0.75, uGrain: 0.016, uSplit: 0.012, uSharp: 0.3, uPunch: 1.36, uColor: 1.32, uShadows: [0.97, 0.98, 1.06], uLights: [1.02, 1, 0.98],
-    uHush: 0, uHushTint: [1, 1, 1], uRush: 0, uCenter: [0.5, 0.5], uRing: [0, 1, 0, 0], uTear: [0, 0, 0, 0], uTearColor: [1, 1, 1],
+    uHush: 0, uHushTint: [1, 1, 1], uRush: 0, uCenter: [0.5, 0.5], uRing: [0, 1, 0, 0], uTear: [0, 0, 0, 0], uTearColor: [1, 1, 1], uSlits: { each: 4, all: new Float32Array(12) },
   },
   slow: { steps: 400, most: 2, bars: 0.4, loom: 0.045, thin: 1, cool: 0.55, looks: [0, 0.2, 0.4, 0.6, 0.8, 0.92], ripple: { grow: 1.7, life: 0.55, wide: 0.16, push: 0.045 } },
   ruin: {

@@ -1,5 +1,7 @@
 import { CONFIG } from '../data/config.js';
 
+const CALM = ['idle', 'returning'];
+
 export class DamageSystem {
   static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1, leaves = 0 }) {
     const sneaks = flat === null && target.isAsleep === true && attacker !== null && attacker === world?.player;
@@ -13,7 +15,9 @@ export class DamageSystem {
     const spared = target.blessings?.survive(softened, clock, world) ?? softened;
     const amount = target.title?.survive(spared, clock, world) ?? spared;
     if (flat === null && attackType !== 'ultimate') attacker?.ultimate?.gain(full / DamageSystem.calculate(attacker, target, 'normal'), target, clock);
+    const calm = CALM.includes(target.state);
     target.takeDamage(amount, clock, attacker);
+    if (world && attacker) attacker.unseen?.provoke(target, world, calm);
     attacker?.noteCombat?.(clock);
     target.noteCombat?.(clock);
     if (amount > 0) world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });

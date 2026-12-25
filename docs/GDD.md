@@ -35,7 +35,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | State | Purpose |
 | --- | --- |
 | Menu | Continue (the save played last), New Game, Saves, Tutorial and Settings |
-| Class Select | Choose Swordsman, Archer or Summoner, on three cards side by side. Each card says what the class focuses on, its starting stats, and both of its paths: what each path focuses on and its upgrades, with both final classes where a path forks. The texts are the `focus` entries in data/classes.js and data/classPaths.js, each in a standard and a simple version |
+| Class Select | Choose Swordsman, Archer, Summoner or Ronin. Three cards show at a time; the arrows, A and D, the arrow keys, the mouse wheel or a click on a card at the edge move to the next one (ui/CardPager.js). Each card says what the class focuses on, its starting stats, and its paths: what each path focuses on and its upgrades, with both final classes where a path forks. A class with one path shows it alone in the middle. The Ronin's card draws a plain figure with only a katana (data/katana/card.js, render/PlainFigure.js) and names what is hard about the class in the same calm tone as the others; the detailed look starts in the run. The texts are the `focus` entries of each class and path, each in a standard and a simple version |
 | Slot Select | Six save slots as parchment cards. For a new game: pick a slot (a filled one asks first, and replacing it means holding a button for 1.5s). From Saves: a save opens its Save Book, an empty slot starts a new game there. Deleted saves lists the last 3 deleted or replaced saves, each with Restore |
 | Save Book | Shows one save without entering it, with Back, Rename, Copy, Delete (a pop-up names the save, and its button must be held for 1.5s), Watch the ending (once the true ending has played) and Enter the world |
 | Ending | Plays the true ending again from the Save Book and returns there; Esc leaves, Enter skips one scene |
@@ -49,6 +49,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music, comfort settings (screen shake and flashes), the companion and Cinematics (§12), with Resume, Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
 | Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
+| Training Yard | Practice room of the Moon Scroll (§12.3), for one chapter at a time. Esc returns to the scroll and to the same moment of the run |
 
 ## 4. Classes
 
@@ -57,12 +58,13 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Swordsman | Sword | Short (120 px past the body) | Parry (deals damage on success) |
 | Archer | Bow and arrows | Long (300 px) | Evade (slows time on success) |
 | Summoner | Staff with a bell, and beasts | Medium (210 px) | Evade (slows time on success; beasts are not slowed) |
+| Ronin | Katana | Short (130 px past the body) | Parry (cuts through the attacker and ends behind them) |
 
-In code and in the rest of this document, the Swordsman is also called melee and the Archer ranged. Saves keep the ids melee, ranged and summon. Attack speeds: Swordsman one swing every 0.8s, Archer one arrow every 0.75s, Summoner one bolt every 0.9s.
+In code and in the rest of this document, the Swordsman is also called melee and the Archer ranged. Saves keep the ids melee, ranged, summon and katana. Attack speeds: Swordsman one swing every 0.8s, Archer one arrow every 0.75s, Summoner one bolt every 0.9s, Ronin one cut every 0.5s.
 
 Melee attacks with a sword. The hit area is a 120° arc in front of the player reaching 120 px past the body; the damage sweep crosses it over 0.15s, alternating direction each swing, and each enemy takes damage as the sweep passes over it. The sword itself is drawn only and never changes the hit area, hit detection, damage timing, attack speed, or range. Its parts are sized from the player radius r, each with a 3 px dark outline (#3d4650): a hand (radius 0.28r, the player's blue) at 0.95r from the player's center; a gold (#e0b84c) pommel (radius 0.18r) 0.12r behind the hand; a navy (#2c3a55) grip 0.7r long and 0.22r wide with 3 diagonal wrap lines; a gold crossguard 1.15r wide from 0.7r to 0.9r past the hand; and a blade from 0.9r past the hand to exactly the melee range, 0.55r wide at the base, straight for 70% of its length and then tapering to a point, white on its upper half and steel (#c3ced9) on its lower half, with a 2 px fuller line from 12% to 72% of its length. Each swing (T = the melee attack speed, 0.8s at base) has a strike over 15% of T with ease-in-cubic, timed so the sword crosses the arc center at the middle of the damage sweep; a follow-through over 15% of T that overshoots the arc end by 12°; and a settle over 70% of T with a 4° bounce, after which the sword rests on that side until the next swing. During the strike a 4 px white gleam runs from the blade base to the tip, and a tapered white crescent follows the tip and fades over 0.15s. The full hit area shows as a faint wedge (12% fill, 2 px edge at 30%; config showSwingArea, default on). Each enemy hit throws 5 white-yellow sparks from the contact point, lasting 0.2s. At rest the sword bobs 2 px at 1.2 Hz and sways 3° at 0.6 Hz. While a parry is active, the sword eases over 0.08s into a guard held across the front, perpendicular to the aim and 0.9r ahead of the player; a successful parry flashes it white for 0.1s with sparks at its center. Ranged uses a bow: an arc 26 px from the player's center, 4 px thick, that rotates toward the mouse and bends from 100° at rest to 140° at full draw, with a 2 px string between its tips whose nock point moves back 14 px at full draw, the arrow resting on it. Each attack cycle lasts the attack speed T (0.7s at base): draw for 50% of T, release for 10%, and settle for 40% while the string vibrates and the bow relaxes. The arrow leaves at the end of the draw, toward wherever the player is aiming at that moment. A dash or stagger cancels the draw and fires nothing. The arrow has a 28 × 4 px wooden shaft (darker brown #8d6857 on its upper half, lighter #bd8a59 below), a barbed 9 × 11 px steel head, two swept-back 11 × 5 px feathers and a 2 px nock, all in sage gray (#9cbeaa) with white highlights and a 2 px navy outline (#161c2e), drawn the same for normal and heavy arrows, turned to its direction of travel, with a 5-segment trail lasting 0.15s and 6 sparks lasting 0.2s on a hit; its hitbox is a circle of 8 px radius. It flies at 900 px/s for the first 180 px, then slows at a constant 3240 px/s² over the last 120 px to 180 px/s, fades out over its last 0.1s, and disappears at 300 px. Evade's enemy slow does not affect the player's arrows. A reach indicator shows where the arrow will land (see §12). While the heavy attack is on cooldown, holding left mouse keeps attacking at the attack-speed rate; when it becomes ready while the button is still held, charging starts right after the current attack finishes (§6.2). **Adding a class:** each class is a data entry in data/classes.js (stats, attack settings, space-key skill) plus a small class file, so a new class does not change existing systems.
 
-**Heavy attack:** each class has its own heavy attack, with its cooldown, charge time, range and charge pose in its own heavy entry in data/classes.js (values in config classHeavy). Melee: a heavy dash that pierces through enemies and ends in a 180° sword swing (5.0s cooldown, 0.5s charge, 60–240 px). Ranged: a heavy arrow that pierces every enemy along its 400 px reach (5.0s cooldown, 0.5s charge). Summoner: calls a wolf to the cursor (below). See §6.2.
+**Heavy attack:** each class has its own heavy attack, with its cooldown, charge time, range and charge pose in its own heavy entry in data/classes.js (values in config classHeavy). Melee: a heavy dash that pierces through enemies and ends in a 180° sword swing (5.0s cooldown, 0.5s charge, 60–240 px). Ranged: a heavy arrow that pierces every enemy along its 400 px reach (5.0s cooldown, 0.5s charge). Summoner: calls a wolf to the cursor (below). Ronin: one wide cut that spends the moon, without a cooldown (below). See §6.2.
 
 **Summoner:** a bell calls beasts, and they do most of the biting while the player aims, moves and evades. Everything it needs is there from level 1.
 
@@ -79,19 +81,51 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 - Bites are their own attack type (beast), use the player's stats and fill the ultimate. A Shieldbearer's shield stops them from the front. Pounces and slams from the heavy attack count as heavy, so clever enemies may sidestep them; the wolf stays either way.
 - Six at once at most. Beasts and their time left are part of the saved moment. They leave when the player falls, changes area or lays the weapon down (§9.4).
 
+**Ronin:** a fast katana fighter with low HP. Good timing fills a small moon, and one draw spends it on everything nearby. It rewards skill more than any other class: measured against one enemy, it deals about 86% of a normal class's damage when played badly, 109% when played decently and 129% when mastered; against five it is 94%, 116% and 138%. The full design is in docs/specs/ronin.md. Numbers are in data/katana/, code in entities/KatanaPlayer.js, entities/katana/ and effects/katana/.
+
+- **The moon (entities/katana/Moon.js)** holds 6 points: a crescent at 2, a half moon at 4, a full moon at 6. It hangs beside the player, not in the HUD. It never fades with time, is part of the saved moment and empties on death.
+
+  | Event | Moon |
+  |---|---|
+  | The third or the fourth cut hits | +1 each, however many enemies it hits |
+  | Flicker hits | +2, once per use |
+  | Perfect dodge of a red or gold attack | +2 |
+  | Parry, perfect parry | +2, +4 |
+  | Hit by red, hit by gold | −2, emptied |
+  | Hit by a normal or blue attack | No change |
+
+- **Four cuts (left mouse):** ×0.65, ×0.65, ×0.65 and ×1. The first three reach 130 px in a 140° arc, the fourth 150 px all around. Each steps 18 px forward and stops at an enemy's edge. A pause of 1.2s starts the chain over; a dash does not.
+- **Dash cut:** the first attack within 1s after a perfect dodge rushes up to 200 px to the enemy for ×1 and keeps the chain going.
+- **Moon Draw (heavy attack):** holding climbs through the phases the player owns, and letting go spends the one reached. The player moves at 0.3× speed meanwhile, and a dash keeps the charge.
+
+  | Moon spent | Charge | Damage | Reach | Recovery |
+  |---|---|---|---|---|
+  | None | 0.5s | ×0.6, counts as a normal hit | 150 px, 120° | 0.35s |
+  | Crescent | 0.5s | ×1.85 | 180 px, 180° | 0.35s |
+  | Half | 0.75s | ×2.75 | 250 px, 200° | 0.4s |
+  | Full | 1s | ×5.3 | 340 px, 240° | 0.5s |
+
+- **Parry and perfect parry (Space):** §6.2.
+- **Several enemies:** cuts and Moon Draw hit the enemy closest to the aim line fully and every other one for 45%. Flicker and the ultimate hit everyone equally.
+- **Three senses (level 20, together with Unbroken; numbers in data/katana/senses.js).** None of them raises a stat:
+  - **Zanshin (entities/passives/Zanshin.js):** 0.25s before an enemy starts its attack, a glint in the attack's color crosses its face, a thread of light runs there from the sheath and the guard clicks. Normal attacks glint faintly in white, and **a feint shows no glint**. It reads one enemy at a time: the first to decide, or the one aimed at when two decide within 0.12s. For this, enemies decide earlier (ai/Foresight.js). Bosses do so inside their pauses and keep their pace; between the quick moves of a combo the glint comes as early as the pause allows. The sensed normal enemy starts 0.25s later and keeps moving meanwhile. The warning itself and the timing of a parry stay the same. It works on Zen's normal attacks and combos, not on skills or ultimates.
+  - **Unseen (entities/passives/Unseen.js):** enemies other than bosses never notice the player until he strikes. The enemy he hits and everyone within 300 px of it join the fight, and forget him once they have walked home. It works in dungeons too. Quest enemies that attack in waves or attack someone else, and the Legend a whistle calls, still come for him.
+  - **Falling Petal (entities/passives/FallingPetal.js):** a normal, red or gold hit that lands while Moon Draw is charging is dodged by itself, up to twice per charge. He slips 58 px aside, takes no damage and keeps the charge. Hits within 0.2s count as the same one. It gives no moon, no Unbroken and no Flicker reset, and does not help against blue attacks or Zen's ultimate.
+- **What stays quiet:** Class Select, the menu's lessons, the glossary, tips and the first-run guide say nothing about the moon, and nothing shows that something is left out (ownGuide in the class entry, tests/hidden.test.mjs). Inside a run, the Moon Scroll teaches the class (§12.3).
+
 ### 4.1 Class upgrades
 
 **New classes:** `docs/CLASS_BLUEPRINT.md` lists everything a class needs and what to ask first.
 
-Each class has two paths. A path has three major upgrades and four minor ones. The Summoner's second path forks at the end: its final step is one of two classes (data/classPaths.js and data/summonPaths.js, final classes in data/classFinals.js and data/summonFinals.js; rules in systems/ClassSystem.js; levels, costs and keys in classUpgrades in data/config.js).
+Each class has two paths, except the Ronin, who has one. A path has three major upgrades and four minor ones. The Summoner's second path forks at the end: its final step is one of two classes (data/classPaths.js, data/summonPaths.js and data/katana/paths.js, final classes in data/classFinals.js, data/summonFinals.js and data/katana/final.js; rules in systems/ClassSystem.js; levels, costs and keys in classUpgrades in data/config.js).
 
 - **Cost:** the first upgrade needs level 20 and the second level 50. Each costs 1 Hexa Crystal.
 - **Final class:** needs level 75 and 3 Octa Crystals (classUpgrades.final).
 - **Octa Crystal:** one from the boss chest of every rank A dungeon (§10.1), so three clears open the final class. It is never lost by falling, never expires on the ground, and is taken along if the player leaves before opening the chest.
 - **Hexa Crystal:** Zen drops one the first time he is beaten on each difficulty, three in all. Rematches give none. It goes straight into the inventory with the winning blow, rises from the rift during his defeat scene, and is announced on the Victory screen. Saves made before this feature receive one for every win they recorded.
-- **Class page:** the Penta, Hexa and Octa Crystal counts stand at the top, and the button starts on the next step of the player's own path. Below is a tree with the plain class at the top and one path on each side, with two circles at the end of a path that forks, showing each class's look in a circle with its name, and minor upgrades as points on the line between them. Owned steps are gold, the next minor upgrade pulses, and steps that cannot be chosen yet are faded. Details (level, ability, numbers) show only while hovering, in a box over the other path. Hovering a class also previews its full look on the left page, which otherwise shows the current class. Hovering a crystal count at the top opens a box saying what that crystal is for and where to get it (data/crystalText.js).
+- **Class page:** the Penta, Hexa and Octa Crystal counts stand at the top, and the button starts on the next step of the player's own path. Below is a tree with the plain class at the top and one path on each side, with two circles at the end of a path that forks. A single path stands in the middle with its names beside it. The circles show each class's look and name, and minor upgrades are points on the line between them. Owned steps are gold, the next minor upgrade pulses, and steps that cannot be chosen yet are faded. Details (level, ability, numbers) show only while hovering, in a box over the other path or in the free space beside a single one. Hovering a class also previews its full look on the left page, which otherwise shows the current class. Hovering a crystal count at the top opens a box saying what that crystal is for and where to get it (data/crystalText.js).
 - **Choosing:** click a class or point on the Class page, then the button. Major upgrades ask for a second click. The second upgrade always follows the first. It is locked in the boss room and in combat, like leveling.
-- **Switching:** a player with the second or final class can spend 8 Penta Crystals (classUpgrades.switchCost), about 32 Legends or fewer with rank S dungeons, to swap to the other path at the same step. Changing between the two final classes of a fork costs the same. Minor upgrades carry over.
+- **Switching:** a player with the second or final class can spend 8 Penta Crystals (classUpgrades.switchCost), about 32 Legends or fewer with rank S dungeons, to swap to the other path at the same step. Changing between the two final classes of a fork costs the same. Minor upgrades carry over. A class with one path has nothing to switch to, so the button and every text about it are left out.
 - **Kept forever:** falling never removes an upgrade, a minor upgrade or a crystal, even if the level drops below 20 or 50.
 - **Names:** the upgraded name replaces the class name in the book and on save slots.
 
@@ -103,6 +137,7 @@ Each class has two paths. A path has three major upgrades and four minor ones. T
 | Archer | Windrunner | Zephyr Draw: one arrow every 0.5s instead of 0.75s |
 | Summoner | Houndmaster | Blood Scent: every defeated enemy, and every 8th bolt that hits, calls a hound for 10s; hounds bite for ×0.15 every 1s, 4 at most |
 | Summoner | Warden | Guardian: a bear replaces the wolves and never leaves; it swipes every 1.2s within 110 px, ×1.1 to its target and ×0.66 to others in a 100° arc. The heavy attack sends it to slam the cursor for up to ×1.8 within 120 px |
+| Ronin | Duelist | Unbroken: each perfect dodge or parry gives +3% damage, up to 5 times. A red hit takes one, a gold hit three, and all fade 15s after the last one. Threads of light on the blade show the count. Three more passives come with it: Zanshin, Unseen and Falling Petal (§4) |
 
 | From | Second upgrade (level 50) | Skill on E | Cooldown |
 | --- | --- | --- | --- |
@@ -112,6 +147,7 @@ Each class has two paths. A path has three major upgrades and four minor ones. T
 | Windrunner | Tempest | Gale Step: blinks 250 px in the move direction, stopping at rocks, refills both dashes, 0.25s invincible; for 4s, +25% move speed, normal arrows pierce one extra enemy for 60% damage and charging a heavy does not slow the player | 12s |
 | Houndmaster | Pack Alpha | Rush: calls 2 hounds, then every beast leaps at the cursor (up to 400 px away); ×1 plus ×0.3 for each beast, within 130 px | 14s |
 | Warden | Beastbound | Trade Places: the player and the bear swap; the bear slams the old spot for ×2.5 within 140 px with a 0.5s stun; 0.25s invincible | 12s |
+| Duelist | Blademaster | Flicker: blinks up to 260 px toward the cursor and cuts everyone in a 120 px wide lane for ×2; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and makes it ready again at once. The game clock stands still while it plays (its mini ultimate, §12) | 14s |
 
 - Trade Places always moves the player at least 200 px, unless a rock is in the way: with the bear too close, they slide on past it.
 - **Cast:** E holds the fight still for 0.42s (skillCast in data/config.js), then the skill fires. Keys pressed meanwhile still count. See §12 for the animation.
@@ -119,7 +155,7 @@ Each class has two paths. A path has three major upgrades and four minor ones. T
 - Aegis does not stop the stun or knockback of red and gold hits, and a hit it fully absorbs does not cancel Heal.
 - Stuns and slows from skills are half as strong on Zen (boss.controlShare 0.5).
 - E is refused with the denied sound while on cooldown or during the heavy dash. The cooldown is part of the saved moment.
-- `node tools/balance.mjs` plays every build through the real game code and prints its damage next to the plain class, plus how long each ultimate takes to charge.
+- `node tools/balance.mjs` plays every build through the real game code and prints its damage next to the plain class, plus how long each ultimate takes to charge. `node tools/balance.mjs levels` lets every build fight back badly, decently and masterfully, which is the only fair way to measure the Ronin.
 
 **Minor upgrades** cost 1 Penta Crystal each and are learned in order with one click on the Class page. They never block a major upgrade and never change the look.
 
@@ -131,10 +167,11 @@ Each class has two paths. A path has three major upgrades and four minor ones. T
 | Windrunner | +5% move speed | Heavy charge 0.5s → 0.35s | Gale Step cooldown 12s → 10s | Gale Step speed 4s → 6s |
 | Houndmaster | A hound every 8 → 6 bolts | Full pounce ×1 → ×1.4 | Rush radius 130 → 160 px | Rush calls 2 → 3 hounds |
 | Warden | Swipe every 1.2s → 1.05s | Slam radius 120 → 150 px | Trade Places cooldown 12s → 10s | Trade Places stun 0.5s → 0.9s |
+| Duelist | Unbroken +3% → +4% each | Full Moon Draw ×5.3 → ×6 | Flicker range 260 → 330 px | Flicker ×2 → ×2.5 |
 
 **Penta Crystal:** every Legend, on any difficulty, has a 20% chance to drop one, and the 7th Legend in a row without one always does (about 4 Legends each on average, so about 16 for all four minor upgrades). Extra crystals pay for switching paths. It never vanishes; one left on the ground is collected when the player dies or enters the boss room. Crystals and the count toward the guarantee survive death.
 
-**Looks:** every major upgrade changes the body color, headgear, cape or scarves, weapon, swing colors and dash ghosts (data/classLooks.js and data/summonLooks.js, drawn by render/ClassLook.js and render/ShapePainter.js). Final classes add wings, crowns or auras. Size, reach and hit areas never change. The Class page previews the chosen class, and save slots show it.
+**Looks:** every major upgrade changes the body color, headgear, cape or scarves, weapon, swing colors and dash ghosts (data/classLooks.js and data/summonLooks.js, drawn by render/ClassLook.js and render/ShapePainter.js; the Ronin's are in data/katana/looks.js, drawn by entities/katana/KatanaFigure.js). Final classes add wings, crowns or auras. Size, reach and hit areas never change. The Class page previews the chosen class, and save slots show it.
 
 **Ultimates** come with the final class and are used with Q. Each has a 3D scene, with the 2D one as a backup (§12, Ultimate scene). Damage and rules do not depend on which one plays. The 3D one lasts longer because of its slow motion, at most twice as long as the 2D one.
 
@@ -147,6 +184,7 @@ Each class has two paths. A path has three major upgrades and four minor ones. T
 | Pack Alpha | Wild Sovereign | The Great Hunt: a stampede of wolves | 900 × 260 px lane | The pack is full and bites 40% faster for 8s |
 | Beastbound | Titan Warden | Falling Mountain: a giant paw comes down | 340 px around the cursor, 215 to 350 px away | The bear stays giant for 8s: +30% damage, +50% reach |
 | Beastbound | Wildheart | One Heart: the bear leaps into the player and both strike | 340 px around the player | The two are one for 8s: bolts become claw waves for ×1.5 every 0.75s that pierce |
+| Blademaster | Kensei | Moonless Night: one draw in the dark, and every cut opens at once | 420 px around the player | The moon is full afterwards |
 
 - While merged, the bear does not fight on its own. The heavy attack slams with its spirit, and Trade Places becomes a 200 px leap in the move direction with the same slam, damage and stun.
 
@@ -162,9 +200,9 @@ Each class has two paths. A path has three major upgrades and four minor ones. T
 | Input | Action |
 | --- | --- |
 | W A S D | Move |
-| Left mouse | Tap to attack. Hold over 0.2s, when ready, to charge a heavy attack; release to fire it |
+| Left mouse | Tap to attack. Hold over 0.2s, when ready, to charge a heavy attack; release to fire it. The Ronin's is always ready |
 | Right mouse | Dash (2 uses, 0.8s cooldown refreshes both) |
-| Space | Parry (Swordsman) or Evade (Archer, Summoner) |
+| Space | Parry (Swordsman, Ronin) or Evade (Archer, Summoner) |
 | E | Class skill, after the level 50 class upgrade (§4.1) |
 | Q | Ultimate, as a final class with a full charge (§4.1) |
 | Esc | Pause menu |
@@ -201,6 +239,19 @@ Every enemy attack has a short windup, then a hit. Red and gold attacks are tele
 | Dash | 2 charges; the first dash starts a 0.8s cooldown that refreshes both uses; 0.25s invincibility; the player passes through enemies while dashing; works against normal, red, and gold attacks; it does not refund a charge |
 | Parry (melee) | Succeeds against a gold hit when Space is pressed within the 0.35s before its hit frame, with the payoff at the hit frame; deals damage to the attacker and staggers it for 1.0s; pushes the player back 24 px; refunds 1 dash charge; no cooldown and no whiff recovery |
 | Evade (Archer, Summoner) | Succeeds against a gold hit when Space is pressed within the 0.35s before its hit frame, with the payoff at the hit frame; slides the player 120 px aside and slows enemies and projectiles to 0.5x for 1.5s; refunds 1 dash charge; no cooldown and no whiff recovery |
+| Parry (Ronin) | The same window. Cuts the attacker for ×1, passes through them and ends behind them, or beside them if a rock or the map edge is in the way. Refunds 1 dash charge, 0.4s invincible. See the table below |
+
+**Ronin: parry and perfect parry.** The time of the key press decides which one it is, measured on the attacker's clock like every parry, and only one text ever shows (KATANA_PARRY in data/katana/combat.js):
+
+| | Parry | Perfect parry |
+| --- | --- | --- |
+| Space pressed before the hit | 0.35s to 0.15s | The last 0.15s |
+| Text, above both fighters and clear of the damage number; below them at the top edge of the view | "Parry!" in gold | "Perfect parry!", larger, in silver with a crescent |
+| Stun, also on bosses and Zen | 0.6s | 1.0s |
+| Moon | +2 | +4 |
+| Hit-stop | 0.12s | 0.2s, and the world goes dark for a moment |
+
+A gold projectile is cut in two: the player steps 60 px forward and the one who fired it is stunned.
 
 Parry and evade succeed only against gold hits, and the payoff plays at the hit frame, not at the press. Both are available from the start; nothing needs unlocking.
 
@@ -221,6 +272,8 @@ The evade slow affects enemies and projectiles but not the player or their beast
 **Ranged heavy arrow:** while charging, the bow pulls its nock from 14 to 24 px and bends from 140° to 165°, with the nocked arrow growing with the charge, and four mint corner brackets are drawn 6 px outside the radius of every enemy on the 400 px aim line. On release it fires one arrow whose size scales from 1x to 3x with the charge fraction (full charge: 84 × 12 px shaft, 27 × 33 px head, 33 px feathers, and a 24 px hitbox radius). Flight: 3600 px/s for the first 280 px, then a constant deceleration of 52102 px/s² down to 675 px/s over the last 120 px (about 0.13s in total, 400 px reach). Projectile hits are checked along the whole path covered each tick, so a fast arrow cannot skip past an enemy. The arrow pierces every enemy until it reaches its reach, hitting each enemy once with the charged multiplier through the damage function; heavyArrowPierceFalloff (default 0) lowers the damage per enemy already pierced, and heavyArrowMaxPierce (default 99) ends the arrow after that many enemies. If an obstacle blocks it, it stops there with 8 sparks and a ring growing from 10 to 50 px; at its full reach it ends in the same burst instead of fading. Effect strength scales with the charge fraction, from 50% at minimum charge to 100% at full charge. Launch: a 0.05s hit-stop, a white screen flash at 15% opacity for 0.06s, a muzzle ring from 10 to 70 px over 0.2s, 8 white and mint sparks in a 25° cone lasting 0.25s, and 6 speed lines along the path lasting 0.15s. The player recoils 26 px over 0.1s with ease-out; the camera kicks 14 px backward and returns over 0.25s, shakes 6 px for 0.15s, and zooms 1.00 → 1.06 over 0.06s and back over 0.3s. The bow limbs overshoot 18° and settle over 0.3s with 3 damped bounces, while the string vibrates 6 px at 25 Hz, decaying over 0.3s. In flight the arrow launches stretched to 1.5x its length and settles to 1.0x with a damped spring (14 Hz, damping ratio 0.35, settled within 0.25s); each enemy pierced adds a 1.25x scale pop settling over 0.12s with ease-out-back. It leaves an 8-segment trail 12 px thick lasting 0.25s, shifting from mint to white, a ring from 10 to 40 px over 0.2s every 60 px of travel, and a 3 px glowing line along its path that fades from 60% to 0% over 0.3s. Each enemy pierced: a 0.06s hit-stop (capped at 0.18s in total per shot), a shockwave ring from 20 to 100 px over 0.25s, 10 sparks spread around the arrow direction lasting 0.3s, a white flash for 0.08s, a squash to 0.8 along / 1.2 across for 0.12s that springs back with a bounce, a 120 px knockback along the arrow direction over 0.25s, the 0.5s heavy stagger, and a 6 px camera shake for 0.12s (adding up to at most 12 px per shot). Each additional enemy pierced in the same shot makes these effects 10% stronger, up to +50%, and from the second enemy a "PIERCE xN" text (18 px bold mint, popping in from 1.5x) appears below the player (44 px under the body, drifting 12 px down), replacing the previous one. The knockback and stagger do not scale with the charge. Normal attacks are blocked for 0.25s after release (ranged heavyRecovery).
 
 **Summoner's Call:** while charging, a dashed circle at the cursor (at most 300 px away) shows where the beast lands and how far it hits, 100 px for a wolf and 120 px for the bear's slam. On release the bell swings and rings, and a wolf leaps in over 0.26s with a howl. The landing hits everyone in the circle once with the charged multiplier (from ×0.2 up to ×1), with a ring, dust, sparks, a 0.05s hit-stop and a small shake. The longer the charge, the longer the wolf stays. Normal attacks are blocked for 0.25s after release.
+
+**Ronin's Moon Draw:** while charging, the blade goes back into the sheath, the moon grows behind the player and a dotted line shows the reach of the current phase. Each phase is one click of the thumb, and the ground around darkens a little while warnings stay bright. There is no bar and no multiplier. On release everything holds still for 0.05 to 0.12s, then the cut opens with a shake and zoom that grow with the phase. Any phase breaks a blue attack. Numbers are in §4.
 
 **Heal (every class, Z): restores 20% of max HP spread evenly over 5s (heal in data/config.js), with a 60s cooldown on the game clock. While it runs the heal effect loops around the player and a rising three-note chime plays when it starts. Taking any damage cancels the rest of the heal; the cooldown is not refunded. It can be used while moving and attacking, but not while staggered. Its card is on the Skills page of the character book and it has a glossary entry.**
 
@@ -284,16 +337,16 @@ Every red and gold attack follows one timeline, measured on the game clock rathe
 | Movement speed | Mobility |
 | Defense | Reduces incoming damage |
 
-Stats come from the class and the level; there are no stat points. Damage, max HP and defense start from shared bases (5, 20 and 10) times the class multiplier (melee 0.95 / 1.2 / 1.2, ranged 1.1 / 0.85 / 0.8, summon 1 / 1 / 0.95) and grow ×1.1067 per level (statGrowthRate), so each doubles about every 7 levels and level 75 matches what level 100 had at the old ×1.0787 rate. Penetration grows 0.4% per level up to 30%. Growth stops at level 75 (maxGrowthLevel): from 75 to 100 every stat, penetration and the defense constant K stay at their level 75 values, for players and enemies alike. Attack speed and movement speed are fixed per class. Final stat = (base + level growth + flat modifiers) × (1 + percent modifiers), computed in StatSystem.js. Zephyr Draw is a flat modifier on attack speed; each modifier is tagged with its source so items and buffs can add and remove them later. Values live in data/config.js and data/classes.js.
+Stats come from the class and the level; there are no stat points. Damage, max HP and defense start from shared bases (5, 20 and 10) times the class multiplier (melee 0.95 / 1.2 / 1.2, ranged 1.1 / 0.85 / 0.8, summon 1 / 1 / 0.95, katana 1 / 0.85 / 0.85) and grow ×1.1067 per level (statGrowthRate), so each doubles about every 7 levels and level 75 matches what level 100 had at the old ×1.0787 rate. Penetration grows 0.4% per level up to 30%. Growth stops at level 75 (maxGrowthLevel): from 75 to 100 every stat, penetration and the defense constant K stay at their level 75 values, for players and enemies alike. Attack speed and movement speed are fixed per class. Final stat = (base + level growth + flat modifiers) × (1 + percent modifiers), computed in StatSystem.js. Zephyr Draw is a flat modifier on attack speed; each modifier is tagged with its source so items and buffs can add and remove them later. Values live in data/config.js and data/classes.js.
 
-| Stat | Melee level 1 | Melee level 20 | Ranged level 1 | Ranged level 20 | Summoner level 1 | Summoner level 20 | Growth |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Max HP | 24 | 165 | 17 | 117 | 20 | 137 | ×1.1067 per level |
-| Damage | 4.8 | 33 | 5.5 | 38 | 5 | 34 | ×1.1067 per level |
-| Attack speed (seconds per attack) | 0.8 | 0.8 | 0.75 (0.5 with Zephyr Draw) | 0.75 (0.5 with Zephyr Draw) | 0.9 | 0.9 | None |
-| Penetration | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | +0.4% per level, max 30% |
-| Movement speed (px/s) | 190 | 190 | 210 | 210 | 200 | 200 | None |
-| Defense | 12 | 82 | 8 | 55 | 10 | 65 | ×1.1067 per level |
+| Stat | Melee level 1 | Melee level 20 | Ranged level 1 | Ranged level 20 | Summoner level 1 | Summoner level 20 | Ronin level 1 | Ronin level 20 | Growth |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Max HP | 24 | 165 | 17 | 117 | 20 | 137 | 17 | 117 | ×1.1067 per level |
+| Damage | 4.8 | 33 | 5.5 | 38 | 5 | 34 | 5 | 34 | ×1.1067 per level |
+| Attack speed (seconds per attack) | 0.8 | 0.8 | 0.75 (0.5 with Zephyr Draw) | 0.75 (0.5 with Zephyr Draw) | 0.9 | 0.9 | 0.5 | 0.5 | None |
+| Penetration | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | +0.4% per level, max 30% |
+| Movement speed (px/s) | 190 | 190 | 210 | 210 | 200 | 200 | 215 | 215 | None |
+| Defense | 12 | 82 | 8 | 55 | 10 | 65 | 8.5 | 58 | ×1.1067 per level |
 
 ### 7.2 Damage function
 
@@ -304,7 +357,8 @@ Logic:
 - Effective defense = defense × (1 − penetration)
 - Final damage = attack damage × attack-type multiplier × level factor × K / (K + effective defense), where K = 100 × 1.1067^(min(defender level, 75) − 1) (defenseConstant 100), so defense that grows with level blocks the same share of damage at every level.
 - Attack-type multipliers (normal ×1, red ×1.5, gold ×3, parry counter ×2) are passed into the same function
-- Level factor = 1 + 0.03 × (attacker level − defender level), limited to 0.3–1.3, so a lower-level attacker deals less damage to a higher-level target. Minimum damage is 1 so hits never fully nullify.
+- Level factor = 1 + 0.03 × (attacker level − defender level), at most 1.3, so a lower-level attacker deals less damage to a higher-level target. Minimum damage is 1 so hits never fully nullify.
+- **Most a level gap can take away:** the player's hits on enemies lose 30% at most on Casual and Challenger, and 70% at most on Apex (maxLevelLoss in difficulty.levels). Enemies' hits on a stronger player can lose up to 70% everywhere (levelFactorMin).
 
 Diminishing returns keep high-defense builds from becoming immune and work cleanly with percentage penetration.
 
@@ -427,7 +481,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Gold guarantee (Casual):** if gold has not triggered after 2 red attacks, the next attack is gold.
 - **Combos (Challenger and Apex):** up to 4 attacks, 0.28s apart (0.24s in the triple slash), then an opening of 1.5s on Challenger and 1.3s on Apex. He chooses by distance, corners and the player's habits (§9.2), never uses the same combo twice in a row, and holds back while the player is stunned. If the player is out of reach, he swaps the next attack for one that reaches farther. Below half HP he adds two longer combos on Challenger and four on Apex.
 - **Fair warnings:** windups are never shorter than on Casual, and some combos hold an attack 0.3–0.4s longer. He has no break bar, so a parry is what stops him: it ends the whole combo. On Apex, answering a skill the right way stuns him too.
-- **Apex stats:** he is level 105 with the stats of level 90, 10% less HP and 20% less damage; his defense stays the same. The level gap weakens hits on him by 70% at most (zen.maxLevelLoss), the same limit as every other enemy, and it raises his own damage as usual (§7.2).
+- **Apex stats:** he is level 105 with the stats of level 90, 10% less HP and 20% less damage; his defense stays the same. The level gap weakens hits on him by 70% at most, the same limit as every other enemy on Apex, and it raises his own damage as usual (§7.2).
 - **Dash memory (Apex, ai/DashMemory.js):** he watches which way the player dashes during his attacks. After two dashes to the same side he aims there: lunges lean 50 px, gold shots 84 px, and his 3 shots by their spread. Dodging the last attack of a combo to that side again draws one extra lunge, the note “That side. Again.” and an opening half as long. One dash to the other side makes him start over.
 - **Greed (Apex, ai/GreedWatch.js):** healing for 0.35s, or holding a charged heavy for 0.8s, draws a quick combo, at most every 6s: Rift Chain against a heal, Swap against a heavy, or lunges and slashes while those rest. It never cuts an opening short.
 - **Changed combos (Apex, ai/ComboBook.js):** a combo that misses the player twice in a row comes back with different attacks. One hit restarts the count.
@@ -465,7 +519,8 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - He never reads key presses, only what the player does on screen, and he forgets it all when the fight starts over or a save is loaded.
 - **Ultimate: Worldfall (Apex, data/zenUltimate.js, entities/zen/ZenUltimate.js):** once per fight Zen tears the sky open, pulls two worlds through and crashes them together with the player in between. Devices that can't run this 3D scene get the 2D one, Only One World, where he makes the two worlds out of the boss room itself. The rules are the same for both; §12 describes the scenes.
   - **Meter:** two small worlds under his HP bar close in as he hits the player. 6 hits fill it. A parry or evade takes back 1.5 hits, a dash through a red or gold attack 0.75, and breaking Collapse 2.
-  - **When:** below 50% HP once the meter is full, and at 25% HP whatever it shows. He finishes what he is doing first and waits until the player is free and nothing of his is still in the air. Until he has used it, his HP cannot fall below 5%.
+  - **When:** below 50% HP once the meter is full, and at 25% HP whatever it shows. He finishes what he is doing first and waits until the player is free and nothing of his is still in the air.
+  - **Guaranteed once per fight:** until he has used it, his HP cannot fall below 5%, even while the scene is still being prepared. If the sound is not ready 12s after he wanted to start (when.patience), the scene plays without its soundtrack instead of waiting longer.
   - **Warning:** the room darkens for 2s while he glides to the top of it. Nothing stuns or pushes him, and the player is free to heal, raise a shield or use an ultimate.
   - **Damage:** 5× a normal hit, or 2× if the player presses Space in the last 0.35s, as the gold ring closes. There is one try. A full hit is followed by an opening of 2.4s. The parry counts like any other and leaves Zen stunned for 3s.
   - **Mercy:** if the player has more than half their HP, it leaves at least 1. Below that it can end the fight, but a parry never does.
@@ -727,7 +782,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 - **Color and attention:** color tells the player where to look, using techniques from Pixar's films: a limited palette with key hues saved for what matters (WALL-E), saturation judged against its surroundings, light aimed at the key area, and a color of its own for each character. The rules:
   - Red and gold belong to attack telegraphs, violet to Zen and his enemies, and blue, green or wine red to the player's class. Scenery never uses them at full strength; tests/color.test.mjs checks this.
   - Enemies share one violet family that darkens with danger: Common #b594ff, Elite #8a4fe0, Legend #4a2f9e with a faint ground glow, Zen #352b5c with a #9b7bff rim and a stronger glow. The boss entrance glows violet too.
-  - The player stands in a soft white ground light. Melee effects are blue and cyan (#5ee7ff), Ranged effects are mint (#7dffb5), Summoner effects are cream and rose (#ffd9bd), set per class in classHeavy.
+  - The player stands in a soft white ground light. Melee effects are blue and cyan (#5ee7ff), Ranged effects are mint (#7dffb5), Summoner effects are cream and rose (#ffd9bd), Ronin effects are silver and violet (#cfc4ff), set per class in its heavy entry.
   - Each area has a grade over the scenery, below all entities: the meadow darkens slightly toward the screen edges (up to 30% #1f3d3a), and the boss room is a violet dusk (22% to 62% #1d1838).
   - While a red or gold cue is on screen, the scenery darkens by 22% (in over 0.12s, out over 0.3s) so the telegraph is the brightest thing in view. Enemy slashes are drawn in their attack color, and pale violet for normal attacks.
   - **Status icons:** a row of 26 px icons sits just above the HP bar, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn, Eye of the Storm, The Great Hunt, Falling Mountain and One Heart. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned, Frost (on Terence's ice) and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
@@ -748,63 +803,89 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - Splashes: walking in makes a small splash and dashing in a big one, scaled by body size. Melee heavy hits, Legend explosions, dying enemies, spent projectiles and drops also splash when they land in water. Rings stay inside the pond. Leaving water throws drips and leaves wet marks on the grass for up to 2.4s.
   - Sound: water sounds are built from bubbles, short tones that rise in pitch, over a soft wash of noise. Bigger bodies sound deeper. Walking in, dashing in, rushing through, wading, leaving, small plops and explosions each have their own sound, and ponds near the player drip at random.
   - Settings: CONFIG.water, with sounds in data/sounds.js.
+- **Ronin's cuts (effects/katana/, data/katana/slashes.js):** stillness, one cut, stillness. A cut is one stretched picture of the blade, a hair-thin bright edge, a silver crescent with a violet rim that tears open from its tail, and a thread of light that hangs in the air for a moment.
+  - **The world answers:** grass bends away, water parts, and snow and sand keep a thin line for a moment.
+  - **The body (entities/katana/):** the round body stays, with feet, hands, a sheath and poses of its own. Hat, hair, scarf, cape and ribbons are cloth that lags behind and settles by itself.
+  - **Cut enemies:** a thin line crosses the body, and the two halves slip apart and close again. On a kill they keep sliding and turn to moonlight. Bosses only show the line.
+  - **Order:** everything is drawn below red, gold and blue warnings.
+  - **Zanshin (effects/katana/SenseGlint.js):** a small star flashes across the enemy's face and a thread of light runs there from the open sheath, both gone within 0.7s. Each color has its own star: a single thin ray for normal, a long and a short ray for red, eight rays for gold, six for blue.
+  - **Falling Petal (effects/katana/PetalDrift.js):** two pale petals hang at the moon while charging. When one goes, the player leans aside and a soft shape of petals stays where they stood, comes apart from the side of the blow and flutters down.
 - **Beasts:** animal shapes of dark wine-red smoke with a cream edge and pale eyes, slightly see-through. They are drawn below enemies and attack warnings, so they never hide one, and never flash red or gold (data/beasts.js, render/BeastRenderer.js). A wolf runs, turns, bites and leaps; the bear gains claw marks, stone or a glowing heart with the player's class.
 - **HUD: a diep.io-like flat theme. HP bar (360 × 22 px) at the bottom center, whose text rounds both current and max HP up so a full bar reads N / N, with a level badge (Lv N) to its left and the character button (a small closed book glyph, with a pulsing gold dot when a level is affordable) beside it, the skill display at the bottom right, difficulty and playtime at the top right, and Zen's HP bar at the top of the boss room. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
-- **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty, an HP bar, and three Title slots, which show the worn titles and open the Titles page (§10.4). Right page: one of up to nine pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. A page appears only once it can be used (systems/BookPages.js), in the Save Book too: Stats, Level, Skills and Inventory from the start; Class with the first Hexa Crystal or from Challenger on; Titles with the first title or from Challenger on (the Title slots appear with it); Companion once Snow is found; Quests and Memories on Apex. Practice lessons always show their pages. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
+- **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty, an HP bar, and three Title slots, which show the worn titles and open the Titles page (§10.4). Right page: one of up to ten pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. A page appears only once it can be used (systems/BookPages.js), in the Save Book too: Stats, Level, Skills and Inventory from the start; Class with the first Hexa Crystal or from Challenger on; Titles with the first title or from Challenger on (the Title slots appear with it); Companion once Snow is found; Quests and Memories on Apex; the Moon Scroll in a Ronin run once its first page is found (§12.3). Practice lessons always show their pages. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
-- **Tutorial hub: Tutorial in the menu opens a hub of 14 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving, what comes later). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The book in the materials lesson shows only the pages about the practice hero (Stats, Level, Skills, Class and Inventory). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
+- **Tutorial hub: Tutorial in the menu opens a hub of 14 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry or evade, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving, what comes later). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The book in the materials lesson shows only the pages about the practice hero (Stats, Level, Skills, Class and Inventory). The menu's lessons offer the Swordsman, the Archer and the Summoner. During a Ronin run the list has 13 lessons in plain wording, without the one about class skills (without in data/tutorial.js, tutorial/LessonList.js). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
 - **Simple Mode: a toggle in the hub that switches every lesson and glossary text to a short, plain version in larger type (26 px instead of 18 px). The choice is saved with tutorial progress.**
 - **Glossary: an open book with the terms on the left page and the chosen one on the right, 59 game terms in data/glossary.js, each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in violet and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character book, choosing a target level, the six stats, and what a fall can cost.**
 - **Minimap:** a circular minimap in the top left (200 px across, 16 px from the edges), shown on the map only and hidden in the boss room. It shows a circle of world space twice the camera width across (2560 px), centered on the player and not rotating. Its background is the same painted picture as the world map, so grass, water, paths, trees and rocks keep the area's colors. On top: the player as a white arrow with a view cone, enemies as violet dots that grow with their tier, waypoints, camps, the boss entrance and the pin. The entrance and the pin stay at the rim when they are far away. The frame is dark violet with a pale inner ring and brightens on hover, with an "M Map" hint below. It is drawn in screen space, so camera zoom and shake do not affect it.
 - **Reach indicator:** a dashed aim line for the Archer and the Summoner. The Summoner's starts at the bell and ends where the bolt ends, 210 px on. The Archer's (2 px, 8 px on and 8 px off, white at 35% opacity) runs from the bow tip, 26 px from the player's center, toward the mouse, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
 - **Boss intro:** on entering the boss room, a 7.4s cinematic plays on real time (bossIntro in data/config.js). The 80 px black bars are in place from the start and the HUD is hidden. 0.05–0.5s: the picture fades in at 1.5x zoom while a round violet portal (60 px radius, effects/WorldPortal.js) spins open at the bottom of the room, with spiral arms, a rippling bright rim, a ring of runes and sparks pulled into its center. 0.45–0.85s: the player rises out of its center, growing and turning in its light, then steps forward to the entry spot by 1.25s. 1.3–1.6s: the portal collapses behind the player with a 5 px shake and leaves a faint sealed rune circle on the ground. 1.75–2.85s: the camera glides to the boss spot with ease-in-out while the room dims to 70% brightness from 2.3s and a dark vignette fades in. 2.05s: thunder rumbles. 2.4s: light is drawn in toward the boss spot. 2.6s: lightning strikes it, flares, throws sparks and strikes again along the same path, leaving a thin bright crack in the air. 3.15–3.55s: it rips open into a jagged dimensional rift (256 px tall, 160 px wide) with a dark starry void inside, cracks in space around it, flying fragments and a 5 px shake; smaller bolts keep jumping from its edges. 3.5–4.4s: two glowing eyes open in the dark and Zen comes closer inside the rift, a black shape growing from 0.3x to 0.62x. 4.38–4.7s: he leaps out to full size with overshoot; at 4.5s a second strike lights him up and the scene holds still for 0.08s, a ring grows from 40 px to 300 px over 0.4s, the screen flashes white at 30% for 0.2s and the camera shakes 8 px for 0.2s. Violet energy fades from his body by 5.0s and small bolts crawl over him, while the camera pushes in from 1.5x to 1.62x. The rift stays open behind him and closes at 6.25–6.65s, leaving a thin scar of light that shrinks away over 0.45s. Every shake in the rift scenes lasts 0.2–0.3s and fades. Lightning flashes the whole screen at most twice in any second, at 22% opacity. 4.8s: the name card (cinematics/BossNameCard.js, nameCard in data/config.js) tears open below him: a horizontal rift, 500 px wide and about 90 px tall, with the same dark void and glowing edges. ZEN slams into it from 2x to 1x over 0.18s in jagged 54 px letters drawn as shapes, white fading to violet, with a glow and flying fragments. At 5.2s a crack splits the letters and shifts the halves apart while small bolts run along the tear. ONLY ONE WALKS OUT then spreads out from its middle on the lower black bar, between two thin spikes of light. From 6.4s to 6.7s the tear snaps shut on the name. 6.7–7.4s: the camera zooms back to 1.0x, the bars retract from 6.8s, and the HUD and boss HP bar fade in from 7.0s. At 7.4s the battle starts. Press Enter to skip shows (14 px, 60% opacity) from 0.5s until 6.7s; skipping fades to black over 0.3s, cuts to the final framing with the player on the entry spot, and fades back in over 0.3s, and the 1.0s grace period still applies. A save made during the intro stores the entry spot. The boss room lesson plays the same intro.
-- **Ultimate scene:** 3.45s on real time in 2D and 5.03s in 3D, and like the E cast it cannot be skipped or shortened (ultimate in data/config.js; cinematics/ultimates/). 0–0.25s: the world freezes and dims and the camera closes in. 0.25–1.1s: a close-up of the character with moving light behind and the ultimate's name. 1.1–2.05s: 13 animated impact frames in one hue, pale paper and deep ink: the character as line art with converging spikes, then the class's mark growing until it fills the screen, then glowing beams on near-black. 2.05–2.9s: slashes in the world while enemies stay frozen. 2.9s: the finisher, where all damage lands. The color returns over the last 0.55s. Each class has its own mark and finisher: a falling sword, a jagged crack that splits the screen, a star that shrinks to a point and becomes one line, crossing cuts, a stampede of wolves, a paw as wide as the screen, and claws torn through everything. No second holds more than 3 full-screen flashes (tested).
+- **Ultimate scene:** 3.45s on real time in 2D and 5.03s in 3D (about 5.5s for Moonless Night), and like the E cast it cannot be skipped or shortened (ultimate in data/config.js; cinematics/ultimates/). 0–0.25s: the world freezes and dims and the camera closes in. 0.25–1.1s: a close-up of the character with moving light behind and the ultimate's name. 1.1–2.05s: 13 animated impact frames in one hue, pale paper and deep ink: the character as line art with converging spikes, then the class's mark growing until it fills the screen, then glowing beams on near-black. 2.05–2.9s: slashes in the world while enemies stay frozen. 2.9s: the finisher, where all damage lands. The color returns over the last 0.55s. Each class has its own mark and finisher: a falling sword, a jagged crack that splits the screen, a star that shrinks to a point and becomes one line, crossing cuts, a stampede of wolves, a paw as wide as the screen, claws torn through everything, and cuts that all open at once when the blade clicks home. No second holds more than 3 full-screen flashes (tested).
   - **Two versions:** the 2D version above is unchanged and is the backup. The 3D version (cinematics/ultimates/solid/, data/ultimates/) follows the same beats and the same 13 impact frames, plus a slow motion before the finisher. The times below are scene time, which runs slower than real time only during the slow motion. The 3D version may never last more than twice as long as the 2D one (slow.most in data/ultimates/solid.js, tested).
-  - **3D slow motion (2.72–2.91s, about 1.7s of real time):** time drops to about 5% speed just before the finisher and snaps back to full speed during it. The damage, the boom and the camera shake land at the snap (cinematics/ultimates/Tempo.js, slow in each class's script).
-    - **Each class:** the tip of Dawnbringer's giant sword sinks toward the ground through rings of light. Warbringer hangs in the dive, axe first, wrapped in fire. Astral Hunter's arrow drinks in the light around it while rings line up along its path. Lightning crawls down for Stormlord while thin cuts light up one by one. Wild Sovereign's wolves hang in mid-leap with every paw in the air. The bell's ring bends the air under Titan Warden's falling paw. Wildheart's bear turns to light and flows into the player.
+  - **3D slow motion (2.72–2.91s, about 1.7s of real time, 2.1s for Moonless Night):** time drops to about 5% speed just before the finisher and snaps back to full speed during it. The damage, the boom and the camera shake land at the snap (cinematics/ultimates/Tempo.js, slow in each class's script).
+    - **Each class:** the tip of Dawnbringer's giant sword sinks toward the ground through rings of light. Warbringer hangs in the dive, axe first, wrapped in fire. Astral Hunter's arrow drinks in the light around it while rings line up along its path. Lightning crawls down for Stormlord while thin cuts light up one by one. Wild Sovereign's wolves hang in mid-leap with every paw in the air. The bell's ring bends the air under Titan Warden's falling paw. Wildheart's bear turns to light and flows into the player. Kensei stands with their back to the enemies and slides the blade home, while every cut hangs in the air as a hairline of light.
     - **Picture:** its own camera move, stones hanging in the air, softer colors with a tint per class, a blurred background and thicker black bars. Stones, slabs and enemies that would block the camera turn see-through.
     - **Sound:** the world slows down with a falling tone, then the class's own tone, one heartbeat, and the touch of the weapon, followed by near silence until the boom.
-  - **3D staging:** it opens on the exact picture of the fight, then the camera dives behind the player's own 3D model and weapon, on the real spot with the enemies who stand there. Dawnbringer: dawn light gathers in the sword and a giant sword of light comes down. Warbringer: a leap, then a crack that splits the ground. Astral Hunter: a full draw under the stars and one line of light. Stormlord: a turning storm, crossing cuts and a last bolt. The camera then returns to the exact view of the fight.
+  - **3D staging:** it opens on the exact picture of the fight, then the camera dives behind the player's own 3D model and weapon, on the real spot with the enemies who stand there. Dawnbringer: dawn light gathers in the sword and a giant sword of light comes down. Warbringer: a leap, then a crack that splits the ground. Astral Hunter: a full draw under the stars and one line of light. Stormlord: a turning storm, crossing cuts and a last bolt. Kensei: the moon behind the hero goes dark, the hero vanishes, and single cuts cross the ground one by one. The camera then returns to the exact view of the fight.
   - **3D impact frames:** the 13 frames keep their timing but are drawn from the live 3D scene by their own ink shader (InkFrames.js, shaders/ink.js, frame styles in data/ultimates/solid.js, cameras and poses per class in the class's script). Characters are hard two-tone shapes with thick brush outlines and a clean gap around them, and the emblem on the player always glows. Behind them are halftone dots, dry-brush speed strokes, ink splatter, and energy dots that grow around the class's mark and the beams.
     - **Order:** pale portrait, pale from the other side, pale close-up, the same close-up turned dark, dark extreme close-up of the emblem, dark with the mark, two frames in the class's full color, two pale frames where the mark fills the screen, and three dark frames where the beams grow behind the silhouettes.
     - **Motion:** each frame hits with a zoom punch that settles within 0.07s, and its ink is redrawn 30 times a second, so nothing stands still. The Screen Shake setting scales the shaking.
     - **Flashes:** measured frame by frame, never more than 3 full flashes in any second. Reduced Flashes draws all 13 in one dark, calm palette.
   - **3D destruction:** after the impact frames the ground really breaks, in the shape of each class's finisher (ruin in data/ultimates/, Ruin.js, RuinShape.js, RubbleShape.js, shaders/ruin.js). Holes have depth and a glowing floor, the ground around them cracks into slabs that tilt or fly off, rocks burst out fast and then hang, and hot smoke cools and breaks apart.
-    - **Strikes (2.05–2.72s):** Dawnbringer's falling swords each leave a crater. Warbringer cracks the ground, leaps off it and dives back wrapped in fire. Astral Hunter pulls stones and enemies toward the star. Stormlord's tornado lifts boulders while each cut opens a gash.
-    - **Landing (2.91s, at the snap):** the picture breaks open: a cross of light with craters, a burning canyon with side cracks, a long trench with three bursts along it, or two crossing trenches. Hit enemies are thrown into the air and come back to where they stood.
+    - **Strikes (2.05–2.72s):** Dawnbringer's falling swords each leave a crater. Warbringer cracks the ground, leaps off it and dives back wrapped in fire. Astral Hunter pulls stones and enemies toward the star. Stormlord's tornado lifts boulders while each cut opens a gash, and Kensei's cuts leave thin gashes too.
+    - **Landing (2.91s, at the snap):** the picture breaks open: a cross of light with craters, a burning canyon with side cracks, a long trench with three bursts along it, two crossing trenches, or a wide crescent crossed by fine cuts. Hit enemies are thrown into the air and come back to where they stood.
     - **Scar:** the same shape stays on the real ground for 2.2s, glowing and then cooling (effects/RuinScar.js). It is only for looks, and it stops at rocks, furniture, water and the edge of the map. The 2D version leaves none.
     - **Limits:** none of this appears in the impact frames, and no flying rock can fill the picture when it passes the camera.
   - **3D light and air:** real shadows, light from the weapon on grass and enemies, bloom, dust, sparks, drifting haze and filmic colors (AgX).
-  - **Labels:** damage numbers are spread out so they do not cover each other, then move to their usual places as the fight returns.
+  - **Labels:** damage numbers are spread out so they do not cover each other and never grow past 1.75× their usual size (numberMost), then move to their usual places as the fight returns.
   - **Which one plays:** the loading screen builds the 3D scene once the player has a final class and tries five quality levels (data/ultimates/solid.js) until frames are fast enough. After a class change in play, it is built bit by bit between frames. It also draws two impact frames and the HUD (with the buff the ultimate gives) once in advance, so nothing stutters on the first hit or when the damage lands. The 2D version plays when the player chose 2D (Cinematics, below), while the 3D is not ready, without WebGL 2, or when even the lowest level is too slow. If the 3D fails halfway, the 2D version carries on from the same moment.
 - **Zen's ultimate scene:** real time, and it cannot be skipped or shortened; Escape pauses it, sound included (cinematics/worldEnd/, data/worldEnd/). There are two versions with the same rules, the same 14 impact frames and the same ending.
-  - **Worldfall, in 3D (WebGL 2 without any library, worldEnd/solid/):** 22s until control returns. 0–2.5s: it opens on the exact picture of the fight, the HUD fades, the flat floor grows grass, and the camera sinks behind the player until Zen stands against a night sky. The player is a 3D model of their own class look, for all 22 looks. 2.5–6.5s: he tears the sky open, and two worlds, painted from the game's own Casual and Challenger maps, come through. 6.5–10s: the ground breaks and lifts the player toward them under a red sky. 10–14s: a rock sweeps past, and the player hangs on a last piece of meadow between the closing worlds. 14–15s: the colors drain, only a heartbeat is left, and the gold ring closes. 15–16s: the impact frames. 16–18.5s: from far away, the worlds touch without a sound. 18.5–21.5s: they burst, and the player falls burning through the sky, back into the room.
+  - **Worldfall, in 3D (WebGL 2 without any library, worldEnd/solid/):** 22s until control returns. 0–2.5s: it opens on the exact picture of the fight, the HUD fades, the flat floor grows grass, and the camera sinks behind the player until Zen stands against a night sky. The player is a 3D model of their own class look, for all 26 looks. 2.5–6.5s: he tears the sky open, and two worlds, painted from the game's own Casual and Challenger maps, come through. 6.5–10s: the ground breaks and lifts the player toward them under a red sky. 10–14s: a rock sweeps past, and the player hangs on a last piece of meadow between the closing worlds. 14–15s: the colors drain, only a heartbeat is left, and the gold ring closes. 15–16s: the impact frames. 16–18.5s: from far away, the worlds touch without a sound. 18.5–21.5s: they burst, and the player falls burning through the sky, back into the room.
+  - **Light and air (3D):** real shadows with one main light at a time, light shafts, bloom and filmic colors (AgX), mist, dust between the worlds, clouds, motion blur, and a curtain of molten rock where the worlds touch. Both worlds are planets with land, water, clouds and glowing cracks. The flames of the fall are drawn around the player's own model, orange after a full hit and in the class color after a parry.
+  - **The crash (3D, 21.44–22s):** two ink frames, only after a full hit, then the player hits the ground on their back (data/worldEnd/landShot.js, solid/shots/LandShot.js).
+    - **Ground:** the picture holds still for 0.07s, then the floor breaks into slabs that heave up over a glowing pit. Stones fly past the camera, a ring of dust runs outward and splits around Zen, and seven small meteors hit around them.
+    - **Player:** thrown up, rolls over and lands on their feet just before control returns. After a parry they land crouched, with half the force.
+    - **After it:** dust, embers and smoke drift on below the fighters for up to 3s, and shorter on slow devices (solid/Aftermath.js).
+  - **Quality (3D):** five levels in data/worldEnd/solid.js, from 1.5× size with everything to two thirds of the size without soft air, shafts and streaks. The loading screen times seven moments, the crash included, and steps down until each is fast enough. The canvas grows to match during the scene, then goes back.
   - **Only One World, in 2D:** 12.9s. 0–2.1s: a close-up of two burning eyes, then the view pulls back to a Zen as large as the sky, holding the boss room like a card with the fight frozen on it, the player where they stood. 3.1–4.5s: he tears the card in two. 4.5–6.5s: the halves turn over and become the two worlds. 6.5–9s: he pushes them together; they crack, spill their water and break into plates around the player. 9–9.7s: the heartbeat and the gold ring. 9.7–10.7s: the impact frames. 10.7–12.4s: white light, then a long fall back into the room.
   - **Impact frames:** violet and pale ink, with deep violet ones in between so that no second holds more than 3 flashes. Both versions were measured frame by frame against that limit, landing shake included. After a parry they show the player holding the worlds apart, in the class's color.
   - **Landing:** the damage lands with a short, hard shake, and control returns 0.5s later while rubble rains down. The new floor has pieces of both worlds in it, and its glowing cracks cool to dark lines.
   - **Which one plays:** the loading screen builds the 3D one and practices it, the warning included, so nothing stutters the first time. The 2D one takes over when the browser has no fast WebGL 2, when a frame takes more than 22 ms even at two thirds of the size, or when the graphics card is lost. If that happens during the scene, the cast is called off without damage and he casts the 2D one a few seconds later.
-  - The pictures are painted on the loading screen before the fight and the sound is mixed in the background, which takes a few seconds. Until both are ready he fights without his ultimate.
+  - The pictures are painted on the loading screen before the fight and the sound is mixed in the background, which takes a few seconds. He can fight before the sound is ready, but he cannot be beaten before he has used his ultimate (§9.3).
 - **Morning (§9.4):** 40s on real time, drawn with Worldfall's 3D engine and hero model. It is prepared on the boss room's loading screen, only when it can play, and given back to the graphics card afterward. There are no flashes.
   - **Light:** one main light at a time, the moon and then the sun, with real shadows that are sharp where they touch and soften with distance. The portal and Snow cast light and shadows too, the campfire lights the guests, and light shafts show in the air. Low sun shines through the snowfield with blue shadows, small sparkles and pressed-in footprints.
   - **Air and lens:** haze that thickens in the valley, drifting mist and blown snow, breath, chimney and campfire smoke, a soft focus on the player, and filmic colors (AgX).
   - **Motion:** the player leans into the walk, breathes when still, and the cape trails behind. Every step lands on its footprint with its sound and a puff of snow, turns settle instead of stopping dead, Zen bows as a solid 3D shape, Snow glows with each note of her laugh, and the camera drifts slightly.
   - **Sharpness:** the game's canvas grows up to 2x during the ending to match the screen, then goes back.
   - **Quality:** six levels in data/morning/solid.js, from 2x size with every effect to two thirds of the size with simpler shadows and no air or focus effects. The loading screen draws five moments of the scene and steps down until each frame is fast enough; if the last level is still slower than 22ms, the 2D version plays.
-- **Skill cast (E):** 0.42s of build-up while the fight holds still, then a 0.3s release over live play (cinematics/casts/). The world dims, the camera pushes in to 1.16x, and a slanted banner in the skill's color slides across the top with a close-up of the class and the skill's name, leaving before the fight resumes. Aegis: six shield plates fly in and lock around the player. Earthsplitter: the player leaps while the ground cracks and embers are pulled in, then slams. Starfall: a star circle opens, sparks gather into the bow, and a beam shoots up. Gale Step: wind ribbons tighten, then streak along the blink. Rush: eyes open in a ring around the player and close in, then trails shoot ahead. Trade Places: two rings turn around the player and the bear while ribbons cross between them, then claws tear the old spot. The last 0.07s is a single dark impact frame with spikes of light, drawn dark so it also suits Reduced Flashes.
+- **Skill cast (E):** 0.42s of build-up while the fight holds still, then a 0.3s release over live play (cinematics/casts/). The world dims, the camera pushes in to 1.16x, and a slanted banner in the skill's color slides across the top with a close-up of the class and the skill's name, leaving before the fight resumes. Aegis: six shield plates fly in and lock around the player. Earthsplitter: the player leaps while the ground cracks and embers are pulled in, then slams. Starfall: a star circle opens, sparks gather into the bow, and a beam shoots up. Gale Step: wind ribbons tighten, then streak along the blink. Rush: eyes open in a ring around the player and close in, then trails shoot ahead. Trade Places: two rings turn around the player and the bear while ribbons cross between them, then claws tear the old spot. Flicker plays a mini ultimate instead (below). The last 0.07s is a single dark impact frame with spikes of light, drawn dark so it also suits Reduced Flashes.
+- **Flicker, a mini ultimate (cinematics/flicker/, numbers in data/katana/flicker.js):** the game clock stops for 1.7s. It stays a little below the ultimates: one camera move and one cut, no impact frames and no breaking ground.
+
+  | Time | Part |
+  | --- | --- |
+  | 0–0.4s | **Cast:** night falls, a thin moon closes behind him, threads and motes are drawn in, the cloth goes still and the thumb clicks the guard. The skill banner shows |
+  | 0.4–0.95s | **Slow motion:** he draws at about 7% speed. The camera pushes in to 2.5x, light runs along the blade to a star at its tip, and dust and enemies creep |
+  | 0.95–1.4s | **Cut:** full speed again. Ink floods the world, he is gone, and five moonlit copies cross the lane with one brush stroke each. A last long stroke runs the whole lane, then the ink drains away |
+  | 1.4–1.7s | **Silence:** he stands behind them, the blade slides home, and at 1.52s every cut opens at once with the damage |
+
+  - **3D:** with Cinematics on 3D, it starts from the game's own view and the camera swoops down to behind his shoulder. The enemies stand where they really stand. In the ink the page is redrawn on every second frame, like drawn animation, and in the silence the camera is back in the normal view before the cuts open (cinematics/flicker/FlickerPlay.js and FlickerView.js, numbers in data/katana/flickerSolid.js). It shares the 3D engine of the ultimates. The 2D version plays when Cinematics is on 2D, 3D is missing or not ready, or something fails. `solid: false` in FLICKER_SCENE makes it 2D for everyone.
+  - **Used again within 5s:** a 0.8s version with 0.2s of slow motion and three copies, always in 2D and without the banner.
+  - **Reduced Flashes:** the ink page is dark violet instead of pale.
+  - **Rehearsal:** both versions are drawn once out of sight while the game loads or in quiet moments (cinematics/SceneRehearsals.js), so the first use does not stutter.
 - **Ultimate icon:** above the E icon, 76 px. It fills from the bottom as it charges and shimmers when full.
 - **Penta Crystal look:** a faceted pink pentagon with a soft glow on the ground.
 - **Boss defeat:** every win over Zen except the true ending (§9.4) plays a 7.4s cinematic on real time that mirrors the intro (bossOutro in data/config.js). The win is recorded and saved on the final blow, so closing the game during the scene keeps it. The game clock is paused and input is off. 0–0.6s: a white flash at 35% opacity for 0.3s, a 6 px shake, the HUD fades out and the 80 px bars slide in. 0.6–2.0s: the camera pushes in on Zen to 1.5x, the room dims, and nine seeded violet cracks spread across him. 2.0–2.6s: he breaks into 18 dark shards that hang in the air, with an 8 px shake and a violet ring. The scene holds still for 0.1s on the break. 2.15s: lightning strikes the same spot, and at 2.35s the rift rips open behind the shards. 2.6–3.7s: they spiral back into it while bolts jump from its edges. 3.5–3.9s: it snaps shut with a last strike. 3.9–4.5s: the empty room, with fading embers and a slow zoom out to 1.3x. 4.5–6.25s: a cut to the sealed circle, which opens into a portal in pale sea green, the light of the outside world; the player walks onto it, sinks into its center while shrinking, and it closes behind them. The screen fades to black from 6.1s, and at 6.4s Only One Walks Out (44 px, white) appears and the victory tune starts. At 7.4s the Victory screen fades in from black over 0.4s. Enter skips from 0.5s until the fade to black starts, leading to the same Victory screen. If the player dies in the same instant as Zen, the defeat screen shows instead.
 - **Telegraphs:** red and gold attacks show a ring in the attack's color that shrinks onto the enemy (or the projectile) over 0.5s and closes at the hit frame, with an outline of the attack area for lunges and slashes. Blue attacks show a closing hexagon with marks instead (§6.1). The rings, the area outlines, and the red and gold body outlines have a 3 px dark outline (#2b1d2b) so they stay visible on the grass.
 - **Parry and evade success:** hit-stop, camera zoom from 1.00 to 1.08 over 0.1s then back over 0.2s, a shockwave ring growing from 20 px to 140 px over 0.25s, 12 shape-based sparks lasting 0.3s each, a white screen flash for 0.1s at 40% opacity, and camera shake for 0.15s at 6 px.
 - **Dodge effects:** a normal dodge shows plain afterimages that fade over 0.4s. A perfect dodge shows a high-contrast, rim-lit afterimage trail in the attack's color (0.45s), a burst of 14 particles at the dash origin, and a small camera zoom to 1.04 with no shake.
-- **Feedback text: short rising text above the player: Parry!, Evade!, Perfect dodge!, Whiff.**
+- **Feedback text: short rising text above the player: Parry!, Perfect parry! (the Ronin only, §6.2), Evade!, Perfect dodge!, Whiff.** It is drawn in front of tree tops, characters and effects, so nothing covers it
 - **Damage numbers:** every hit dealt by the player or an enemy shows its final damage as a whole number (minimum 1) in world space above the target, below the HUD, spawned from the single damage function. Bold sans-serif with a 2 px dark outline. Styles: player hit on an enemy white 18 px; parry counter cyan 22 px; enemy normal hit on the player orange 18 px; enemy red hit red 22 px; enemy gold hit gold 28 px. Size is the base size x (1 + min(damage / target max HP, 0.5)), and a killing blow is another 1.25x. Each number lives 0.8s on real time, so it keeps animating during hit-stop: it spawns at the target's radius plus 10 px with up to 12 px random horizontal offset, pops from 0 to 1.4x over 0.08s and settles to 1.0x over 0.08s (gold instead pops from 1.5x to 1.0x over 0.15s), rises 50 px with ease-out while drifting up to 20 px sideways, and stays fully opaque until 0.5s before fading out by 0.8s. A number spawned within 0.15s of another on the same target sits 16 px higher, up to 4 levels. At most 40 are active (oldest removed first), and hits off screen show no number.
 - **Player death (2.6s):** the player's soul is called away to another world, in the class color. A 0.12s hit-stop, a soft white flash (45%, 0.18s) and a 7 px camera shake that fades over 0.25s; projectiles in flight fade out over 0.25s and the world darkens by 55%. 0–0.6s: glowing white cracks spread across the trembling body while a summoning circle with runes (92 px radius) draws itself underneath. 0.6s: body and weapon break into shards that turn to light and rise, from the top down. 0.75s: the soul, a white flame with a colored glow, appears and pulses like a heartbeat as it lifts. 1.5–1.8s: a beam of light opens above it; at 1.8s the soul shoots up through it in 0.45s, the circle fades and a few sparks drift down. The pattern is seeded, so it looks the same every run. Sounds: playerDeath, soulBreak and soulAscend. All on real time; settings in deathEffects.player, drawing in effects/PlayerSoulDeath.js.
 
 ### 12.1 Audio
 
-Combat and cutscene sounds layer short real recordings over a synthesized recipe (see Recorded layers below); the interface, rewards and ambience are synthesized with the Web Audio API. A few sounds are a single recorded clip in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). summoner/ holds real wolf howls and a real bell. The clips in worldEnd/ are mixed into Zen's ultimate. A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
+Combat and cutscene sounds layer short real recordings over a synthesized recipe (see Recorded layers below); the interface, rewards and ambience are synthesized with the Web Audio API. A few sounds are a single recorded clip in assets/audio, sorted by category: attacks/ (swipe and swipe1 for the melee normal attack, played in turn, and charge for the heavy charge), defense/ (parry, evade, and perfect dodge), movement/ (dash), and progress/ (cha-ching for level up). summoner/ holds real wolf howls and a real bell, and ronin/ a real blade being drawn, swung, struck and sheathed. The clips in worldEnd/ are mixed into Zen's ultimate. A recorded clip replaces the synthesized sound of the same name; if a file fails to load, the synthesized sound plays instead where one exists.
 
 Every synthesized sound is a recipe in data/sounds.js, built from six layer types: tones, filtered noise, FM bells, electric crackle, a synthesized choir and runs of notes. Tones and noise can also buzz (30–80 Hz on/off), which makes them sound electric. Noise can flicker at random (fire, rumble), a recipe can be driven into soft distortion for weight, slow layers can swell so they are heard from the start, and runs can scatter small debris across left and right. Mixing settings live in the audio block of data/config.js. The single recorded clips play as they are, at an unchanged level.
 
@@ -817,6 +898,15 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Player:** charging a heavy attack uses the recorded clip; at full charge a bell rings once, then a soft hum holds until release or cancel. Heavy releases have their own slash and shot, stronger with more charge. Each enemy a heavy arrow pierces rings one note higher. Raising a guard, a whiff, a near miss, a skill on cooldown, a skill becoming ready again, and a heal finishing or being broken all have sounds. Below 30% HP a heartbeat plays, faster as HP drops.
 - **Class upgrades:** each passive and class skill has its own sound (holy choir and glass for Aegis, cracking stone for Earthsplitter, whistling arrows for Starfall, wind for Gale Step), and so do upgrading, learning a minor upgrade, and gaining a Hexa or Penta Crystal. A Penta Crystal also chimes when it drops. Ultimates have sounds for being ready, the freeze, the close-up, the impact frames and the slashes, and one finisher per class. The 3D versions have 48 sounds of their own (data/ultimateSounds.js), timed to the key moments of each scene and layered with recordings the game already had (data/ultimateRecordings.js). Every impact frame that hits has one: a heavy opening, brush strokes, an inhale when the picture turns dark, a glint on the emblem, a surge through the color frames, a tearing blast for the beams, and the class's own sound on two of them (data/ultimates/inkCues.js). The destruction has ten: a short pull of air before the landing, breaking ground and falling stones, plus the cross of light, the fiery dive, the opening canyon, the pull of the star, its three bursts, the scouring wind and the two tearing cuts. The slow motion has eleven: the falling tone, a tone and a touch for each class, the rings of Astral Hunter and the thin cuts of Stormlord.
 - **Summoner:** its material is the bell, and each beast has its own voice. 18 sounds in play (data/summonSounds.js): a clear chime for a bolt, one full ring and a howl for the call, rushing fur and a landing, short snaps for bites, a yip for each hound that rises in pitch as the pack grows, growl and earth for the bear, and the rush, the swap, the claw waves and the three 2D finishers. The 3D scenes have 30 more (data/beastSceneSounds.js), layered with recorded wolves and bells (data/summonRecordings.js, data/beastSceneRecordings.js). Bites are quiet and limited, so six beasts never drown out an attack warning.
+- **Ronin:** thin steel and silence. 51 sounds and a charging hum (data/katana/sounds.js), layered with 28 clips of a real blade (assets/audio/ronin/, data/katana/recordings.js).
+  - **Cuts and hits:** several takes for every cut, and a clean slice that sounds different on bodies, armor, stone, wood and ice (material in data/enemies.js).
+  - **Moon:** soft glass, one note higher for each phase. Charging is a click of the thumb per phase while the surroundings get quieter.
+  - **Moon Draw:** steel leaves the sheath, nothing for a moment, then the cut opens with bass that grows with the phase.
+  - **Parry:** the Swordsman's parry first, then the slice.
+  - **Perfect parry:** the same hit, the world is muffled, one pure ring, then the cut.
+  - **Zanshin and Falling Petal:** a soft click of the thumb on the guard, higher for gold and lower for red and blue; a breath of silk and leaves for the petal.
+  - **Unbroken:** each thread is one note higher, and every one that is cut snaps.
+  - **At rest:** the blade slides home and clicks, the class's signature.
 - **Enemies:** noticing the player, each windup (lunge, slash, projectile), feints, sidesteps, strikes (normal, red and gold versions), shots breaking on walls, and deaths. Pitch follows the tier: commons are high, Legends low, Zen lowest. A dying Legend's charge-up and explosion have their own sounds.
 - **Dungeon bosses:** recipes, loops and the sound of every move are in data/bossSounds.js. Each attack has three stages: a windup that grows until the hit, a release, and an extra hit sound in the boss's element when it lands. A release layers a sharp start, a body, low weight and a tail of debris. Signatures are the loudest, then red and gold releases, then normal ones, then windups. Boss sounds never drop below 70% loudness with distance. Each boss also has its own presence loop, roar (entrance and second phase), wall-hit sound and death.
   - Matt: creaking and splintering wood, stones and leaves. Roots groan underground before they erupt; bark knocks when it blocks and splinters when it breaks.
@@ -826,6 +916,9 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Zen's skills (Apex):** 22 recipes in data/zenSounds.js, a windup and a release for each skill. Grasp creaks like knuckles under a cold choir, Rift Chain rattles and snaps like glass, and the golden orb rings higher with every return. Swap is two sweeps crossing each other, Old Friends plays one note per friend, and Collapse rises for its whole charge, goes silent, then bursts.
 - **Morning (§9.4):** wind until the door closes, then near silence. Recorded footsteps in snow, a campfire and morning birds, with a soft synthesized bass as the sun rises. The song's first four notes play during the look back, and the fifth returns with the sun.
 - **Zen's ultimate:** its own soundtrack, 24.5s in 3D and 15s in 2D, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds until the worlds close in, falls silent for the heartbeat, then ends in one deep boom; in 3D the worlds touch in near silence first. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
+  - **The 3D one (data/worldEnd/solidScore.js, solidVoices.js)** also uses recordings of a rocket launch, a steam vent, a forest fire and a singing lake. Lightning cracks with every strike in the picture, and a reversed swell stops just before the boom.
+  - **The fall:** the boom drops away at once, then fire and wind grow louder until a breath of silence, and the player hits the ground. Stones rain down, and each small meteor has its own hit.
+  - **After a full hit** the ears ring and the world stays muffled for about 2s. A parry ends in soft bells instead.
 - **Snow and items:** data/companionSounds.js and data/itemSounds.js. Snow has six small voices, all bright and high; her laugh is the melody Zen answers.
 - **True ending:** data/endingSounds.js, layered over free recordings of wind and footsteps in snow (assets/audio/ending/, sources in CREDITS.md). The wind stops after “Go.”
 - **The song (data/song.js, systems/Song.js, systems/MusicSystem.js):** Snow's laugh has five notes, C, A, B♭, G and F, one for each friend and the last for Zen. Played slowly on a synthesized piano, music box and strings, they are the game's only music.
@@ -869,6 +962,35 @@ A contextual guide teaches the essentials while playing. When something happens 
 - **Sounds:** recipes in data/sounds.js, played with the master volume and mute. Card opens: a paper rustle and a soft wooden thock. Text: very quiet pen-scratch ticks, one every 3 characters. Spotlight: two airy glass notes. Continue: the page-turn sound. Freeze: a muffled time-stop sweep. Try-it success: the tutorial chime. Skip tip: a paper flick. Skip guide: a closing-book thud.
 - **Progress:** stored per save slot (see 13); saves made before the guide count as fully guided and show no moments.
 
+### 12.3 Moon Scroll
+
+A second guide, only for the Ronin and only inside a run. It has its own texts, look and progress, separate from the first-run guide, and skipping that one does not touch it. Nothing mentions it before it is found.
+
+- **Finding it:** when a fourth cut hits for the first time, a pale page drifts out of the sheath and flies to the book button. From then on the character book has a Moon Scroll ribbon (ui/character/ScrollTab.js). It cannot be missed or lost.
+- **Chapters (data/katana/scrollChapters.js):** each opens by itself when its moment comes. If several are waiting, one opens every 3s. Chapters that are not open yet are not shown.
+
+  | Chapter | Opens with | Practice goal |
+  |---|---|---|
+  | Four Cuts | The first fourth cut that hits | 5 fourth cuts |
+  | The Moon | The first crescent | 3 draws with a crescent or more |
+  | Patience | The first full moon | 3 full draws |
+  | Red | The first red attack faced | 3 perfect dodges |
+  | Gold | The first gold attack faced | 3 perfect parries |
+  | Losing Light | The first time moon is lost | Fill the moon twice without losing light |
+  | Unbroken | Duelist | Hold all 5 threads at once |
+  | Zanshin | The first attack sensed | Dodge or parry 3 attacks after their glint |
+  | Unseen | Duelist | Begin 3 fights with your own strike |
+  | Falling Petal | The first petal that falls | Hit with 2 draws after a petal fell |
+  | Flicker | Blademaster | Slip through 3 hits with Flicker |
+  | Moonless Night | Kensei | A full draw right after it |
+  | One Breath | A full draw, a perfect dodge and a perfect parry in one fight, as a Kensei | All three in one fight without being hit by red or gold |
+
+- **Pages:** a small moving drawing of the technique (scroll/ScrollStage.js, data/katana/scrollScenes.js), a bar with the exact window where timing matters (ui/TimingBar.js), and one or two short sentences. Minor upgrades add a line to the chapter they change.
+- **Goals** count by themselves in normal fights once their chapter is open. They give only a silver mark.
+- **Training yard (states/YardState.js, data/katana/yard.js):** a button on every page opens a practice room whose dummy uses exactly that chapter's attack. It shows how long before the hit the player pressed. It is locked while fighting, and practice never counts toward goals.
+- **Never in the way:** a new chapter makes the book button glow and plays one quiet note. It never pauses a fight or opens by itself. Unread chapters leave a small dot on the ribbon.
+- **Progress** belongs to the save slot (SaveSystem.saveScroll) and survives falling, reviving and new difficulties.
+
 ## 13. Technical Plan
 
 **Stack**
@@ -880,7 +1002,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 
 **Architecture**
 
-- A state machine in Game.js switches between Menu, Class Select, Slot Select, Map, Boss Room, End, Dungeon, Tutorial Hub and Tutorial. Map, Boss Room and Dungeon share a CombatState base (combat, HUD, effects, pause).
+- A state machine in Game.js switches between Menu, Class Select, Slot Select, Map, Boss Room, End, Dungeon, Tutorial Hub, Tutorial and Training Yard. Map, Boss Room and Dungeon share a CombatState base (combat, HUD, effects, pause).
 - Entering the boss room creates a fresh boss, which gives the respawn behavior
 - One damage function used everywhere
 - Hit-stop and slow-motion run through TimeSystem.js; visual effects and audio run on real time.
@@ -889,7 +1011,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 **Saving and hosting**
 
 - The game is hosted as a static site on Vercel for friends to play.
-- Progress is saved in browser local storage in six save slots (save.slotCount), each holding a name, when it was last played, class, class upgrades, minor upgrades, the count toward the next guaranteed Penta Crystal, the difficulties whose Hexa Crystal was claimed, level, level progress, inventory, difficulty, playtime, the bosses defeated, the saved moment of play, and the first-run guide progress (the moments already seen and whether the guide was skipped).
+- Progress is saved in browser local storage in six save slots (save.slotCount), each holding a name, when it was last played, class, class upgrades, minor upgrades, the count toward the next guaranteed Penta Crystal, the difficulties whose Hexa Crystal was claimed, level, level progress, inventory, difficulty, playtime, the bosses defeated, the saved moment of play, the first-run guide progress (the moments already seen and whether the guide was skipped), and the Moon Scroll (chapters opened, read and waiting, and goals).
 - Guide progress is written to the slot as soon as a moment is seen or the guide is skipped, and it is kept when the slot is overwritten on death, on revive, on Stay, Continue or Fight Zen again, and on load. Saves made before the guide have no guide progress and count as fully guided; missing or invalid guide data never blocks loading, so no save version change was needed. Whether this browser has ever started the guide is saved with tutorial progress and decides whether later new games offer Skip guide.
 - All saving goes through SaveSystem.js, so an online save can replace it later without changing the rest of the game.
 - Saves from before names existed load as they are; without a time they count as the oldest. Renaming and copying keep the saved moment and checkpoints (SaveSystem.rename, SaveSystem.copy). Deleting or replacing a save moves it, with its checkpoints, to a list of the last 3 (save.deletedLimit), and Restore puts it back in its old slot, or in the first empty one. If it can't be kept there, nothing is deleted. The game autosaves to the current slot on level up, after defeating the boss, every 30s of play on the map and in the boss room (save.autosaveInterval), when the tab is hidden or the page closes, and on Save & Exit from the pause menu. If a save fails (browser storage full or blocked), a banner says so once, and Save & Exit stays in the world and turns into Leave without saving, so nothing is lost silently; each click tries to save again first. Enemies of an unknown kind in a damaged save are left out. Checkpoints (see 11) are handled by CheckpointSystem, which takes a snapshot of the level, level progress and inventory when a checkpoint level is reached, when the player enters a new difficulty, and on Casual at death. SaveSystem stores the latest snapshot separately for each difficulty in local storage (zenzone.save.<slot>.checkpoint.<difficulty>), writes it with every save, and always uses the snapshot of the difficulty being played as the floor for a revive. If a stored checkpoint is older than the highest checkpoint level the save has reached, loading raises it to that level. When the player dies, the slot is overwritten with the revive state (the level after the level loss, the current inventory, same difficulty, same playtime) and the checkpoint is kept unchanged, so Revive and loading the slot from the menu both start from it, even if the game was saved at a higher level in between. Deleting or overwriting a slot also removes its checkpoints from the slot. Saves are versioned (save version 3). Older saves are migrated when loaded: an old exp pool fills level progress up to one exp below the next level's cost and the rest comes back as materials; older saves without a pool keep their level and start with an empty inventory; a banner says once that the save was updated.
@@ -900,16 +1022,17 @@ A contextual guide teaches the essentials while playing. When something happens 
 **Working notes**
 
 - Run the game with Live Server on index.html; it does not work from file://. Node is needed only for the checks in tools/.
-- Players see Swordsman, Archer and Summoner, but the class ids stay `melee`, `ranged` and `summon` so older saves keep working.
+- Players see Swordsman, Archer, Summoner and Ronin, but the class ids stay `melee`, `ranged`, `summon` and `katana` so older saves keep working.
 - The dungeon enemy Caller was once named Summoner. Its file and id keep the old name, so old saves load.
 - After moving anything on a map, run tests/landscape.test.mjs: it checks that every camp, waypoint and the boss entrance can be reached.
 - World text (gate, entrance, door and prompt labels) is drawn in renderLabels, after the scenery and the player, never in renderArea. Scenery fades in front of anything returned by keptInView: gates, Zen's entrance and dropped crystals. Labels, marks and key prompts in Zen's room pick a spot the HUD does not cover (ui/ClearSpot.js, hud.zones).
 - New map drawing reads its colors from `map.lookAt(point)`, so biomes stay correct. New effects send shake and flashes through systems/Comfort.js.
 - The next frame is requested before drawing, so a drawing error costs one frame instead of freezing the game. The test canvas (tests/helpers/headless.mjs) throws where a browser would, for example on a negative circle radius. For Zen's 3D scene, tests/helpers/fakeGl.mjs plays the graphics card: it refuses broken numbers and counts what is never given back.
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
-- tools/classUltimates/index.html plays the seven class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
+- tools/moves/index.html is the move lab: it plays every Ronin move at full, half and frame-by-frame speed, with sound, beside another class.
+- tools/classUltimates/index.html plays the eight class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
-- tools/balance.mjs compares the damage of every class build.
+- tools/balance.mjs compares the damage of every class build. Class ids after it limit the run, for example `node tools/balance.mjs melee`. With `levels` it plays every class badly, decently and masterfully instead.
 - Tests check scenes and other big objects with `assert.ok(x === null)`, never `assert.equal`: a failed `assert.equal` prints the whole game as text and can fill the computer's memory.
 
 **Coding conventions**
@@ -933,6 +1056,7 @@ ai/
   GreedWatch.js
   EnemyActivity.js
   EnemyExpression.js
+  Foresight.js
   AiDebugView.js
   AttackSelector.js
   EnemyBrain.js
@@ -957,6 +1081,7 @@ cinematics/
   Easing.js
   CharmWake.js
   MemoryScene.js
+  SceneRehearsals.js
   SceneTrouble.js
   NamingScene.js
   SpokenLine.js
@@ -989,6 +1114,15 @@ cinematics/
     SkillCast.js
     StarfallCast.js
     TradeCast.js
+  flicker/
+    BrushStroke.js
+    FlickerPlay.js
+    FlickerRehearsal.js
+    FlickerScene.js
+    FlickerView.js
+    InkCopy.js
+    InkWorld.js
+    NightCast.js
   ultimates/
     AstralArt.js
     BeastMarks.js
@@ -997,6 +1131,7 @@ cinematics/
     HeartArt.js
     HuntArt.js
     ImpactFrames.js
+    MoonlessArt.js
     MountainArt.js
     Ribbon.js
     StormArt.js
@@ -1026,6 +1161,7 @@ cinematics/
         DawnPlay.js
         HeartPlay.js
         HuntPlay.js
+        MoonlessPlay.js
         MountainPlay.js
         StormPlay.js
         WarPlay.js
@@ -1043,6 +1179,8 @@ cinematics/
   worldEnd/
     Backstage.js
     BreakingWorld.js
+    CraterPaint.js
+    CraterPieces.js
     FlatInk.js
     FlatSet.js
     GiantHand.js
@@ -1069,7 +1207,10 @@ cinematics/
     WorldMaps.js
     ZenFace.js
     solid/
+      Aftermath.js
+      AirRing.js
       HeroDrag.js
+      ImpactFrames.js
       LastOmen.js
       RockWipe.js
       SolidInk.js
@@ -1078,6 +1219,7 @@ cinematics/
       Worldfall.js
       gl/
         Canvas3D.js
+        DeepCanvas.js
         Eye.js
         Frame.js
         Mesh.js
@@ -1086,30 +1228,44 @@ cinematics/
         Texture.js
         Vec.js
       shaders/
+        actors.js
+        air.js
         common.js
         field.js
         finish.js
+        land.js
         night.js
+        planet.js
+        post.js
+        puffs.js
         solids.js
         space.js
       shapes/
+        Bolts.js
+        Boulders.js
+        BoulderShape.js
         BowModel.js
         CapeCloth.js
         Field.js
+        FlowingCloth.js
         HeroAura.js
         HeroGear.js
         HeroModel.js
+        KatanaDress.js
+        KatanaHead.js
+        KatanaModel.js
         PaintedBall.js
         PartShape.js
         Rocks.js
         Shapes.js
+        Slabs.js
         StaffModel.js
         Streaks.js
         SwordModel.js
-        Wake.js
       shots/
         FallShot.js
         GapShot.js
+        LandShot.js
         MeadowShot.js
         TouchShot.js
     sound/
@@ -1233,6 +1389,7 @@ data/
   storySounds.js
   storyText.js
   worldEnd/
+    boulders.js
     fallShot.js
     flat.js
     flatScore.js
@@ -1241,6 +1398,7 @@ data/
     giant.js
     heroModel.js
     ink.js
+    landShot.js
     lens.js
     meadow.js
     meadowShot.js
@@ -1248,6 +1406,7 @@ data/
     solid.js
     solidInk.js
     solidScore.js
+    solidVoices.js
     touchShot.js
     voices.js
     wipe.js
@@ -1263,10 +1422,35 @@ data/
     heart.js
     hunt.js
     inkCues.js
+    moonless.js
     mountain.js
     solid.js
     storm.js
     war.js
+  katana/
+    card.js
+    cards.js
+    class.js
+    combat.js
+    figure.js
+    final.js
+    flicker.js
+    flickerSolid.js
+    glyphs.js
+    looks.js
+    model.js
+    moon.js
+    motion.js
+    paths.js
+    recordings.js
+    scroll.js
+    scrollChapters.js
+    scrollPage.js
+    scrollScenes.js
+    senses.js
+    slashes.js
+    sounds.js
+    yard.js
 effects/
   CalloutText.js
   CrystalReward.js
@@ -1308,6 +1492,22 @@ effects/
   WaterWake.js
   WetMark.js
   KeepsakeReveal.js
+  katana/
+    BodySplit.js
+    CutDeathEffect.js
+    Dust.js
+    KatanaArt.js
+    LineCut.js
+    MoonChargeVisual.js
+    MoonCut.js
+    MoonGhost.js
+    PageDrift.js
+    Petal.js
+    PetalDrift.js
+    SenseGlint.js
+    SlashCut.js
+    StillWorld.js
+    ThreadSnap.js
 entities/
   Bird.js
   Campfire.js
@@ -1350,6 +1550,7 @@ entities/
   SummonPlayer.js
   Surge.js
   Sword.js
+  KatanaPlayer.js
   beasts/
     Bear.js
     Beast.js
@@ -1361,10 +1562,15 @@ entities/
     LongShot.js
     Oathguard.js
     ZephyrDraw.js
+    Unbroken.js
+    FallingPetal.js
+    Unseen.js
+    Zanshin.js
   skills/
     Aegis.js
     ClassSkill.js
     Earthsplitter.js
+    Flicker.js
     GaleStep.js
     Rush.js
     Starfall.js
@@ -1375,6 +1581,7 @@ entities/
     FallingMountain.js
     GreatHunt.js
     LastDawn.js
+    MoonlessNight.js
     OneHeart.js
     Ultimate.js
     WorldSplitter.js
@@ -1390,6 +1597,19 @@ entities/
     WallThrow.js
     ZenSkill.js
     ZenUltimate.js
+  katana/
+    ClothStrip.js
+    KatanaBlade.js
+    KatanaBody.js
+    KatanaFigure.js
+    KatanaIcon.js
+    KatanaMotion.js
+    KatanaPose.js
+    LightThreads.js
+    Moon.js
+    MoonCharge.js
+    MoonGauge.js
+    PetalPair.js
 guide/
   FirstRunGuide.js
   GuideBanner.js
@@ -1448,6 +1668,7 @@ render/
   InkContext.js
   QuestRenderer.js
   ResidentRenderer.js
+  PlainFigure.js
   ShapePainter.js
   DecorPainter.js
   FaceRenderer.js
@@ -1485,6 +1706,17 @@ render/
   StorySpotRenderer.js
   WalkerRenderer.js
   CampLeftovers.js
+  MoonShape.js
+scroll/
+  InkFoe.js
+  ScrollPaper.js
+  ScrollRecord.js
+  ScrollStage.js
+  ScrollText.js
+  ScrollWatcher.js
+  StageCamera.js
+  StageInput.js
+  StageNight.js
 states/
   BossRoomState.js
   ClassSelectState.js
@@ -1501,6 +1733,8 @@ states/
   TutorialState.js
   EndingState.js
   MemoryState.js
+  PracticeState.js
+  YardState.js
 systems/
   CampSystem.js
   BlessingSystem.js
@@ -1567,6 +1801,7 @@ tutorial/
   KeyCap.js
   LessonCard.js
   LessonControls.js
+  LessonList.js
   MapPreview.js
   PracticeExhibit.js
   PracticeGate.js
@@ -1639,6 +1874,9 @@ ui/
   MusicControl.js
   PageNote.js
   Subtitle.js
+  CardPager.js
+  ScrollGlow.js
+  TimingBar.js
   character/
     BookRenderer.js
     CharacterPortrait.js
@@ -1656,6 +1894,7 @@ ui/
     StatsTab.js
     CompanionTab.js
     MemoriesTab.js
+    ScrollTab.js
 world/
   Biome.js
   Discoveries.js
@@ -1697,6 +1936,14 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 15. Open Items
 
+- The Ronin in real play. Everything was measured and looked at in pictures, but nobody has played it by hand or heard its sounds yet:
+  - Whether filling the moon with cuts alone feels too slow against Commons, and whether crescent and half moons have their moments or waiting for a full one is always right
+  - Whether 0.15s for a perfect parry is hard but fair, and whether losing the moon stings without making players give up a fight
+  - Whether players open the Moon Scroll without being told
+  - Whether Unseen makes camps and dungeons too easy, whether two petals make charging too safe (one petal is the first thing to try), and whether the glint of Zanshin helps without crowding the screen. The balance tool cannot measure these
+  - Flicker's mini ultimate: whether 1.7s every 14s stays exciting in 3D or gets tiring (making it always 2D is one setting), whether the slow motion is long enough, and its eight sounds, which were measured but not heard
+- The new picture and soundtrack of Zen's 3D ultimate, above all the crash at the end: the sounds were measured but not heard
+- Whether 30% as the most a level gap can take away feels right on Casual and Challenger
 - The Summoner in real play: whether two wolves feel like enough of a pack at level 1, whether calling every 6s feels like a rhythm or a chore, whether beasts make warnings harder to see, and whether players notice that bolts choose the target. Its 48 sounds were measured but not heard, and its three 3D ultimates have not been judged yet
 - The 3D class ultimates of the Swordsman and the Archer: the scenes, the impact frames and the destruction are approved. The slow motion and its eleven sounds have not been judged yet, and nothing has been tried on weaker computers
 - Morning in real play: its sounds have not been heard yet, its pacing has not been judged, and its quality levels have not been tried on weaker computers (on the development PC it runs at 78 to 109 frames per second)
@@ -1705,7 +1952,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Drop chances, bond points and scene timings are first values **(proposed)**
 - The recorded combat and cutscene sounds were matched to the old ones by measurement only and have not been heard yet; tools/sounds/index.html compares them
 - The new menu sounds (portal dive, quill, menu wind) have not been heard yet
-- Zen's ultimate on other computers: the 3D scene holds 180 frames per second on the development PC, but has not been tried on weaker ones
+- Zen's ultimate on other computers: the 3D scene holds about 180 frames per second at 1.25× size on the development PC, but has not been tried on weaker ones
 - tools/ultimates/index.html plays both versions outside the fight; keep it as a viewer or remove it
 - Zen's ultimate in real play: how often the meter fills before 25% HP, whether the parry is clear the first time, and how the scene sounds
 - Zen's six skills in real play: whether each answer is clear the first time, how hard Collapse is to break as an Archer, and how the 22 new sounds feel
@@ -1756,7 +2003,9 @@ Approved by the user on December 25, 2026, but not built yet. Do not start it un
 | The Great Hunt | 900 × 260 px lane toward the cursor | Misses |
 | Falling Mountain | 340 px around the cursor, 215 to 350 px away | Hits only if the cursor is close to them |
 | One Heart | 340 px around the player | Still hits, because aim does not matter |
+| Moonless Night | 420 px around the player | Still hits, because aim does not matter |
 
 - **Summoner:** a tap on Call or Rush picks its spot with the same order. Trade Places needs no aim.
+- **Ronin:** a tap on the heavy attack charges to the highest phase the moon allows and aims by itself; holding chooses the phase and dragging aims. Flicker goes toward the chosen enemy. The Moon Scroll already works with taps only.
 
 **Where to build it:** `aim()` in `entities/ultimates/Ultimate.js` and `aimPoint` and `aimAngle` in `entities/Player.js` decide where everything goes, so choosing a target there covers every skill.

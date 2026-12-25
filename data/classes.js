@@ -3,6 +3,7 @@ import { MeleePlayer } from '../entities/MeleePlayer.js';
 import { RangedPlayer } from '../entities/RangedPlayer.js';
 import { SummonPlayer } from '../entities/SummonPlayer.js';
 import { CLASS_PATHS } from './classPaths.js';
+import { KATANA_CLASS } from './katana/class.js';
 
 const DOUBLE_CHEVRON = [
   { type: 'line', points: [[-0.6, -0.5], [-0.12, 0], [-0.6, 0.5]] },
@@ -157,6 +158,7 @@ export const CLASSES = [
     paths: CLASS_PATHS.summon,
     entity: SummonPlayer,
   },
+  KATANA_CLASS,
 ];
 
 export function getClass(id) {

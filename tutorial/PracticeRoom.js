@@ -61,6 +61,7 @@ export class PracticeRoom {
   }
 
   nextAttackType() {
+    if (!this.attack) return null;
     const { types, type } = this.attack;
     return types ? types[this.attackCount % types.length] : type;
   }
@@ -82,7 +83,7 @@ export class PracticeRoom {
     const manual = options.dummyMode === 'manual' && input.wasPressed(this.settings.manualKey);
     const auto = options.dummyMode === 'auto' && clock >= this.nextAutoAttackAt && this.isHome(dummy);
     if (!this.attack || !armed || (!manual && !auto)) return;
-    if (!dummy.forceAttack(world.player, this.nextAttackType(), this.attack.style)) return;
+    if (!dummy.forceAttack(world, this.nextAttackType(), this.attack.style)) return;
     this.attackCount++;
     this.nextAutoAttackAt = clock + this.settings.dummyAutoInterval;
   }
