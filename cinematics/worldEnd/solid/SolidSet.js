@@ -11,6 +11,11 @@ export class SolidSet extends SceneSet {
   constructor(worlds) {
     super('solid', worlds);
     this.stage = null;
+    this.scale = 1;
+  }
+
+  static firstLevel(scale) {
+    return SOLID.levels.find(({ size }) => size <= Math.max(1.25, scale + 0.25)) ?? SOLID.levels.at(-1);
   }
 
   get broken() {
@@ -18,7 +23,11 @@ export class SolidSet extends SceneSet {
   }
 
   get assets() {
-    return { ...super.assets, stage: this.stage };
+    return { ...super.assets, stage: this.stage, sharpness: this.sharpness };
+  }
+
+  get sharpness() {
+    return this.stage ? Math.max(1, Math.min(this.scale, this.stage.level.size)) : 1;
   }
 
   drop() {
@@ -34,7 +43,10 @@ export class SolidSet extends SceneSet {
     const paintings = {};
     const rehearsal = new Rehearsal(state.game, () => new Worldfall(state, this.silent, null), SOLID.rehearsal);
     return [
-      () => { this.stage = new Stage(); },
+      () => {
+        this.scale = state.game.screenScale;
+        this.stage = new Stage(SolidSet.firstLevel(this.scale));
+      },
       () => this.record(SOLID_SCORE),
       ...Stage.programNames.map((name) => () => this.stage.compile(name)),
       ...Object.entries(SOLID.areas).flatMap(([name, area]) => this.worldSteps(name, area, paintings)),
@@ -51,12 +63,12 @@ export class SolidSet extends SceneSet {
   }
 
   keepUp(game, rehearsal, time) {
-    const { tries, limit, sizes } = SOLID.speed;
-    const best = Math.min(...Array.from({ length: tries }, () => game.timeOf(() => rehearsal.show(time))));
-    if (best <= limit) return null;
-    const smaller = sizes.find((size) => size < this.stage.canvas.size);
-    if (!smaller) throw new SceneTrouble('slow', 'This device draws the 3D version too slowly');
-    this.stage.canvas.resize(smaller);
+    const { stage } = this;
+    const { levels, speed } = SOLID;
+    for (let index = 0; index < speed.tries; index++) if (game.timeOf(() => rehearsal.show(time)) <= stage.level.limit) return null;
+    const next = levels[levels.indexOf(stage.level) + 1];
+    if (!next) throw new SceneTrouble('slow', 'This device draws the 3D version too slowly');
+    stage.tune(next);
     return LoadingScreen.WAIT;
   }
 }

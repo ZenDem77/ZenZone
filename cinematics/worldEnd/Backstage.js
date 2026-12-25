@@ -29,6 +29,14 @@ export class Backstage {
     return this.set !== null && this.queue.length === 0 && this.set.score !== null && !this.set.broken;
   }
 
+  get promised() {
+    return this.set !== null && (this.queue.length === 0 || this.mending);
+  }
+
+  hurry() {
+    this.set.goSilent();
+  }
+
   prepare(state) {
     this.set?.drop();
     this.set = this.wanted === 'flat' ? new FlatSet(this.worlds) : new SolidSet(this.worlds);
@@ -79,6 +87,7 @@ export class Backstage {
   }
 
   open(state, ultimate) {
+    this.hurry();
     return this.set.open(state, ultimate);
   }
 

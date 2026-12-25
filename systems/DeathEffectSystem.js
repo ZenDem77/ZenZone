@@ -5,6 +5,7 @@ import { WispDeathEffect } from '../effects/WispDeathEffect.js';
 import { ShatterDeathEffect } from '../effects/ShatterDeathEffect.js';
 import { LegendExplosion } from '../effects/LegendExplosion.js';
 import { Crater } from '../effects/Crater.js';
+import { CutDeathEffect } from '../effects/katana/CutDeathEffect.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
 
 export class DeathEffectSystem {
@@ -25,6 +26,10 @@ export class DeathEffectSystem {
   spawn(enemy) {
     const { tiers, puddle } = CONFIG.deathEffects;
     const kind = tiers[enemy.tierId];
+    if (enemy.cutLine !== null && kind !== 'explosion') {
+      this.remains.push(new CutDeathEffect(enemy));
+      return;
+    }
     if (kind === 'wisp') this.remains.push(new WispDeathEffect(enemy));
     if (kind === 'shatter') this.remains.push(new ShatterDeathEffect(enemy));
     if (kind === 'puddle') this.addPuddle(new PuddleDeathEffect(enemy, puddle.sizes[enemy.tierId]));

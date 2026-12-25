@@ -174,9 +174,9 @@ export class DungeonBoss extends BossBase {
     super.applyStagger(clock, duration, options);
   }
 
-  applyParryStagger() {
+  applyParryStagger(duration) {
     if (this.state === 'staggered' || this.state === 'busy' || this.brain.midCombo) return;
-    super.applyParryStagger();
+    super.applyParryStagger(duration);
   }
 
   strike(clock, world) {

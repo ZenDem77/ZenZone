@@ -118,13 +118,27 @@ vec4 medium(vec3 p) {
 }
 `;
 
+const MOONLESS = `
+vec4 medium(vec3 p) {
+  vec3 q = p - uHeart;
+  float r = length(q.xz), h = max(p.y, 0.), angle = atan(q.z, q.x);
+  vec3 w = vec3(p.xz * .19 + vec2(uTime * .12, uTime * .05), h * .5 + uTime * .06);
+  float cloud = layered(w + layered3(w * 1.3 + 4., 2) * .7, 4), low = exp(-h * 1.15);
+  float bank = max(cloud * 1.7 - .52, 0.) * low * uShaft.x, open = uShaft.y;
+  float swept = uShaft.z > 0. ? smoothstep(open * .55, open * 1.02, r) : 1.;
+  float front = exp(-pow((r - open) / (.7 + open * .10), 2.)) * uShaft.z, torn = pow(noise(vec3(cos(angle) * r * .7, sin(angle) * r * .7, h * .6 - uTime * 2.)), 2.) * 2.4;
+  float wall = front * torn * exp(-h * .42);
+  return vec4(uGlowColor * (bank * swept * .075 + wall * .34) + uHotColor * wall * wall * .22, bank * swept * .30 + wall * .3);
+}
+`;
+
 export const airOf = (kind) => `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
 uniform vec3 uHeart, uGlowColor, uHotColor, uDeepColor, uAim, uKey;
 uniform vec4 uShaft, uBolt;
 uniform vec2 uBound;
-${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART }[kind]}
+${CAMERA}${NOISE}${SAFE_NOISE}${DEPTH}${{ dawn: DAWN, war: WAR, astral: ASTRAL, storm: STORM, hunt: HUNT, mountain: MOUNTAIN, heart: HEART, moonless: MOONLESS }[kind]}
 void main() {
   vec3 dir = lookThrough(vSpot);
   float wall = awayAt(vSpot) / max(dot(dir, uForward), .05), from = 0., to = min(wall, 130.);

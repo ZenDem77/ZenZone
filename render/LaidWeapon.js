@@ -1,3 +1,5 @@
+import { KatanaBlade } from '../entities/katana/KatanaBlade.js';
+
 const LYING = 0.35;
 
 export class LaidWeapon {
@@ -10,7 +12,8 @@ export class LaidWeapon {
     ctx.beginPath();
     ctx.ellipse(0, 7, 42, 8, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (player.staff) LaidWeapon.staff(ctx, player);
+    if (player.katana) LaidWeapon.katana(ctx, player);
+    else if (player.staff) LaidWeapon.staff(ctx, player);
     else if (player.bow) LaidWeapon.bow(ctx, player);
     else LaidWeapon.sword(ctx, player);
     ctx.restore();
@@ -24,6 +27,12 @@ export class LaidWeapon {
     sword.renderGuard(ctx, radius, false);
     sword.renderGrip(ctx, radius, false);
     sword.renderPommel(ctx, radius, false);
+  }
+
+  static katana(ctx, { katana: { blade } }) {
+    ctx.translate((blade.handle.length - blade.sheath.length) / 2, 0);
+    KatanaBlade.renderSheath(ctx, blade, { edge: -1 });
+    KatanaBlade.render(ctx, blade, { edge: -1, shown: 0 });
   }
 
   static staff(ctx, player) {

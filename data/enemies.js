@@ -55,7 +55,7 @@ const ALL_ROOM = { detectionRange: Infinity, expPerLevel: 0.1 };
 
 export const DUNGEON_TIERS = {
   shieldbearer: {
-    ...ALL_ROOM, name: 'Shieldbearer', sides: 6, radius: 29, color: '#5a78c9', mapDot: { color: '#5a78c9', radius: 3 }, moveSpeed: 95,
+    ...ALL_ROOM, name: 'Shieldbearer', material: 'armor', sides: 6, radius: 29, color: '#5a78c9', mapDot: { color: '#5a78c9', radius: 3 }, moveSpeed: 95,
     windups: { normal: 0.6, red: 0.95, gold: null }, recovery: 1.1, exp: 45, attackTypeWeights: { normal: 0.65, red: 0.35 },
     shield: { arcDegrees: 150, offset: 9, width: 9, face: '#dfe8ff', edge: '#26304f', broken: 5, flash: 0.14, sparks: { count: 7, duration: 0.22, speed: 260, size: 5, fanDegrees: 120 }, shatter: { count: 18, duration: 0.4, speed: 420, size: 8 } },
   },
@@ -71,7 +71,7 @@ export const DUNGEON_TIERS = {
     mend: { reach: 520, share: 0.12, below: 0.95, channel: 1.2, cooldown: 5, first: 2.5, color: '#b6ffd6', width: 5, halo: 26 },
   },
   burrower: {
-    ...ALL_ROOM, name: 'Burrower', sides: 7, radius: 28, color: '#9c6b4f', outline: '#3a241a', face: { ink: '#fff0de' }, mapDot: { color: '#c08a68', radius: 3 }, moveSpeed: 110,
+    ...ALL_ROOM, name: 'Burrower', material: 'stone', sides: 7, radius: 28, color: '#9c6b4f', outline: '#3a241a', face: { ink: '#fff0de' }, mapDot: { color: '#c08a68', radius: 3 }, moveSpeed: 110,
     windups: { normal: null, red: null, gold: 0.95 }, recovery: 1.6, exp: 55, attackTypeWeights: { gold: 1 },
     dig: { sink: 0.35, speed: 300, maxTime: 2.2, close: 14, mound: '#5b4133', dust: '#d9bfa4', crumbs: 9, eruption: { startRadius: 16, endRadius: 120, duration: 0.3, lineWidth: 8 }, sparks: { count: 18, duration: 0.4, speed: 420, size: 8 }, shake: { magnitude: 7, duration: 0.2, decay: true } },
   },
@@ -90,7 +90,7 @@ export const DUNGEON_TIERS = {
     windups: { normal: 0.55, red: null, gold: null }, recovery: 1.1, exp: 0, attackTypeWeights: { normal: 1 },
   },
   matt: {
-    ...ALL_ROOM, name: 'Matt', sides: 9, radius: 64, color: '#7a5138', outline: '#2f1b18', light: { color: '#ffb347', opacity: 0.4 }, face: { ink: '#ffe7c2' }, mapDot: { color: '#ffb347', radius: 5 }, moveSpeed: 105,
+    ...ALL_ROOM, name: 'Matt', material: 'wood', sides: 9, radius: 64, color: '#7a5138', outline: '#2f1b18', light: { color: '#ffb347', opacity: 0.4 }, face: { ink: '#ffe7c2' }, mapDot: { color: '#ffb347', radius: 5 }, moveSpeed: 105,
     recovery: 1, exp: 450, attackTypeWeights: { normal: 1 },
   },
   qyrie: {
@@ -102,11 +102,11 @@ export const DUNGEON_TIERS = {
     windups: { normal: 0.8, red: null, gold: null }, recovery: 1.3, exp: 0, attackStyles: ['projectile', 'slash'], attackTypeWeights: { normal: 1 },
   },
   terence: {
-    ...ALL_ROOM, name: 'Terence', sides: 6, radius: 58, color: '#5aa6d6', outline: '#17385c', light: { color: '#a9e8ff', opacity: 0.45 }, face: { ink: '#0f2c49' }, mapDot: { color: '#a9e8ff', radius: 5 }, moveSpeed: 120,
+    ...ALL_ROOM, name: 'Terence', material: 'ice', sides: 6, radius: 58, color: '#5aa6d6', outline: '#17385c', light: { color: '#a9e8ff', opacity: 0.45 }, face: { ink: '#0f2c49' }, mapDot: { color: '#a9e8ff', radius: 5 }, moveSpeed: 120,
     recovery: 1, exp: 450, attackTypeWeights: { normal: 1 },
   },
   frank: {
-    ...ALL_ROOM, name: 'Frank', sides: 16, radius: 54, color: '#e88f2a', outline: '#6b3417', light: { color: '#ffd76b', opacity: 0.5 }, face: { ink: '#4a1f0c' }, mapDot: { color: '#ffd76b', radius: 5 }, moveSpeed: 140,
+    ...ALL_ROOM, name: 'Frank', material: 'armor', sides: 16, radius: 54, color: '#e88f2a', outline: '#6b3417', light: { color: '#ffd76b', opacity: 0.5 }, face: { ink: '#4a1f0c' }, mapDot: { color: '#ffd76b', radius: 5 }, moveSpeed: 140,
     recovery: 1, exp: 450, attackTypeWeights: { normal: 1 },
   },
 };

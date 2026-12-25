@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { run } from './helpers/headless.mjs';
 import { apexRoom, finish, stageRoom } from './helpers/worldEnd.mjs';
 import { CLASSES } from '../data/classes.js';
@@ -7,6 +8,7 @@ import { CLASS_LOOKS } from '../data/classLooks.js';
 import { SOUNDS } from '../data/sounds.js';
 import { FALL_SHOT } from '../data/worldEnd/fallShot.js';
 import { FLAT } from '../data/worldEnd/flat.js';
+import { FLAT_SCORE } from '../data/worldEnd/flatScore.js';
 import { GAP_SHOT } from '../data/worldEnd/gapShot.js';
 import { INK } from '../data/worldEnd/ink.js';
 import { SOLID } from '../data/worldEnd/solid.js';
@@ -15,6 +17,7 @@ import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { Hero } from '../cinematics/worldEnd/Hero.js';
 import { InkShow } from '../cinematics/worldEnd/InkShow.js';
 import { OnlyOneWorld } from '../cinematics/worldEnd/OnlyOneWorld.js';
+import { Recordings } from '../cinematics/worldEnd/sound/Recordings.js';
 import { HeroDrag } from '../cinematics/worldEnd/solid/HeroDrag.js';
 import { Worldfall } from '../cinematics/worldEnd/solid/Worldfall.js';
 import { LoadingScreen } from '../ui/LoadingScreen.js';
@@ -61,18 +64,28 @@ test('Apex Zen casts the 3D version, and the 2D one on a device without fast 3D 
   assert.ok(cast(weak) instanceof OnlyOneWorld);
 });
 
-test('a slow device gets a smaller 3D picture first, and the 2D version if that is still slow', async () => {
-  const { limit, sizes } = SOLID.speed;
+test('a slow device gets fewer details and a smaller 3D picture first, and the 2D version if that is still slow', async () => {
+  const { levels } = SOLID;
+  const last = levels.at(-1);
+  levels.slice(1).forEach(({ size, shade, grass, limit }, index) => {
+    const better = levels[index];
+    assert.ok(size <= better.size && shade <= better.shade && grass <= better.grass && limit >= better.limit);
+  });
+  const seen = new Set();
   const smaller = await fresh('solid', ({ game, state }) => {
     game.timeOf = (action) => {
       action();
-      return state.backstage.set.stage.canvas.size === 1 ? limit * 1.5 : limit / 2;
+      const { level } = state.backstage.set.stage;
+      seen.add(level);
+      return level === last ? level.limit / 2 : level.limit * 1.5;
     };
   });
   assert.equal(smaller.backstage.set.version, 'solid');
-  assert.equal(smaller.backstage.set.stage.canvas.size, sizes.at(-1));
+  assert.equal(smaller.backstage.set.stage.level, last);
+  assert.equal(smaller.backstage.set.stage.canvas.size, last.size);
+  assert.ok(seen.size > 2 && !last.rich);
   assert.ok(smaller.backstage.ready);
-  const slow = await fresh('solid', ({ game }) => { game.timeOf = () => limit * 1.5; });
+  const slow = await fresh('solid', ({ game }) => { game.timeOf = () => last.limit * 1.5; });
   assert.equal(slow.backstage.set.version, 'flat');
   assert.ok(slow.backstage.ready);
 });
@@ -143,6 +156,7 @@ test('every moment can be drawn for every class look, both endings and all corne
       scene.floor.age = time - beats.land;
       scene.renderScreen(game.ctx);
       scene.floor.render(game.ctx);
+      scene.renderLanding(game.ctx, time - beats.land);
     }
   }
   state.player = player;
@@ -251,7 +265,11 @@ test('no second of the 3D scene holds more than three flashes', () => {
     at += frame.hold;
   }
   assert.ok(Math.abs(at - beats.touch) < 0.001, `the ink ends at ${at}`);
-  starts.push(beats.touch, FALL_SHOT.white[0][0], FALL_SHOT.strike[0][0]);
+  const { from, frames } = FALL_SHOT.impact;
+  const pale = [from, ...frames.map(({ until }) => until)][frames.findIndex(({ tone }) => tone === 'pale')];
+  assert.equal(frames.filter(({ tone }) => tone === 'pale').length, 1);
+  assert.equal(pale, FALL_SHOT.strike[0][0], 'the pale frame and the white flash are one flash');
+  starts.push(beats.touch, FALL_SHOT.white[0][0], pale);
   assert.equal(starts.length, 5);
   starts.forEach((from) => assert.ok(starts.filter((other) => other >= from && other < from + 1).length <= 3, `flashes at ${starts}`));
   assert.ok(GAP_SHOT.strikes <= 3);
@@ -264,6 +282,30 @@ test('the 3D sound only uses recipes the game has, and its parts meet at the par
     assert.ok(seconds > 0);
   }
   assert.equal(SOLID_SCORE.before.seconds, beats.decide);
+});
+
+test('every recording in the soundtracks exists, is credited and is needed', () => {
+  const folder = new URL('../assets/audio/worldEnd/', import.meta.url);
+  const credits = readFileSync(new URL('CREDITS.md', folder), 'utf8');
+  const used = new Set([SOLID_SCORE, FLAT_SCORE].flatMap((score) => Object.values(score)).flatMap(({ layers }) => layers).map(({ clip }) => clip).filter(Boolean));
+  Recordings.names.forEach((name) => {
+    assert.ok(existsSync(new URL(`${name}.wav`, folder)), `${name}.wav is missing`);
+    assert.ok(credits.includes(`\`${name}.wav\``), `${name} has no credit`);
+    assert.ok(used.has(name), `${name} is loaded but never heard`);
+  });
+  used.forEach((name) => assert.ok(Recordings.names.includes(name), `${name} is never loaded`));
+});
+
+test('the world goes silent just before the boom and just before you hit the ground', () => {
+  for (const part of ['hit', 'parry']) {
+    const { points } = SOLID_SCORE[part].layers.find(({ kind }) => kind === 'hush');
+    const quietAt = (time) => {
+      const last = points.findLastIndex(([at]) => at + beats.decide <= time);
+      return points[last][1] === 0 && (points[last + 1] ?? points[last])[1] === 0;
+    };
+    assert.ok(quietAt(beats.boom - 0.04) && quietAt(beats.land - 0.03), part);
+    assert.ok(!quietAt(beats.boom + 0.05) && !quietAt(beats.land + 0.05), part);
+  }
 });
 
 test('a loading step that has to wait is asked again, and the ones after it stay in line', () => {

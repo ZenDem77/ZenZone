@@ -1,5 +1,6 @@
 import { State } from './State.js';
 import { SKILL_READY_SOUNDS } from '../data/sounds.js';
+import { SCROLL_FLOW } from '../data/katana/scrollChapters.js';
 import { FootstepSystem } from '../systems/FootstepSystem.js';
 import { UiSounds } from '../ui/UiSounds.js';
 import { CONFIG } from '../data/config.js';
@@ -55,6 +56,9 @@ import { SCENE_TEXT } from '../data/sceneText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Song } from '../systems/Song.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
+import { PageDrift } from '../effects/katana/PageDrift.js';
+import { ScrollWatcher } from '../scroll/ScrollWatcher.js';
+import { ScrollGlow } from '../ui/ScrollGlow.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -80,6 +84,7 @@ export class CombatState extends State {
     const help = CONFIG.tutorial.helpButton;
     this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: 18, quiet: true, sound: 'uiOpen' });
     this.characterButton = new CharacterButton({ x: this.helpButton.x - CONFIG.hud.characterButton.gap - help.size, y: help.margin, size: help.size });
+    this.scrollGlow = new ScrollGlow();
     this.characterScreen = new CharacterScreen();
     this.characterQueued = false;
     this.allowsCharacterScreen = true;
@@ -112,6 +117,10 @@ export class CombatState extends State {
     this.queuedMemory = null;
     this.bondNews = null;
     this.memoryWait = MEMORY_DELAY;
+  }
+
+  get keepsInput() {
+    return this.ultimateScene?.keepsInput ?? false;
   }
 
   get cinematic() {
@@ -216,6 +225,12 @@ export class CombatState extends State {
   }
 
   startSkillCast(skill) {
+    const { scene } = skill.settings;
+    if (scene) {
+      this.game.setPointer(false);
+      this.ultimateScene = new scene.type(this, skill);
+      return;
+    }
     const { windup, zoom } = CONFIG.skillCast;
     this.skillCast = new SkillCast(skill);
     this.game.time.interrupt({ type: 'stop', duration: windup });
@@ -242,7 +257,7 @@ export class CombatState extends State {
   }
 
   refreshScenes() {
-    if (this.sceneChanges === SceneMode.changes || this.cinematic) return false;
+    if (this.sceneChanges === SceneMode.changes || this.cinematic || this.dying) return false;
     this.sceneChanges = SceneMode.changes;
     const steps = this.sceneSteps();
     this.game.showLoading(steps, { subtitle: TutorialText.pick(SCENE_TEXT.loading, this.game.tutorialProgress.simpleMode), minTime: CONFIG.loading.shortTime });
@@ -258,7 +273,7 @@ export class CombatState extends State {
   }
 
   ultimateSteps() {
-    return this.game.ultimates.steps(this);
+    return [...this.game.ultimates.steps(this), ...this.game.rehearsals.steps(this)];
   }
 
   updateCinematic(realDt) {
@@ -375,10 +390,44 @@ export class CombatState extends State {
       return;
     }
     this.updateArea(dt, clock);
+    this.updateScroll(clock);
     if (this.showsGuide && this.game.currentState === this) this.game.guide.update(this, input);
   }
 
   updateArea() {}
+
+  followScroll() {
+    const { player } = this;
+    if (player.classDef.ownGuide) player.scroll ??= new ScrollWatcher(this.game.run.scroll);
+  }
+
+  updateScroll(clock) {
+    const { scroll } = this.player;
+    if (!scroll) return;
+    scroll.update(clock, this.player).forEach((news) => this.tellScroll(news));
+    if (scroll.takeChange()) this.game.saveScroll();
+  }
+
+  tellScroll({ id, page }) {
+    if (!page) {
+      this.scrollGlow.mark();
+      this.sound('scrollMark');
+      return;
+    }
+    if (id !== SCROLL_FLOW.firstChapter) {
+      this.glowScroll();
+      return;
+    }
+    const { width, height } = this.characterButton;
+    const goal = () => this.camera.screenToWorld({ x: this.characterButton.x + width / 2, y: this.characterButton.y + height / 2 });
+    this.effects.add(new PageDrift(this.player.body.sheathMouth(), this.player.body.pageSide, { goal, arrive: () => this.glowScroll() }));
+    this.sound('scrollPage');
+  }
+
+  glowScroll() {
+    this.scrollGlow.open();
+    this.sound('scrollNew');
+  }
 
   startDying() {
     this.skillCast = null;
@@ -454,6 +503,7 @@ export class CombatState extends State {
 
   onCueStart(source) {
     if (this.observesGuide) this.game.guide.cueStarted(this, source);
+    this.player?.scroll?.onFaced(source.attackType);
   }
 
   isOnScreen(entity) {
@@ -566,7 +616,8 @@ export class CombatState extends State {
     if (enemy.tierId === 'legend') this.player.title?.count('legends');
     if (this.showsGuide) this.game.guide.noteKill();
     const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
-    enemy.voice(CONFIG.deathEffects.sounds[enemy.tierId], this);
+    const cry = CONFIG.deathEffects.sounds[enemy.tierId];
+    if (cry) enemy.voice(cry, this);
     this.deathEffects.spawn(enemy);
     enemy.onDefeated(this);
     if (!explodes) this.water.splash('fall', enemy, this, enemy.radius);
@@ -608,6 +659,10 @@ export class CombatState extends State {
 
   stopSound(name) {
     this.game.audio.stopLoop(name);
+  }
+
+  muffle(duration) {
+    this.game.audio.muffle(duration);
   }
 
   startStunLoop(duration) {
@@ -661,6 +716,11 @@ export class CombatState extends State {
     const { input } = this.game;
     if (this.showsGuide && this.game.guide.updateBook(this)) return;
     this.characterScreen.update(this.game.step, input, this.characterContext());
+    const practice = this.characterScreen.activeTab.takePractice?.();
+    if (practice) {
+      this.game.openYard(practice);
+      return;
+    }
     const memory = this.characterScreen.activeTab.takeRequest?.();
     if (memory) {
       this.queuedMemory = memory;
@@ -720,11 +780,12 @@ export class CombatState extends State {
   updateRealtime(realDt) {
     if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
     this.updateAutosave(realDt);
-    this.map.update(realDt);
-    this.water.updateEffects(realDt, this);
+    const { pace = 1, bodyPace = 1 } = this.ultimateScene ?? {};
+    this.map.update(realDt * pace);
+    this.water.updateEffects(realDt * pace, this);
     this.cueFocus.update(realDt, this);
-    this.effects.update(realDt);
-    this.deathEffects.update(realDt);
+    this.effects.update(realDt * pace);
+    this.deathEffects.update(realDt * pace);
     this.damageNumbers.update(realDt);
     this.camera.updateFeel(realDt);
     this.skillCast?.update(realDt);
@@ -734,12 +795,13 @@ export class CombatState extends State {
     this.shieldOutline.update(realDt, this.player.shieldTotal());
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
+    this.scrollGlow.update(realDt, Boolean(this.player?.scroll) && this.game.run.scroll.unread.length > 0);
     this.notice.update(realDt);
     this.ultimateHint.update(realDt);
-    if (!this.refreshScenes()) this.game.ultimates.tend(this);
+    if (!this.refreshScenes() && !this.game.rehearsals.tend(this)) this.game.ultimates.tend(this);
     this.tellSceneTrouble();
     this.skillCluster.update(realDt, this.player, this.game.clock, (slot) => this.sound(SKILL_READY_SOUNDS[slot]));
-    if (!this.dying) this.player?.updateRealtime(realDt, this.game.clock, this);
+    if (!this.dying) this.player?.updateRealtime(realDt * bodyPace, this.game.clock, this);
     this.player?.beasts?.fade(realDt);
     if (this.showsGuide) this.game.guide.updateRealtime(realDt);
     this.updateCompanion(realDt);
@@ -938,7 +1000,7 @@ export class CombatState extends State {
     ctx.save();
     this.camera.apply(ctx);
     const enemies = this.nearEnemies();
-    this.map.render(ctx, this.camera, [this.player, ...enemies]);
+    this.map.render(ctx, this.camera, [this.player, ...enemies, ...this.effects.gusts]);
     this.renderArea(ctx, clock);
     this.renderCompanion(ctx, true);
     const dim = this.dimAmount(clock);
@@ -953,9 +1015,10 @@ export class CombatState extends State {
     this.skillCast?.renderUnder(ctx, this.camera.visibleBounds());
     if (this.showsReachIndicator && !this.dying && !scene && this.hudAlpha() > 0.5) this.reachIndicator.render(ctx, this.player, this, clock);
     if (!this.dying) this.player.renderHeavyPreview(ctx, clock, this);
+    this.effects.renderUnder(ctx);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
-    enemies.filter((enemy) => enemy !== focus).forEach((enemy) => this.renderEnemy(ctx, enemy, clock));
+    enemies.filter((enemy) => enemy !== focus).forEach((enemy) => this.renderEnemy(ctx, enemy, clock + (scene?.creep ?? 0)));
     this.deathEffects.renderBodies(ctx);
     this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
     this.renderFadingProjectiles(ctx);
@@ -982,6 +1045,7 @@ export class CombatState extends State {
       this.renderLabels(ctx);
       enemies.filter(({ surge }) => surge).forEach((enemy) => SurgeRing.renderMarks(ctx, enemy, this.camera));
     }
+    if (!this.dying && !scene) this.renderFeedback(ctx, clock);
     this.damageNumbers.render(ctx);
     if (this.showsGuide) this.renderFreeze(ctx, clock);
     ctx.restore();
@@ -1003,12 +1067,20 @@ export class CombatState extends State {
   }
 
   renderPlayer(ctx, clock) {
+    if (this.ultimateScene?.hidesPlayer()) return;
     const lift = this.ultimateScene?.playerLift() ?? this.skillCast?.playerLift() ?? 0;
     ctx.save();
     ctx.translate(0, -lift);
     this.player.render(ctx, clock);
     ctx.restore();
     this.water.renderOver(ctx, this.player);
+  }
+
+  renderFeedback(ctx, clock) {
+    ctx.save();
+    ctx.translate(0, -(this.skillCast?.playerLift() ?? 0));
+    this.player.renderFeedback(ctx, clock);
+    ctx.restore();
   }
 
   renderFadingProjectiles(ctx) {
@@ -1042,6 +1114,7 @@ export class CombatState extends State {
     if (this.showsHelpButton) {
       this.helpButton.render(ctx, this.game.input.mouse);
       this.characterButton.render(ctx, this.game.input.mouse, LevelSystem.canAffordLevel(this.player) || ClassSystem.hasUpgrade(this.player));
+      if (this.player.scroll) this.scrollGlow.render(ctx, this.characterButton);
     }
     if (CONFIG.inventoryDebug) InventoryDebugView.render(ctx, this.player.inventory);
     this.renderRunInfo(ctx);

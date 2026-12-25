@@ -68,7 +68,8 @@ export class EnemyBrain {
   interrupted() {}
 
   advance() {
-    return this.enemy.tier.recovery;
+    const { tier, fearless, foresight } = this.enemy;
+    return fearless ? Math.max(0, tier.recovery - foresight.lead) : tier.recovery;
   }
 
   sense(player) {
@@ -148,6 +149,10 @@ export class EnemyBrain {
   engage(dt, seen, distance, world) {
     const { enemy } = this;
     this.turnFacing(seen, dt);
+    if (enemy.foresight.waiting) {
+      this.linger(dt, seen, distance, world);
+      return;
+    }
     if (this.active) {
       if (!this.active.update(dt, seen, distance, world)) return;
       this.active = null;
@@ -184,7 +189,7 @@ export class EnemyBrain {
     enemy.attackType = queued.type;
     this.planStartedAt = enemy.time;
     if (!queued.force) return false;
-    this.attack(true);
+    this.attack(world, true);
     return true;
   }
 
@@ -244,7 +249,7 @@ export class EnemyBrain {
       this.engageMelee(dt, seen, distance, world);
       return;
     }
-    this.attack();
+    this.attack(world);
   }
 
   engageMelee(dt, seen, distance, world) {
@@ -258,7 +263,7 @@ export class EnemyBrain {
       this.start('strafe', { duration: strafe.duration }, dt, seen, distance, world);
       return;
     }
-    this.attack();
+    this.attack(world);
   }
 
   start(name, options, dt, seen, distance, world) {
@@ -268,12 +273,28 @@ export class EnemyBrain {
     if (this.active.update(dt, seen, distance, world)) this.active = null;
   }
 
-  attack(force = false) {
+  attack(world, force = false) {
     if (this.heavyDodge.pendingAt !== null) return;
-    const feint = this.feint.roll(force);
+    if (this.feint.roll(force)) this.commit(true);
+    else this.enemy.foresight.begin(world, () => this.commit(false));
+  }
+
+  commit(feint) {
     this.mode = feint ? 'feint' : 'attack';
     if (!feint) this.lastAttackStyle = this.enemy.attackStyle;
     this.enemy.beginWindup({ feint });
+  }
+
+  linger(dt, seen, distance, world) {
+    const { enemy, profile } = this;
+    const reach = [profile.ranges?.[enemy.attackStyle]].flat().at(-1);
+    if (distance > reach) {
+      this.approach.step(dt, seen, enemy.radius, world);
+      return;
+    }
+    this.mode = 'reposition';
+    const side = Math.atan2(seen.y - enemy.y, seen.x - enemy.x) + (this.steerSide * Math.PI) / 2;
+    this.steer(side, this.moveSpeed(world, this.settings.strafeSpeed), dt, world, { avoidPonds: true });
   }
 
   moveSpeed(world, factor) {

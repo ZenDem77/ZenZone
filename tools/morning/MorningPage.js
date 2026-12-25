@@ -1,7 +1,10 @@
 import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
+import { LAB } from '../ultimates/data/lab.js';
 import { PageEnding } from './PageEnding.js';
+
+const CLASS_IDS = Object.keys(LAB.classes);
 
 const TEXT = {
   ready: 'Plays the 3D ending scene and its titles. Enter skips a scene and Esc stops. Your saves are never touched here.',
@@ -20,7 +23,7 @@ export class MorningPage {
     this.ending.onLeave = () => this.rest();
     this.classId = 'melee';
     this.busy = false;
-    this.panel = Object.fromEntries(['play-flat', 'play-solid', 'break', 'class-melee', 'class-ranged', 'class-summon', 'message'].map((id) => [id, document.getElementById(id)]));
+    this.panel = Object.fromEntries(['play-flat', 'play-solid', 'break', ...CLASS_IDS.map((id) => `class-${id}`), 'message'].map((id) => [id, document.getElementById(id)]));
   }
 
   start() {
@@ -32,7 +35,7 @@ export class MorningPage {
     press('play-solid', () => this.play(true));
     press('play-flat', () => this.play(false));
     press('break', () => this.breakSolid());
-    ['melee', 'ranged', 'summon'].forEach((id) => press(`class-${id}`, () => {
+    CLASS_IDS.forEach((id) => press(`class-${id}`, () => {
       this.classId = id;
       this.refresh();
     }));
@@ -86,8 +89,8 @@ export class MorningPage {
 
   refresh() {
     const { panel, busy, classId, ending } = this;
-    ['play-flat', 'play-solid', 'class-melee', 'class-ranged', 'class-summon'].forEach((id) => { panel[id].disabled = busy; });
-    ['melee', 'ranged', 'summon'].forEach((id) => panel[`class-${id}`].setAttribute('aria-pressed', String(classId === id)));
+    ['play-flat', 'play-solid', ...CLASS_IDS.map((id) => `class-${id}`)].forEach((id) => { panel[id].disabled = busy; });
+    CLASS_IDS.forEach((id) => panel[`class-${id}`].setAttribute('aria-pressed', String(classId === id)));
     panel.break.disabled = !busy || !ending.morning.ready;
   }
 }

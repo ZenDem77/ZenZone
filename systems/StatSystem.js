@@ -88,7 +88,11 @@ export class StatSystem {
   }
 
   static enemyTier(tierId, tier, level, difficulty) {
-    return { ...tier, ...StatSystem.enemyStats(tierId, level, difficulty) };
+    return { ...tier, ...StatSystem.enemyStats(tierId, level, difficulty), weakestHit: StatSystem.weakestHit(difficulty) };
+  }
+
+  static weakestHit(difficulty) {
+    return 1 - CONFIG.difficulty.levels[difficulty - 1].maxLevelLoss;
   }
 
   static format(key, value) {

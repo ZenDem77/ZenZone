@@ -1,19 +1,22 @@
 import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
-import { TUTORIAL_GROUPS, TUTORIAL_LESSONS, TUTORIAL_BASICS, TUTORIAL_UI } from '../data/tutorial.js';
+import { TUTORIAL_GROUPS, TUTORIAL_BASICS, TUTORIAL_UI } from '../data/tutorial.js';
 import { Button } from '../ui/Button.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { LessonCard } from './LessonCard.js';
+import { LessonList } from './LessonList.js';
 import { TutorialText } from './TutorialText.js';
 import { GlossaryPage } from './GlossaryPage.js';
 import { UiSounds } from '../ui/UiSounds.js';
+
+const OFFERED = CLASSES.filter(({ ownGuide }) => !ownGuide);
 
 export class TutorialHub {
   constructor(progress) {
     this.progress = progress;
     this.time = 0;
-    this.classId = CLASSES[0].id;
+    this.classId = OFFERED[0].id;
     this.allowClassChange = true;
     this.closeLabel = TUTORIAL_UI.back;
     this.cards = this.buildCards();
@@ -49,12 +52,11 @@ export class TutorialHub {
     const { card, top, groupLabelHeight, groupGap } = CONFIG.tutorial.hub;
     const { left } = this;
     const cards = [];
+    const open = LessonList.for(this.classId);
     TUTORIAL_GROUPS.forEach((group, groupIndex) => {
       const y = top + groupIndex * (groupLabelHeight + card.height + groupGap) + groupLabelHeight;
-      group.lessons.forEach((id, index) => {
-        const lesson = TUTORIAL_LESSONS.find((entry) => entry.id === id);
-        cards.push(new LessonCard(lesson, left + index * (card.width + card.gap), y, cards.length));
-      });
+      const lessons = group.lessons.map((id) => open.find((entry) => entry.id === id)).filter(Boolean);
+      lessons.forEach((lesson, index) => cards.push(new LessonCard(lesson, left + index * (card.width + card.gap), y, cards.length)));
     });
     return cards;
   }
@@ -63,6 +65,7 @@ export class TutorialHub {
     this.time = 0;
     this.page = 'lessons';
     if (classId) this.classId = classId;
+    this.cards = this.buildCards();
     this.allowClassChange = allowClassChange;
     this.closeLabel = closeLabel;
     this.placeButtons();
@@ -113,8 +116,8 @@ export class TutorialHub {
       return null;
     }
     if (this.allowClassChange && this.classButton.isClicked(input)) {
-      const index = CLASSES.findIndex((entry) => entry.id === this.classId);
-      this.classId = CLASSES[(index + 1) % CLASSES.length].id;
+      const index = OFFERED.findIndex((entry) => entry.id === this.classId);
+      this.classId = OFFERED[(index + 1) % OFFERED.length].id;
     }
     if (this.page === 'glossary') {
       this.glossary.handleInput(input);

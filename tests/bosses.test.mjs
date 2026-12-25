@@ -256,7 +256,7 @@ test('the attack colors lesson teaches breaking a blue attack', () => {
   for (let round = 1; round <= CONFIG.tutorial.goals.blueBreaks; round++) {
     assert.equal(state.tracker.done, false);
     dummy.state = 'chasing';
-    dummy.forceAttack(state.player, 'blue', 'surge');
+    dummy.forceAttack(state, 'blue', 'surge');
     run(game, 0.3);
     for (let i = 0; i < blue.marks; i++) CombatSystem.resolveHit(state.player, dummy, { clock: game.clock, world: state });
     run(game, 0.1);

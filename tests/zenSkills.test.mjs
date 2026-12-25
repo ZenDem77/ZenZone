@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { press, run } from './helpers/headless.mjs';
 import { zenRoom } from './helpers/zenRoom.mjs';
 import { CONFIG } from '../data/config.js';
+import { SOUNDS } from '../data/sounds.js';
 import { ZEN_KITS } from '../data/zen.js';
 import { ZEN_SKILLS } from '../data/zenSkills.js';
 import { BossBrain } from '../ai/BossBrain.js';
@@ -17,7 +18,7 @@ import { DamageSystem } from '../systems/DamageSystem.js';
 import { ClearSpot } from '../ui/ClearSpot.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 
-const CLASS_IDS = ['melee', 'ranged', 'summon'];
+const CLASS_IDS = ['melee', 'ranged', 'summon', 'katana'];
 const { grasp, chain, rally, swap, friends, surge } = ZEN_SKILLS;
 const SHARES = CONFIG.damage.multipliers;
 const place = (entity, x, y) => Object.assign(entity, { x, y });
@@ -307,7 +308,7 @@ test('winning the rally hurts and stuns Zen, takes one more return below half HP
       speeds.slice(1).forEach((time, index) => assert.ok(time < speeds[index]));
       assert.equal(boss.state, 'staggered');
       near(boss.staggerEndsAt - boss.time, rally.win.stun, 0.05);
-      near((hp - boss.hp) / DamageSystem.calculate(player, boss, 'normal'), SHARES.parry * rally.win.multiplier, 0.05);
+      near((hp - boss.hp) / DamageSystem.calculate(player, boss, 'normal'), SHARES.parry * rally.win.multiplier * (1 + (player.passive?.bonus ?? 0)), 0.05);
       assert.deepEqual(hits, []);
     }
   }
@@ -470,7 +471,7 @@ test('Collapse warns for 2.2 seconds, cannot be dashed, and the blast and the wa
 
 test('three normal hits break Collapse in time for a player who keeps attacking', () => {
   for (const classId of CLASS_IDS) {
-    const reach = { melee: 190, ranged: 320, summon: 230 }[classId];
+    const reach = { melee: 190, ranged: 320, summon: 230, katana: 190 }[classId];
     for (let offset = 0; offset < 0.8; offset += 0.2) {
       const visit = arena(classId);
       const { boss, game, player, hits } = visit;
@@ -563,6 +564,7 @@ test('long fights with random input never trap the player or stop Zen', () => {
     const { boss, game, player, state } = visit;
     let held = 0;
     let idle = 0;
+    let { clock } = game;
     for (let i = 0; i < 60 * 150; i++) {
       if (i % 17 === 0) {
         game.input.keysDown.clear();
@@ -575,8 +577,10 @@ test('long fights with random input never trap the player or stop Zen', () => {
       player.ultimate.charge = 1;
       if (state.characterScreen.active) state.characterScreen.close();
       game.update();
-      held = player.captor ? held + 1 : 0;
-      idle = boss.state === 'chasing' && !boss.awaiting ? idle + 1 : 0;
+      const passed = game.clock > clock ? 1 : 0;
+      ({ clock } = game);
+      held = player.captor ? held + passed : 0;
+      idle = boss.state === 'chasing' && !boss.awaiting ? idle + passed : 0;
       assert.ok(held < 60 * 3, `${classId} held for ${held}`);
       assert.ok(idle < 60 * 6, `${classId} idle for ${idle}`);
       if (i % 15 === 0) state.render(game.ctx);
@@ -626,4 +630,14 @@ test('every skill draws every frame, from the windup to the last spark', () => {
       }
     }
   });
+});
+
+test('being thrown into a wall by a blue attack has a stun sound', () => {
+  const { game, state, boss, player } = arena();
+  const names = [];
+  game.audio.play = (name) => names.push(name);
+  CombatSystem.resolveHit(boss, player, { attackType: 'blue', clock: game.clock, world: state, multiplier: 0.1, effects: CONFIG.combat.hitEffects.red });
+  assert.ok(player.staggeredUntil > game.clock);
+  assert.ok(names.includes('redStun'));
+  names.forEach((name) => assert.ok(SOUNDS[name] ?? CONFIG.audio.samples[name], name));
 });

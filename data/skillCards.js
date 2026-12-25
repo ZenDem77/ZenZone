@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { BEASTS } from './beasts.js';
 import { PathText } from '../ui/character/PathText.js';
+import { KATANA_CARDS } from './katana/cards.js';
 
 const seconds = (value) => `${value}s`;
 const pixels = (value) => `${value} px`;
@@ -15,6 +16,7 @@ const evade = ({ slowFactor, slowDuration }) => ({
 const heavyStats = (heavy, range) => [['Full charge', seconds(heavy.chargeTime)], ['Max damage', times(CONFIG.heavyAttack.maxMultiplier.toFixed(1))], [range, pixels(heavy.range)]];
 
 const CARDS = {
+  katana: KATANA_CARDS,
   melee: ({ attack }) => ({
     attack: { title: 'Sword swing', description: 'Sweep your sword in an arc toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
     heavy: (heavy) => ({ description: 'Hold to charge, release to dash forward and strike.', stats: heavyStats(heavy, 'Dash range') }),
@@ -46,7 +48,7 @@ export function skillCards(player, simple = false) {
   const ability = (slot, source) => (source ? [{ slot, title: source.settings.name, cooldown: seconds(source.settings.cooldown), description: PathText.describe(source.settings, classDef, simple), stats: [] }] : []);
   return [
     { slot: 'attack', cooldown: seconds(player.stat('attackSpeed')), ...cards.attack },
-    { slot: 'heavy', title: 'Heavy attack', cooldown: seconds(heavy.cooldown), ...cards.heavy(heavy, Boolean(player.beasts?.guardian)) },
+    { slot: 'heavy', title: 'Heavy attack', cooldown: heavy.cooldown > 0 ? seconds(heavy.cooldown) : 'None', ...cards.heavy(heavy, Boolean(player.beasts?.guardian)) },
     {
       slot: 'dash',
       title: 'Dash',

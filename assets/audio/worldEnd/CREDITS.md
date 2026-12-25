@@ -22,3 +22,14 @@ Public domain.
 |---|---|---|
 | `rockslide.wav` | Rockfall in Yosemite National Park | https://www.nps.gov/subjects/sound/rockfall.htm |
 | `thunder-crack.wav`, `thunder-roll.wav` | Thunder in Yellowstone National Park | https://www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm |
+| `steam-roar.wav` | Black Growler steam vent in Yellowstone National Park | https://www.nps.gov/yell/learn/photosmultimedia/sounds-blackgrowler.htm |
+| `fire-crackle.wav` | Maple Fire in Yellowstone National Park, 2016 | https://www.nps.gov/yell/learn/photosmultimedia/sounds-fire.htm |
+| `lake-song.wav` | Yellowstone Lake singing | https://www.nps.gov/yell/learn/photosmultimedia/sounds-singinglake.htm |
+
+## NASA
+
+NASA content is generally not subject to copyright in the United States, and NASA asks to be acknowledged as the source.
+
+| Clip | Recording | Page |
+|---|---|---|
+| `rocket-roar.wav` | Launch of space shuttle mission STS-131 | https://www.nasa.gov/historical-sounds/ |

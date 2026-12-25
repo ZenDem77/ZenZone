@@ -151,5 +151,5 @@ test('the book only shows pages that can be used, and never hides one that is in
   assert.deepEqual(challenger, ['stats', 'level', 'skills', 'class', 'titles', 'inventory']);
   const apex = onMap(3, 80).game;
   apex.run.companion.found = true;
-  assert.deepEqual(openBook(apex).ids, CHARACTER_TABS.map(({ id }) => id));
+  assert.deepEqual(openBook(apex).ids, CHARACTER_TABS.map(({ id }) => id).filter((id) => id !== 'scroll'));
 });

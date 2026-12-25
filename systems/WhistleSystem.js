@@ -53,6 +53,7 @@ export class WhistleSystem {
 
   static mark(legend) {
     legend.called = true;
+    legend.hunts = true;
     legend.pursuit = WHISTLE.pursuit;
   }
 

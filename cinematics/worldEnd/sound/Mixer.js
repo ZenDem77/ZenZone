@@ -126,9 +126,24 @@ export class Mixer {
     return this.context.startRendering();
   }
 
+  sides(kind, { wide, shift = 0.6, from = 0, ...layer }) {
+    [-1, 1].forEach((side) => this[kind]({ ...layer, pan: side * wide, from: from + (side > 0 ? shift : 0) }));
+  }
+
+  reversed(name) {
+    const { length, sampleRate, numberOfChannels } = this.clips.get(name);
+    const buffer = this.context.createBuffer(numberOfChannels, length, sampleRate);
+    for (let channel = 0; channel < numberOfChannels; channel++) buffer.getChannelData(channel).set(this.clips.get(name).getChannelData(channel).slice().reverse());
+    return buffer;
+  }
+
   clip(layer) {
-    const { clip, at = 0, speed = 1, from = 0, length, fadeIn = 0.02, fadeOut = 0.1, level = 1, loop = false } = layer;
-    const buffer = this.clips.get(clip);
+    if (layer.wide) {
+      this.sides('clip', layer);
+      return;
+    }
+    const { clip, at = 0, speed = 1, from = 0, length, fadeIn = 0.02, fadeOut = 0.1, level = 1, loop = false, backwards = false } = layer;
+    const buffer = backwards ? this.reversed(clip) : this.clips.get(clip);
     const played = Math.min(length ?? Infinity, loop ? Infinity : (buffer.duration - from) / speed);
     const fader = this.gainNode(0, this.strip(layer));
     this.curve(fader.gain, [[0, 0], [fadeIn, level], [Math.max(fadeIn, played - fadeOut), level], [played, 0]], at);
@@ -172,6 +187,10 @@ export class Mixer {
   }
 
   noise(layer) {
+    if (layer.wide) {
+      this.sides('noise', layer);
+      return;
+    }
     const { at = 0, length, filter = 'bandpass', pitch, q = 1, speed = 1 } = layer;
     const source = this.context.createBufferSource();
     source.buffer = this.library.noiseBuffer;
@@ -219,6 +238,14 @@ export class Mixer {
         fadeOut: grain[0] * 0.7,
       });
     }
+  }
+
+  veil({ bus = 'world', points }) {
+    const { dry, send } = this.buses[bus];
+    [[dry, this.output], [send, this.room]].forEach(([from, to]) => {
+      from.disconnect();
+      from.connect(this.filter(to, 'lowpass', points, 0));
+    });
   }
 
   hush({ bus = 'world', points }) {

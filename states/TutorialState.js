@@ -1,15 +1,13 @@
-import { CombatState } from './CombatState.js';
+import { PracticeState } from './PracticeState.js';
 import { CONFIG } from '../data/config.js';
 import { PRACTICE_TABS } from '../data/characterTabs.js';
 import { getClass } from '../data/classes.js';
-import { TUTORIAL_LESSONS, TUTORIAL_UI, TUTORIAL_KEY_CODES, TUTORIAL_EXHIBITS } from '../data/tutorial.js';
-import { PracticeRoom } from '../tutorial/PracticeRoom.js';
-import { PracticeOptions } from '../tutorial/PracticeOptions.js';
+import { TUTORIAL_UI, TUTORIAL_KEY_CODES, TUTORIAL_EXHIBITS } from '../data/tutorial.js';
+import { LessonList } from '../tutorial/LessonList.js';
 import { InstructionPanel } from '../tutorial/InstructionPanel.js';
 import { GoodJobBanner } from '../tutorial/GoodJobBanner.js';
 import { HintArrow } from '../tutorial/HintArrow.js';
 import { TaskTracker } from '../tutorial/TaskTracker.js';
-import { TimingOverlay } from '../tutorial/TimingOverlay.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Speech } from '../tutorial/Speech.js';
 import { GlossaryCard } from '../tutorial/GlossaryCard.js';
@@ -21,16 +19,10 @@ import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { PathText } from '../ui/character/PathText.js';
 import { UiSounds } from '../ui/UiSounds.js';
 
-export class TutorialState extends CombatState {
+export class TutorialState extends PracticeState {
   constructor(game) {
-    super(game, CONFIG.tutorial.arena);
-    this.tracksPlaytime = false;
-    this.showsHelpButton = false;
-    this.showsCompanion = false;
-    this.allowsCharacterScreen = false;
+    super(game);
     this.characterScreen = new CharacterScreen(PRACTICE_TABS);
-    this.room = new PracticeRoom();
-    this.options = new PracticeOptions();
     this.panel = new InstructionPanel();
     this.banner = new GoodJobBanner();
     this.glossaryCard = new GlossaryCard();
@@ -42,23 +34,8 @@ export class TutorialState extends CombatState {
     this.stepIndex = 0;
     this.tracker = new TaskTracker(null, 0);
     this.idleTime = 0;
-    this.realTime = 0;
     this.phase = 'step';
     this.lastCompletionClock = -Infinity;
-    this.lastDamageClock = -Infinity;
-    this.lastHp = 0;
-  }
-
-  get progress() {
-    return this.game.tutorialProgress;
-  }
-
-  get simple() {
-    return this.progress.simpleMode;
-  }
-
-  get gameSpeed() {
-    return this.options.speed;
   }
 
   get step() {
@@ -115,7 +92,8 @@ export class TutorialState extends CombatState {
   }
 
   startLesson(lessonId) {
-    this.lesson = TUTORIAL_LESSONS.find((entry) => entry.id === lessonId && entry.steps.length > 0) ?? TUTORIAL_LESSONS[0];
+    const lessons = LessonList.for(this.classDef.id);
+    this.lesson = lessons.find((entry) => entry.id === lessonId && entry.steps.length > 0) ?? lessons[0];
     this.lastCompletionClock = -Infinity;
     this.lastDamageClock = -Infinity;
     this.buildRoom();
@@ -200,8 +178,6 @@ export class TutorialState extends CombatState {
     else this.game.changeState('TutorialHub', hubParams ?? { returnTo: 'menu', classId });
   }
 
-  loseFocus() {}
-
   pause() {
     if (this.glossaryCard.open) {
       this.glossaryCard.close();
@@ -210,8 +186,6 @@ export class TutorialState extends CombatState {
     UiSounds.emit('uiBack');
     this.leave();
   }
-
-  saveProgress() {}
 
   rewardKill(enemy) {
     this.drops.spawnFor(enemy, this.player.difficulty);
@@ -322,29 +296,13 @@ export class TutorialState extends CombatState {
     this.sound('tutorialChime');
   }
 
-  updatePracticeHp(clock) {
-    if (this.player.hp < this.lastHp) this.lastDamageClock = clock;
-    if (this.player.hp < this.player.maxHp && clock - this.lastDamageClock >= CONFIG.tutorial.hpRefillDelay) this.player.heal(this.player.maxHp);
-    this.lastHp = this.player.hp;
-  }
-
   warnWalkedThrough() {
     this.player.showFeedback(TutorialText.pick(TUTORIAL_UI.dashThrough, this.simple), CONFIG.theme.danger, this.game.clock);
-  }
-
-  startDying() {
-    this.player.heal(this.player.maxHp);
-    this.projectiles = [];
-  }
-
-  sceneSteps() {
-    return [];
   }
 
   updateRealtime(realDt) {
     this.bossPreview.update(realDt);
     super.updateRealtime(realDt);
-    this.realTime += realDt;
     this.idleTime += realDt;
     this.panel.update(realDt);
     this.banner.update(realDt);
@@ -383,8 +341,6 @@ export class TutorialState extends CombatState {
     const values = this.textValues;
     exhibit.renderCard(ctx, TutorialText.pick(card.title, this.simple, values), TutorialText.pick(card.text, this.simple, values), TutorialText.size(this.simple), this.panel.bottom);
   }
-
-  renderRunInfo() {}
 
   renderOverlay(ctx) {
     if (!this.lesson) return;
@@ -430,13 +386,6 @@ export class TutorialState extends CombatState {
     if (this.waitingForReady) return TutorialText.pick(TUTORIAL_UI.readyHint, simple);
     if (this.waitingForNext) return TutorialText.pick(TUTORIAL_UI.doneNext, simple);
     return this.tracker.progressText(this.room);
-  }
-
-  renderTimingOverlay(ctx) {
-    ctx.save();
-    this.camera.apply(ctx);
-    TimingOverlay.render(ctx, this.enemies);
-    ctx.restore();
   }
 
   renderHint(ctx) {

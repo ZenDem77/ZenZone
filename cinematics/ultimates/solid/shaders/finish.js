@@ -29,6 +29,7 @@ uniform float uTime, uExposure, uBloom, uEdge, uGrain, uSplit, uSharp, uPlain, u
 uniform vec2 uCenter;
 uniform vec4 uRing, uTear;
 uniform vec3 uTearColor, uHushTint;
+uniform vec4 uSlits[3];
 ${NOISE}${SAFE_NOISE}${AGX}
 vec3 seen(vec2 spot) { return textureLod(uTexture, clamp(spot, .0005, .9995), 0.).rgb; }
 vec3 parted(vec2 spot, vec2 shift) { return vec3(seen(spot + shift).r, seen(spot).g, seen(spot - shift).b); }
@@ -43,6 +44,11 @@ void main() {
     float side = (1. - spot.y) - seam(spot.x);
     gash = smoothstep(uTear.x * .85, uTear.x * .35, abs(side));
     spot += (side > 0. ? 1. : -.35) * vec2(-uTear.x, uTear.x * .8);
+  }
+  for (int i = 0; i < 3; i++) if (abs(uSlits[i].w) > .0001) {
+    float aside = dot(wide, uSlits[i].xy) - uSlits[i].z;
+    spot += vec2(-uSlits[i].y, uSlits[i].x) * vec2(.5625, 1.) * uSlits[i].w * (aside > 0. ? 1. : -1.);
+    gash = max(gash, smoothstep(abs(uSlits[i].w) * .10, abs(uSlits[i].w) * .03, abs(aside)));
   }
   if (uRing.w > 0.) spot += normalize(away + 1e-5) * exp(-pow((far - uRing.x) / uRing.y, 2.)) * uRing.z * uRing.w;
   vec2 middle = vSpot - .5, px = 1. / vec2(textureSize(uTexture, 0));

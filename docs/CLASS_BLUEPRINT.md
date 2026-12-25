@@ -1,6 +1,6 @@
 # ZenZone Class Blueprint
 
-Everything a new class needs, taken from the Swordsman, the Archer and the Summoner. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
+Everything a new class needs, taken from the Swordsman, the Archer, the Summoner and the Ronin. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
 
 `CLAUDE.md` rules always apply. Current numbers are in the data files and `docs/GDD.md`; if they differ from this file, the game is right and this file must be updated.
 
@@ -12,9 +12,11 @@ Ask only this. For anything left open, make a proposal and mark it as proposed.
 2. **Weapon and range:** what does it fight with, and from how far?
 3. **Space skill:** how does it answer a gold attack (block, slip away, something else), and what does success give?
 4. **Heavy attack:** what does holding and releasing left mouse do?
-5. **Two paths:** what are the two directions it can grow in?
+5. **Paths:** what are the two directions it can grow in? One straight path is fine too, if the user wants that.
 6. **For each path:** ideas for the passive, the E skill, the final class and its ultimate (what happens, and what is the one huge hit?).
 7. **Look:** colors, mood, and things to include or avoid.
+8. **Skill level:** should it be about equal for everyone, or weak in unskilled hands and strong in skilled ones? If so, how far apart?
+9. **Secrets:** should anything about it stay hidden until it is played?
 
 Propose names, numbers, minor upgrades, sounds, icons and camera work yourself.
 
@@ -33,6 +35,8 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 
 **A path may fork at the end:** `finals` in the path entry is a list, so a path can offer two final classes. Each extra one adds 1 ultimate (2D and 3D) and 1 look. Minor upgrades are shared, and changing between the two costs the same as switching paths. The Summoner's Pact path is the example.
 
+**A class may have only one path:** `paths` is a list, so one entry is enough. Class Select shows it in the middle, the Class page places its names beside the line, and the switch button with all its texts disappears. That is 1 passive, 1 E skill, 4 minor upgrades, 1 ultimate and 4 looks. The Ronin is the example.
+
 **Shared by every class, so never redesign them:** dash (2 charges), Heal, the keys, crystals and costs, stat growth, the damage function, 0.42s E cast, ultimate charge and cooldown rules, and the HUD icon layout.
 
 **Rules for the design:**
@@ -42,6 +46,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 - An ultimate deals ×10 a normal hit, all at once on the huge hit, and has one extra effect (shield, stun, weakness, pull and so on). It hits everyone in its area, does nothing without a target, and pauses the game clock.
 - Stuns, slows and weakness count half on Zen, and nothing can pull him.
 - An upgrade never changes the player's size, reach or hit area unless its text says so.
+- **A class that rewards skill** needs its own damage targets from the user, measured with `node tools/balance.mjs levels`. If it hits very large areas, give enemies other than the main target less damage (the Ronin: 50%), or groups break the balance.
 
 ## 3. The base class
 
@@ -50,7 +55,8 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | Class entry: id, name, color, weapon, range, Space skill, focus texts, stat multipliers, icons, hit and heavy sounds | `data/classes.js` |
 | Attack, Space skill, heavy attack and base stats | `classAttacks`, `classSkills`, `classHeavy`, `classStats` in `data/config.js` |
 | Player class: `attack`, `updateWeapon`, `onHeavyRelease`, `onDefendSuccess`, `wearWeapon`, weapon drawing, previews, cancel and reset | `entities/<Name>Player.js`, based on `entities/Player.js`, or on `entities/EvadePlayer.js` for a class that evades |
-| Weapon with idle, attack, charge and release animation | `entities/<Weapon>.js` |
+| Weapon with idle, attack, charge and release animation | `entities/<Weapon>.js`. For a whole body that moves with the weapon (poses, feet, hands, cloth), see `entities/katana/` |
+| A heavy attack that is not limited by a cooldown | A charge of its own with the methods of `entities/HeavyCharge.js`, such as `entities/katana/MoonCharge.js`, and `cooldown: 0` |
 | Weapon as a 3D model, used by all 3D scenes | `cinematics/worldEnd/solid/shapes/<Weapon>Model.js`, chosen in `HeroModel.js` |
 | Icons for attack, heavy, dash and Space skill, drawn as lines and shapes | `skillGlyphs` in `data/classes.js` |
 | Weapon angle in portraits, the E cut-in and the ultimate close-up | `restAngle` and both `aim` settings in `data/config.js` |
@@ -59,6 +65,15 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | Skill cards in the book | `data/skillCards.js` |
 
 The class id is saved in save files, so it can never change later. Old saves must keep loading.
+
+### A class with secrets and a guide of its own
+
+The Ronin is the example. `ownGuide: true` in the class entry does this:
+
+- The menu's lessons and practice builds leave the class out, and texts take their plain numbers from the Swordsman.
+- A text can have plain wording for one class, under the class id beside `standard` and `simple`. A lesson or step with `without: ['<id>']` is left out during that class's run.
+- The Class Select card, the glossary, tips and the first-run guide say only true, ordinary things. No lock, no "???", no "hard class". `tests/hidden.test.mjs` checks the forbidden words: add the new ones.
+- The guide itself is a page in the character book that appears by itself (`systems/BookPages.js`, `ui/character/ScrollTab.js`), with chapters that open when something first happens (`scroll/ScrollWatcher.js`, `data/katana/scrollChapters.js`), moving drawings, practice goals and a training yard. Progress is saved per slot.
 
 ### Helpers that fight beside the player
 
@@ -74,22 +89,29 @@ The Summoner's beasts are the example: `data/beasts.js`, `systems/BeastSystem.js
 ## 4. Paths, passives and E skills
 
 - **Path entry** (`data/classPaths.js`, or a file of its own such as `data/summonPaths.js`): id, name, focus texts, icon, passive, four minor upgrades, `next` with the second upgrade and its skill, and `finals`. A path can also change the heavy attack (`heavy`). A minor upgrade only changes numbers of the passive, heavy attack or skill (`target` and `changes`).
-- **Passive:** a class in `entities/passives/` based on `ClassPassive.js`, with a visible sign when it is active.
+- **Passive:** a class in `entities/passives/` based on `ClassPassive.js`, with a visible sign when it is active. A path can bring more that work beside it: list them under `senses` in the path entry, as the Ronin does (`data/katana/senses.js`).
 - **E skill:** a class in `entities/skills/` based on `ClassSkill.js`. Damage goes through `strike`. Leave nothing behind on death, on leaving, or when time stops.
 - **Cast animation:** a class in `cinematics/casts/` based on `CastArt.js`, 0.42s, with the cut-in and its own art.
+- **A skill with its own scene (optional, only when the user asks for one):** a `scene` in the skill's entry stops the game clock and plays a mini ultimate instead of a cast. The Ronin's Flicker is the example (`cinematics/flicker/`, `data/katana/flicker.js`, `data/katana/flickerSolid.js`, entry in `data/katana/paths.js`):
+  - At most half as long as an ultimate, and a little below it: one camera move, no impact frames, no breaking ground.
+  - A much shorter version when it is used again soon, always in 2D.
+  - 2D first, then 3D on the same beats. The 3D starts and ends in the game's own view with the real enemies in their real places, and any failure falls back to 2D.
+  - A `rehearsal` that draws every part once out of sight (`cinematics/SceneRehearsals.js`), so the first use does not stutter.
 - **Buffs:** anything that lasts needs `status` for the HUD (`data/statusEffects.js`) and `saveBuff` and `restoreBuff`, so it survives saving.
 - **Looks:** one entry per step in `data/classLooks.js` (or a file of its own, such as `data/summonLooks.js`): body color, headgear, cape or scarves, weapon colors, swing or shot colors. Final classes add wings, a crown or an aura. Every step must look clearly richer than the one before, and no two classes may share a body color. The 3D model is built from the same entry.
 
 ## 5. The final class and its ultimate
 
-The entry is in `data/classFinals.js` (or `data/summonFinals.js`) and the rules in `entities/ultimates/`, based on `Ultimate.js` (area in `aim` and `covers`, extra effect in `affect` or `empower`). Tune `chargeHits` with the balance tool, so the first ultimate takes about 23s of steady fighting against one target.
+The entry is in `data/classFinals.js` (or a file of its own, such as `data/katana/final.js`) and the rules in `entities/ultimates/`, based on `Ultimate.js` (area in `aim` and `covers`, extra effect in `affect` or `empower`). Tune `chargeHits` with the balance tool, so the first ultimate takes about 23s of steady fighting against one target.
 
 Every ultimate has two versions with the same rules and damage:
 
 | | 2D (backup) | 3D (default) |
 | --- | --- | --- |
-| Length | 3.45s | Longer because of the slow motion, **never more than 2× the 2D**; all seven last 5.03s |
+| Length | 3.45s | Longer because of the slow motion, **never more than 2× the 2D**; seven last 5.03s, Moonless Night about 5.5s |
 | Files | `cinematics/ultimates/<Name>Art.js` | Script in `data/ultimates/<name>.js`, scene in `cinematics/ultimates/solid/plays/<Name>Play.js`, sky and air in `shaders/sky.js` and `shaders/air.js` under the script's `kind`. Wolves and the bear are ready as 3D models in `solid/beasts/` |
+
+The 2D art can bring its own sounds (`cues` in its settings), backdrop (`renderBackdrop`), pose for the close-up (`poseFigure`) and hide the player during the strikes (`hidesPlayer`), like `MoonlessArt.js`.
 
 ### The 3D scene, at Morning grade
 
@@ -107,7 +129,7 @@ Research first, and list the sources in the reply. Use `StormPlay.js` with `data
 
 - **Slow motion** (`slow` in the script, `Tempo.js`): each class shows its own detail that is only visible when time nearly stops, such as lightning crawling down or a blade touching the ground. The weapon touches first, there is a short near-silence, then time snaps back. It needs its own camera move, hanging stones, a color mood and four kinds of sound: the slowdown, the class's own tone, the heartbeat, and the touch.
 - **After the scene:** a scar of the same shape stays on the real ground for 2.2s (`scar` and `ruin`).
-- **Must stay true:** at most 3 full flashes in any second, also with Reduced Flashes. The hero and the targets stay visible: nothing may block the camera. Damage numbers never cover each other. Nothing new shows up in the impact frames. If the 3D fails at any moment, the 2D carries on from there. Ultimates cannot be skipped.
+- **Must stay true:** at most 3 full flashes in any second, also with Reduced Flashes. The hero and the targets stay visible: nothing may block the camera. Damage numbers never cover each other and stay under 1.75× their usual size. Nothing new shows up in the impact frames. If the 3D fails at any moment, the 2D carries on from there. Ultimates cannot be skipped.
 - **Speed:** test all five quality levels in `data/ultimates/solid.js`.
 
 ## 6. Sounds
@@ -116,7 +138,7 @@ Every action gets its own sound in the same part of the work: attack, hit, heavy
 
 - Recipes and recordings go in files of their own, such as `data/summonSounds.js` and `data/summonRecordings.js` for play and `data/beastSceneSounds.js` and `data/beastSceneRecordings.js` for the 3D scenes, joined in `data/sounds.js` and `data/recordings.js`.
 - Follow "Big-moment sound" in GDD §12.1: deep bass, a real recording and a tone, with silence just before the hit.
-- Give each class its own material (steel, wood, glass, wind and so on). No drum-like sounds except the heartbeat.
+- Give each class its own material (steel, wood, glass, wind and so on). A hit can sound different on armor, stone, wood and ice (`sounds.on` in the class entry, `material` in `data/enemies.js`). No drum-like sounds except the heartbeat.
 - Only free recordings, each listed in the `CREDITS.md` next to the clips.
 - A sound that plays more than 4 times at once needs its own `voices` value, or some are dropped.
 
@@ -129,16 +151,16 @@ Every action gets its own sound in the same part of the work: attack, hit, heavy
 
 ## 8. Code that knows each class by name
 
-Adding the Summoner made the game ready for more classes. A fourth one still has to be added here:
+The Summoner and the Ronin made the game ready for more classes. A fifth one still has to be added here:
 
-- **Class Select** (`states/ClassSelectState.js`, `menus.classSelect` in `data/config.js`): three cards of 376 px fill the screen. Four or more need pages.
-- **Settings by class id:** `restAngle` and both `aim` settings, `classAttacks`, `classHeavy` and `classStats` in `data/config.js`, skill cards, lesson texts, and the hero's looks in `data/worldEnd/heroModel.js`.
+- **Class Select** has pages (`ui/CardPager.js`), so it needs nothing.
+- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, skill cards (`data/skillCards.js`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Ronin's attack, heavy attack and stats are in its own folder instead of `data/config.js`; do the same for new classes.
 - **Weapon by class:** `HeroModel.js`, `render/LaidWeapon.js`, and `hero.reach` in `UltimateSolid.js`.
 - **Enemy strength** no longer depends on the list of classes: `statGrowth.reference` in `data/config.js` stays as it is.
-- **Tools:** the buttons in `tools/classUltimates/`, `tools/morning/` and `tools/ultimates/`, and the distances in `tools/balance.mjs`.
+- **Tools:** the buttons in `tools/classUltimates/`, `tools/morning/` and `tools/ultimates/`, and the distances and the bots in `tools/balance/`.
 - **Tests** loop over `CLASSES`, so a new class is covered by most of them at once.
 
-Search for `melee`, `ranged`, `summon`, `.sword`, `.bow` and `.staff` before starting, in case this list is out of date.
+Search for `melee`, `ranged`, `summon`, `katana`, `.sword`, `.bow` and `.staff` before starting, in case this list is out of date.
 
 ## 9. Phone version
 
@@ -149,7 +171,7 @@ Follow GDD §16. Every new skill and ultimate must work with one tap that aims b
 Do one part, explain it briefly, say how to test it, and wait for approval before the next.
 
 1. **Design:** the answers from §1 as a short spec in `docs/specs/`, with names and first numbers. No code yet.
-2. **Base class:** §8, then attack, heavy attack, Space skill, look, sounds, Class Select card, lessons and Zen fight.
+2. **Base class:** §8, then attack, heavy attack, Space skill, look, sounds, Class Select card, lessons and Zen fight. Judge the moves in the move lab (`tools/moves/index.html`, moves in `tools/moves/moves.js`) beside a current class before they go into the game.
 3. **Paths:** first upgrades, passives, looks and minor upgrades 1 and 2.
 4. **E skills:** second upgrades, cast animations and minor upgrades 3 and 4.
 5. **Final classes:** looks, ultimate rules and the 2D ultimates.
@@ -159,8 +181,8 @@ Do one part, explain it briefly, say how to test it, and wait for approval befor
 ## 11. Before a part is done
 
 - `node tools/check.mjs` passes. New tests cover the numbers of each passive, skill and ultimate, saving and loading, and every step of the class.
-- `node tools/balance.mjs`: single-target damage stays within the range of the current classes. At the final class with all minor upgrades that is about 2.1 to 2.9 normal hits per second.
-- Screenshots of every look, skill and key moment have been looked at, with other enemies, rocks and the HUD around, and no text is covered.
+- `node tools/balance.mjs`: single-target damage stays within the range of the current classes. At the final class with all minor upgrades that is about 2.1 to 2.9 normal hits per second. A class that rewards skill is measured with `levels` instead, against the targets agreed with the user.
+- Screenshots of every look, skill and key moment have been looked at, with other enemies, rocks and the HUD around, and no text is covered. A class that ends its defense beside the attacker places its text with `clearSpot` in `effects/DamageNumberSystem.js`, so it never meets the damage number.
 - The 3D ultimates run without browser errors, and their speed, flashes and loudness have been measured.
-- GDD updated: §4 (class tables), §5 and §6 if keys or combat change, §12 (visuals), §12.1 (sounds), §13 (new files) and §15 (what the user still has to judge).
+- GDD updated: §4 (class tables), §5 and §6 if keys or combat change, §7.1 (stats), §12 (visuals), §12.1 (sounds), §13 (new files) and §15 (what the user still has to judge).
 - The reply says what could not be checked, such as how sounds feel.

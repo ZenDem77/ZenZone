@@ -19,13 +19,14 @@ export class AmbienceSystem {
       this.audio.syncBeds(this.audio.canPlay ? state.beds ?? {} : {});
       return;
     }
-    const wanted = { [area.bed]: { level: state.paused || state.hushed ? this.settings.pausedLevel : 1 } };
     const active = !state.paused && !state.cinematic && !state.dying && player.alive;
+    const wanted = { [area.bed]: { level: (state.paused || state.hushed ? this.settings.pausedLevel : 1) * (active ? 1 - player.hush(clock) : 1) } };
     if (active) {
       this.addEmitters(wanted, state, player);
       const wading = state.water.wading(player);
       if (wading > 0) wanted.wading = { level: wading };
-      if (player.heavy.isFull(clock)) wanted.heavyHold = { level: 1 };
+      const held = player.heldSound(clock);
+      if (held) wanted[held.name] = { level: held.level };
       this.playDetails(realDt, area, state, player);
       this.playHeartbeat(realDt, player);
     }

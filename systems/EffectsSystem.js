@@ -10,12 +10,14 @@ export class EffectsSystem {
     this.worldEffects = [];
     this.screenEffects = [];
     this.gameEffects = [];
+    this.gusts = [];
   }
 
   clear() {
     this.worldEffects = [];
     this.screenEffects = [];
     this.gameEffects = [];
+    this.gusts = [];
   }
 
   burst(x, y, color) {
@@ -79,6 +81,10 @@ export class EffectsSystem {
     this.worldEffects.push(new ShockwaveEffect(x, y, color, settings));
   }
 
+  gust(x, y, radius, time) {
+    this.gusts.push({ x, y, radius, left: time });
+  }
+
   add(effect) {
     this.worldEffects.push(effect);
     return effect;
@@ -100,6 +106,8 @@ export class EffectsSystem {
   update(realDt) {
     this.worldEffects.forEach((effect) => effect.update(realDt));
     this.screenEffects.forEach((effect) => effect.update(realDt));
+    this.gusts.forEach((gust) => { gust.left -= realDt; });
+    this.gusts = this.gusts.filter(({ left }) => left > 0);
     this.worldEffects = this.worldEffects.filter((effect) => effect.alive);
     this.screenEffects = this.screenEffects.filter((effect) => effect.alive);
   }
@@ -111,6 +119,10 @@ export class EffectsSystem {
 
   renderGame(ctx) {
     this.gameEffects.forEach((effect) => effect.render(ctx));
+  }
+
+  renderUnder(ctx) {
+    this.worldEffects.forEach((effect) => effect.renderUnder?.(ctx));
   }
 
   renderWorld(ctx) {

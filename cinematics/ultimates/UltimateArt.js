@@ -74,6 +74,12 @@ export class UltimateArt {
     ctx.restore();
   }
 
+  get hidesPlayer() {
+    return false;
+  }
+
+  poseFigure() {}
+
   renderGround() {}
 
   renderStrikes(ctx, share) {

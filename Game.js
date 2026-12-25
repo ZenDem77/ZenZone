@@ -15,6 +15,7 @@ import { MemoryState } from './states/MemoryState.js';
 import { NameState } from './states/NameState.js';
 import { TutorialState } from './states/TutorialState.js';
 import { TutorialHubState } from './states/TutorialHubState.js';
+import { YardState } from './states/YardState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Run } from './world/Run.js';
 import { CheckpointSystem } from './systems/CheckpointSystem.js';
@@ -28,6 +29,7 @@ import { AmbienceSystem } from './systems/AmbienceSystem.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
+import { SceneRehearsals } from './cinematics/SceneRehearsals.js';
 import { UltimateSet } from './cinematics/ultimates/solid/UltimateSet.js';
 import { Canvas3D } from './cinematics/worldEnd/solid/gl/Canvas3D.js';
 import { FirstRunGuide } from './guide/FirstRunGuide.js';
@@ -58,6 +60,7 @@ export class Game {
     this.input = new InputSystem(canvas, () => this.clock);
     this.time = new TimeSystem();
     this.ultimates = new UltimateSet();
+    this.rehearsals = new SceneRehearsals();
     this.run = null;
     SaveSystem.migrateLegacySave();
     if (CONFIG.statDebug) StatSystem.printDebug();
@@ -86,6 +89,7 @@ export class Game {
       Memory: new MemoryState(this),
       Tutorial: new TutorialState(this),
       TutorialHub: new TutorialHubState(this),
+      Yard: new YardState(this),
     };
     this.currentState = null;
     this.currentStateName = '';
@@ -181,6 +185,15 @@ export class Game {
     this.currentState.comeBack();
   }
 
+  openYard({ id, page }) {
+    this.suspended = { state: this.currentState, name: this.currentStateName, clock: this.clock };
+    this.changeState('Yard', { id, page, reader: this.run.player });
+  }
+
+  closeYard() {
+    this.returnToSuspended();
+  }
+
   openMemory(id, { run = this.run, onClose = null } = {}) {
     this.suspended = { state: this.currentState, name: this.currentStateName, clock: this.clock, onClose };
     this.changeState(id === 'ending' ? 'Ending' : 'Memory', { id, run });
@@ -211,6 +224,10 @@ export class Game {
     this.clock = clock;
     this.noteSave(saved);
     return saved;
+  }
+
+  saveScroll() {
+    if (this.run.slot) SaveSystem.saveScroll(this.run.slot, this.run.scroll.serialize());
   }
 
   noteSave(saved) {
@@ -316,9 +333,10 @@ export class Game {
       return;
     }
     if (this.currentState.cinematic) {
+      const { keepsInput } = this.currentState;
       this.currentState.updateCinematic(this.step);
       this.currentState.updateRealtime(this.step);
-      this.input.endTick();
+      if (!keepsInput) this.input.endTick();
       this.updatesThisSecond++;
       return;
     }

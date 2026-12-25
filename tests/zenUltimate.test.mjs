@@ -19,7 +19,7 @@ import { LevelBadge } from '../ui/LevelBadge.js';
 
 const { when, meter, warning, spots, hit, parry } = ZEN_ULTIMATE;
 const { beats } = FLAT;
-const CLASS_IDS = ['melee', 'ranged', 'summon'];
+const CLASS_IDS = ['melee', 'ranged', 'summon', 'katana'];
 const each = (name, check) => [['2D', 'flat'], ['3D', 'solid']].forEach(([label, version]) => test(`${name} (${label})`, () => check(version)));
 const near = (value, expected, slack = 0.02) => assert.ok(Math.abs(value - expected) < slack, `${value} instead of ${expected}`);
 const until = (game, ready, seconds = 12) => {
@@ -140,6 +140,39 @@ test('he cannot be beaten before he has used it', async () => {
   fall({ ...visit, scene: state.worldEnd });
   DamageSystem.deal(player, boss, { flat: boss.maxHp, clock: game.clock, world: state });
   assert.equal(boss.alive, false);
+});
+
+test('he cannot be beaten while his stage is still being built, and uses it as soon as it stands', async () => {
+  const visit = await calm();
+  const { game, state, boss, player } = visit;
+  const { score } = state.backstage.set;
+  state.backstage.set.score = null;
+  try {
+    for (let hit = 0; hit < 3; hit++) DamageSystem.deal(player, boss, { flat: boss.maxHp * 2, clock: game.clock, world: state });
+    near(boss.hp / boss.maxHp, when.floor, 0.001);
+    player.guard(game.clock, 60);
+    run(game, 3);
+    assert.equal(boss.ultimate.casting, false);
+    assert.ok(boss.alive);
+  } finally {
+    state.backstage.set.score = score;
+  }
+  until(game, () => state.worldEnd, 12);
+});
+
+test('a soundtrack that never gets ready only costs him the sound, not his ultimate', async () => {
+  const visit = await calm();
+  const { game, state, boss, player } = visit;
+  const { score } = state.backstage.set;
+  state.backstage.set.score = null;
+  player.guard(game.clock, 60);
+  try {
+    boss.hp = boss.maxHp * when.floor;
+    until(game, () => state.worldEnd, when.patience + 16);
+    assert.ok(state.backstage.set.score);
+  } finally {
+    state.backstage.set.score = score;
+  }
 });
 
 test('without its stage he can still be beaten, and never tries it', async () => {
@@ -445,4 +478,17 @@ each('the stage is only built once', async (version) => {
   assert.ok(state.backstage instanceof Backstage);
   assert.equal(state.backstage.set.version, version);
   assert.equal(state.backstage.steps(state).length, 0);
+});
+
+test('his ultimate starts silently if its soundtrack is still missing when the warning ends', async () => {
+  const { state, boss } = await apexRoom();
+  const { set } = state.backstage;
+  const { score } = set;
+  set.score = null;
+  try {
+    state.startWorldEnd(boss.ultimate);
+    assert.ok(state.worldEnd);
+  } finally {
+    set.score = score;
+  }
 });

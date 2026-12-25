@@ -8,6 +8,7 @@ import { StoryLog } from './StoryLog.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { KEEPSAKE_IDS } from '../data/keepsakes.js';
 import { GuideRecord } from '../guide/GuideRecord.js';
+import { ScrollRecord } from '../scroll/ScrollRecord.js';
 
 export class Run {
   constructor(classId, slot) {
@@ -22,6 +23,7 @@ export class Run {
     this.crystalsClaimed = [];
     this.legendsSinceCrystal = 0;
     this.guide = GuideRecord.completed();
+    this.scroll = new ScrollRecord();
     this.discoveries = new Discoveries();
     this.gates = new GateBoard();
     this.quests = new QuestLog();
@@ -43,6 +45,7 @@ export class Run {
     run.crystalsClaimed = [...data.crystalsClaimed];
     run.legendsSinceCrystal = data.legendsSinceCrystal;
     run.guide = new GuideRecord(data.guide);
+    run.scroll = new ScrollRecord(data.scroll);
     run.discoveries = new Discoveries(data.discoveries);
     run.gates = new GateBoard(data.gates);
     run.quests = new QuestLog(data.quests);

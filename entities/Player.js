@@ -278,10 +278,10 @@ export class Player {
     if (world.goldHitIn(this) > CONFIG.defend.window * world.focusScale() + CONFIG.loop.timeEpsilon) this.defend = null;
   }
 
-  tryDefend(attacker, clock, world) {
+  tryDefend(attacker, clock, world, source = attacker) {
     if (!this.isDefending() || this.isStaggered(clock)) return false;
     this.rewardDefense(clock, world);
-    this.onDefendSuccess(attacker, clock, world);
+    this.onDefendSuccess(attacker, clock, world, source);
     return true;
   }
 
@@ -391,6 +391,14 @@ export class Player {
     const active = this.healSkill.isActive(clock);
     if (this.healSounding && !active) world.sound(this.healSkill.broken ? 'healBreak' : 'healDone');
     this.healSounding = active;
+  }
+
+  heldSound(clock) {
+    return this.heavy.isFull(clock) ? { name: 'heavyHold', level: 1 } : null;
+  }
+
+  hush() {
+    return 0;
   }
 
   updateChargeSound(clock, world) {
@@ -757,9 +765,20 @@ export class Player {
   render(ctx, clock) {
     this.look?.renderAura(ctx, this, clock);
     this.passive?.render(ctx, clock);
-    const charge = this.heavyVisual.bodyPose(this, clock);
     const stunned = this.isStaggered(clock);
     ctx.save();
+    this.renderFigure(ctx, clock, stunned);
+    ctx.restore();
+    this.healAura.render(ctx, this.x, this.y, this.radius, this.healGlowStrength());
+    if (stunned) this.renderStagger(ctx, clock);
+    this.heavyVisual.render(ctx, this, clock);
+    this.pathSkill?.render(ctx, clock);
+    this.ultimate?.render(ctx, clock);
+    this.renderEffects(ctx, clock);
+  }
+
+  renderFigure(ctx, clock, stunned) {
+    const charge = this.heavyVisual.bodyPose(this, clock);
     if (charge) ctx.translate(charge.offsetX, charge.offsetY);
     this.applyStunTransform(ctx, clock, stunned);
     ctx.globalAlpha = this.isDashInvincible(clock) ? 0.45 : 1;
@@ -775,14 +794,6 @@ export class Player {
     this.look?.renderFront(ctx, this, clock);
     if (this.inStance(clock)) this.renderStanceOutline(ctx);
     if (!this.unarmed) this.renderWeaponFront(ctx, clock);
-    ctx.restore();
-    this.healAura.render(ctx, this.x, this.y, this.radius, this.healGlowStrength());
-    if (stunned) this.renderStagger(ctx, clock);
-    this.heavyVisual.render(ctx, this, clock);
-    this.pathSkill?.render(ctx, clock);
-    this.ultimate?.render(ctx, clock);
-    this.renderEffects(ctx, clock);
-    this.renderFeedback(ctx, clock);
   }
 
   renderSilhouette(ctx, clock) {
@@ -799,6 +810,14 @@ export class Player {
     ctx.restore();
   }
 
+  get feedbackLift() {
+    return 0;
+  }
+
+  get feedbackSpot() {
+    return { x: this.x, y: this.y - this.radius - CONFIG.feedback.textLift - this.feedbackLift };
+  }
+
   renderFeedback(ctx, clock) {
     if (!this.feedback || clock < this.feedback.startsAt || clock >= this.feedback.until) return;
     const remaining = (this.feedback.until - clock) / CONFIG.feedback.textDuration;
@@ -810,9 +829,10 @@ export class Player {
     ctx.font = `bold 20px ${CONFIG.theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const y = this.y - this.radius - 22 - (1 - remaining) * 16;
-    ctx.strokeText(this.feedback.text, this.x, y);
-    ctx.fillText(this.feedback.text, this.x, y);
+    const { x, y } = this.feedbackSpot;
+    const risen = y - (1 - remaining) * CONFIG.feedback.textRise;
+    ctx.strokeText(this.feedback.text, x, risen);
+    ctx.fillText(this.feedback.text, x, risen);
     ctx.restore();
   }
 

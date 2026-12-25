@@ -24,6 +24,19 @@ test('damage uses the attack multipliers and the level factor limits', () => {
   assert.ok(Math.abs(DamageSystem.calculate(fighter(1, { damage: 100 }), fighter(100, {}), 'normal') - 100 * CONFIG.damage.levelFactorMin) < 1e-9);
 });
 
+test('a higher level protects enemies from the player by 30% at most on Casual and Challenger, and by 70% on Apex', () => {
+  for (const [difficulty, least] of [[1, 0.7], [2, 0.7], [3, 0.3]]) {
+    const spawner = new SpawnSystem(null);
+    spawner.setDifficulty(CONFIG.difficulty.levels[difficulty - 1], difficulty);
+    for (const tierId of ['common', 'elite', 'legend']) {
+      const enemy = spawner.createEnemy(tierId, { x: 0, y: 0 }, 60);
+      enemy.stat = () => 0;
+      assert.ok(Math.abs(DamageSystem.calculate(fighter(1, { damage: 100 }), enemy, 'normal') - 100 * least) < 1e-9, `${tierId} on ${difficulty}`);
+      assert.ok(Math.abs(DamageSystem.calculate(fighter(55, { damage: 100 }), enemy, 'normal') - 85) < 1e-9);
+    }
+  }
+});
+
 test('damage never drops below the minimum', () => {
   assert.equal(DamageSystem.calculate(fighter(1, { damage: 0 }), fighter(1, { defense: 1e9 }), 'normal'), CONFIG.damage.minDamage);
 });

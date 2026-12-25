@@ -52,7 +52,7 @@ test('faces follow what the enemy is doing', () => {
   assert.equal(face(), 'surprised');
   for (const type of ['normal', 'red', 'gold']) {
     enemy.state = 'chasing';
-    enemy.forceAttack(state.player, type, 'lunge');
+    enemy.forceAttack(state, type, 'lunge');
     game.update();
     assert.equal(face(), COMBAT_FACES.windup[type]);
   }

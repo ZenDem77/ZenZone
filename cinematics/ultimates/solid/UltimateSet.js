@@ -33,8 +33,13 @@ export class UltimateSet {
     return !SceneMode.flat && !this.trouble;
   }
 
-  static lookOf({ player }) {
-    return player?.ultimate?.settings.solid ? [player.classDef.id, ...player.path].join('-') : null;
+  static settingsOf({ player }) {
+    if (player?.ultimate?.settings.solid) return player.ultimate.settings;
+    return player?.pathSkill?.settings.scene?.stage ?? null;
+  }
+
+  static lookOf(state) {
+    return UltimateSet.settingsOf(state) ? [state.player.classDef.id, ...state.player.path].join('-') : null;
   }
 
   static firstLevel(scale) {
@@ -53,7 +58,7 @@ export class UltimateSet {
     this.followChoice();
     const look = UltimateSet.lookOf(state);
     if (!this.isWanted || !look || this.isReady(state)) return [];
-    const { settings } = state.player.ultimate;
+    const settings = UltimateSet.settingsOf(state);
     const work = [
       () => { this.picture = new UltimateSolid(UltimateSet.firstLevel(this.scale), settings); },
       ...Object.keys(UltimateSolid.sources(settings.solid.script.kind)).map((name) => () => this.picture.compile(name)),
@@ -95,17 +100,17 @@ export class UltimateSet {
   rehearse(state) {
     const { player } = state;
     const spot = { x: player.x, y: player.y };
-    const { settings } = player.ultimate;
+    const settings = UltimateSet.settingsOf(state);
     const trial = { settings, origin: spot, center: spot, angle: 0, targets: [] };
     this.picture.open(state, trial);
     this.inkFrames = new InkFrames(new settings.art.type(trial));
   }
 
-  begin(state, ultimate) {
-    if (!ultimate.settings.solid || !this.isReady(state)) return null;
+  begin(state, ultimate, solid = ultimate.settings.solid) {
+    if (!solid || !this.isReady(state)) return null;
     try {
       this.picture.dress(state.player);
-      this.picture.open(state, ultimate);
+      this.picture.open(state, ultimate, solid);
       return this.picture;
     } catch (error) {
       this.fail(error);
@@ -166,6 +171,10 @@ export class UltimateSet {
   }
 
   withBuff({ player: { ultimate }, game: { clock } }, draw) {
+    if (!ultimate) {
+      draw();
+      return;
+    }
     const had = ultimate.status(clock) !== null;
     if (!had) ultimate.empower(clock);
     const lent = !had && ultimate.status(clock) !== null;

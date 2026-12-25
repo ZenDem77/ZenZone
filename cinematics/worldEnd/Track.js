@@ -19,6 +19,17 @@ export class Track {
     return Track.blend(a, b, Track.ease(kind, (time - from) / (to - from)));
   }
 
+  static travel(keys, time, step = 0.1) {
+    let sum = 0;
+    for (let at = keys[0][0]; at < time; at += step) sum += Track.at(keys, at) * Math.min(step, time - at);
+    return sum;
+  }
+
+  static brake(from, speed, to, share) {
+    const late = share * share * (3 - 2 * share);
+    return from + (to - from) * late + speed * share * (1 - share) ** 2;
+  }
+
   static blend(a, b, share) {
     return Array.isArray(a) ? a.map((value, index) => value + (b[index] - value) * share) : a + (b - a) * share;
   }

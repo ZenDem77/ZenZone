@@ -118,6 +118,14 @@ export class BossRoomState extends CombatState {
     return this.backstage.ready;
   }
 
+  get worldEndPromised() {
+    return this.backstage.promised;
+  }
+
+  hurryWorldEnd() {
+    this.backstage.hurry();
+  }
+
   get worldEnd() {
     return this.ultimateScene instanceof WorldEnd ? this.ultimateScene : null;
   }
@@ -410,6 +418,7 @@ export class BossRoomState extends CombatState {
     this.outro.renderWorld(ctx);
     this.renderGuest(ctx);
     this.effects.renderWorld(ctx);
+    this.player.renderFeedback(ctx, clock);
     this.damageNumbers.render(ctx);
     ctx.restore();
     ctx.save();

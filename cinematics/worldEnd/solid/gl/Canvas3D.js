@@ -3,9 +3,9 @@ import { LENS } from '../../../../data/worldEnd/lens.js';
 import { SceneTrouble } from '../../../SceneTrouble.js';
 
 export class Canvas3D {
-  constructor() {
+  constructor(context = LENS.context) {
     this.element = document.createElement('canvas');
-    const gl = Canvas3D.open(this.element);
+    const gl = Canvas3D.open(this.element, context);
     this.gl = gl;
     this.parallel = gl.getExtension('KHR_parallel_shader_compile');
     this.empty = gl.createVertexArray();
@@ -13,8 +13,8 @@ export class Canvas3D {
     this.resize(1);
   }
 
-  static open(element) {
-    const gl = element.getContext('webgl2', LENS.context);
+  static open(element, context = LENS.context) {
+    const gl = element.getContext('webgl2', context);
     if (!gl) throw new SceneTrouble('missing', 'This browser has no fast WebGL 2');
     if (!LENS.bright.some((name) => gl.getExtension(name))) throw new SceneTrouble('missing', 'This graphics card cannot draw bright light');
     return gl;
@@ -110,6 +110,12 @@ export class Canvas3D {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  square() {
+    const { gl } = this;
+    gl.bindVertexArray(this.empty);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
   glowing(draw) {
     const { gl } = this;
     gl.enable(gl.BLEND);
@@ -151,8 +157,13 @@ export class Canvas3D {
     gl.disable(gl.DEPTH_TEST);
   }
 
-  bloom(source, { shrink, grow }) {
-    const { gl, chain } = this;
+  bloom(source, programs) {
+    this.gather(source, programs);
+    this.spread(programs);
+  }
+
+  gather(source, { shrink }) {
+    const { chain } = this;
     let from = source;
     shrink.use({ uTexture: { unit: 0 } });
     chain.forEach((to, index) => {
@@ -162,6 +173,10 @@ export class Canvas3D {
       this.cover();
       from = to;
     });
+  }
+
+  spread({ grow }) {
+    const { gl, chain } = this;
     grow.use({ uTexture: { unit: 0 } });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);

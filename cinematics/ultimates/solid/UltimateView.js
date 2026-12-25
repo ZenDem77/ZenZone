@@ -57,7 +57,7 @@ export class UltimateView {
     const placed = [];
     return this.cinematic.state.damageNumbers.numbers.map((number) => {
       const { x, y, depth, scale } = eye.project(ground.place(number, view.numberHigh));
-      const size = Math.max(view.numberSize, scale / unit);
+      const size = Math.min(view.numberMost, Math.max(view.numberSize, scale / unit));
       const tall = number.size * size * view.numberGap * Math.max(...number.style.pop.map((key) => key.scale));
       const wide = tall * number.text.length * 0.6;
       const edge = view.numberEdge + wide / 2;

@@ -4,6 +4,7 @@ import { newRun } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { CLASSES } from '../data/classes.js';
 import { CLASS_LOOKS } from '../data/classLooks.js';
+import { KATANA_FIGURES } from '../data/katana/figure.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 
 const luminance = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
@@ -16,7 +17,7 @@ test('every upgraded class has its own look, and no look is left over', () => {
   const { outlineColor } = CONFIG.player;
   const bodies = Object.values(CLASS_LOOKS).map((look) => look.color);
   assert.equal(new Set([...bodies, ...CLASSES.map(({ color }) => color)]).size, bodies.length + CLASSES.length);
-  assert.ok(Object.values(CLASS_LOOKS).every((look) => look.accent && look.weapon && luminance(look.color) > luminance(outlineColor)));
+  assert.ok(Object.entries(CLASS_LOOKS).every(([id, look]) => look.accent && (look.weapon || KATANA_FIGURES[id]) && luminance(look.color) > luminance(outlineColor)));
 });
 
 test('the look changes at major upgrades only, and never changes size or reach', () => {

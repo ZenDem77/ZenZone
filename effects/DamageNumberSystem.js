@@ -46,6 +46,15 @@ export class DamageNumberSystem {
     if (this.numbers.length > settings.maxActive) this.numbers.splice(0, this.numbers.length - settings.maxActive);
   }
 
+  clearSpot(owner, target, { lift, half, clear, near, edge }) {
+    const { spawnOffset, rise } = this.settings;
+    const { left, right, top } = this.camera.visibleBounds();
+    const beside = target.radius > 0 && Math.hypot(target.x - owner.x, target.y - owner.y) < near + target.radius;
+    const above = Math.min(owner.y - owner.radius - lift, beside ? target.y - target.radius - spawnOffset - rise - clear : Infinity);
+    const below = Math.max(owner.y + owner.radius, beside ? target.y + target.radius : -Infinity) + clear;
+    return { x: Math.min(right - half, Math.max(left + half, owner.x)), y: above > top + edge ? above : below };
+  }
+
   isOnScreen(x, y, size) {
     const view = this.camera.visibleBounds();
     return x + size > view.left && x - size < view.right && y + size > view.top && y - size - this.settings.rise < view.bottom;

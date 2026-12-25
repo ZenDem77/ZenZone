@@ -7,11 +7,13 @@ import { BowModel } from './BowModel.js';
 import { CapeCloth } from './CapeCloth.js';
 import { HeroAura } from './HeroAura.js';
 import { HeroGear } from './HeroGear.js';
+import { KatanaDress } from './KatanaDress.js';
+import { KatanaModel } from './KatanaModel.js';
 import { Shapes } from './Shapes.js';
 import { StaffModel } from './StaffModel.js';
 import { SwordModel } from './SwordModel.js';
 
-const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel };
+const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, katana: KatanaModel };
 
 export class HeroModel {
   constructor(gl, hero) {
@@ -24,7 +26,7 @@ export class HeroModel {
     this.shelf = new MeshShelf(gl);
     this.ball = this.shelf.mesh(Shapes.ball(4));
     this.cape = look.cape ? new CapeCloth(this.shelf, look.cape) : null;
-    this.gear = new HeroGear(this.shelf, look, hero.radius);
+    this.gear = hero.puppet.katana ? new KatanaDress(this.shelf, hero) : new HeroGear(this.shelf, look, hero.radius);
     this.aura = new HeroAura(this.shelf, look.aura, hero.radius);
     this.weapon = new WEAPONS[Object.keys(WEAPONS).find((name) => hero.puppet[name])](this.shelf, hero);
   }
@@ -60,9 +62,9 @@ export class HeroModel {
     const pieces = [
       { ...ball([0, HERO_MODEL.center, 0], 1, this.skin), skin: true },
       ...hands.filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
-      ...this.gear.pieces(this.ball, rise, time),
+      ...this.gear.pieces(this.ball, rise, time, { hands, wind }),
       ...this.aura.pieces(rise, time),
-      ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame: part.place ? Frame.join(frame, part.place) : frame })),
+      ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame: part.frame ?? (part.place ? Frame.join(frame, part.place) : frame) })),
     ];
     this.cape?.update(time, wind);
     this.armed = armed;

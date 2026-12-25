@@ -31,6 +31,7 @@ const CASES = {
   greatHunt: ['wildSovereign', ({ player, clock }) => player.ultimate.empower(clock)],
   fallingMountain: ['titanWarden', ({ player, clock }) => player.ultimate.empower(clock)],
   oneHeart: ['wildheart', ({ player, clock }) => player.ultimate.empower(clock)],
+  unbroken: ['kensei', ({ state, player, clock }) => player.passive.onDefense(clock, state)],
   eyeOfTheStorm: ['stormlord', ({ player, clock }) => player.ultimate.empower(clock)],
   stun: ['astralHunter', ({ player, clock }) => Object.assign(player, { staggeredUntil: clock + 1, staggerDuration: 1 })],
   chilled: ['astralHunter', ({ state }) => { state.groundSpeed = () => 0.6; }],

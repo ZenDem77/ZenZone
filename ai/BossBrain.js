@@ -4,6 +4,7 @@ import { BossHabits } from './BossHabits.js';
 import { EnemyBrain } from './EnemyBrain.js';
 
 const UNFEINTED = ['skill', 'surge'];
+const UNSENSED = ['skill', 'script'];
 
 export class BossBrain extends EnemyBrain {
   constructor(enemy, profile) {
@@ -23,32 +24,95 @@ export class BossBrain extends EnemyBrain {
     return { ...BOSS_AI.surge, ...this.enemy.moves.surge?.pace };
   }
 
-  observe(player, dt) {
+  observe(player, dt, world) {
     this.habits.watch(player, dt);
+    this.lookAhead(world);
+  }
+
+  lookAhead(world) {
+    const { enemy, combo } = this;
+    if (enemy.state !== 'recovery' || !combo || enemy.foresight.waiting || this.mustWait(world) || world.player.isStaggered(world.game.clock)) return;
+    const early = this.earlyFor(combo, world);
+    if (early === 0 || enemy.recoveryEndsAt - enemy.time > early) return;
+    const seen = this.perceived();
+    const distance = Math.hypot(seen.x - enemy.x, seen.y - enemy.y);
+    if (seen.alive && this.inReach(seen, distance, world)) this.decide(distance, world, enemy.recoveryEndsAt);
+  }
+
+  mustWait() {
+    return false;
+  }
+
+  earlyFor(combo, world) {
+    const { move } = BossBrain.entry(combo.moves[this.step]);
+    return UNSENSED.includes(this.enemy.moves[move].style) ? 0 : world.player.zanshin?.settings.lead ?? 0;
+  }
+
+  inReach(seen, distance, world, extra = 0) {
+    const { reach, blind = false } = this.enemy.moves[BossBrain.entry(this.combo.moves[this.step]).move];
+    return distance <= reach + extra && (blind || this.enemy.hasClearShot(seen, world));
   }
 
   engage(dt, seen, distance, world) {
     const { enemy } = this;
     this.turnFacing(seen, dt);
-    if (world.player.isStaggered(world.game.clock)) this.restUntil = Math.max(this.restUntil, enemy.time + BOSS_AI.mercy);
-    if (enemy.time < this.restUntil) {
+    if (world.player.isStaggered(world.game.clock)) {
+      this.restUntil = Math.max(this.restUntil, enemy.time + BOSS_AI.mercy);
+      enemy.foresight.drop();
+    }
+    if (enemy.foresight.waiting) {
+      this.linger(dt, seen, distance, world);
+      return;
+    }
+    const lead = world.player.zanshin?.settings.lead ?? 0;
+    if (enemy.time < this.restUntil - lead) {
       this.reposition(dt, seen, distance, world);
       return;
     }
     if (!this.combo) this.begin(this.pickCombo(seen, distance, world));
-    const { move: id, hold = 0 } = BossBrain.entry(this.combo.moves[this.step]);
-    const { reach, blind = false } = enemy.moves[id];
+    const early = this.earlyFor(this.combo, world);
+    const resting = enemy.time < this.restUntil;
+    if (resting && early === 0) {
+      this.reposition(dt, seen, distance, world);
+      return;
+    }
     const waited = enemy.time - this.stepStartedAt;
-    const ready = distance <= reach && (blind || enemy.hasClearShot(seen, world));
-    if (!ready && waited < (enemy.rules.patience ?? BOSS_AI.patience)) {
-      this.approach.step(dt, seen, enemy.radius, world);
+    const stride = resting ? 0 : this.moveSpeed(world, 1) * early;
+    if (!this.inReach(seen, distance, world, stride) && waited < (enemy.rules.patience ?? BOSS_AI.patience)) {
+      if (resting) this.reposition(dt, seen, distance, world);
+      else this.approach.step(dt, seen, enemy.radius, world);
       return;
     }
     if (this.heavyDodge.pendingAt !== null) return;
+    this.decide(Math.max(0, distance - stride), world, early === 0 ? null : Math.max(this.restUntil, enemy.time + early));
+  }
+
+  decide(distance, world, at) {
+    const { enemy } = this;
+    const { move: id, hold = 0 } = BossBrain.entry(this.combo.moves[this.step]);
     const next = this.reaching(id, distance);
     const feint = !UNFEINTED.includes(enemy.moves[next].style) && this.feint.roll(false);
-    this.mode = feint ? 'feint' : 'attack';
-    enemy.perform(next, hold, world, { feint });
+    const start = () => {
+      this.mode = feint ? 'feint' : 'attack';
+      enemy.perform(next, hold, world, { feint });
+    };
+    if (at === null) start();
+    else if (feint || UNSENSED.includes(enemy.moves[next].style)) enemy.foresight.hold(at, start);
+    else this.foretell(next, at, start, world);
+  }
+
+  foretell(next, at, start, world) {
+    const { enemy } = this;
+    const { type, reach } = enemy.moves[next];
+    const ready = () => Math.hypot(world.player.x - enemy.x, world.player.y - enemy.y) <= reach;
+    enemy.attackType = type;
+    enemy.foresight.begin(world, start, { at, ready });
+  }
+
+  linger(dt, seen, distance, world) {
+    const { enemy } = this;
+    if (enemy.time >= this.restUntil && !this.inReach(seen, distance, world)) this.approach.step(dt, seen, enemy.radius, world);
+    else this.reposition(dt, seen, distance, world);
   }
 
   reaching(id, distance) {
@@ -63,7 +127,8 @@ export class BossBrain extends EnemyBrain {
   begin(combo) {
     this.combo = combo;
     this.step = 0;
-    this.stepStartedAt = this.enemy.time;
+    this.stepStartedAt = Math.max(this.enemy.time, this.restUntil);
+    this.enemy.foresight.drop();
   }
 
   pickCombo(seen, distance, world) {
@@ -164,6 +229,7 @@ export class BossBrain extends EnemyBrain {
   }
 
   interrupted() {
+    this.enemy.foresight.drop();
     this.combo = null;
     this.restUntil = Math.max(this.restUntil, this.enemy.time + CONFIG.combat.flashDuration);
   }

@@ -43,23 +43,35 @@ out vec4 oColor;
 uniform sampler2D uPicture;
 uniform vec4 uCell;
 uniform vec3 uEye, uAcross, uTall, uRimColor, uHotColor;
-uniform float uFlash, uGone, uThin;
+uniform float uFlash, uGone, uThin, uCarved;
+uniform vec4 uSlice;
 ${NOISE}${FLAT_SHARE}${LIGHT}
 void main() {
-  vec2 at = vSpot * vec2(.5, -.5) + .5;
+  float aside = dot(vSpot, uSlice.xy);
+  vec2 spot = vSpot - vec2(-uSlice.y, uSlice.x) * uSlice.z * (aside > 0. ? 1. : -1.);
+  if (abs(spot.x) > 1. || abs(spot.y) > 1.) discard;
+  vec2 at = spot * vec2(.5, -.5) + .5;
   vec4 paint = texture(uPicture, uCell.xy + at * uCell.zw);
   if (paint.a < .5 || (uThin > 0. && speckle(gl_FragCoord.xy + 5.) < uThin)) discard;
   vec3 flat_ = paint.rgb / max(paint.a, .01);
-  float grain = noise(vec3(vSpot * 5., 3.)) * .75 + noise(vec3(vSpot * 13., 6.)) * .25;
+  float grain = noise(vec3(spot * 5., 3.)) * .75 + noise(vec3(spot * 13., 6.)) * .25;
   if (uGone > 0. && grain < uGone * 1.1 - .05) discard;
-  vec2 q = vSpot / .62;
+  if (uCarved > 0.) {
+    const vec3 SEEN = vec3(.3, .52, .18);
+    vec4 around = textureLod(uPicture, uCell.xy + at * uCell.zw, 3.5);
+    float usual = dot(around.rgb / max(around.a, .01), SEEN), line = smoothstep(.3, .62, 1. - dot(flat_, SEEN) / max(usual, .004)) * smoothstep(.6, .95, around.a);
+    oColor = vec4(uHotColor * (line * 2.6 + uSlice.w * exp(-abs(aside) * 40.) * 4.), 0.);
+    return;
+  }
+  vec2 q = spot / .62;
   float l = min(length(q), .985);
   vec3 out_ = normalize(uEye - vPoint), n = normalize(normalize(uAcross) * q.x + normalize(uTall) * q.y + out_ * sqrt(1. - l * l) * 1.1);
   float turn = speckle(gl_FragCoord.xy) * 6.2832, d = dot(n, uKey);
   vec3 c = flat_ * (uKeyColor * (smoothstep(-.04, .12, d) * .7 + max(d, 0.) * .4) * keyShade(vPoint + n * .5, n, turn) + mix(uBounce, uAmbient, n.y * .5 + .5) * 1.2 + rolled(lampLight(vPoint, n, .15, false), 1.8));
-  float inside = texture(uPicture, uCell.xy + (at + normalize(vSpot + .001) * vec2(1., -1.) * .045) * uCell.zw).a;
+  float inside = texture(uPicture, uCell.xy + (at + normalize(spot + .001) * vec2(1., -1.) * .045) * uCell.zw).a;
   c += uRimColor * (1. - inside) * 1.1;
   c = mix(c, uHotColor * 2.2, uFlash);
+  c += uHotColor * uSlice.w * (exp(-abs(aside) * 46.) * 2. + exp(-abs(aside) * 11.) * .25);
   c += uHotColor * 3. * step(.001, uGone) * smoothstep(uGone * 1.1 + .1, uGone * 1.1 - .05, grain);
   oColor = vec4(mix(hazed(c, vPoint, uEye), flat_, uPlain), 0.);
 }`;

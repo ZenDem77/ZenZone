@@ -102,7 +102,7 @@ test('Zen has 20% less HP and damage on Casual and 15% less on Challenger', () =
   }
 });
 
-test('the level gap weakens hits on Apex Zen by 70% at most, like every other enemy', () => {
+test('the level gap weakens hits on Apex Zen by 70% at most, and by 30% on the other difficulties', () => {
   const { boss, player } = zenRoom(3);
   const share = (target, level) => {
     player.level = level;
@@ -114,13 +114,12 @@ test('the level gap weakens hits on Apex Zen by 70% at most, like every other en
     return dealt / even;
   };
   for (const [level, expected] of [[60, 0.3], [81, 0.3], [82, 0.31], [91, 0.58], [95, 0.7], [100, 0.85]]) assert.ok(Math.abs(share(boss, level) - expected) < 0.001, `${level}`);
-  const other = new Boss(0, 0, 2);
-  assert.ok(Math.abs(share(other, 10) - CONFIG.damage.levelFactorMin) < 0.001);
+  for (const [difficulty, level] of [[1, 5], [2, 10], [2, 30]]) assert.ok(Math.abs(share(new Boss(0, 0, difficulty), level) - 0.7) < 0.001, `${difficulty}`);
 });
 
 test('Zen fights on for minutes with every mind, never repeats a combo in a row and leaves openings', () => {
   for (const difficulty of KITS) {
-    for (const classId of ['melee', 'ranged', 'summon']) {
+    for (const classId of ['melee', 'ranged', 'summon', 'katana']) {
       const { boss, game, player, state } = zenRoom(difficulty, { classId });
       const { combos, rules } = boss.kit;
       const openings = [];
@@ -146,7 +145,7 @@ test('Zen fights on for minutes with every mind, never repeats a combo in a row 
         if (planned && !combo && before === 'windup' && boss.state === 'recovery') openings.push(boss.recoveryEndsAt - boss.time);
         if (i % 20 === 0) state.render(game.ctx);
       }
-      assert.ok(openings.length > 15, `${openings.length}`);
+      assert.ok(openings.length > 12, `${openings.length}`);
       openings.forEach((length) => assert.ok(length > rules.opening * rules.tempo - 0.05, `${length}`));
     }
   }

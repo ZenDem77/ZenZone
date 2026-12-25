@@ -12,7 +12,8 @@ export class PaintedBall {
     ctx.translate(size / 2, size / 2);
     ctx.scale((size * share) / hero.radius, (size * share) / hero.radius);
     hero.puppet.aimAngle = -Math.PI / 2;
-    hero.puppet.look?.renderFront(ctx, { x: 0, y: 0, radius: hero.radius, aimAngle: -Math.PI / 2 }, 0);
+    if (hero.puppet.katana) hero.puppet.body.figure.paint(ctx, hero.radius, -Math.PI / 2);
+    else hero.puppet.look?.renderFront(ctx, { x: 0, y: 0, radius: hero.radius, aimAngle: -Math.PI / 2 }, 0);
     return canvas;
   }
 }

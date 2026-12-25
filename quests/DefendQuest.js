@@ -46,6 +46,7 @@ export class DefendQuest extends QuestKind {
 
   outfit(enemy, quest) {
     enemy.home = { ...quest.site };
+    enemy.hunts = true;
     enemy.state = 'returning';
   }
 

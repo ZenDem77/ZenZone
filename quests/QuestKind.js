@@ -79,6 +79,7 @@ export class QuestKind {
   }
 
   chase(enemy, world) {
+    enemy.hunts = true;
     enemy.state = 'chasing';
     enemy.faceToward(world.player);
   }

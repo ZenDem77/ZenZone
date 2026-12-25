@@ -1,3 +1,5 @@
+import { AGX } from '../../../morning/solid/shaders/air.js';
+import { SAFE_NOISE } from '../../../morning/solid/shaders/light.js';
 import { HEAD, NOISE } from './common.js';
 
 export const SHRINK = `${HEAD}
@@ -39,15 +41,16 @@ void main() {
 export const LENS_PASS = `${HEAD}
 in vec2 vSpot;
 out vec4 oColor;
-uniform sampler2D uTexture, uGlow;
-uniform float uTime, uExposure, uPlain, uBloom, uEdge, uGrain, uSplit, uRush, uGray, uInk, uCut;
+uniform sampler2D uTexture, uGlow, uRays, uStreak;
+uniform float uTime, uExposure, uPlain, uBloom, uEdge, uGrain, uSplit, uRush, uGray, uInk, uCut, uSharp, uRayPower, uStreakPower, uGlass;
 uniform vec2 uCenter;
 uniform vec4 uRing, uVeil;
-uniform vec3 uTint, uPaper, uLine, uHalf;
-${NOISE}
+uniform vec3 uTint, uPaper, uLine, uHalf, uRayTint, uStreakTint;
+${NOISE}${SAFE_NOISE}${AGX}
 vec3 film(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-vec3 seen(vec2 spot) { return textureLod(uTexture, clamp(spot, .001, .999), 0.).rgb; }
+vec3 seen(vec2 spot) { return textureLod(uTexture, clamp(spot, .0005, .9995), 0.).rgb; }
 vec3 split(vec2 spot, vec2 shift) { return vec3(seen(spot + shift).r, seen(spot).g, seen(spot - shift).b); }
+vec3 screened(vec3 c) { return mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 float value(vec2 spot) {
   vec3 c = film((seen(spot) + textureLod(uGlow, spot, 0.).rgb * .55) * uExposure);
   return dot(c, vec3(.30, .52, .18));
@@ -71,28 +74,37 @@ void main() {
   float far = length(wide);
   if (uRing.w > 0.) spot += normalize(away + 1e-5) * exp(-pow((far - uRing.x) / uRing.y, 2.)) * uRing.w * uRing.z;
   if (uInk > .5) { oColor = vec4(inked(spot), 1.); return; }
-  vec2 middle = vSpot - .5;
+  vec2 middle = vSpot - .5, px = 1. / vec2(textureSize(uTexture, 0));
   float r2 = dot(middle, middle);
+  vec2 shift = middle * r2 * uSplit;
   vec3 c;
   if (uRush > .0005) {
-    float jitter = hash3(vec3(gl_FragCoord.xy, 3.)).x;
+    float jitter = speckle(gl_FragCoord.xy);
     c = vec3(0);
-    for (int i = 0; i < 12; i++) {
-      float share = (float(i) + jitter) / 12.;
-      vec2 at = spot - away * share * uRush * smoothstep(.02, .55, far);
-      c += split(at, middle * r2 * uSplit * (1. + share));
+    for (int i = 0; i < 14; i++) {
+      float share = (float(i) + jitter) / 14.;
+      c += split(spot - away * share * uRush * smoothstep(.02, .55, far), shift * (1. + share));
     }
-    c /= 12.;
-  } else c = split(spot, middle * r2 * uSplit);
-  vec3 plain = pow(max(c, 0.), vec3(1. / 2.2));
-  plain = mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c));
-  c += textureLod(uGlow, spot, 0.).rgb * uBloom;
-  c *= uExposure * uTint * (1. - r2 * uEdge);
-  float gray = dot(c, vec3(.25, .60, .15));
-  c = mix(c, vec3(gray) * vec3(.92, .92, 1.10), uGray);
-  c = pow(film(c), vec3(1. / 2.2));
-  c = mix(c, c * c * (3. - 2. * c), .22);
-  c += (hash3(vec3(gl_FragCoord.xy, floor(uTime * 24.))).x - .5) * uGrain;
+    c /= 14.;
+  } else {
+    c = split(spot, shift);
+    vec3 around = (seen(spot + vec2(px.x, 0.)) + seen(spot - vec2(px.x, 0.)) + seen(spot + vec2(0., px.y)) + seen(spot - vec2(0., px.y))) * .25;
+    c = max(c + clamp((c - around) * uSharp, -c * .25, c * .25 + .02) * (1. - uPlain), 0.);
+  }
+  vec3 glow = textureLod(uGlow, spot, 0.).rgb * uBloom;
+  if (uRayPower > 0.) glow += textureLod(uRays, spot, 0.).rgb * uRayTint * uRayPower;
+  if (uStreakPower > 0.) glow += textureLod(uStreak, spot, 0.).rgb * uStreakTint * uStreakPower;
+  if (uGlass > .5) {
+    float cover = clamp(textureLod(uTexture, spot, 0.).a, 0., 1.), held = clamp(max(cover, max(c.r, max(c.g, c.b))), .001, 1.);
+    vec3 body = mix(agx(c / held * uExposure), clamp(screened(c / held), 0., 1.), uPlain) * held, light = vec3(1.) - exp(-glow * 1.1);
+    oColor = vec4(body + light * (1. - body * .6), cover);
+    return;
+  }
+  vec3 plain = screened(c);
+  c = (c + glow) * uExposure * uTint * (1. - r2 * uEdge);
+  c = mix(c, vec3(dot(c, vec3(.25, .60, .15))) * vec3(.92, .92, 1.10), uGray);
+  c = agx(c);
+  c += (mixed(vec3(gl_FragCoord.xy, floor(uTime * 24.))).x - .5) * uGrain * (1.15 - dot(c, vec3(.33)));
   c = mix(c, clamp(plain, 0., 1.), uPlain);
   oColor = vec4(mix(c, uVeil.rgb, uVeil.a), 1.);
 }`;

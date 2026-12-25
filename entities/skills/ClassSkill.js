@@ -36,11 +36,16 @@ export class ClassSkill {
   tick(dt, clock, world) {
     if (this.pending && clock > this.pending.at) {
       const { moveDirection } = this.pending;
-      this.pending = null;
       this.activate(clock, world, moveDirection);
-      this.player.counters.skills++;
+      this.complete();
     }
     this.update(dt, clock, world);
+  }
+
+  complete() {
+    if (!this.pending) return;
+    this.pending = null;
+    this.player.counters.skills++;
   }
 
   cancelCast() {
@@ -60,6 +65,8 @@ export class ClassSkill {
   update() {}
 
   reset() {}
+
+  onSlip() {}
 
   absorb(amount) {
     return amount;
