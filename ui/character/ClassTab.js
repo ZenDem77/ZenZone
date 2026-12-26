@@ -403,6 +403,7 @@ export class ClassTab extends CharacterTab {
       name: ability.name,
       cooldown: ability.cooldown,
       text: PathText.describe(ability, player.classDef, simple),
+      extras: owned ? Object.values(stage.senses ?? {}).map((sense) => ({ name: sense.name, text: PathText.describe(sense, player.classDef, simple) })) : [],
     };
   }
 
@@ -425,11 +426,13 @@ export class ClassTab extends CharacterTab {
     const owned = this.owns(player, node);
     const info = node.minor ? this.pointDetails(node, player, owned, simple) : this.lookDetails(node, player, owned, simple);
     const lines = this.wrap(ctx, info.text, width - padding * 2, text.small);
-    const height = padding + details.body + lines.length * lineHeight + padding / 2;
+    const extras = (info.extras ?? []).map((extra) => ({ name: extra.name, lines: this.wrap(ctx, extra.text, width - padding * 2, text.small) }));
+    const extraHeight = extras.reduce((sum, extra) => sum + details.extra.gap + (extra.lines.length + 1) * lineHeight, extras.length > 0 ? details.extra.gap + lineHeight : 0);
+    const height = padding + details.body + lines.length * lineHeight + extraHeight + padding / 2;
     const away = look.radius * look.hoverScale + gap;
     const beside = node.opens > 0 ? node.x + away : node.x - away - width;
     const x = single ? rect.x + rect.width - width : beside;
-    const y = Math.min(Math.max(node.y - height / 2, rect.y), this.upgradeButton.y - gap - height);
+    const y = Math.min(Math.max(node.y - height / 2, rect.y + details.top), this.upgradeButton.y - gap - height);
     const left = x + padding;
     const top = y + padding;
     this.tooltipBox(ctx, x, y, width, height);
@@ -439,5 +442,22 @@ export class ClassTab extends CharacterTab {
     this.text(ctx, info.name, left, top + details.body - 4, { size: text.body, bold: true, color: text.accent });
     if (info.cooldown) this.text(ctx, `${info.cooldown}s cooldown`, x + width - padding, top + details.body - 4, { size: text.small, color: text.muted, align: 'right' });
     lines.forEach((line, index) => this.text(ctx, line, left, top + details.body + (index + 0.9) * lineHeight, { size: text.small }));
+    this.renderExtras(ctx, extras, left, top + details.body + (lines.length - 0.1) * lineHeight);
+  }
+
+  renderExtras(ctx, extras, left, top) {
+    if (extras.length === 0) return;
+    const { extra, lineHeight } = this.page.details;
+    const { text } = this.settings;
+    let y = top + extra.gap + lineHeight;
+    this.text(ctx, extra.title, left, y, { size: text.small, color: text.muted });
+    for (const { name, lines } of extras) {
+      y += extra.gap + lineHeight;
+      this.text(ctx, name, left, y, { size: text.body, bold: true, color: text.accent });
+      for (const line of lines) {
+        y += lineHeight;
+        this.text(ctx, line, left, y, { size: text.small });
+      }
+    }
   }
 }
