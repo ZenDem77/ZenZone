@@ -9,6 +9,7 @@ export class LabBossRoom extends BossRoomState {
     this.showsGuide = false;
     this.autosaves = false;
     this.omen = null;
+    this.lead = null;
     this.held = false;
   }
 
@@ -21,6 +22,7 @@ export class LabBossRoom extends BossRoomState {
 
   arrange() {
     this.worldEnd?.halt();
+    this.lead?.stop();
     this.omen = null;
     this.held = false;
     this.resetCombat();
@@ -45,12 +47,15 @@ export class LabBossRoom extends BossRoomState {
     return false;
   }
 
-  warn(onReady) {
+  warn({ score, version }, onReady) {
     this.arrange();
+    this.lead = score.player(version, this.game.audio);
+    this.sound('worldOmen', { at: this.boss });
     this.omen = { time: 0, onReady };
   }
 
   begin(set) {
+    this.lead?.stop();
     this.holdFight();
     this.ultimateScene = set.open(this, this.boss.ultimate);
   }
@@ -82,7 +87,10 @@ export class LabBossRoom extends BossRoomState {
     super.updateRealtime(realDt);
     if (!this.omen) return;
     this.omen.time += realDt;
-    if (this.omen.time < ZEN_ULTIMATE.warning.duration) return;
+    if (this.omen.time < ZEN_ULTIMATE.warning.duration) {
+      this.lead.accompany('warning', this.omen.time);
+      return;
+    }
     const { onReady } = this.omen;
     this.omen = null;
     onReady();

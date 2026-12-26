@@ -9,7 +9,7 @@ export class BattleGround {
     this.origin = ultimate.origin;
     this.middle = { x: (ultimate.origin.x + ultimate.center.x) / 2, y: (ultimate.origin.y + ultimate.center.y) / 2 };
     this.grassy = Boolean(state.map.landscape);
-    this.foes = this.gather(ultimate);
+    this.foes = ultimate.actors ?? this.gather(ultimate);
   }
 
   static canvas(width, height) {

@@ -23,8 +23,8 @@ export class KatanaModel {
       ...sheath.bands.map((band) => part(this.band(band), band.color, { shine: 0.06 })),
     ];
     this.parts = [
-      { ...part(this.blade('steel'), colors.steel, { shine: BLADE.shine.steel }), color: Tint.scale(Tint.linear(colors.steel), BLADE.dim) },
-      part(this.blade('edge'), colors.edge, { shine: BLADE.shine.edge }),
+      { ...part(this.blade('steel'), colors.steel, { shine: BLADE.shine.steel, steel: true }), color: Tint.scale(Tint.linear(colors.steel), BLADE.dim) },
+      part(this.blade('edge'), colors.edge, { shine: BLADE.shine.edge, steel: true }),
       part(this.handle(), colors.handle, { edged: true }),
       part(this.wraps(), colors.wrap),
       part(this.disc(1, 1), colors.guard, { edged: true }),

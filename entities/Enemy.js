@@ -51,6 +51,7 @@ export class Enemy {
     this.surge = null;
     this.surgesBroken = 0;
     this.cutLine = null;
+    this.fellApart = false;
     this.split = null;
     this.hitsLanded = 0;
     this.brain = this.createBrain();
@@ -87,6 +88,10 @@ export class Enemy {
     this.camp = null;
     this.activity = null;
     this.expression = new EnemyExpression(this);
+  }
+
+  get comesApart() {
+    return CONFIG.deathEffects.tiers[this.tierId] !== 'explosion';
   }
 
   createBrain() {
@@ -681,6 +686,11 @@ export class Enemy {
   recoil(direction, clock) {
     if (CONFIG.combat.hitRecoil.excludeTiers.includes(this.tierId)) return;
     this.recoilHit = { direction, at: clock };
+  }
+
+  calm() {
+    this.hitFlashUntil = -Infinity;
+    this.recoilHit = null;
   }
 
   recoilOffset(clock) {

@@ -15,12 +15,22 @@ export class ElementSystem {
     return ELEMENTS[this.player.heavy.settings.element];
   }
 
+  owns({ kind }) {
+    const { rules } = this;
+    return kind === rules.kind || (kind === 'ice' && rules === ELEMENTS.water);
+  }
+
   static stacks(enemy, kind) {
     return enemy.element?.kind === kind ? enemy.element.stacks : 0;
   }
 
   static fresh(kind, stacks, left) {
     return { kind, stacks, left, kept: 0, tick: 0, age: 0, heldUntil: null };
+  }
+
+  static chill(enemy) {
+    const { slow } = ELEMENTS.water;
+    if (enemy.element?.kind === ELEMENTS.water.kind) enemy.applySlow(slow * enemy.element.stacks, enemy.element.left);
   }
 
   static save(enemy) {
@@ -39,6 +49,7 @@ export class ElementSystem {
     const left = number(data.left, ice.bossWait);
     if (!KINDS.includes(data.kind) || stacks < 1 || left <= 0) return;
     enemy.element = { ...ElementSystem.fresh(data.kind, stacks, left), kept: number(data.kept, left), tick: number(data.tick, 1) };
+    ElementSystem.chill(enemy);
     const held = number(data.held, left);
     if (held <= 0) return;
     enemy.startStun(held, 'ice');
@@ -54,6 +65,7 @@ export class ElementSystem {
     this.carriers.clear();
     for (const enemy of world.enemies) {
       if (enemy.iceRest > 0) enemy.iceRest = Math.max(0, enemy.iceRest - dt);
+      if (enemy.element && !this.owns(enemy.element)) enemy.element = null;
       if (!enemy.alive || !enemy.element) continue;
       this.carriers.add(enemy);
       this.age(enemy, dt, clock, world);
@@ -86,14 +98,14 @@ export class ElementSystem {
 
   add(enemy, stacks, world) {
     const { rules } = this;
-    const { kind, max, time, slow, sound, pitch } = rules;
+    const { kind, max, time, sound, pitch } = rules;
     if (!enemy.alive || enemy.element?.kind === 'ice') return;
     const held = ElementSystem.stacks(enemy, kind);
     const total = Math.min(max, held + stacks);
     enemy.element = { ...(held > 0 ? enemy.element : ElementSystem.fresh(kind, 0, 0)), stacks: total, age: total > held ? 0 : enemy.element.age };
     enemy.element.left = Math.max(time, enemy.element.kept);
     this.carriers.add(enemy);
-    if (slow > 0) enemy.applySlow(slow * total, time);
+    ElementSystem.chill(enemy);
     world.sound(sound, { at: enemy, pitch: 1 + pitch * (total - 1) });
   }
 
@@ -113,7 +125,9 @@ export class ElementSystem {
   }
 
   giveBack(enemy, element) {
-    if (element && enemy.alive) enemy.element = element;
+    if (!element || !enemy.alive) return;
+    enemy.element = element;
+    ElementSystem.chill(enemy);
   }
 
   mayHold(enemy) {

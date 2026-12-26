@@ -55,7 +55,7 @@ export class HeroModel {
     return Frame.join(stand, Frame.of({ y: [0, Math.max(HERO_MODEL.leastRise, rise), 0] }));
   }
 
-  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ring = 0, ...pose }) {
+  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ring = 0, halo = 1, ...pose }) {
     const { weapon } = this;
     const { hand, frame } = weapon.hold(rise, guard, side, grip, { time, ring });
     const hands = armed ? weapon.hands(hand, rise, guard, grip) : HeroModel.empty(swing);
@@ -63,7 +63,7 @@ export class HeroModel {
     const pieces = [
       { ...ball([0, HERO_MODEL.center, 0], 1, this.skin), skin: true },
       ...hands.filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
-      ...this.gear.pieces(this.ball, rise, time, { hands, wind }),
+      ...this.gear.pieces(this.ball, rise, time, { hands, wind, halo }),
       ...this.aura.pieces(rise, time),
       ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame: part.frame ?? (part.place ? Frame.join(frame, part.place) : frame) })),
     ];
@@ -84,8 +84,8 @@ export class HeroModel {
   render(program, light) {
     this.renderOutline(program, light);
     this.cape?.render(program, this.model, light);
-    this.pieces.forEach(({ mesh, frame, color, other, shine = 0, skin }) => {
-      program.set({ uModel: frame, uBase: color, uBaseB: other ?? color, uSplitAt: other ? 0 : -9, uSkin: skin ? 1 : 0, uShine: Tint.scale(color, shine * (1 - (light.uFlat ?? 0))) });
+    this.pieces.forEach(({ mesh, frame, color, other, shine = 0, skin, steel }) => {
+      program.set({ uModel: frame, uBase: color, uBaseB: other ?? color, uSplitAt: other ? 0 : -9, uSkin: skin ? 1 : 0, uSteel: steel ? 1 : 0, uShine: Tint.scale(color, shine * (1 - (light.uFlat ?? 0))) });
       mesh.draw();
     });
   }

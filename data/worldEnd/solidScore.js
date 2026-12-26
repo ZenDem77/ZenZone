@@ -3,6 +3,7 @@ import { GAP_SHOT } from './gapShot.js';
 import { LAND_SHOT } from './landShot.js';
 import { SOLID } from './solid.js';
 import { aftermath, boom as worldBoom, meteorRide, pass, ringing, smallImpact, smash, strike, swallow } from './solidVoices.js';
+import { endOfWorld, endOfWorldWarning } from './endOfWorld.js';
 import { VOWELS, goldRing, heartbeat, inkHit, worldHum } from './voices.js';
 
 const { sky, pull, gap, hush, decide, touch, boom, land, end } = SOLID.beats;
@@ -23,6 +24,7 @@ const inkHits = () => {
 const before = [
   { kind: 'hush', points: [[0, 1], [hush - 0.08, 1], [hush, 0], [decide, 0]] },
   { kind: 'game', name: 'ultimateFreeze', at: 0, gain: 0.9, send: 0.4 },
+  endOfWorld(hush),
   { kind: 'clip', at: 0.1, clip: 'ice-groan', speed: 0.8, from: 1.5, length: 3.2, fadeIn: 0.9, fadeOut: 1.2, gain: [[0, 0.5], [1.9, 1.15], [3.2, 0.4]], drive: 2.4, send: 0.35 },
   { kind: 'tone', at: 0.1, length: 3, pitch: [[0, 62], [1.7, 41], [3, 47]], voices: [1, [2, 0.45, 6], [3, 0.25, -5]], drive: 2, gain: [[0, 0], [1.2, 0.6], [3, 0]] },
   { kind: 'noise', at: 0.3, length: 2.6, pitch: [[0, 260], [1.5, 1300], [2.6, 340]], q: 0.7, pan: [[0, -0.5], [2.6, 0.4]], gain: [[0, 0], [1.4, 0.3], [2.6, 0]], send: 0.35 },
@@ -95,6 +97,7 @@ const meteors = LAND_SHOT.meteors.list.flatMap(([x, , late, size]) => smallImpac
 const breath = { kind: 'hush', points: [[0, 1], [after(touch) - 0.02, 1], [after(touch) + 0.03, 0], [after(boom) - 0.01, 0], [after(boom), 1], [after(hit) - 0.02, 1], [after(hit), 0], [after(land) - 0.004, 0], [after(land), 1]] };
 
 export const SOLID_SCORE = {
+  warning: endOfWorldWarning(hush, 0.5),
   before: { seconds: decide, level: [[0, 0.5], [1.4, 0.42], [sky, 0.36], [sky + 0.85, 0.36], [sky + 0.95, 0.52], [sky + 2, 0.36], [pull - 0.1, 0.36], [pull, 0.48], [pull + 1.4, 0.36], [gap, 0.34], [gap + 2.4, 0.3], [hush - 0.1, 0.35], [hush, 0.8], [decide, 0.8]], layers: before },
   hit: {
     seconds: end - decide + 1.5,

@@ -1,7 +1,10 @@
 import { MoonlessNight } from '../../entities/ultimates/MoonlessNight.js';
 import { MoonlessArt } from '../../cinematics/ultimates/MoonlessArt.js';
+import { MoonRehearsal } from '../../cinematics/ultimates/solid/moonless/MoonRehearsal.js';
+import { MoonSolid } from '../../cinematics/ultimates/solid/moonless/MoonSolid.js';
 import { MoonlessPlay } from '../../cinematics/ultimates/solid/plays/MoonlessPlay.js';
 import { MOONLESS_SCRIPT } from '../ultimates/moonless.js';
+import { MOONLESS_SCORE } from '../ultimates/moonlessScore.js';
 import { KATANA_GLYPHS } from './glyphs.js';
 
 export const KATANA_FINAL = {
@@ -43,6 +46,6 @@ export const KATANA_FINAL = {
       beams: [-0.62],
       burstLife: 0.6,
     },
-    solid: { play: MoonlessPlay, script: MOONLESS_SCRIPT },
+    solid: { picture: MoonSolid, play: MoonlessPlay, script: MOONLESS_SCRIPT, score: MOONLESS_SCORE, trial: MoonRehearsal.trial },
   },
 };

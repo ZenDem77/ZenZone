@@ -103,8 +103,13 @@ export class MagePlayer extends CasterPlayer {
   resetMotion(options) {
     super.resetMotion(options);
     this.book.reset();
+    this.endSpells();
+  }
+
+  endSpells() {
     this.elements.clear();
     this.spell.reset();
+    this.pathSkill?.reset();
   }
 
   previewAttack(clock) {

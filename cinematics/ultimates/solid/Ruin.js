@@ -4,9 +4,10 @@ import { Track } from '../../worldEnd/Track.js';
 const { most, taper } = SOLID_ULTIMATE.ruin;
 
 export class Ruin {
-  constructor({ bowls = [], cuts = [], turned = false }, heart, aim) {
+  constructor({ bowls = [], cuts = [], turned = false, clear = 0 }, heart, aim) {
     this.bowls = bowls;
     this.cuts = cuts;
+    this.clear = clear;
     this.heart = heart;
     this.turn = turned ? [aim[2], aim[0]] : [1, 0];
     this.reach = Math.max(0, ...bowls.map(({ at, wide }) => Math.hypot(...at) + wide), ...cuts.flatMap(({ line, wide }) => line.map((end) => Math.hypot(...end) + wide))) + SOLID_ULTIMATE.ruin.margin;
@@ -19,6 +20,24 @@ export class Ruin {
   place([side, ahead]) {
     const [cos, sin] = this.turn;
     return [this.heart[0] + side * cos + ahead * sin, this.heart[2] - side * sin + ahead * cos];
+  }
+
+  local([x, z]) {
+    const [cos, sin] = this.turn;
+    const [across, along] = [x - this.heart[0], z - this.heart[2]];
+    return [across * cos - along * sin, across * sin + along * cos];
+  }
+
+  get main() {
+    return this.cuts.reduce((most, cut) => (cut.wide > most.wide ? cut : most));
+  }
+
+  gapTo([x, , z]) {
+    return Ruin.edge(this.main, this.local([x, z]));
+  }
+
+  opened(time) {
+    return this.wounds.reduce((sum, wound) => sum + (time > wound.from ? Ruin.open(wound, time) : 0), 0);
   }
 
   static open({ from, grow }, time) {

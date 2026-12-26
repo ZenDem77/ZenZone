@@ -10,7 +10,7 @@ export const MAGE_CLASS = {
   color: MAGE_COLOR,
   weapon: 'Book',
   range: 'Medium',
-  spaceSkill: { name: 'Blink', description: 'Readies your heavy attack on success' },
+  spaceSkill: { name: 'Blink', description: 'Heavy ready on success' },
   focus: {
     role: { standard: 'Spellcaster', simple: 'Marks, then boom' },
     text: {

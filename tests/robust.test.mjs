@@ -35,6 +35,23 @@ test('an enemy of an unknown kind in a save is left out', () => {
   }
 });
 
+test('a waiting enemy with a broken place in a save returns at an open spot', () => {
+  for (const x of ['x', null, {}, undefined]) {
+    const game = newRun();
+    run(game, 0.5);
+    game.saveRun();
+    const data = JSON.parse(storage.get(KEY));
+    Object.assign(data.snapshot.map, { enemies: [], pending: [{ tierId: 'legend', roaming: false, remaining: 0, fixedPosition: { x, y: 900 } }] });
+    storage.set(KEY, JSON.stringify(data));
+    game.exitRun(false);
+    assert.equal(game.continueRun(1), true);
+    run(game, 0.5);
+    const { enemies } = game.currentState;
+    assert.ok(enemies.length > 0);
+    enemies.forEach((enemy) => assert.ok(Number.isFinite(enemy.x) && Number.isFinite(enemy.y), `${enemy.x} ${enemy.y}`));
+  }
+});
+
 test('Save & Exit stays in the world when saving fails, and leaves on a second try', () => {
   const game = newRun();
   run(game, 0.5);

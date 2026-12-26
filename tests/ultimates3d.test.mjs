@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { graphics, newRun } from './helpers/headless.mjs';
-import { fakeGl } from './helpers/fakeGl.mjs';
+import { FINALS, arena, cast, hurt, left, play, prepare, quietly, withGl } from './helpers/solid.mjs';
 import { ImpactFrames } from '../cinematics/ultimates/ImpactFrames.js';
 import { CONFIG } from '../data/config.js';
-import { CLASSES } from '../data/classes.js';
 import { SOUNDS } from '../data/sounds.js';
 import { SOLID_ULTIMATE } from '../data/ultimates/solid.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
@@ -15,75 +13,11 @@ import { RuinScar } from '../effects/RuinScar.js';
 import { InkFrames } from '../cinematics/ultimates/solid/InkFrames.js';
 import { Tempo } from '../cinematics/ultimates/Tempo.js';
 import { RuinShape } from '../cinematics/ultimates/solid/RuinShape.js';
-import { LoadingScreen } from '../ui/LoadingScreen.js';
 
-const FINALS = CLASSES.flatMap((classDef) => classDef.paths.map((branch) => ({ classDef, branch })));
-const withGl = (action) => {
-  const made = [];
-  graphics.make = () => made[made.push(fakeGl()) - 1];
-  try {
-    return action(made);
-  } finally {
-    graphics.make = () => null;
-  }
-};
-const quietly = (action) => {
-  const { warn } = console;
-  console.warn = () => {};
-  try {
-    return action();
-  } finally {
-    console.warn = warn;
-  }
-};
-const prepare = ({ game, state }) => game.ultimates.steps(state).forEach((step) => {
-  for (let i = 0; i < 50 && step() === LoadingScreen.WAIT; i++);
-});
-const arena = ({ classDef, branch }) => {
-  const game = newRun(classDef.id);
-  const state = game.currentState;
-  Object.assign(state, { enemies: [], camps: null });
-  state.spawner.update = () => {};
-  state.grantTitles = () => {};
-  const { player } = state;
-  player.levelCap = 100;
-  player.level = 80;
-  player.setPath(ClassSystem.fullPath(branch, 3));
-  player.hp = player.maxHp;
-  const foes = [[150, 0], [220, 40]].map(([x, y]) => {
-    const enemy = state.spawner.createEnemy('elite', { x: player.x + x, y: player.y + y });
-    state.enemies.push(Object.assign(enemy, { maxHp: 1e9, hp: 1e9, dormantUntil: Infinity, level: 80 }));
-    return enemy;
-  });
-  return { game, state, player, foes };
-};
-const cast = ({ game, state, player }, angle = 0) => {
-  const heard = [];
-  state.sound = (name) => { heard.push(name); };
-  player.aimPoint = { x: player.x + Math.cos(angle) * 200, y: player.y + Math.sin(angle) * 200 };
-  player.aimAngle = angle;
-  player.ultimate.resume({ charge: 1, readyAt: -Infinity });
-  assert.equal(player.ultimate.use(game.clock, state), true);
-  return heard;
-};
-const play = ({ game, state }, watch = () => {}, draws = () => true) => {
-  let frames = 0;
-  for (; frames < 400 && state.ultimateScene; frames++) {
-    watch(state.ultimateScene, frames);
-    if (!state.ultimateScene) break;
-    game.update();
-    if (draws(frames)) game.render();
-  }
-  assert.ok(state.ultimateScene === null);
-  assert.equal(game.sharpness, 1);
-  return frames;
-};
-const hurt = ({ foes }) => foes.map((foe) => 1e9 - foe.hp);
-
+const COMMON = FINALS.filter(({ branch }) => !branch.finals[0].ultimate.solid.script.beats);
 const tempoOf = ({ branch }) => new Tempo(branch.finals[0].ultimate.solid.script.slow, SOLID_ULTIMATE.slow.steps);
-const left = (gl) => [...gl.fake.living].filter(([, count]) => count !== 0);
 
-FINALS.forEach((entry) => {
+COMMON.forEach((entry) => {
   const { name } = entry.branch.finals[0].ultimate;
   test(`${name} in 3D takes its slow motion, never twice the 2D time, hits the same enemies and cleans up`, () => {
     const flat = arena(entry);
@@ -141,6 +75,42 @@ FINALS.forEach((entry) => {
     assert.equal(SOLID_ULTIMATE.ink.frames.length, ink.length);
   });
 
+  test(`${name} is clearly slow right before the hit and back to full speed during it`, () => {
+    const tempo = tempoOf(entry);
+    const beat = CONFIG.ultimate.timing;
+    const land = beat.freeze + beat.closeUp + ImpactFrames.duration + beat.slashes;
+    assert.ok(tempo.start < land && land < tempo.snap && tempo.snap < tempo.end);
+    let slow = 0;
+    for (let passed = 0; passed < tempo.since(land); passed += 0.01) if (tempo.rateAt(tempo.at(passed)) <= 0.15) slow += 0.01;
+    assert.ok(slow >= 1, `${slow}`);
+    assert.ok(tempo.since(tempo.end) - tempo.since(tempo.snap) < 0.1);
+    assert.ok(tempo.end - land < beat.release * 0.1);
+  });
+
+  test(`${name} leaves a scar on the real ground in 3D only, and it fades`, () => {
+    const flat = arena(entry);
+    cast(flat);
+    play(flat);
+    assert.equal(flat.state.deathEffects.craters.length, 0);
+    withGl(() => {
+      const solid = arena(entry);
+      prepare(solid);
+      cast(solid);
+      play(solid);
+      assert.equal(solid.state.deathEffects.craters.length, 1);
+      const { hold, fade } = SOLID_ULTIMATE.ruin.scar;
+      for (let i = 0; i < (hold + fade + 0.5) * 60; i++) {
+        solid.game.update();
+        solid.game.render();
+      }
+      assert.equal(solid.state.deathEffects.craters.length, 0);
+    });
+  });
+});
+
+FINALS.forEach((entry) => {
+  const { name } = entry.branch.finals[0].ultimate;
+
   test(`${name} never repeats a sound so fast that the game drops it`, () => {
     const tempo = tempoOf(entry);
     const cues = entry.branch.finals[0].ultimate.solid.script.cues.map(({ at, slow, ...cue }) => ({ ...cue, at: tempo.start + (slow ?? tempo.since(at)) }));
@@ -158,18 +128,6 @@ FINALS.forEach((entry) => {
       .map(({ at, slow, name: sound }) => ({ sound, at: tempo.start + (slow ?? tempo.since(at)) }))
       .sort((a, b) => a.at - b.at)
       .forEach(({ sound, at }) => assert.ok(voices.claim(sound, SOUNDS[sound], at, SoundLibrary.duration(SOUNDS[sound])), `${sound} at ${at}`));
-  });
-
-  test(`${name} is clearly slow right before the hit and back to full speed during it`, () => {
-    const tempo = tempoOf(entry);
-    const beat = CONFIG.ultimate.timing;
-    const land = beat.freeze + beat.closeUp + ImpactFrames.duration + beat.slashes;
-    assert.ok(tempo.start < land && land < tempo.snap && tempo.snap < tempo.end);
-    let slow = 0;
-    for (let passed = 0; passed < tempo.since(land); passed += 0.01) if (tempo.rateAt(tempo.at(passed)) <= 0.15) slow += 0.01;
-    assert.ok(slow >= 1, `${slow}`);
-    assert.ok(tempo.since(tempo.end) - tempo.since(tempo.snap) < 0.1);
-    assert.ok(tempo.end - land < beat.release * 0.1);
   });
 
   test(`${name} hits when the time snaps back, not while it is slow`, () => withGl(() => {
@@ -218,30 +176,10 @@ FINALS.forEach((entry) => {
     assert.equal(ruins[0].length, ruins[1].length);
     assert.ok(ruins[0].every((value, index) => Math.abs(value - ruins[1][index]) < 0.01));
   }));
-
-  test(`${name} leaves a scar on the real ground in 3D only, and it fades`, () => {
-    const flat = arena(entry);
-    cast(flat);
-    play(flat);
-    assert.equal(flat.state.deathEffects.craters.length, 0);
-    withGl(() => {
-      const solid = arena(entry);
-      prepare(solid);
-      cast(solid);
-      play(solid);
-      assert.equal(solid.state.deathEffects.craters.length, 1);
-      const { hold, fade } = SOLID_ULTIMATE.ruin.scar;
-      for (let i = 0; i < (hold + fade + 0.5) * 60; i++) {
-        solid.game.update();
-        solid.game.render();
-      }
-      assert.equal(solid.state.deathEffects.craters.length, 0);
-    });
-  });
 });
 
 test('the slow motion runs the same at any frame rate, and time never goes back', () => {
-  FINALS.forEach((entry) => {
+  COMMON.forEach((entry) => {
     const tempo = tempoOf(entry);
     const ends = [30, 60, 144].map((rate) => {
       let time = 2.5;
@@ -259,7 +197,7 @@ test('the slow motion runs the same at any frame rate, and time never goes back'
 });
 
 test('the slow motion adds nothing to the impact frames', () => withGl(() => {
-  FINALS.forEach((final) => {
+  COMMON.forEach((final) => {
     const visit = arena(final);
     prepare(visit);
     cast(visit);
@@ -278,7 +216,7 @@ test('the slow motion adds nothing to the impact frames', () => withGl(() => {
 }));
 
 test('an enemy in front of the camera turns see-through in the slow motion only', () => withGl(() => {
-  FINALS.forEach((final) => {
+  COMMON.forEach((final) => {
     const visit = arena(final);
     const { state, player } = visit;
     prepare(visit);
@@ -302,7 +240,7 @@ test('an enemy in front of the camera turns see-through in the slow motion only'
 }));
 
 test('the debris made for the strikes never shows up in the impact frames', () => withGl(() => {
-  FINALS.forEach((final) => {
+  COMMON.forEach((final) => {
     const visit = arena(final);
     prepare(visit);
     cast(visit);

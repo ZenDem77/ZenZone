@@ -77,11 +77,7 @@ export class WorldEnd {
   }
 
   followSound(realDt) {
-    const heard = this.sound.position(this.part);
-    if (heard === null) return;
-    const { ease, jump } = WORLD_END.drift;
-    const drift = heard - this.partTime;
-    this.time = Math.min(this.duration, this.time + (Math.abs(drift) > jump ? drift : drift * Math.min(1, realDt * ease)));
+    this.time = Math.min(this.duration, this.time + this.sound.drift(this.part, this.partTime, realDt));
   }
 
   press() {

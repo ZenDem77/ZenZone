@@ -12,6 +12,7 @@ export class Backstage {
     this.set = null;
     this.queue = [];
     this.trouble = null;
+    this.warning = null;
     this.mending = false;
     this.changes = SceneMode.changes;
   }
@@ -86,8 +87,19 @@ export class Backstage {
     this.mending = this.queue.length > 0;
   }
 
+  warn(state, time) {
+    this.warning ??= this.set.score.player(this.set.version, state.game.audio);
+    this.warning.accompany('warning', time);
+  }
+
+  hushWarning() {
+    this.warning?.stop();
+    this.warning = null;
+  }
+
   open(state, ultimate) {
     this.hurry();
+    this.hushWarning();
     return this.set.open(state, ultimate);
   }
 

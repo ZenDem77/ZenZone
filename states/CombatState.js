@@ -287,7 +287,12 @@ export class CombatState extends State {
     if (scene.finished) this.endUltimate();
   }
 
+  exit() {
+    this.ultimateScene?.leave?.();
+  }
+
   endUltimate() {
+    this.ultimateScene?.leave?.();
     this.ultimateScene = null;
     this.game.sharpen(1);
     this.camera.baseZoom = 1;
@@ -328,6 +333,7 @@ export class CombatState extends State {
     this.fadingProjectiles = [];
     this.dying = null;
     if (this.ultimateScene) this.game.sharpen(1);
+    this.ultimateScene?.leave?.();
     this.ultimateScene = null;
     this.storyScene = null;
     this.queuedItem = null;
@@ -438,7 +444,7 @@ export class CombatState extends State {
     this.stopStunLoop();
     this.stopSound('charge');
     this.player.beasts?.dismiss();
-    this.player.elements?.clear();
+    this.player.endSpells?.();
     this.clearTimeEffects();
     this.game.time.play([{ type: 'stop', duration: settings.hitStop }]);
     this.effects.addScreen(new ScreenFlashEffect(settings.screenFlash));
@@ -618,10 +624,12 @@ export class CombatState extends State {
     if (this.showsGuide) this.game.guide.noteKill();
     const explodes = CONFIG.deathEffects.tiers[enemy.tierId] === 'explosion';
     const cry = CONFIG.deathEffects.sounds[enemy.tierId];
-    if (cry) enemy.voice(cry, this);
-    this.deathEffects.spawn(enemy);
+    if (!enemy.fellApart) {
+      if (cry) enemy.voice(cry, this);
+      this.deathEffects.spawn(enemy);
+    }
     enemy.onDefeated(this);
-    if (!explodes) this.water.splash('fall', enemy, this, enemy.radius);
+    if (!explodes && !enemy.fellApart) this.water.splash('fall', enemy, this, enemy.radius);
     const rewarded = !enemy.killedByExplosion || CONFIG.deathEffects.explosionKillsGiveExp;
     if (rewarded && !explodes) this.rewardKill(enemy);
   }
@@ -1000,7 +1008,7 @@ export class CombatState extends State {
     }
     ctx.save();
     this.camera.apply(ctx);
-    const enemies = this.nearEnemies();
+    const enemies = this.nearEnemies().filter((enemy) => !scene?.hidesEnemy?.(enemy));
     this.map.render(ctx, this.camera, [this.player, ...enemies, ...this.effects.gusts]);
     this.renderArea(ctx, clock);
     this.renderCompanion(ctx, true);
