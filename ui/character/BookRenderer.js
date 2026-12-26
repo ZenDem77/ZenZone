@@ -1,10 +1,10 @@
 import { CONFIG } from '../../data/config.js';
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class BookRenderer {
   constructor() {
-    this.base = null;
-    this.rightPage = null;
+    this.shelf = new PictureShelf();
   }
 
   get settings() {
@@ -31,22 +31,25 @@ export class BookRenderer {
     };
   }
 
-  build() {
-    if (this.base) return;
-    const { width, height, bookSeed } = this.settings;
+  paintBase() {
+    const { width, height, page, bookSeed } = this.settings;
     const random = new SeededRandom(bookSeed);
-    const page = this.settings.page;
-    const leftPath = this.pagePath('left', random.fork(1));
-    const rightPath = this.pagePath('right', random.fork(2));
-    this.base = this.canvas(width, height);
-    const ctx = this.base.getContext('2d');
+    const base = this.canvas(width, height);
+    const ctx = base.getContext('2d');
     this.drawCover(ctx);
     const offsetX = width / 2;
     const offsetY = (height - page.height) / 2;
-    this.drawPage(ctx, offsetX - page.width, offsetY, 'left', leftPath, random.fork(3));
-    this.drawPage(ctx, offsetX, offsetY, 'right', rightPath, random.fork(4));
-    this.rightPage = this.canvas(page.width, page.height);
-    this.drawPage(this.rightPage.getContext('2d'), 0, 0, 'right', rightPath, random.fork(4));
+    this.drawPage(ctx, offsetX - page.width, offsetY, 'left', this.pagePath('left', random.fork(1)), random.fork(3));
+    this.drawPage(ctx, offsetX, offsetY, 'right', this.pagePath('right', random.fork(2)), random.fork(4));
+    return base;
+  }
+
+  paintRightPage() {
+    const { page, bookSeed } = this.settings;
+    const random = new SeededRandom(bookSeed);
+    const rightPage = this.canvas(page.width, page.height);
+    this.drawPage(rightPage.getContext('2d'), 0, 0, 'right', this.pagePath('right', random.fork(2)), random.fork(4));
+    return rightPage;
   }
 
   canvas(width, height) {
@@ -57,15 +60,13 @@ export class BookRenderer {
   }
 
   render(ctx) {
-    this.build();
     const { rect } = this;
-    ctx.drawImage(this.base, rect.x, rect.y);
+    ctx.drawImage(this.shelf.take('base', () => this.paintBase()), rect.x, rect.y);
   }
 
   renderRightPage(ctx) {
-    this.build();
     const { right } = this.pages;
-    ctx.drawImage(this.rightPage, right.x, right.y);
+    ctx.drawImage(this.shelf.take('right', () => this.paintRightPage()), right.x, right.y);
   }
 
   drawCover(ctx) {

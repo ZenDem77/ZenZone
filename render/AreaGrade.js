@@ -1,10 +1,11 @@
 import { CONFIG } from '../data/config.js';
+import { PictureShelf } from './PictureShelf.js';
 
 export class AreaGrade {
   constructor(name, createCanvas) {
     this.settings = CONFIG.mapVisuals.grades[name];
     this.createCanvas = createCanvas;
-    this.image = null;
+    this.shelf = new PictureShelf();
   }
 
   paint() {
@@ -36,10 +37,9 @@ export class AreaGrade {
 
   render(ctx, view, opacity = 1) {
     if (opacity <= 0) return;
-    this.image ??= this.paint();
     ctx.save();
     ctx.globalAlpha = opacity;
-    ctx.drawImage(this.image, view.left, view.top, view.right - view.left, view.bottom - view.top);
+    ctx.drawImage(this.shelf.take('grade', () => this.paint()), view.left, view.top, view.right - view.left, view.bottom - view.top);
     ctx.restore();
   }
 }

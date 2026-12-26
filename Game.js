@@ -6,6 +6,7 @@ import { TimeSystem } from './systems/TimeSystem.js';
 import { MenuState } from './states/MenuState.js';
 import { ClassSelectState } from './states/ClassSelectState.js';
 import { MapState } from './states/MapState.js';
+import { PictureShelf } from './render/PictureShelf.js';
 import { BossRoomState } from './states/BossRoomState.js';
 import { DungeonState } from './states/DungeonState.js';
 import { EndingState } from './states/EndingState.js';
@@ -97,6 +98,7 @@ export class Game {
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    canvas.addEventListener('contextrestored', () => this.recoverPicture());
     Fullscreen.watch(() => this.currentState?.loseFocus());
     window.addEventListener('pagehide', () => this.saveRun());
     window.addEventListener('blur', () => { this.focused = false; });
@@ -407,6 +409,11 @@ export class Game {
     this.canvas.width = Math.round(width * amount);
     this.canvas.height = Math.round(height * amount);
     this.ctx.scale(amount, amount);
+  }
+
+  recoverPicture() {
+    PictureShelf.renew();
+    this.ctx.setTransform(this.sharpness, 0, 0, this.sharpness, 0, 0);
   }
 
   resize() {

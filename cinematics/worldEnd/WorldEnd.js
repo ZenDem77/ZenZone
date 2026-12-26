@@ -1,5 +1,6 @@
 import { WORLD_END, ZEN_ULTIMATE } from '../../data/zenUltimate.js';
 import { CONFIG } from '../../data/config.js';
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { ParryPrompt } from './ParryPrompt.js';
 import { RoomPicture } from './RoomPicture.js';
 import { StitchedFloor } from './StitchedFloor.js';
@@ -18,10 +19,14 @@ export class WorldEnd {
     this.pressedAt = null;
     this.damage = 0;
     this.start = { x: player.x, y: player.y, angle: player.aimAngle, side: player.sweepSide ?? 1, facing: boss.angle, lights: [boss, player].map(({ radius, groundLight }) => ({ radius, color: '#000000', opacity: 0, ...groundLight })) };
-    this.picture = RoomPicture.take(state, { furnished: true });
-    this.floor = new StitchedFloor(ZEN_ULTIMATE.spots.player, worlds, RoomPicture.take(state), version);
+    this.shelf = new PictureShelf();
+    this.floor = new StitchedFloor(ZEN_ULTIMATE.spots.player, worlds, () => RoomPicture.take(state), version);
     this.sound = score.player(version, state.game.audio);
     this.prompt = new ParryPrompt(this);
+  }
+
+  get picture() {
+    return this.shelf.take('room', () => RoomPicture.take(this.state, { furnished: true }));
   }
 
   get duration() {

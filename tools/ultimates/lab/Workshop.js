@@ -1,4 +1,5 @@
 import { FlatSet } from '../../../cinematics/worldEnd/FlatSet.js';
+import { WorldGrounds } from '../../../cinematics/worldEnd/WorldGrounds.js';
 import { SolidSet } from '../../../cinematics/worldEnd/solid/SolidSet.js';
 import { LoadingScreen } from '../../../ui/LoadingScreen.js';
 import { LAB } from '../data/lab.js';
@@ -17,7 +18,7 @@ export class Workshop {
   }
 
   async prepare(say) {
-    const worlds = {};
+    const worlds = new WorldGrounds();
     for (const [kind, Kind] of Object.entries(KINDS)) {
       say(LAB.text.building[kind]);
       try {

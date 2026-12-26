@@ -4,11 +4,12 @@ import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { FlatSet } from './FlatSet.js';
 import { RoomPicture } from './RoomPicture.js';
 import { StitchedFloor } from './StitchedFloor.js';
+import { WorldGrounds } from './WorldGrounds.js';
 import { SolidSet } from './solid/SolidSet.js';
 
 export class Backstage {
   constructor() {
-    this.worlds = {};
+    this.worlds = new WorldGrounds();
     this.set = null;
     this.queue = [];
     this.trouble = null;
@@ -104,7 +105,7 @@ export class Backstage {
   }
 
   floor(state) {
-    const floor = new StitchedFloor(ZEN_ULTIMATE.spots.player, this.worlds, RoomPicture.take(state), this.set.version);
+    const floor = new StitchedFloor(ZEN_ULTIMATE.spots.player, this.worlds, () => RoomPicture.take(state), this.set.version);
     floor.age = Infinity;
     return floor;
   }

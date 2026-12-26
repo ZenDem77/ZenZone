@@ -1,3 +1,4 @@
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { GIANT } from '../../data/worldEnd/giant.js';
 import { ZenFace } from './ZenFace.js';
@@ -6,7 +7,11 @@ import { Space } from './Space.js';
 
 export class StarGiant {
   constructor() {
-    this.stars = StarGiant.starfield();
+    this.shelf = new PictureShelf();
+  }
+
+  get stars() {
+    return this.shelf.take('stars', () => StarGiant.starfield());
   }
 
   static starfield() {

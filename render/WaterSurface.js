@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { PictureShelf } from './PictureShelf.js';
 
 export class WaterSurface {
   constructor(pond, random, createCanvas) {
@@ -8,7 +9,7 @@ export class WaterSurface {
     this.glints = this.createGlints(random.fork(2));
     this.sparkles = this.createSparkles(random.fork(3));
     this.foamPhase = random.next() * Math.PI * 2;
-    this.caustics = null;
+    this.shelf = new PictureShelf();
   }
 
   get settings() {
@@ -89,13 +90,13 @@ export class WaterSurface {
   }
 
   renderCaustics(ctx, time) {
-    this.caustics ??= this.buildCaustics(this.causticRandom.fork(2));
+    const caustics = this.shelf.take('caustics', () => this.buildCaustics(this.causticRandom.fork(2)));
     const { opacity, turn, pulse } = this.settings.caustics;
     ctx.save();
     ctx.globalAlpha = opacity * (1 + pulse.amount * Math.sin(time * pulse.rate * Math.PI * 2));
     ctx.translate(this.pond.x, this.pond.y);
     ctx.rotate(time * turn);
-    ctx.drawImage(this.caustics, -this.caustics.width / 2, -this.caustics.height / 2);
+    ctx.drawImage(caustics, -caustics.width / 2, -caustics.height / 2);
     ctx.restore();
   }
 

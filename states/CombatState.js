@@ -1141,7 +1141,7 @@ export class CombatState extends State {
 
   runInfoRect() {
     const { right, y, fontSize } = CONFIG.hud.runInfo;
-    const ctx = CombatState.measureContext ??= document.createElement('canvas').getContext('2d');
+    const ctx = CombatState.measureContext ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     ctx.font = `bold ${fontSize}px ${CONFIG.theme.font}`;
     const width = ctx.measureText(this.runInfoText()).width;
     return GuideTarget.rect(CONFIG.canvas.width - right - width, y, width, fontSize);

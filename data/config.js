@@ -627,7 +627,7 @@ export const CONFIG = {
     moveSpeed: 120,
     windups: { normal: 0.4, red: 0.8, gold: 0.9 },
     recovery: 0.8,
-    typeWeights: { normal: 0.5, red: 0.3, gold: 0.2 },
+    typeWeights: { normal: 0.3, red: 0.4, gold: 0.3 },
     attackPool: {
       normal: ['lunge', 'projectile', 'slash'],
       red: ['lunge', 'slash'],

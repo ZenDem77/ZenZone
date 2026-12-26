@@ -37,7 +37,7 @@ export class CharacterTab {
   }
 
   measure(value, size, bold = true) {
-    const ctx = CharacterTab.measureContext ??= document.createElement('canvas').getContext('2d');
+    const ctx = CharacterTab.measureContext ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     ctx.font = `${bold ? 'bold ' : ''}${size}px ${this.font}`;
     return ctx.measureText(String(value)).width;
   }

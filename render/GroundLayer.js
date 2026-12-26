@@ -1,5 +1,6 @@
 import { BIOME_SHAPE } from '../data/biomes.js';
 import { GroundMarks } from './GroundMarks.js';
+import { PictureShelf } from './PictureShelf.js';
 import { TerrainPainter } from './TerrainPainter.js';
 
 export class GroundLayer {
@@ -8,7 +9,7 @@ export class GroundLayer {
     this.terrain = this.terrainFor(map, look);
     this.map = map;
     this.createCanvas = createCanvas;
-    this.chunks = new Map();
+    this.chunks = new PictureShelf(look.ground.maxChunks);
     this.blobs = this.createBlobs(random);
     this.zones = map.biomes.map((biome, index) => ({ biome, look: biome.look, terrain: this.terrainFor(map, biome.look), marks: new GroundMarks(map, biome, random.fork(50 + index)) }));
   }
@@ -65,12 +66,7 @@ export class GroundLayer {
   }
 
   chunk(column, row) {
-    const key = `${column},${row}`;
-    const canvas = this.chunks.get(key) ?? this.paintChunk(column, row);
-    this.chunks.delete(key);
-    this.chunks.set(key, canvas);
-    if (this.chunks.size > this.settings.ground.maxChunks) this.chunks.delete(this.chunks.keys().next().value);
-    return canvas;
+    return this.chunks.take(`${column},${row}`, () => this.paintChunk(column, row));
   }
 
   paintChunk(column, row) {

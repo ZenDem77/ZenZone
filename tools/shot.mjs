@@ -105,6 +105,14 @@ try {
         };
       });
     },
+    async crashGraphics() {
+      const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+      const link = new WebSocket(webSocketDebuggerUrl);
+      await new Promise((resolve) => link.addEventListener('open', resolve, { once: true }));
+      link.send(JSON.stringify({ id: 1, method: 'Browser.crashGpuProcess' }));
+      await wait(3000);
+      link.close();
+    },
     async shot(name) {
       fs.mkdirSync(outDir, { recursive: true });
       const { data } = await send('Page.captureScreenshot', { format: 'png' });

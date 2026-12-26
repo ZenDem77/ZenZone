@@ -7,7 +7,6 @@ export class ParchmentRenderer extends BookRenderer {
     super();
     this.seed = seed;
     this.size = { width: 0, height: 0 };
-    this.cache = new Map();
   }
 
   get settings() {
@@ -25,9 +24,7 @@ export class ParchmentRenderer extends BookRenderer {
   }
 
   sheet(width, height) {
-    const key = `${width}x${height}`;
-    if (!this.cache.has(key)) this.cache.set(key, this.buildSheet(width, height));
-    return this.cache.get(key);
+    return this.shelf.take(`${width}x${height}`, () => this.buildSheet(width, height));
   }
 
   buildSheet(width, height) {

@@ -1,20 +1,27 @@
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { FLAT } from '../../data/worldEnd/flat.js';
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { Track } from './Track.js';
 
 export class RoomCard {
-  constructor(picture) {
+  constructor(room) {
     const { width, height, border, strips, seed } = FLAT.card;
-    this.picture = RoomCard.frame(picture);
+    this.room = room;
+    this.shelf = new PictureShelf();
     const random = new SeededRandom(seed);
     this.height = height + border * 2;
     this.width = width + border * 2;
+    this.sharpness = this.picture.width / this.width;
     let drift = 0;
     this.edge = Array.from({ length: strips + 1 }, (_, index) => {
       drift = drift * 0.72 + random.range(-13, 13);
       return (index % 3 === 0 ? random.range(-9, 9) : 0) + drift;
     });
     this.fibers = Array.from({ length: strips + 1 }, () => [random.range(2, 8), random.range(2, 8)]);
+  }
+
+  get picture() {
+    return this.shelf.take('card', () => RoomCard.frame(this.room()));
   }
 
   static frame(picture) {
@@ -68,8 +75,7 @@ export class RoomCard {
 
   render(ctx, share, { sheen = null } = {}) {
     const { strips, fiber, fiberShade } = FLAT.card;
-    const { picture, width, height } = this;
-    const scale = picture.width / width;
+    const { picture, width, height, sharpness: scale } = this;
     const tall = height / strips;
     ctx.save();
     ctx.translate(0, -height / 2);

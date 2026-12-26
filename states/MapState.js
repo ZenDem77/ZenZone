@@ -102,7 +102,7 @@ export class MapState extends CombatState {
 
   loadSteps() {
     const steps = this.buildSteps();
-    return [...(steps.length ? [() => this.map.image, ...steps] : []), ...this.ultimateSteps()];
+    return [...(steps.length ? [() => this.map.image.canvas, ...steps] : []), ...this.ultimateSteps()];
   }
 
   loadInfo() {

@@ -18,7 +18,7 @@ const ALLOWED = {
   arcTo: (x1, y1, x2, y2, radius) => !(radius < 0),
   ellipse: (x, y, radiusX, radiusY) => !(radiusX < 0 || radiusY < 0),
   roundRect: (x, y, width, height, radii = 0) => ![radii].flat().some((radius) => radius < 0),
-  drawImage: (image) => image.width > 0 && image.height > 0,
+  drawImage: (image) => image.width > 0 && image.height > 0 && image.blank !== true,
   createLinearGradient: (...values) => finite(values),
   createRadialGradient: (...values) => finite(values) && values[2] >= 0 && values[5] >= 0,
 };
@@ -31,16 +31,33 @@ const strictContext = () => {
   return new Proxy(context, { get: (target, key) => checked[key] ?? target[key], set: () => true });
 };
 
-export const graphics = { make: () => null };
+export const graphics = { make: () => null, canvases: null };
 
-const createCanvas = () => ({
-  width: 300,
-  height: 150,
-  style: {},
-  getContext: (kind, options) => (kind === 'webgl2' ? graphics.make(options) : strictContext()),
-  addEventListener() {},
-  getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
-});
+const createCanvas = () => {
+  const canvas = {
+    width: 300,
+    height: 150,
+    style: {},
+    blank: false,
+    listeners: {},
+    getContext(kind, options) {
+      canvas.blank = false;
+      return kind === 'webgl2' ? graphics.make(options) : strictContext();
+    },
+    addEventListener(name, listener) {
+      (canvas.listeners[name] ??= []).push(listener);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
+  };
+  graphics.canvases?.push(canvas);
+  return canvas;
+};
+
+export const loseGraphics = (screen = null) => {
+  const all = [...new Set([...graphics.canvases, screen])].filter(Boolean);
+  all.forEach((canvas) => { canvas.blank = canvas !== screen; });
+  for (const name of ['contextlost', 'contextrestored']) all.forEach((canvas) => canvas.listeners[name]?.forEach((listener) => listener({ type: name })));
+};
 
 globalThis.localStorage = {
   getItem: (key) => store.get(key) ?? null,

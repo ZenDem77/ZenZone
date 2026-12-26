@@ -4,6 +4,7 @@ import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
 import { RuinDust } from '../../effects/RuinDust.js';
 import { RuinScar } from '../../effects/RuinScar.js';
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { Track } from '../worldEnd/Track.js';
 import { Beats } from './Beats.js';
 import { CloseUp } from './CloseUp.js';
@@ -28,7 +29,8 @@ export class UltimateCinematic {
     this.view = picture ? new UltimateView(this, picture) : null;
     this.sound = picture ? state.game.ultimates.scores.player(ultimate.settings.solid.score, state.game.audio) : null;
     this.follow(picture?.play);
-    this.frame = this.createFrame(picture ? state.game.ultimates.sharpness : 1);
+    this.shelf = new PictureShelf();
+    this.frame = { index: null, sharpness: picture ? state.game.ultimates.sharpness : 1 };
     this.events = this.timeline();
     this.applyCamera();
   }
@@ -48,11 +50,13 @@ export class UltimateCinematic {
     this.reel = play?.reel ?? new InkReel(this.settings.impact.frames);
   }
 
-  createFrame(sharpness) {
+  createFrame() {
+    const { sharpness } = this.frame;
     const { width, height } = CONFIG.canvas;
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(width * sharpness), height: Math.round(height * sharpness) });
     canvas.getContext('2d').scale(sharpness, sharpness);
-    return { index: null, canvas };
+    this.frame.index = null;
+    return canvas;
   }
 
   get isSolid() {
@@ -283,10 +287,11 @@ export class UltimateCinematic {
   renderImpact(ctx) {
     const { index, style, held } = this.reel.at(this.time - this.impactAt);
     const { frame } = this;
+    const canvas = this.shelf.take('frame', () => this.createFrame());
     const step = this.isSolid ? InkFrames.key(index, held) : index;
     if (frame.index !== step) {
       frame.index = step;
-      const target = frame.canvas.getContext('2d');
+      const target = canvas.getContext('2d');
       if (!this.attempt((view) => view.renderInk(target, index, held))) {
         if (this.time >= this.slashesAt) {
           this.state.render(ctx);
@@ -295,8 +300,8 @@ export class UltimateCinematic {
         ImpactFrames.render(target, index, this.art, (inked, zoom) => this.closeUp.renderFigure(inked, zoom));
       }
     }
-    if (this.isSolid) InkFrames.render(ctx, frame.canvas, style, held);
-    else ctx.drawImage(frame.canvas, 0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+    if (this.isSolid) InkFrames.render(ctx, canvas, style, held);
+    else ctx.drawImage(canvas, 0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
   }
 
   renderScreen(ctx) {
