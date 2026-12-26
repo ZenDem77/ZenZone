@@ -8,6 +8,7 @@ export const CONFIG = {
     maxFrameTime: 0.25,
     timeEpsilon: 1e-9,
   },
+  updates: { lookEvery: 1800, applyEvery: 1 },
   easing: { backOvershoot: 1.70158 },
   theme: {
     text: '#3b2a1a',

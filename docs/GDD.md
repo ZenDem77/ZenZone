@@ -1070,7 +1070,10 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 
 **Saving and hosting**
 
-- The game is hosted as a static site on Vercel for friends to play.
+- The game is hosted as a static site on Vercel for friends to play, at https://zenzone-sage.vercel.app. Vercel publishes `main` by itself after every push; other branches get test links of their own. Saves belong to the address, so it must not change.
+- `vercel.json` runs `node tools/release.mjs`, which copies only the game into `dist/` (no docs, tests or tools), gives the release an id made from its contents and writes `sw.js` from `tools/release/worker.js`. Playing from the source with Live Server needs no build and never stores files for offline play.
+- The site installs as an app (`app.webmanifest`): landscape and full screen on Android and on computers with Chrome or Edge, and through Add to Home Screen on iPhone. Its icons in `assets/icons/` are the only image files, because phones require them; `tools/scenes/icon.mjs` draws them with canvas shapes.
+- After the first visit the whole game is stored and plays offline. An update downloads in the background, only the changed files, and each file is checked, so versions never mix. systems/AppUpdates.js switches to it only on the main menu with no run open and the settings closed, by reloading the page. It looks for updates when the game opens, when it is shown again and every 30 minutes (`updates` in data/config.js). Saves are not touched.
 - Progress is saved in browser local storage in six save slots (save.slotCount), each holding a name, when it was last played, class, class upgrades, minor upgrades, the count toward the next guaranteed Penta Crystal, the difficulties whose Hexa Crystal was claimed, level, level progress, inventory, difficulty, playtime, the bosses defeated, the saved moment of play, the first-run guide progress (the moments already seen and whether the guide was skipped), and the Moon Scroll (chapters opened, read and waiting, and goals).
 - Guide progress is written to the slot as soon as a moment is seen or the guide is skipped, and it is kept when the slot is overwritten on death, on revive, on Stay, Continue or Fight Zen again, and on load. Saves made before the guide have no guide progress and count as fully guided; missing or invalid guide data never blocks loading, so no save version change was needed. Whether this browser has ever started the guide is saved with tutorial progress and decides whether later new games offer Skip guide.
 - All saving goes through SaveSystem.js, so an online save can replace it later without changing the rest of the game.
@@ -1899,6 +1902,7 @@ systems/
   WeatherSystem.js
   AiLodSystem.js
   AmbienceSystem.js
+  AppUpdates.js
   AudioSystem.js
   BeastSystem.js
   BookPages.js
@@ -2126,7 +2130,14 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 16. Phone Version (planned)
 
-Approved by the user on December 25, 2026, but not built yet. Do not start it until asked. Until then, every new feature must follow the rules below so the phone version stays possible.
+Approved by the user on December 25, 2026, and started on December 26, 2026. It is the same game for computers, Android and iPhone, played from the Vercel link or installed from it; no app stores. Every new feature must follow the rules below.
+
+**Parts**
+
+1. Installable app, offline play and safe updates (§13, Saving and hosting): built, waiting for the user's test.
+2. Touch controls and automatic aiming: not built.
+3. Every screen readable and usable by finger: not built.
+4. Speed on real phones: not built.
 
 **Rules for new features**
 
@@ -2140,7 +2151,11 @@ Approved by the user on December 25, 2026, but not built yet. Do not start it un
 - **Tap a skill:** it aims by itself.
 - **Hold and drag a skill:** the player aims by hand, sees the area, and releases to use it.
 - **Who a tap picks:** the enemy the player is fighting, then a boss, then the nearest enemy.
-- **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most; a movement stick on the left; the icons on the right as buttons.
+- **Attack button:** one button for both attacks, as on a computer. A tap is a normal attack; holding charges the heavy attack. Holding while the heavy attack is on cooldown repeats normal attacks. Normal attacks aim by themselves.
+- **Movement stick:** appears where the left thumb lands, only on the left side of the screen, opposite the skills on the right.
+- **Portrait:** a screen asks to turn the phone, because an iPhone cannot be locked to landscape.
+- **Saves:** computer and phone saves stay separate; no transfer code.
+- **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most; the icons on the right as buttons.
 
 **How it works today**
 
