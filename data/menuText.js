@@ -9,6 +9,7 @@ export const MENU_TEXT = {
   done: { standard: 'Done', simple: 'Done' },
   volume: { standard: 'Volume', simple: 'Volume' },
   music: { standard: 'Music', simple: 'Music' },
+  fullscreen: { standard: 'Fullscreen: {state}', simple: 'Full screen: {state}' },
 };
 
 export const PAUSE_TEXT = {

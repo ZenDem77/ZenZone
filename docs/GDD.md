@@ -46,7 +46,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Dungeon | A chain of rooms behind a gate, on Challenger and Apex (§10.1) |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character book are blocked. In a tutorial lesson HP refills instead. |
 | End Screen | Shows victory or defeat, playtime, and difficulty; after a win offers Stay, Continue to the next difficulty (with a warning screen), Fight Zen again, or End, after a loss offers Revive or Main Menu |
-| Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music, comfort settings (screen shake and flashes), the companion and Cinematics (§12), with Resume, Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
+| Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music, comfort settings (screen shake and flashes), the companion, Fullscreen and Cinematics (§12), with Resume, Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
 | Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
 | Training Yard | Practice room of the Moon Scroll (§12.3), for one chapter at a time. Esc returns to the scroll and to the same moment of the run |
@@ -992,6 +992,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Mixing:** three buses (game, interface, ambience) and a small one for sounds inside a lowered scene (stage) feed the master volume, then a soft limiter that only acts on loud peaks. At most 4 copies of one sound and 26 synthesized sounds play at once; cues and other important sounds always play. Ambience drops to 35% while paused, and audio sleeps while the tab is hidden.
 - **Volume:** a master volume (5 steps) and mute, in the pause menu and the menu's Settings (click the bars or speaker, or press M, −, =). Every sound and loop follows it. Music has its own row under it, 70% at first. Both settings are saved separately from game saves. Audio starts on the first click or key press.
 - **Comfort:** two buttons in the pause menu and the menu's Settings. Shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Flashes switches between Full and Reduced, which dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
+- **Fullscreen:** a button beside Companion in the pause menu and the menu's Settings. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the button, and the choice is not saved, because a browser only allows fullscreen after a click. Built in systems/Fullscreen.js.
 - **Cinematics (Big scenes in Simple Mode):** a button in the pause menu and the menu's Settings that picks 3D (the default) or 2D for the scenes that have both: the class ultimates, Zen's ultimate and Morning. Damage and rules never depend on it, though Zen's 3D ultimate lasts longer than his 2D one.
   - **When it changes:** after leaving the pause menu, a short loading screen builds what the new choice needs. A scene that is already playing finishes first.
   - **Devices that can't run 3D:** the 2D versions play by themselves. A notice says so once, the first time it matters, and the button always shows the reason: no 3D on this device, too slow, or it stopped working. Switching to 2D and back tries 3D again.
@@ -1890,6 +1891,7 @@ systems/
   ElementSystem.js
   BlessingSystem.js
   DungeonSpawner.js
+  Fullscreen.js
   GateSystem.js
   QuestSystem.js
   TitleEffect.js
