@@ -12,6 +12,11 @@ const RAYS = {
 export const KATANA_SENSES = {
   zanshin: {
     type: Zanshin,
+    name: 'Zanshin',
+    text: {
+      standard: 'Enemies glint {lead}s before they attack, in the color of the attack. Feints never glint.',
+      simple: 'Enemies glint before they attack. No glint means they are pretending.',
+    },
     lead: 0.25,
     tie: 0.12,
     answer: 2.2,
@@ -28,9 +33,22 @@ export const KATANA_SENSES = {
       kinds: RAYS,
     },
   },
-  unseen: { type: Unseen, reach: 300 },
+  unseen: {
+    type: Unseen,
+    name: 'Unseen',
+    text: {
+      standard: 'Enemies ignore you until you strike, then those within {reach}px join in. Bosses and some quest enemies still come.',
+      simple: 'Enemies do not see you until you attack. Bosses and some quest enemies still do.',
+    },
+    reach: 300,
+  },
   petal: {
     type: FallingPetal,
+    name: 'Falling Petal',
+    text: {
+      standard: 'While you charge, up to {most} normal, red or gold hits pass you by. You keep the charge.',
+      simple: 'While you charge, you dodge up to {most} hits by yourself. Blue ones still hit.',
+    },
     most: 2,
     hits: ['normal', 'red', 'gold'],
     passes: 0.2,
