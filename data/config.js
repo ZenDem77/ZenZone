@@ -1821,7 +1821,7 @@ export const CONFIG = {
       detail: { rows: [130, 151], size: 15 },
       dividerY: 184,
       volume: { right: 70, y: 202, musicY: 240, labelGap: 14, labelSize: 18 },
-      comfort: { width: 162, height: 38, gap: 12, rowGap: 8, y: 284, fontSize: 15, scenes: { height: 50, detailGap: 9 } },
+      comfort: { width: 162, height: 38, gap: 12, rowGap: 8, y: 284, fontSize: 15, companionWidth: 188, scenes: { height: 50, detailGap: 9 } },
       button: { width: 336, height: 52, y: 446, spacing: 60 },
       unsaved: { y: 640, size: 15 },
     },

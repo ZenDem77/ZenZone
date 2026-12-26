@@ -1,6 +1,7 @@
 import { CONFIG } from './data/config.js';
 import { Backdrop } from './ui/Backdrop.js';
 import { InputSystem } from './systems/InputSystem.js';
+import { Fullscreen } from './systems/Fullscreen.js';
 import { TimeSystem } from './systems/TimeSystem.js';
 import { MenuState } from './states/MenuState.js';
 import { ClassSelectState } from './states/ClassSelectState.js';
@@ -96,6 +97,7 @@ export class Game {
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    Fullscreen.watch(() => this.currentState?.loseFocus());
     window.addEventListener('pagehide', () => this.saveRun());
     window.addEventListener('blur', () => { this.focused = false; });
     window.addEventListener('focus', () => { this.focused = true; });
