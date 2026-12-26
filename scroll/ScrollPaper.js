@@ -1,5 +1,6 @@
 import { SCROLL_COLORS } from '../data/katana/scroll.js';
 import { SCROLL_PAGE } from '../data/katana/scrollPage.js';
+import { PictureShelf } from '../render/PictureShelf.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 
 const EDGE = 16;
@@ -7,13 +8,11 @@ const EDGE = 16;
 export class ScrollPaper {
   constructor(seed = SCROLL_PAGE.sheet.seed) {
     this.seed = seed;
-    this.sheets = new Map();
+    this.sheets = new PictureShelf();
   }
 
   render(ctx, x, y, width, height) {
-    const key = `${width}x${height}`;
-    if (!this.sheets.has(key)) this.sheets.set(key, this.build(width, height));
-    ctx.drawImage(this.sheets.get(key), x - EDGE, y - EDGE);
+    ctx.drawImage(this.sheets.take(`${width}x${height}`, () => this.build(width, height)), x - EDGE, y - EDGE);
   }
 
   build(width, height) {

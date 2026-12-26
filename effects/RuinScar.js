@@ -1,4 +1,5 @@
 import { SOLID_ULTIMATE } from '../data/ultimates/solid.js';
+import { PictureShelf } from '../render/PictureShelf.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { Shapes } from '../cinematics/worldEnd/solid/shapes/Shapes.js';
 
@@ -52,7 +53,7 @@ export class RuinScar {
     page.translate(-left, -top);
     this.stayOnGround(page);
     page.drawImage(picture, left, top, reach * 2, reach * 2);
-    (this.prints ??= []).push((target) => target.drawImage(kept, left, top, reach * 2, reach * 2));
+    (this.prints ??= []).push({ kept: PictureShelf.guard(kept), place: [left, top, reach * 2, reach * 2] });
   }
 
   stayOnGround(ctx) {
@@ -142,10 +143,10 @@ export class RuinScar {
     const { calm } = this.look;
     ctx.save();
     ctx.globalAlpha = left * (calm + (1 - calm) * heat);
-    cold(ctx);
+    ctx.drawImage(cold.kept, ...cold.place);
     if (heat > 0) {
       ctx.globalAlpha = left * heat;
-      warm(ctx);
+      ctx.drawImage(warm.kept, ...warm.place);
     }
     ctx.restore();
   }
@@ -155,7 +156,7 @@ export class RuinScar {
     const { soil, glow } = scar;
     const left = Math.min(1, Math.max(0, 1 - (this.age - scar.hold) / scar.fade));
     const heat = Math.min(1, Math.max(0, 1 - (this.age - scar.hot) / scar.cool));
-    if (this.prints) {
+    if (this.prints?.every(({ kept }) => PictureShelf.isWhole(kept))) {
       this.renderPrints(ctx, left, heat);
       return;
     }

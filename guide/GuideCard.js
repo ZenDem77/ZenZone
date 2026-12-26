@@ -33,7 +33,7 @@ export class GuideCard {
   }
 
   static measureContext() {
-    GuideCard.context ??= document.createElement('canvas').getContext('2d');
+    GuideCard.context ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     return GuideCard.context;
   }
 

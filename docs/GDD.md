@@ -507,7 +507,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 | Apex | ai/ApexBrain.js | The same, but he studies how the player dodges, mixes in his six skills and uses his ultimate once per fight |
 
 - **Attack pool:** 3 normal attacks (lunge, 3-shot projectile, slash), 2 red attacks (lunge, slash), and 2 gold attacks (slash, projectile).
-- **Selection (Casual):** a random weighted pick, 50% normal, 30% red, 20% gold, never the same attack twice in a row, with a 0.8s pause between attacks. The two guarantees below back this up; with both set to 2, the actual mix comes out near 36% normal, 35% red, 29% gold.
+- **Selection (Casual):** a random weighted pick, 30% normal, 40% red, 30% gold, never the same attack twice in a row, with a 0.8s pause between attacks. The two guarantees below back this up; with both set to 2, the actual mix comes out near 26% normal, 42% red, 32% gold at close range.
 - **Red guarantee (Casual):** if red has not triggered after 2 normal attacks, the next attack is red unless a gold attack triggers.
 - **Gold guarantee (Casual):** if gold has not triggered after 2 red attacks, the next attack is gold.
 - **Combos (Challenger and Apex):** up to 4 attacks, 0.28s apart (0.24s in the triple slash), then an opening of 1.5s on Challenger and 1.3s on Apex. He chooses by distance, corners and the player's habits (§9.2), never uses the same combo twice in a row, and holds back while the player is stunned. If the player is out of reach, he swaps the next attack for one that reaches farther. Below half HP he adds two longer combos on Challenger and four on Apex.
@@ -549,7 +549,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
   - A key shows next to the player whenever one helps: Space in the hand, the attack button on the chain.
 - He never reads key presses, only what the player does on screen, and he forgets it all when the fight starts over or a save is loaded.
 - **Ultimate: Worldfall (Apex, data/zenUltimate.js, entities/zen/ZenUltimate.js):** once per fight Zen tears the sky open, pulls two worlds through and crashes them together with the player in between. Devices that can't run this 3D scene get the 2D one, Only One World, where he makes the two worlds out of the boss room itself. The rules are the same for both; §12 describes the scenes.
-  - **Meter:** two small worlds under his HP bar close in as he hits the player. 6 hits fill it. A parry or evade takes back 1.5 hits, a dash through a red or gold attack 0.75, and breaking Collapse 2.
+  - **Meter:** two small worlds under his HP bar close in as he hits the player. 6 hits fill it. A parry or evade takes back 1 hit, a dash through a red or gold attack 0.5, and breaking Collapse 1.5.
   - **When:** below 50% HP once the meter is full, and at 25% HP whatever it shows. He finishes what he is doing first and waits until the player is free and nothing of his is still in the air.
   - **Guaranteed once per fight:** until he has used it, his HP cannot fall below 5%, even while the scene is still being prepared. If the sound is not ready 12s after he wanted to start (when.patience), the scene plays without its soundtrack instead of waiting longer.
   - **Warning:** the room darkens for 2s while he glides to the top of it. Nothing stuns or pushes him, and the player is free to heal, raise a shield or use an ultimate.
@@ -1071,7 +1071,10 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 
 **Saving and hosting**
 
-- The game is hosted as a static site on Vercel for friends to play.
+- The game is hosted as a static site on Vercel for friends to play, at https://zenzone-sage.vercel.app. Vercel publishes `main` by itself after every push; other branches get test links of their own. Saves belong to the address, so it must not change.
+- `vercel.json` runs `node tools/release.mjs`, which copies only the game into `dist/` (no docs, tests or tools), gives the release an id made from its contents and writes `sw.js` from `tools/release/worker.js`. Playing from the source with Live Server needs no build and never stores files for offline play.
+- The site installs as an app (`app.webmanifest`): landscape and full screen on Android and on computers with Chrome or Edge, and through Add to Home Screen on iPhone. Its icons in `assets/icons/` are the only image files, because phones require them; `tools/scenes/icon.mjs` draws them with canvas shapes.
+- After the first visit the whole game is stored and plays offline. An update downloads in the background, only the changed files, and each file is checked, so versions never mix. systems/AppUpdates.js switches to it only on the main menu with no run open and the settings closed, by reloading the page. It looks for updates when the game opens, when it is shown again and every 30 minutes (`updates` in data/config.js). Saves are not touched.
 - Progress is saved in browser local storage in six save slots (save.slotCount), each holding a name, when it was last played, class, class upgrades, minor upgrades, the count toward the next guaranteed Penta Crystal, the difficulties whose Hexa Crystal was claimed, level, level progress, inventory, difficulty, playtime, the bosses defeated, the saved moment of play, the first-run guide progress (the moments already seen and whether the guide was skipped), and the Moon Scroll (chapters opened, read and waiting, and goals).
 - Guide progress is written to the slot as soon as a moment is seen or the guide is skipped, and it is kept when the slot is overwritten on death, on revive, on Stay, Continue or Fight Zen again, and on load. Saves made before the guide have no guide progress and count as fully guided; missing or invalid guide data never blocks loading, so no save version change was needed. Whether this browser has ever started the guide is saved with tutorial progress and decides whether later new games offer Skip guide.
 - All saving goes through SaveSystem.js, so an online save can replace it later without changing the rest of the game.
@@ -1089,6 +1092,7 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 - World text (gate, entrance, door and prompt labels) is drawn in renderLabels, after the scenery and the player, never in renderArea. Scenery fades in front of anything returned by keptInView: gates, Zen's entrance and dropped crystals. Labels, marks and key prompts in Zen's room pick a spot the HUD does not cover (ui/ClearSpot.js, hud.zones).
 - New map drawing reads its colors from `map.lookAt(point)`, so biomes stay correct. New effects send shake and flashes through systems/Comfort.js.
 - The next frame is requested before drawing, so a drawing error costs one frame instead of freezing the game. The test canvas (tests/helpers/headless.mjs) throws where a browser would, for example on a negative circle radius. For Zen's 3D scene, tests/helpers/fakeGl.mjs plays the graphics card: it refuses broken numbers and counts what is never given back.
+- The browser can drop every picture kept in graphics memory at any time (graphics card reset, driver update, sleep). A picture that is painted once and reused must be kept in a render/PictureShelf.js, which paints it again after a loss; never store it with `??=`. Canvases redrawn every frame do not need it. tests/pictures.test.mjs checks the main screens, and `node tools/shot.mjs tools/scenes/graphicsReset.mjs` crashes the real browser's graphics and takes pictures before and after.
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/moves/index.html is the move lab: it plays every Ronin move at full, half and frame-by-frame speed, with sound, beside another class.
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
@@ -1307,6 +1311,7 @@ cinematics/
     Track.js
     WorldDisc.js
     WorldEnd.js
+    WorldGrounds.js
     WorldMaps.js
     ZenFace.js
     solid/
@@ -1819,6 +1824,7 @@ render/
   InkContext.js
   QuestRenderer.js
   ResidentRenderer.js
+  PictureShelf.js
   PlainFigure.js
   ShapePainter.js
   DecorPainter.js
@@ -1901,6 +1907,7 @@ systems/
   WeatherSystem.js
   AiLodSystem.js
   AmbienceSystem.js
+  AppUpdates.js
   AudioSystem.js
   BeastSystem.js
   BookPages.js
@@ -2128,7 +2135,14 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 16. Phone Version (planned)
 
-Approved by the user on December 25, 2026, but not built yet. Do not start it until asked. Until then, every new feature must follow the rules below so the phone version stays possible.
+Approved by the user on December 25, 2026, and started on December 26, 2026. It is the same game for computers, Android and iPhone, played from the Vercel link or installed from it; no app stores. Every new feature must follow the rules below.
+
+**Parts**
+
+1. Installable app, offline play and safe updates (§13, Saving and hosting): built, waiting for the user's test.
+2. Touch controls and automatic aiming: not built.
+3. Every screen readable and usable by finger: not built.
+4. Speed on real phones: not built.
 
 **Rules for new features**
 
@@ -2142,7 +2156,11 @@ Approved by the user on December 25, 2026, but not built yet. Do not start it un
 - **Tap a skill:** it aims by itself.
 - **Hold and drag a skill:** the player aims by hand, sees the area, and releases to use it.
 - **Who a tap picks:** the enemy the player is fighting, then a boss, then the nearest enemy.
-- **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most; a movement stick on the left; the icons on the right as buttons.
+- **Attack button:** one button for both attacks, as on a computer. A tap is a normal attack; holding charges the heavy attack. Holding while the heavy attack is on cooldown repeats normal attacks. Normal attacks aim by themselves.
+- **Movement stick:** appears where the left thumb lands, only on the left side of the screen, opposite the skills on the right.
+- **Portrait:** a screen asks to turn the phone, because an iPhone cannot be locked to landscape.
+- **Saves:** computer and phone saves stay separate; no transfer code.
+- **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most; the icons on the right as buttons.
 
 **How it works today**
 

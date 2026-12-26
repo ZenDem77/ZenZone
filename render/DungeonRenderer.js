@@ -1,6 +1,7 @@
 import { DUNGEON_ROOM, DUNGEON_VIEW } from '../data/dungeons.js';
 import { GroundLight } from './GroundLight.js';
 import { MapRenderer } from './MapRenderer.js';
+import { PictureShelf } from './PictureShelf.js';
 import { SeededRandom } from './SeededRandom.js';
 
 const TAU = Math.PI * 2;
@@ -9,7 +10,7 @@ export class DungeonRenderer {
   constructor(map) {
     this.map = map;
     this.time = 0;
-    this.canvas = null;
+    this.shelf = new PictureShelf();
     this.grass = { hasPlantNear: () => false, pinwheelNear: () => null };
     const random = new SeededRandom(map.seed).fork(9);
     this.motes = Array.from({ length: DUNGEON_VIEW.motes.count }, () => ({ x: random.range(0, map.width), y: random.range(0, map.height), phase: random.next(), size: random.range(0.6, 1.4) }));
@@ -34,10 +35,14 @@ export class DungeonRenderer {
   }
 
   bake() {
+    return this.shelf.take('room', () => this.paint());
+  }
+
+  paint() {
     const { pad } = DUNGEON_VIEW;
     const { width, height } = this.map;
-    this.canvas = MapRenderer.createCanvas(width + pad * 2, height + pad * 2);
-    const ctx = this.canvas.getContext('2d');
+    const canvas = MapRenderer.createCanvas(width + pad * 2, height + pad * 2);
+    const ctx = canvas.getContext('2d');
     ctx.translate(pad, pad);
     this.paintRock(ctx);
     this.paintFloor(ctx, new SeededRandom(this.map.seed));
@@ -45,6 +50,7 @@ export class DungeonRenderer {
     this.paintWalls(ctx, new SeededRandom(this.map.seed).fork(3));
     this.map.stonework.forEach((pillar) => this.paintPillar(ctx, pillar));
     this.paintVignette(ctx);
+    return canvas;
   }
 
   paintRock(ctx) {
@@ -205,8 +211,7 @@ export class DungeonRenderer {
   }
 
   render(ctx) {
-    if (!this.canvas) this.bake();
-    ctx.drawImage(this.canvas, -DUNGEON_VIEW.pad, -DUNGEON_VIEW.pad);
+    ctx.drawImage(this.bake(), -DUNGEON_VIEW.pad, -DUNGEON_VIEW.pad);
     this.renderLamps(ctx);
   }
 

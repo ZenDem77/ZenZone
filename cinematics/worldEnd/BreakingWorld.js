@@ -5,13 +5,17 @@ import { Shatter } from './Shatter.js';
 const TAU = Math.PI * 2;
 
 export class BreakingWorld {
-  constructor(name, disc) {
+  constructor(name, painting) {
     this.settings = FLAT.worlds[name];
     this.side = this.settings.side;
-    this.disc = disc;
+    this.painting = painting;
     const seed = FLAT.seeds[name];
     this.plates = this.breakUp(new SeededRandom(seed * 31));
     this.lamps = this.light(new SeededRandom(seed * 53));
+  }
+
+  get disc() {
+    return this.painting.picture;
   }
 
   breakUp(random) {

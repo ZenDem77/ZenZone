@@ -1,3 +1,4 @@
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { Noise } from './Noise.js';
 
@@ -6,9 +7,14 @@ const HEIGHT = 900;
 
 export class Space {
   constructor(seed) {
-    this.clouds = Space.nebula(seed);
+    this.seed = seed;
+    this.shelf = new PictureShelf();
     const random = new SeededRandom(seed);
     this.stars = Array.from({ length: 420 }, () => ({ x: random.next(), y: random.next(), size: 0.5 + 2.4 * random.next() ** 4, depth: random.range(0.3, 1), phase: random.range(0, 6.28), warm: random.next() > 0.7 }));
+  }
+
+  get clouds() {
+    return this.shelf.take('clouds', () => Space.nebula(this.seed));
   }
 
   static nebula(seed) {

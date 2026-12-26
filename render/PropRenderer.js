@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { PictureShelf } from './PictureShelf.js';
 import { SpatialGrid } from './SpatialGrid.js';
 import { PropPainter } from './PropPainter.js';
 
@@ -6,7 +7,7 @@ export class PropRenderer {
   constructor(props, map, createCanvas) {
     this.map = map;
     this.createCanvas = createCanvas;
-    this.images = new Map();
+    this.images = new PictureShelf();
     this.fades = new Map();
     this.grid = new SpatialGrid([...props].sort((a, b) => a.y - b.y), map.look.cellSize);
   }
@@ -17,16 +18,16 @@ export class PropRenderer {
 
   image(prop) {
     const look = this.map.lookAt(prop);
-    const key = `${look.id}${PropPainter.key(prop)}`;
-    if (!this.images.has(key)) {
-      const { half, height, foot } = this.settings.view[prop.kind];
-      const canvas = this.createCanvas(half * 2, height + foot);
-      const ctx = canvas.getContext('2d');
-      ctx.translate(half, height);
-      PropPainter.paint(ctx, prop, look);
-      this.images.set(key, canvas);
-    }
-    return this.images.get(key);
+    return this.images.take(`${look.id}${PropPainter.key(prop)}`, () => this.paint(prop, look));
+  }
+
+  paint(prop, look) {
+    const { half, height, foot } = this.settings.view[prop.kind];
+    const canvas = this.createCanvas(half * 2, height + foot);
+    const ctx = canvas.getContext('2d');
+    ctx.translate(half, height);
+    PropPainter.paint(ctx, prop, look);
+    return canvas;
   }
 
   hides(prop, actors) {

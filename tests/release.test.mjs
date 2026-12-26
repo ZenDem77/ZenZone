@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { newRun } from './helpers/headless.mjs';
+import { AppUpdates } from '../systems/AppUpdates.js';
+
+const root = path.resolve(import.meta.dirname, '..');
+
+test('a release holds the game, and every stored file matches its hash', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'zenzone-release-'));
+  try {
+    execFileSync(process.execPath, [path.join(root, 'tools/release.mjs'), out]);
+    const worker = fs.readFileSync(path.join(out, 'sw.js'), 'utf8');
+    const files = JSON.parse(worker.match(/^const FILES = (.*);$/m)[1]);
+    for (const needed of ['index.html', 'main.js', 'Game.js', 'app.webmanifest', 'assets/icons/icon-180.png']) assert.ok(files[needed], needed);
+    for (const [file, hash] of Object.entries(files)) {
+      assert.equal(createHash('sha256').update(fs.readFileSync(path.join(out, file))).digest('hex').slice(0, 16), hash, file);
+    }
+    for (const hidden of ['docs', 'tests', 'tools', 'CLAUDE.md']) assert.ok(!fs.existsSync(path.join(out, hidden)), hidden);
+    const release = worker.match(/^const RELEASE = '(\w+)';$/m)[1];
+    assert.ok(fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes(`<meta name="release" content="${release}">`));
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('an update waits for the main menu', () => {
+  const game = newRun('melee');
+  const updates = new AppUpdates(game);
+  const sent = [];
+  updates.registration = { waiting: { postMessage: (message) => sent.push(message) } };
+  updates.apply();
+  assert.deepEqual(sent, []);
+  game.run = null;
+  game.changeState('Menu');
+  game.currentState.settingsPanel.open();
+  updates.apply();
+  assert.deepEqual(sent, []);
+  game.currentState.settingsPanel.active = false;
+  updates.apply();
+  updates.apply();
+  assert.deepEqual(sent, ['switch']);
+});

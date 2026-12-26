@@ -27,7 +27,7 @@ export class OnlyOneWorld extends WorldEnd {
     this.meadow = meadow;
     this.amber = amber;
     this.hero = new Hero(state.player);
-    this.card = new RoomCard(this.picture);
+    this.card = new RoomCard(() => this.picture);
     this.sparks = new Sparks(FLAT.seeds.sparks, 120);
     this.halves = [-1, 1].map((side) => this.card.half(side));
     this.ink = new InkShow(FLAT.ink, new FlatInk(this));

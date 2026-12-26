@@ -1,15 +1,27 @@
 import { CONFIG } from '../data/config.js';
 import { SETTLEMENT_STYLES } from '../data/settlements.js';
+import { PictureShelf } from './PictureShelf.js';
 import { SeededRandom } from './SeededRandom.js';
 import { TerrainPainter } from './TerrainPainter.js';
 
 export class MapImage {
   constructor(map, createCanvas) {
-    const { scale, pad } = this.settings;
     this.map = map;
     this.look = map.look;
-    this.canvas = createCanvas(Math.ceil((map.width + pad * 2) * scale), Math.ceil((map.height + pad * 2) * scale));
-    const ctx = this.canvas.getContext('2d');
+    this.createCanvas = createCanvas;
+    this.shelf = new PictureShelf();
+  }
+
+  get canvas() {
+    return this.shelf.take('map', () => this.build());
+  }
+
+  build() {
+    const { map } = this;
+    const { scale, pad } = this.settings;
+    this.look = map.look;
+    const canvas = this.createCanvas(Math.ceil((map.width + pad * 2) * scale), Math.ceil((map.height + pad * 2) * scale));
+    const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
     ctx.translate(pad, pad);
     const paint = () => this.paint(ctx, new SeededRandom(CONFIG.mapVisuals.mapSeed).fork(90));
@@ -18,6 +30,7 @@ export class MapImage {
       this.look = biome.look;
       biome.clip(ctx, paint);
     }
+    return canvas;
   }
 
   get settings() {

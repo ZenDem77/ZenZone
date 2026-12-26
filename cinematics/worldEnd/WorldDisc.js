@@ -1,3 +1,4 @@
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { Noise } from './Noise.js';
 
 const mirrored = (value) => {
@@ -13,11 +14,11 @@ export class WorldDisc {
   constructor(map, settings) {
     const { size, light, seed } = settings;
     this.settings = settings;
-    this.source = map.getContext('2d').getImageData(0, 0, map.width, map.height);
+    const ctx = map.getContext('2d');
+    this.source = ctx.getImageData(0, 0, map.width, map.height);
     this.shape = { width: map.width, height: map.height };
-    this.canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-    this.ctx = this.canvas.getContext('2d');
-    this.image = this.ctx.createImageData(size, size);
+    this.shelf = new PictureShelf();
+    this.image = ctx.createImageData(size, size);
     this.noise = new Noise(seed);
     const length = Math.hypot(...light);
     this.light = light.map((value) => value / length);
@@ -61,7 +62,18 @@ export class WorldDisc {
   }
 
   finish() {
-    this.ctx.putImageData(this.image, 0, 0);
-    return this.canvas;
+    this.source = null;
+    return this;
+  }
+
+  get picture() {
+    return this.shelf.take('disc', () => this.develop());
+  }
+
+  develop() {
+    const { size } = this.settings;
+    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+    canvas.getContext('2d').putImageData(this.image, 0, 0);
+    return canvas;
   }
 }

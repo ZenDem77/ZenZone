@@ -1,10 +1,13 @@
+import { PictureShelf } from './PictureShelf.js';
+
 export class CliffRenderer {
   constructor(obstacles, random, createCanvas, map) {
     this.look = map.look;
     this.createCanvas = createCanvas;
+    this.pictures = new PictureShelf();
     this.formations = obstacles.map((obstacle) => {
       this.look = map.lookAt({ x: obstacle.x + obstacle.width / 2, y: obstacle.y + obstacle.height / 2 });
-      return { obstacle, look: this.look, design: this.design(obstacle, random), canvas: null };
+      return { obstacle, look: this.look, design: this.design(obstacle, random) };
     });
   }
 
@@ -99,8 +102,7 @@ export class CliffRenderer {
       const { obstacle } = formation;
       if (obstacle.x + obstacle.width + pad < view.left || obstacle.x - pad > view.right) continue;
       if (obstacle.y + obstacle.height + pad < view.top || obstacle.y - pad > view.bottom) continue;
-      formation.canvas ??= this.paint(formation);
-      ctx.drawImage(formation.canvas, obstacle.x - pad, obstacle.y - pad);
+      ctx.drawImage(this.pictures.take(formation, () => this.paint(formation)), obstacle.x - pad, obstacle.y - pad);
     }
   }
 

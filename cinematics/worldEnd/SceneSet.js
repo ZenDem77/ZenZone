@@ -41,10 +41,9 @@ export class SceneSet {
   }
 
   paintSteps(name, area, making) {
-    const spot = FLOOR.grounds[name];
     return [
       () => { making.map = WorldMaps.layOut(AREAS[area]); },
-      ...(spot ? [() => { this.worlds[`${name}Ground`] ??= WorldMaps.paintGround(making.map, spot); }] : []),
+      ...(FLOOR.grounds[name] ? [() => { this.worlds.take(name, making.map); }] : []),
       () => { making.picture = WorldMaps.paintArea(making.map); },
     ];
   }

@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { PictureShelf } from './PictureShelf.js';
 import { WaterSurface } from './WaterSurface.js';
 
 export class WaterBody {
@@ -10,7 +11,11 @@ export class WaterBody {
     this.lilyPads = this.createLilyPads(random.fork(2));
     this.reeds = this.createReeds(random.fork(3));
     this.pebbles = this.createPebbles(random.fork(4));
-    this.image = null;
+    this.shelf = new PictureShelf();
+  }
+
+  get size() {
+    return (this.pond.extent + this.settings.canvasPadding) * 2;
   }
 
   get crowd() {
@@ -56,15 +61,14 @@ export class WaterBody {
     });
   }
 
-  buildImage() {
-    const { canvasPadding } = this.settings;
-    const size = (this.pond.extent + canvasPadding) * 2;
+  paint() {
+    const { size } = this;
     const canvas = this.createCanvas(size, size);
     const ctx = canvas.getContext('2d');
     ctx.translate(size / 2 - this.pond.x, size / 2 - this.pond.y);
     if (this.pond.baked) this.paintDetails(ctx);
     else this.paintStatic(ctx);
-    return { canvas, size };
+    return canvas;
   }
 
   paintStatic(ctx) {
@@ -150,10 +154,9 @@ export class WaterBody {
 
   render(ctx, view, time, actors = []) {
     if (!this.visible(view)) return;
-    this.image ??= this.buildImage();
-    const { canvas, size } = this.image;
+    const { size } = this;
     const near = actors.filter((actor) => Math.hypot(actor.x - this.pond.x, actor.y - this.pond.y) < size);
-    ctx.drawImage(canvas, this.pond.x - size / 2, this.pond.y - size / 2);
+    ctx.drawImage(this.shelf.take('water', () => this.paint()), this.pond.x - size / 2, this.pond.y - size / 2);
     this.surface.render(ctx, time);
     this.renderLilyPads(ctx, time, near);
     this.renderReeds(ctx, time, near);

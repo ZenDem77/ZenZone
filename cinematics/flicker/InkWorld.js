@@ -1,6 +1,7 @@
 import { FLICKER_SCENE } from '../../data/katana/flicker.js';
 import { InkContext } from '../../render/InkContext.js';
 import { MoonShape } from '../../render/MoonShape.js';
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { Comfort } from '../../systems/Comfort.js';
 import { Easing } from '../Easing.js';
@@ -20,7 +21,7 @@ export class InkWorld {
     this.holes = this.planHoles(random);
     this.tufts = grassy ? this.planGround(random) : [];
     this.page = null;
-    this.paper = null;
+    this.shelf = new PictureShelf();
   }
 
   static sheet(width, height) {
@@ -85,8 +86,12 @@ export class InkWorld {
     return [...this.strokes, this.lane];
   }
 
+  get paper() {
+    return this.shelf.take('paper', () => this.paintPaper());
+  }
+
   ready() {
-    this.paper ??= this.paintPaper();
+    return this.paper;
   }
 
   paintPaper() {

@@ -1,4 +1,5 @@
 import { SeededRandom } from '../../render/SeededRandom.js';
+import { PictureShelf } from '../../render/PictureShelf.js';
 import { FLOOR } from '../../data/worldEnd/floor.js';
 import { CraterPaint } from './CraterPaint.js';
 import { CraterPieces } from './CraterPieces.js';
@@ -8,26 +9,40 @@ import { Track } from './Track.js';
 const TAU = Math.PI * 2;
 
 export class StitchedFloor {
-  constructor(spot, worlds, picture, version) {
+  constructor(spot, worlds, room, version) {
+    this.spot = spot;
+    this.worlds = worlds;
+    this.room = room;
+    this.shelf = new PictureShelf();
     this.x = spot.x;
     this.y = spot.y;
     this.age = 0;
     this.version = version;
     this.crater = CraterPieces.of(version);
     this.thrown = version === 'flat' ? this.throwRocks(new SeededRandom(FLOOR.seed + 1)) : [];
-    this.picture = new CraterPaint(this.crater, { room: picture, grounds: [worlds.meadowGround, worlds.amberGround], spot }).paint();
     this.baked = false;
+    this.size = this.picture.width;
     this.after = null;
+  }
+
+  get picture() {
+    return this.shelf.take('floor', () => this.paint());
+  }
+
+  paint() {
+    const { crater, worlds, spot } = this;
+    this.baked = false;
+    return new CraterPaint(crater, { room: this.room(), grounds: ['meadow', 'amber'].map((name) => worlds.take(name)), spot }).paint();
   }
 
   update(realDt) {
     this.age += realDt;
   }
 
-  bake() {
-    const ctx = this.picture.getContext('2d');
+  bake(picture) {
+    const ctx = picture.getContext('2d');
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, this.picture.width / 2, this.picture.height / 2);
+    ctx.setTransform(1, 0, 0, 1, this.size / 2, this.size / 2);
     this.renderGlow(ctx, 0);
     ctx.restore();
     this.baked = true;
@@ -39,18 +54,18 @@ export class StitchedFloor {
   }
 
   render(ctx) {
-    const { age, picture, x, y } = this;
-    if (!this.baked && age >= FLOOR.cool) this.bake();
+    const { age, picture, size, x, y } = this;
+    if (!this.baked && age >= FLOOR.cool) this.bake(picture);
     const { from, speed } = FLOOR.reveal;
     const open = from + speed * age;
     ctx.save();
     ctx.translate(x, y);
-    if (open < picture.width * 0.72) {
+    if (open < size * 0.72) {
       ctx.beginPath();
       ctx.arc(0, 0, open, 0, TAU);
       ctx.clip();
     }
-    ctx.drawImage(picture, -picture.width / 2, -picture.height / 2);
+    ctx.drawImage(picture, -size / 2, -size / 2);
     if (!this.baked) this.renderGlow(ctx, 1 - Track.smooth(age, 0.1, FLOOR.cool));
     ctx.restore();
     if (this.version === 'flat') this.renderImpact(ctx);
