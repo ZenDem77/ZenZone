@@ -5,6 +5,7 @@ import { bossRoom } from './helpers/bossRoom.mjs';
 import { run } from './helpers/headless.mjs';
 import { KATANA_ATTACK } from '../data/katana/combat.js';
 import { KATANA_SENSES } from '../data/katana/senses.js';
+import { ClassTab } from '../ui/character/ClassTab.js';
 
 const { lead } = KATANA_SENSES.zanshin;
 const TICK = 1 / 60;
@@ -276,4 +277,22 @@ test('the after-images of Falling Petal are drawn even if he never dashed before
   const ghosts = effects.flatMap((effect) => [effect, effect.ghost]).filter((effect) => effect?.constructor.name === 'MoonGhost');
   assert.ok(ghosts.length > 1);
   ghosts.forEach(({ pose }) => assert.ok(Object.values(pose).every(Number.isFinite)));
+});
+
+test('the Class page lists the three senses beside Unbroken only once the path is taken', () => {
+  const tab = new ClassTab({ id: 'class', label: 'Class' });
+  const rect = { x: 0, y: 0, width: 460, height: 530 };
+  const details = (path, simple) => {
+    const { player } = arena(path);
+    const node = tab.nodes(rect, player).find(({ stage }) => stage?.id === 'duelist');
+    return tab.lookDetails(node, player, tab.owns(player, node), simple);
+  };
+  for (const simple of [false, true]) {
+    assert.deepEqual(details([], simple).extras, []);
+    for (const path of [DUELIST, BLADEMASTER, KENSEI]) {
+      const { name, extras } = details(path, simple);
+      assert.deepEqual([name, ...extras.map((extra) => extra.name)], ['Unbroken', 'Zanshin', 'Unseen', 'Falling Petal']);
+      assert.ok(extras.every(({ text }) => text && !/[{}]|undefined/.test(text)));
+    }
+  }
 });
