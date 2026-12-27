@@ -6,12 +6,14 @@ import { DamageSystem } from '../../systems/DamageSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
 import { KatanaBot } from './KatanaBot.mjs';
+import { ReaperBot } from './ReaperBot.mjs';
 
 const HP = 1e12;
+const BOTS = { katana: KatanaBot, scythe: ReaperBot };
 export const LEVEL = CONFIG.classUpgrades.levels[1];
 export const SCENES = {
-  single: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100 }, offsets: [[0, 0]] },
-  group: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
+  single: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100, scythe: 100 }, offsets: [[0, 0]] },
+  group: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100, scythe: 100 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
 };
 export const CONDITIONS = { steady: {}, skilled: { hpShare: 0.5, defendEvery: 6 } };
 
@@ -83,7 +85,7 @@ export const duel = ({ classId, path, rank, scene, skill, seed, seconds = 90 }) 
   let turn = seed * 7919;
   const random = () => { turn = (turn * 16807 + 11) % 2147483647; return turn / 2147483647; };
   const face = () => Object.assign(game.input.mouse, state.camera.worldToScreen(dummy));
-  const bot = new (classId === 'katana' ? KatanaBot : DuelBot)({ game, state, player, dummy, face }, SKILLS[skill], random);
+  const bot = new (BOTS[classId] ?? DuelBot)({ game, state, player, dummy, face }, SKILLS[skill], random);
   seedRandom(seed);
   let guard = seconds * 60 * 4;
   let total = 0;

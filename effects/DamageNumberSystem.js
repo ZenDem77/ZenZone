@@ -6,6 +6,7 @@ export class DamageNumberSystem {
     this.camera = camera;
     this.numbers = [];
     this.cuts = null;
+    this.fan = null;
   }
 
   get settings() {
@@ -30,6 +31,22 @@ export class DamageNumberSystem {
     return result;
   }
 
+  fanned(fan, strike) {
+    this.fan = fan;
+    const result = strike();
+    this.fan = null;
+    return result;
+  }
+
+  addFanned({ target, value, style, size, y }) {
+    const { spread, arch, lift, size: small } = this.settings.fan;
+    const { index, count } = this.fan;
+    const last = index === count - 1;
+    const side = last ? 0 : (index % 2 ? 1 : -1) * Math.ceil((index + 1) / 2);
+    const at = { x: target.x + side * spread, y: y - (last ? lift : 0) + Math.abs(side) * arch };
+    this.numbers.push(new DamageNumber({ target, ...at, value, style, size: size * (last ? 1 : small), drift: side * 3 }));
+  }
+
   addCuts({ target, amount, style, size, y }) {
     const { split, minimum } = this.settings;
     const { count, share } = this.cuts;
@@ -52,9 +69,10 @@ export class DamageNumberSystem {
     const recent = this.numbers.filter((number) => number.target === target && number.age < settings.stackWindow).length;
     const level = Math.min(recent, settings.stackLevels);
     const x = target.x + (Math.random() * 2 - 1) * settings.spawnJitter;
-    const y = target.y - target.radius - settings.spawnOffset - level * settings.stackSpacing;
+    const y = target.y - target.radius - settings.spawnOffset - (this.fan ? 0 : level * settings.stackSpacing);
     if (!this.isOnScreen(x, y, size)) return;
-    if (this.cuts && attacker === player) this.addCuts({ target, amount, style, size, y });
+    if (this.fan && attacker === player) this.addFanned({ target, value, style, size, y });
+    else if (this.cuts && attacker === player) this.addCuts({ target, amount, style, size, y });
     else this.numbers.push(new DamageNumber({ target, x, y, value, style, size, drift: (Math.random() * 2 - 1) * settings.drift }));
     if (this.numbers.length > settings.maxActive) this.numbers.splice(0, this.numbers.length - settings.maxActive);
   }

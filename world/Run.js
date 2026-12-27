@@ -23,7 +23,7 @@ export class Run {
     this.crystalsClaimed = [];
     this.legendsSinceCrystal = 0;
     this.guide = GuideRecord.completed();
-    this.scroll = new ScrollRecord();
+    this.scroll = new ScrollRecord(null, classId);
     this.discoveries = new Discoveries();
     this.gates = new GateBoard();
     this.quests = new QuestLog();
@@ -44,7 +44,7 @@ export class Run {
     run.crystalsClaimed = [...data.crystalsClaimed];
     run.legendsSinceCrystal = data.legendsSinceCrystal;
     run.guide = new GuideRecord(data.guide);
-    run.scroll = new ScrollRecord(data.scroll);
+    run.scroll = new ScrollRecord(data.scroll, data.classId);
     run.discoveries = new Discoveries(data.discoveries);
     run.gates = new GateBoard(data.gates);
     run.quests = new QuestLog(data.quests);

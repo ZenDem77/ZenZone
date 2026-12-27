@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { WoundSystem } from '../../systems/WoundSystem.js';
 import { Enemy } from '../Enemy.js';
 
 export class Mender extends Enemy {
@@ -15,7 +16,7 @@ export class Mender extends Enemy {
 
   wounded(world) {
     const { reach, below } = this.tier.mend;
-    return world.enemies.filter((ally) => ally !== this && ally.alive && ally.hp < ally.maxHp * below && Math.hypot(ally.x - this.x, ally.y - this.y) < reach);
+    return world.enemies.filter((ally) => ally !== this && ally.alive && !WoundSystem.isOpen(ally) && ally.hp < ally.maxHp * below && Math.hypot(ally.x - this.x, ally.y - this.y) < reach);
   }
 
   startAction(world) {
@@ -30,7 +31,7 @@ export class Mender extends Enemy {
 
   updateAction() {
     const { channel, cooldown, share } = this.tier.mend;
-    this.patients = this.patients.filter((ally) => ally.alive);
+    this.patients = this.patients.filter((ally) => ally.alive && !WoundSystem.isOpen(ally));
     if (this.time - this.mendStart < channel - CONFIG.loop.timeEpsilon) return;
     for (const ally of this.patients) {
       ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * share);

@@ -11,12 +11,11 @@ const { sleeve: SLEEVE, feet: FEET, scarf: SCARF, cloth: CLOTH, plate: PLATE, ha
 const STILL = Frame.of();
 
 export class KatanaDress {
-  constructor(shelf, hero) {
-    const { katana } = hero.puppet;
+  constructor(shelf, hero, katana = hero.puppet.katana) {
     const { sleeve, foot, body, cloth, plate, halo, head } = katana;
     this.shelf = shelf;
     this.unit = hero.radius;
-    this.head = new KatanaHead(shelf, katana, hero.radius);
+    this.head = this.makeHead(shelf, katana, hero.radius);
     this.sleeves = [1, -1].map((side) => ({ side, mesh: shelf.mesh([0, 0, 0, 0, 1, 0]), cuff: shelf.mesh([0, 0, 0, 0, 1, 0]) }));
     this.colors = { sleeve: Tint.linear(sleeve.color), cuff: Tint.linear(sleeve.cuff), foot: Tint.linear(foot.sole), strap: Tint.linear(foot.color) };
     this.neck = SCARF[head];
@@ -25,6 +24,10 @@ export class KatanaDress {
     this.knot = Tint.linear(body.sash);
     this.plate = plate ? { colors: [plate.light, plate.color, plate.shade].map(Tint.linear) } : null;
     this.halo = halo ? { ...halo, mesh: shelf.mesh(this.ring(halo)), glow: Tint.linear(halo.color) } : null;
+  }
+
+  makeHead(shelf, katana, radius) {
+    return new KatanaHead(shelf, katana, radius);
   }
 
   piece(data, color, more = {}) {

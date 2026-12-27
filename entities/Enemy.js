@@ -8,6 +8,7 @@ import { Foresight } from '../ai/Foresight.js';
 import { AiDebugView } from '../ai/AiDebugView.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
+import { WoundSystem } from '../systems/WoundSystem.js';
 import { Surge } from './Surge.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 import { EnemyExpression } from '../ai/EnemyExpression.js';
@@ -57,6 +58,9 @@ export class Enemy {
     this.brain = this.createBrain();
     this.foresight = new Foresight(this);
     this.provoked = false;
+    this.cowering = false;
+    this.cowersSince = 0;
+    this.wound = null;
     this.hunts = false;
     this.planAttack();
     this.hitAt = 0;
@@ -261,7 +265,10 @@ export class Enemy {
     const detects = seen.alive && !player.unseen?.hides(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
     this.foresight.update(world);
-    if (!this.brain?.heavyDodge.update(dt, clock, world)) {
+    const cowers = Boolean(detects && player.dread?.holds(this));
+    if (cowers) player.dread.cower(this, dt, world);
+    else this.cowering = false;
+    if (!cowers && !this.brain?.heavyDodge.update(dt, clock, world)) {
       switch (this.state) {
         case 'idle':
           if (detects) this.startAlert(seen, world);
@@ -345,6 +352,7 @@ export class Enemy {
   }
 
   regenerate(dt) {
+    if (WoundSystem.isOpen(this)) return;
     if (this.hp < this.maxHp) this.regenerating = true;
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.behavior.returnHealPerSecond * dt);
   }
@@ -693,6 +701,13 @@ export class Enemy {
     this.recoilHit = null;
   }
 
+  trembleOffset() {
+    if (!this.cowering) return null;
+    const { rate, size } = CONFIG.enemyView.tremble;
+    const age = this.time - this.cowersSince;
+    return { x: Math.sin(age * rate) * size, y: Math.cos(age * rate * 1.37) * size * 0.5 };
+  }
+
   recoilOffset(clock) {
     if (!this.recoilHit) return null;
     const { distance, peakShare } = CONFIG.combat.hitRecoil;
@@ -721,11 +736,13 @@ export class Enemy {
     const pose = this.animator.current(this);
     const body = pose ? this.animator.place(this, pose) : { x: this.x, y: this.y };
     AttackPreview.render(ctx, this, pose, body);
-    const mood = this.state === 'idle' ? this.activity?.pose() : null;
+    const mood = this.state === 'idle' && !this.cowering ? this.activity?.pose() : null;
     const squash = this.squashScale();
     const recoil = this.recoilOffset(clock);
+    const tremble = this.trembleOffset();
     ctx.save();
     if (recoil) ctx.translate(recoil.x, recoil.y);
+    if (tremble) ctx.translate(tremble.x, tremble.y);
     if (mood) {
       ctx.translate(body.x + mood.x, body.y + mood.y);
       ctx.rotate(mood.turn);

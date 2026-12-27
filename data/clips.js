@@ -3,6 +3,7 @@ const FOLDER = 'assets/audio/combat';
 const one = (name) => [`${FOLDER}/${name}.wav`];
 const many = (name, count) => Array.from({ length: count }, (_, index) => `${FOLDER}/${name}-${index + 1}.wav`);
 
+const takes = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/reaper/${name}-${index + 1}.wav`);
 const blade = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/ronin/${name}-${index + 1}.wav`);
 
 export const CLIPS = {
@@ -27,6 +28,8 @@ export const CLIPS = {
   wolfHowl: ['assets/audio/summoner/howl-1.wav', 'assets/audio/summoner/howl-2.wav'], wolfPack: ['assets/audio/summoner/pack.wav'], handBell: ['assets/audio/summoner/bell.wav'],
   katanaDraw: blade('draw', 4), katanaSlide: ['assets/audio/ronin/draw-long.wav'], katanaSlow: ['assets/audio/ronin/draw-slow.wav'], katanaHome: blade('home', 3), katanaClick: blade('click', 3), katanaSwing: blade('swing', 8), katanaClash: blade('clash', 5), katanaThumb: blade('thumb', 3),
   moonStrike: ['assets/audio/moonless/strike.wav'], moonBolt: ['assets/audio/moonless/bolt.wav'], deepThunder: ['assets/audio/moonless/thunder.wav'],
+  reaperLaugh: takes('laugh', 3), reaperWild: takes('wild', 3), reaperGasp: ['assets/audio/reaper/gasp.wav'], reaperScream: takes('scream', 2), reaperGrowl: takes('growl', 3), reaperEffort: takes('effort', 3),
+  clothSnap: ['assets/audio/moonless/cloth-1.wav', 'assets/audio/moonless/cloth-2.wav'], wetDrop: ['assets/audio/moonless/drop.wav'],
   wetFall: ['assets/audio/moonless/fall-1.wav', 'assets/audio/moonless/fall-2.wav', 'assets/audio/moonless/fall-3.wav'],
 };
 

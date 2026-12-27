@@ -23,8 +23,8 @@ const gold = (setup, enemy) => {
   return CombatSystem.resolveHit(enemy, setup.player, { attackType: 'gold', clock: setup.game.clock, world: setup.state });
 };
 
-test('the Mage is fourth and the Ronin last', () => {
-  assert.deepEqual(CLASSES.map(({ name }) => name), ['Swordsman', 'Archer', 'Summoner', 'Mage', 'Ronin']);
+test('the Mage is fourth, and the special classes come last', () => {
+  assert.deepEqual(CLASSES.map(({ name }) => name), ['Swordsman', 'Archer', 'Summoner', 'Mage', 'Ronin', 'Reaper']);
 });
 
 test('each bolt leaves a mark, three at most, and they fade after 4 seconds', () => {

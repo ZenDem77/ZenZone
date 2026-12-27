@@ -99,6 +99,10 @@ export class DungeonState extends CombatState {
     return this.intro !== null || super.cinematic;
   }
 
+  get someoneSpeaks() {
+    return super.someoneSpeaks || this.lastWord !== null;
+  }
+
   updateCinematic(realDt) {
     if (!this.intro) {
       super.updateCinematic(realDt);
@@ -203,6 +207,7 @@ export class DungeonState extends CombatState {
       enemy.faceToward(this.player);
       this.restoreEnemy(enemy, saved?.enemies.find((entry) => entry?.index === index));
       this.player.unseen?.settle(enemy);
+      this.player.dread?.settle(enemy);
       return [enemy];
     });
     this.drops.clear();

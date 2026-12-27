@@ -1,6 +1,6 @@
 # ZenZone Class Blueprint
 
-Everything a new class needs, taken from the Swordsman, the Archer, the Summoner, the Mage and the Ronin. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
+Everything a new class needs, taken from the Swordsman, the Archer, the Summoner, the Mage, the Ronin and the Reaper. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
 
 **Special classes** (one path, one focus, high skill, a secret and a guide of their own, like the Ronin) also follow `docs/SPECIAL_CLASS_BLUEPRINT.md`. If the user asks for a "special class", use the questions there instead of §1.
 
@@ -44,7 +44,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 **Rules for the design:**
 
 - Each class needs its own way to play, not a stronger version of another one. The two paths must also differ in how they play, not only in numbers.
-- An E skill has a cooldown of about 12 to 20s and one clear job. It usually serves the path's idea.
+- An E skill has a cooldown of about 12 to 20s and one clear job. An E that is part of combos may cost something else instead and skip the 0.42s cast, like the Reaper's Bloodletting (`entities/skills/Bloodletting.js`), only when the user asks for it. It usually serves the path's idea.
 - An ultimate deals ×10 a normal hit, all at once on the huge hit, and has one extra effect (shield, stun, weakness, pull and so on). It hits everyone in its area, does nothing without a target, and pauses the game clock.
 - Stuns, slows and weakness count half on Zen, and nothing can pull him.
 - An upgrade never changes the player's size, reach or hit area unless its text says so.
@@ -71,12 +71,12 @@ The class id is saved in save files, so it can never change later. Old saves mus
 
 ### A class with secrets and a guide of its own
 
-The Ronin is the example. `ownGuide: true` in the class entry does this:
+The Ronin and the Reaper are the examples. `ownGuide: true` in the class entry does this:
 
 - The menu's lessons and practice builds leave the class out, and texts take their plain numbers from the Swordsman.
 - A text can have plain wording for one class, under the class id beside `standard` and `simple`. A lesson or step with `without: ['<id>']` is left out during that class's run.
 - The Class Select card, the glossary, tips and the first-run guide say only true, ordinary things. No lock, no "???", no "hard class". `tests/hidden.test.mjs` checks the forbidden words: add the new ones.
-- The guide itself is a page in the character book that appears by itself (`systems/BookPages.js`, `ui/character/ScrollTab.js`), with chapters that open when something first happens (`scroll/ScrollWatcher.js`, `data/katana/scrollChapters.js`), moving drawings, practice goals and a training yard. Progress is saved per slot.
+- The guide itself is a page in the character book that appears by itself (`systems/BookPages.js`, `ui/character/ScrollTab.js`), with chapters that open when something first happens. Each class brings a `book.js` (chapters, scenes, colors, sign, number texts, watcher, drifting page) listed in `data/scrollBooks.js`; `data/reaper/book.js` is the shortest example. The code in `scroll/` is shared. Chapters have moving drawings, practice goals and a training yard. Progress is saved per slot.
 
 ### Helpers that fight beside the player
 
@@ -113,6 +113,8 @@ The Mage is the example: `data/mage/elements.js`, `systems/ElementSystem.js`, `r
 - **Looks:** one entry per step in `data/classLooks.js` (or a file of its own, such as `data/summonLooks.js`): body color, headgear, cape or scarves, weapon colors, swing or shot colors. Final classes add wings, a crown or an aura. A regular class starts as a plain colored circle with its weapon and has no entry for its base; only a special class such as the Ronin is dressed from level 1. Every step must look clearly richer than the one before, and no two classes may share a body color. The 3D model is built from the same entry.
 
 ## 5. The final class and its ultimate
+
+An ultimate may break these rules when the user asks for it: Agony Divine deals no damage and strengthens the player instead, with its own `chargeHits`, cooldown and a `scene` class of its own (`data/reaper/final.js`, `cinematics/agony/`). Such an entry is left out of the shared 3D tests (`STRIKES` in `tests/helpers/solid.mjs`) and needs tests of its own.
 
 The entry is in `data/classFinals.js` (or a file of its own, such as `data/katana/final.js`) and the rules in `entities/ultimates/`, based on `Ultimate.js` (area in `aim` and `covers`, extra effect in `affect` or `empower`). Tune `chargeHits` with the balance tool, so the first ultimate takes about 23s of steady fighting against one target.
 

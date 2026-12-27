@@ -10,11 +10,14 @@ import { HeroAura } from './HeroAura.js';
 import { HeroGear } from './HeroGear.js';
 import { KatanaDress } from './KatanaDress.js';
 import { KatanaModel } from './KatanaModel.js';
+import { ReaperDress } from './ReaperDress.js';
+import { ScytheModel } from './ScytheModel.js';
 import { Shapes } from './Shapes.js';
 import { StaffModel } from './StaffModel.js';
 import { SwordModel } from './SwordModel.js';
 
-const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, book: BookModel, katana: KatanaModel };
+const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, book: BookModel, katana: KatanaModel, scythe: ScytheModel };
+const DRESSES = { katana: KatanaDress, scythe: ReaperDress };
 
 export class HeroModel {
   constructor(gl, hero) {
@@ -27,7 +30,8 @@ export class HeroModel {
     this.shelf = new MeshShelf(gl);
     this.ball = this.shelf.mesh(Shapes.ball(4));
     this.cape = look.cape ? new CapeCloth(this.shelf, look.cape) : null;
-    this.gear = hero.puppet.katana ? new KatanaDress(this.shelf, hero) : new HeroGear(this.shelf, look, hero.radius);
+    const dress = Object.keys(DRESSES).find((name) => hero.puppet[name]);
+    this.gear = dress ? new DRESSES[dress](this.shelf, hero) : new HeroGear(this.shelf, look, hero.radius);
     this.aura = new HeroAura(this.shelf, look.aura, hero.radius);
     this.weapon = new WEAPONS[Object.keys(WEAPONS).find((name) => hero.puppet[name])](this.shelf, hero);
   }

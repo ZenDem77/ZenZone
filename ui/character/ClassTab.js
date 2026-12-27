@@ -5,6 +5,7 @@ import { ClassSystem } from '../../systems/ClassSystem.js';
 import { ClassLook } from '../../render/ClassLook.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { ItemIcon } from '../ItemIcon.js';
+import { TextFit } from '../TextFit.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { PathText } from './PathText.js';
@@ -352,7 +353,8 @@ export class ClassTab extends CharacterTab {
     ctx.save();
     if (!open && !hovered) ctx.globalAlpha *= lockedOpacity;
     const single = this.isSingle(player);
-    if (look.twin === null) this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1 - (single ? node.singleNote / 2 : 0), { size: text.heading, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
+    const size = single ? TextFit.fitSize(ctx, stage.name, node.singleName, text.heading, { bold: true }) : text.heading;
+    if (look.twin === null) this.text(ctx, stage.name, x + side * (node.radius + node.nameGap), y + 1 - (single ? node.singleNote / 2 : 0), { size, bold: true, align: side < 0 ? 'right' : 'left', baseline: 'middle' });
     else this.text(ctx, stage.name, x, y + node.radius + node.forkNameY, { size: text.body, bold: true, align: 'center', baseline: 'middle' });
     if (single) this.text(ctx, this.stageNote(look, owned), x + node.radius + node.nameGap, y + 1 + node.singleNote / 2, { size: text.small, color: owned ? text.good : text.muted, baseline: 'middle' });
     ctx.restore();
@@ -403,8 +405,14 @@ export class ClassTab extends CharacterTab {
       name: ability.name,
       cooldown: ability.cooldown,
       text: PathText.describe(ability, player.classDef, simple),
-      extras: owned ? Object.values(stage.senses ?? {}).map((sense) => ({ name: sense.name, text: PathText.describe(sense, player.classDef, simple) })) : [],
+      extras: this.lookExtras(branch, stage, tier, player, owned, simple),
     };
+  }
+
+  lookExtras(branch, stage, tier, player, owned, simple) {
+    const early = tier === 0 && stage.skill ? [ClassSystem.improved(stage.skill, branch, 'skill', owned ? player.minorRank : 0)] : [];
+    const hidden = owned ? Object.values(stage.senses ?? {}) : [];
+    return [...early, ...hidden].map((ability) => ({ name: ability.name, text: PathText.describe(ability, player.classDef, simple) }));
   }
 
   pointDetails({ branch, minor }, player, owned, simple) {

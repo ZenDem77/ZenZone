@@ -1,6 +1,6 @@
 import { State } from './State.js';
 import { SKILL_READY_SOUNDS } from '../data/sounds.js';
-import { SCROLL_FLOW } from '../data/katana/scrollChapters.js';
+import { bookOf } from '../data/scrollBooks.js';
 import { FootstepSystem } from '../systems/FootstepSystem.js';
 import { UiSounds } from '../ui/UiSounds.js';
 import { CONFIG } from '../data/config.js';
@@ -34,6 +34,7 @@ import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { CharacterButton } from '../ui/CharacterButton.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { ShieldOutline } from '../ui/ShieldOutline.js';
+import { SpilledBar } from '../ui/SpilledBar.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 import { TitleCard } from '../ui/TitleCard.js';
 import { StatusBar } from '../ui/StatusBar.js';
@@ -56,8 +57,6 @@ import { SCENE_TEXT } from '../data/sceneText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Song } from '../systems/Song.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
-import { PageDrift } from '../effects/katana/PageDrift.js';
-import { ScrollWatcher } from '../scroll/ScrollWatcher.js';
 import { ScrollGlow } from '../ui/ScrollGlow.js';
 
 export class CombatState extends State {
@@ -73,6 +72,7 @@ export class CombatState extends State {
     this.notice = new NoticeBanner(CONFIG.save.updateNotice);
     this.skillCluster = new SkillCluster(width, height);
     this.shieldOutline = new ShieldOutline(this.healthBar);
+    this.spilledBar = new SpilledBar();
     this.titleCard = new TitleCard();
     this.statusBar = new StatusBar(this.healthBar.centerX - bar.width / 2, this.healthBar.y);
     this.ultimateHint = new UltimateHint(width, height);
@@ -117,6 +117,10 @@ export class CombatState extends State {
     this.queuedMemory = null;
     this.bondNews = null;
     this.memoryWait = MEMORY_DELAY;
+  }
+
+  get someoneSpeaks() {
+    return this.storyScene !== null;
   }
 
   get keepsInput() {
@@ -249,7 +253,8 @@ export class CombatState extends State {
   startUltimate(ultimate) {
     this.holdFight();
     this.player.guard(this.game.clock, CONFIG.ultimate.guardAfter);
-    this.ultimateScene = new UltimateCinematic(this, ultimate);
+    const Scene = ultimate.settings.scene?.type ?? UltimateCinematic;
+    this.ultimateScene = new Scene(this, ultimate);
   }
 
   sceneSteps() {
@@ -404,7 +409,8 @@ export class CombatState extends State {
 
   followScroll() {
     const { player } = this;
-    if (player.classDef.ownGuide) player.scroll ??= new ScrollWatcher(this.game.run.scroll);
+    const { ownGuide, id } = player.classDef;
+    if (ownGuide) player.scroll ??= new (bookOf(id).watcher)(this.game.run.scroll);
   }
 
   updateScroll(clock) {
@@ -420,13 +426,14 @@ export class CombatState extends State {
       this.sound('scrollMark');
       return;
     }
-    if (id !== SCROLL_FLOW.firstChapter) {
+    const { flow, drift: Drift } = bookOf(this.player.classDef.id);
+    if (id !== flow.firstChapter) {
       this.glowScroll();
       return;
     }
     const { width, height } = this.characterButton;
     const goal = () => this.camera.screenToWorld({ x: this.characterButton.x + width / 2, y: this.characterButton.y + height / 2 });
-    this.effects.add(new PageDrift(this.player.body.sheathMouth(), this.player.body.pageSide, { goal, arrive: () => this.glowScroll() }));
+    this.effects.add(new Drift(this.player.body.sheathMouth(), this.player.body.pageSide, { goal, arrive: () => this.glowScroll() }));
     this.sound('scrollPage');
   }
 
@@ -549,6 +556,7 @@ export class CombatState extends State {
 
   pause() {
     UiSounds.emit('uiOpen');
+    this.pauseMenu.suit(this.game.run?.classId);
     this.paused = true;
   }
 
@@ -806,6 +814,7 @@ export class CombatState extends State {
     this.healthBar.update(realDt);
     if (!this.holdsTitles) this.titleCard.update(realDt);
     this.shieldOutline.update(realDt, this.player.shieldTotal());
+    this.spilledBar.update(realDt, this.player);
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
     this.scrollGlow.update(realDt, Boolean(this.player?.scroll) && this.game.run.scroll.unread.length > 0);
@@ -1118,7 +1127,7 @@ export class CombatState extends State {
 
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
-    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player));
+    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player), () => this.spilledBar.render(ctx, this.healthBar, this.player));
     this.shieldOutline.render(ctx);
     const bar = this.healthBar;
     this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
@@ -1128,7 +1137,7 @@ export class CombatState extends State {
     if (this.showsHelpButton) {
       this.helpButton.render(ctx, this.game.input.mouse);
       this.characterButton.render(ctx, this.game.input.mouse, LevelSystem.canAffordLevel(this.player) || ClassSystem.hasUpgrade(this.player));
-      if (this.player.scroll) this.scrollGlow.render(ctx, this.characterButton);
+      if (this.player.scroll) this.scrollGlow.render(ctx, this.characterButton, bookOf(this.player.classDef.id));
     }
     if (CONFIG.inventoryDebug) InventoryDebugView.render(ctx, this.player.inventory);
     this.renderRunInfo(ctx);

@@ -56,6 +56,7 @@ export class CharacterScreen {
     this.time = 0;
     this.turn = null;
     this.tabs = this.pages.filter(({ definition }) => BookPages.isOpen(definition, context.state.game.run, context.player));
+    this.tabs.forEach((tab) => { tab.look = tab.definition.looks?.[context.player.classDef.id] ?? tab.definition; });
     this.portrait.showsTitles = this.indexOf('titles') !== -1;
     this.selectTab(this.startingIndex(context));
     this.tabs.forEach((tab) => tab.onOpen(context));
@@ -261,7 +262,7 @@ export class CharacterScreen {
         ctx.restore();
         return;
       }
-      ctx.fillStyle = tab.definition.ribbonColor;
+      ctx.fillStyle = tab.look.ribbonColor;
       ctx.beginPath();
       ctx.moveTo(ribbon.x, ribbon.y);
       ctx.lineTo(tail, ribbon.y);
@@ -274,7 +275,7 @@ export class CharacterScreen {
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.translate(ribbon.x + ribbons.inset + (ribbon.width - ribbons.inset - ribbons.notch) / 2, ribbon.y + ribbon.height / 2);
-      GlyphRenderer.draw(ctx, tab.definition.icon, ribbons.iconSize / 2, { color: ribbons.iconColor, lineWidth: ribbons.iconLineWidth });
+      GlyphRenderer.draw(ctx, tab.look.icon, ribbons.iconSize / 2, { color: ribbons.iconColor, lineWidth: ribbons.iconLineWidth });
       ctx.restore();
       if (tab.definition.tab.hasNews?.(state.game.run)) this.renderNews(ctx, tail - ribbons.notch, ribbon.y);
     });

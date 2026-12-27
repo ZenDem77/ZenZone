@@ -64,7 +64,7 @@ export class UltimateSet {
     const { picture: Picture = UltimateSolid, script } = settings.solid;
     const work = [
       () => {
-        this.scores.prepare(settings.solid.score);
+        (settings.solid.scores ?? [settings.solid.score]).forEach((score) => this.scores.prepare(score));
         this.picture = new Picture(UltimateSet.firstLevel(Picture.levels, this.scale), settings);
       },
       ...Object.keys(Picture.sources(script.kind)).map((name) => () => this.picture.compile(name)),
@@ -115,7 +115,7 @@ export class UltimateSet {
     const spot = { x: player.x, y: player.y };
     const trial = stage.solid.trial?.(state, stage) ?? { settings: stage, origin: spot, center: spot, angle: 0, targets: [] };
     this.picture.open(state, trial, stage.solid);
-    this.inkFrames = new InkFrames(new stage.art.type(trial));
+    this.inkFrames = stage.art ? new InkFrames(new stage.art.type(trial)) : null;
   }
 
   begin(state, ultimate, solid = ultimate.settings.solid) {

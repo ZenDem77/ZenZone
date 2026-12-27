@@ -285,7 +285,7 @@ export class KatanaPlayer extends Player {
     this.showFeedback(text[kind], perfect ? perfectColor : CONFIG.theme.telegraph.gold, clock);
     this.feedback.perfect = perfect;
     const from = { x: this.x, y: this.y };
-    const landing = this.landingBehind(attacker, world);
+    const landing = this.landingBehind(attacker, world, KATANA_PARRY.pass);
     if (attacker.alive) {
       const line = Math.atan2(attacker.y - from.y, attacker.x - from.x);
       KatanaArt.aimCut(attacker, line);
@@ -311,22 +311,6 @@ export class KatanaPlayer extends Player {
     const distance = landing ? Math.hypot(landing.x - this.x, landing.y - this.y) : this.freeDistance(direction, step.distance, world);
     this.startForcedMove(clock, direction, { distance, duration: landing ? pass.duration[kind] : step.duration, easePower: pass.easePower }, { heavyDash: true });
     return { x: this.x + direction.x * distance, y: this.y + direction.y * distance };
-  }
-
-  landingBehind(attacker, world) {
-    const { most, behind, turns } = KATANA_PARRY.pass;
-    const { x: dx, y: dy } = CombatSystem.directionBetween(this, attacker);
-    const reach = (attacker.radius ?? 0) + this.radius + behind;
-    if (!attacker.radius || Math.hypot(attacker.x - this.x, attacker.y - this.y) - attacker.radius - this.radius > most) return null;
-    const base = Math.atan2(dy, dx);
-    for (const turn of turns) {
-      const angle = base + (turn * Math.PI) / 180;
-      const spot = { x: attacker.x + Math.cos(angle) * reach, y: attacker.y + Math.sin(angle) * reach };
-      const distance = Math.hypot(spot.x - this.x, spot.y - this.y);
-      const direction = CombatSystem.directionBetween(this, spot);
-      if (this.freeDistance(direction, distance, world) >= distance - CONFIG.loop.timeEpsilon) return spot;
-    }
-    return null;
   }
 
   swat(clock, angle) {

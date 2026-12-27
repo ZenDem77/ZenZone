@@ -6,14 +6,14 @@ const TAU = Math.PI * 2;
 const STEPS = 18;
 
 export class LineCut {
-  constructor({ from, to, settings, seed = 1, night = false, anchor = null, dust = 0 }) {
-    Object.assign(this, { from, to, settings, night, anchor });
+  constructor({ from, to, settings, seed = 1, night = false, anchor = null, dust = 0, colors = SLASH_COLORS }) {
+    Object.assign(this, { from, to, settings, night, anchor, colors });
     this.age = -settings.wait;
     const random = new SeededRandom(seed);
     this.tears = Array.from({ length: 5 }, () => ({ at: random.range(0.1, 0.9), size: random.range(0.02, 0.07), side: random.next() < 0.5 ? -1 : 1 }));
     this.bow = random.range(-0.02, 0.02);
     this.stars = Array.from({ length: settings.stars ?? 0 }, () => ({ t: random.range(0.05, 0.95), depth: random.range(-0.85, 0.7), size: random.range(0.6, 1.7), beat: random.range(0, TAU), fast: random.range(6, 14) }));
-    this.dust = new Dust(Array.from({ length: dust }, () => this.flake(random)));
+    this.dust = new Dust(Array.from({ length: dust }, () => this.flake(random)), undefined, colors);
   }
 
   get alive() {
@@ -95,19 +95,19 @@ export class LineCut {
     if (state.width <= 0) return;
     const half = (this.settings.thick / 2) * state.width;
     ctx.globalAlpha = 0.55 * state.left;
-    ctx.fillStyle = SLASH_COLORS.ink;
+    ctx.fillStyle = this.colors.ink;
     this.trace(ctx, length, half + Math.min(8, half * 0.5) + 2, from, 1);
     ctx.fill();
     ctx.globalAlpha = Math.min(1, state.left * 1.6);
-    ctx.fillStyle = SLASH_COLORS.violet;
+    ctx.fillStyle = this.colors.violet;
     this.trace(ctx, length, half + 1.2, from, 1);
     ctx.fill();
     if (this.night) this.renderNight(ctx, length, half, from, state.left);
     else {
-      ctx.fillStyle = SLASH_COLORS.lilac;
+      ctx.fillStyle = this.colors.lilac;
       this.trace(ctx, length, half * 0.82, from, 1);
       ctx.fill();
-      ctx.fillStyle = SLASH_COLORS.core;
+      ctx.fillStyle = this.colors.core;
       this.trace(ctx, length, half * 0.42, from * 1.1, 1);
       ctx.fill();
       this.renderTears(ctx, length, half, state);
@@ -115,7 +115,7 @@ export class LineCut {
   }
 
   renderEdge(ctx, state, length, from) {
-    ctx.fillStyle = SLASH_COLORS.core;
+    ctx.fillStyle = this.colors.core;
     ctx.globalAlpha = state.left ** 0.6;
     if (this.night && state.width > 0) {
       this.rims(ctx, length, (this.settings.thick / 2) * state.width, from);
@@ -148,10 +148,10 @@ export class LineCut {
     this.trace(ctx, length, half, from, 1);
     ctx.clip();
     const sky = ctx.createLinearGradient(0, -half, 0, half);
-    [[0, 'silver'], [0.12, 'violet'], [0.45, 'deep'], [1, 'night']].forEach(([at, tone]) => sky.addColorStop(at, SLASH_COLORS[tone]));
+    [[0, 'silver'], [0.12, 'violet'], [0.45, 'deep'], [1, 'night']].forEach(([at, tone]) => sky.addColorStop(at, this.colors[tone]));
     ctx.fillStyle = sky;
     ctx.fillRect(0, -half * 2, length, half * 4);
-    ctx.fillStyle = SLASH_COLORS.star;
+    ctx.fillStyle = this.colors.star;
     this.stars.forEach(({ t, depth, size, beat, fast }) => {
       ctx.globalAlpha = Math.min(1, left * 1.6) * (0.35 + 0.65 * Math.abs(Math.sin(beat + this.age * fast)));
       ctx.beginPath();

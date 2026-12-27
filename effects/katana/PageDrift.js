@@ -92,12 +92,20 @@ export class PageDrift {
     const { x, y } = this.place();
     const { open, wide, tilt, size: scale } = this.pose();
     const { shine } = this;
-    GlowDisc.render(ctx, x, y, glow.radius * (0.7 + 0.3 * shine), SCROLL_COLORS.glow, glow.opacity * shine);
+    GlowDisc.render(ctx, x, y, glow.radius * (0.7 + 0.3 * shine), this.tones.glow, glow.opacity * shine);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt);
     ctx.scale(scale * Math.max(0.16, open * wide), scale);
-    const half = { x: size.width / 2, y: size.height / 2 };
+    this.renderSheet(ctx, { x: size.width / 2, y: size.height / 2 }, open, shine);
+    ctx.restore();
+  }
+
+  get tones() {
+    return { glow: SCROLL_COLORS.glow, spark: MOON.colors.light };
+  }
+
+  renderSheet(ctx, half, open, shine) {
     ctx.fillStyle = MOON.colors.light;
     ctx.strokeStyle = MOON.colors.ink;
     ctx.lineWidth = 1.6;
@@ -111,7 +119,6 @@ export class PageDrift {
     ctx.fill();
     ctx.stroke();
     this.renderWriting(ctx, half, open, shine);
-    ctx.restore();
   }
 
   renderWriting(ctx, half, open, shine) {
@@ -133,7 +140,7 @@ export class PageDrift {
     const { life, size } = PAGE_DRIFT.trail;
     ctx.save();
     const base = ctx.globalAlpha;
-    ctx.fillStyle = MOON.colors.light;
+    ctx.fillStyle = this.tones.spark;
     for (const { at, x, y, vx, vy } of this.trail) {
       const age = this.age - at;
       const share = age / life;

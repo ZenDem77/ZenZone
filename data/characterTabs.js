@@ -8,6 +8,7 @@ import { CompanionTab } from '../ui/character/CompanionTab.js';
 import { MemoriesTab } from '../ui/character/MemoriesTab.js';
 import { InventoryTab } from '../ui/character/InventoryTab.js';
 import { ScrollTab } from '../ui/character/ScrollTab.js';
+import { REAPER_TAB } from './reaper/scroll.js';
 
 export const CHARACTER_TABS = [
   {
@@ -54,6 +55,7 @@ export const CHARACTER_TABS = [
   {
     id: 'scroll',
     label: 'Moon Scroll',
+    looks: { scythe: REAPER_TAB },
     ribbonColor: '#2a2466',
     tab: ScrollTab,
     icon: [

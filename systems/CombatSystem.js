@@ -20,6 +20,7 @@ export class CombatSystem {
       const stun = attackType === 'gold' ? 'goldStun' : 'redStun';
       world.sound(effects.stagger > 0 ? stun : 'hurt');
       attacker.landHit?.(world);
+      if (amount > 0) target.onHurt?.(attackType, clock, world);
     }
     else if (!OWN_SOUND.includes(attackType)) world?.sound(CombatSystem.hitSound(attacker, attackType, target), { at: target, pitch: TIER_PITCH[target.tierId] });
     if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);

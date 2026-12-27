@@ -34,11 +34,26 @@ test('the pause menu changes shake and flashes, and both are saved', () => {
   click(game, shakeButton);
   click(game, flashButton);
   assert.equal(state.paused, true);
-  assert.deepEqual(Comfort.settings, { shake: 0.5, reduceFlashes: true, hideCompanion: false });
+  assert.deepEqual(Comfort.settings, { shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true });
   const saved = SaveSystem.loadSettings();
-  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false, flatScenes: false, scenesTold: false });
+  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false });
   for (let i = 0; i < 3; i++) click(game, shakeButton);
   assert.equal(Comfort.shake, 1);
+});
+
+test('only a class that talks has the language button, and it is saved', () => {
+  for (const [classId, talks] of [['katana', false], ['scythe', true]]) {
+    const game = newRun(classId);
+    game.currentState.pause();
+    const { languageButton, buttons } = game.currentState.pauseMenu.comfortControl;
+    assert.equal(languageButton !== null, talks);
+    assert.ok(Math.max(...buttons.map(({ y, height }) => y + height)) < game.currentState.pauseMenu.resumeButton.y);
+    if (!talks) continue;
+    click(game, languageButton);
+    assert.equal(SaveSystem.loadSettings().strongLanguage, false);
+    click(game, languageButton);
+    assert.equal(Comfort.strongLanguage, true);
+  }
 });
 
 test('shake off keeps the camera still, and full shake still moves it', () => {
@@ -58,8 +73,8 @@ test('reduced flashes dims them without removing them', () => {
 test('old and broken settings load with safe comfort values', () => {
   newRun();
   const load = (data) => { storage.set(CONFIG.save.settingsKey, JSON.stringify(data)); return SaveSystem.loadSettings(); };
-  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, flatScenes: false, scenesTold: false });
-  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false, flatScenes: false, scenesTold: false });
+  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false });
+  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false });
   assert.equal(load({ volume: 0.4, muted: false, shake: 7 }).shake, 1);
 });
 

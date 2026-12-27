@@ -15,6 +15,8 @@ export class Camera {
     this.baseZoom = 1;
     this.punchAge = Infinity;
     this.zoomProfile = null;
+    this.zoomAt = null;
+    this.lean = { x: 0, y: 0 };
     this.shakeRemaining = 0;
     this.shakeSettings = CONFIG.feel.shake;
     this.shakeOffset = { x: 0, y: 0 };
@@ -29,11 +31,11 @@ export class Camera {
   }
 
   get viewX() {
-    return this.x + this.focus.offsetX;
+    return this.x + this.focus.offsetX + this.lean.x;
   }
 
   get viewY() {
-    return this.y + this.focus.offsetY;
+    return this.y + this.focus.offsetY + this.lean.y;
   }
 
   follow(target, bounds, margin = 0) {
@@ -52,8 +54,10 @@ export class Camera {
     return Math.min(Math.max(value, -margin), worldSize - viewSize + margin);
   }
 
-  zoomPunch(profile) {
+  zoomPunch(profile, at = null) {
+    if (this.zoomAt && !at && this.punchAge < this.zoomProfile.inTime + (this.zoomProfile.hold ?? 0)) return;
     this.zoomProfile = profile;
+    this.zoomAt = at;
     this.punchAge = 0;
   }
 
@@ -82,12 +86,16 @@ export class Camera {
       this.zoom = 1;
     } else if (this.punchAge < zoom.inTime) {
       this.zoom = 1 + (zoom.peak - 1) * (this.punchAge / zoom.inTime);
-    } else if (this.punchAge < zoom.inTime + zoom.outTime) {
-      this.zoom = zoom.peak - (zoom.peak - 1) * ((this.punchAge - zoom.inTime) / zoom.outTime);
+    } else if (this.punchAge < zoom.inTime + (zoom.hold ?? 0)) {
+      this.zoom = zoom.peak;
+    } else if (this.punchAge < zoom.inTime + (zoom.hold ?? 0) + zoom.outTime) {
+      this.zoom = zoom.peak - (zoom.peak - 1) * ((this.punchAge - zoom.inTime - (zoom.hold ?? 0)) / zoom.outTime);
     } else {
       this.zoom = 1;
     }
 
+    const near = this.zoomAt && this.zoom > 1 ? (this.zoom - 1) / (zoom.peak - 1) : 0;
+    this.lean = near > 0 ? { x: (this.zoomAt.x - this.x - this.viewWidth / 2) * near, y: (this.zoomAt.y - this.y - this.viewHeight / 2) * near } : { x: 0, y: 0 };
     this.zoom *= this.baseZoom * this.focus.zoom;
     if (this.focus.zoom > 1) this.zoom = Math.min(this.zoom, this.focus.cap);
 

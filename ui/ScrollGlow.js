@@ -1,7 +1,6 @@
-import { MOON } from '../data/katana/moon.js';
-import { SCROLL_COLORS, SCROLL_GLOW } from '../data/katana/scroll.js';
+import { KATANA_BOOK } from '../data/katana/book.js';
+import { SCROLL_GLOW } from '../data/katana/scroll.js';
 import { GlowDisc } from '../effects/GlowDisc.js';
-import { MoonShape } from '../render/MoonShape.js';
 
 const TAU = Math.PI * 2;
 
@@ -26,33 +25,33 @@ export class ScrollGlow {
     this.shown += ((unread ? 1 : 0) - this.shown) * (1 - Math.exp(-5 * realDt));
   }
 
-  render(ctx, { x, y, width, height }) {
+  render(ctx, { x, y, width, height }, book = KATANA_BOOK) {
     const { halo, ring, mark } = SCROLL_GLOW;
     const center = { x: x + width / 2, y: y + height / 2 };
     if (this.shown > 0.01) {
       const wave = 0.5 + 0.5 * Math.sin(this.time * halo.rate * TAU);
-      GlowDisc.render(ctx, center.x, center.y, halo.radius * (0.9 + 0.1 * wave), SCROLL_COLORS.glow, halo.opacity * this.shown * (0.5 + 0.5 * wave));
-      this.renderDot(ctx, { x: x + SCROLL_GLOW.dot.inset, y: y + SCROLL_GLOW.dot.inset });
+      GlowDisc.render(ctx, center.x, center.y, halo.radius * (0.9 + 0.1 * wave), book.colors.halo ?? book.colors.glow, halo.opacity * this.shown * (0.5 + 0.5 * wave));
+      this.renderDot(ctx, { x: x + SCROLL_GLOW.dot.inset, y: y + SCROLL_GLOW.dot.inset }, book.sign);
     }
     const opened = (this.time - this.openedAt) / ring.duration;
-    if (opened >= 0 && opened < 1) this.renderRing(ctx, center, width / 2, opened);
+    if (opened >= 0 && opened < 1) this.renderRing(ctx, center, width / 2, opened, book.sign.light);
     const marked = (this.time - this.markedAt) / mark.duration;
-    if (marked >= 0 && marked < 1) this.renderMark(ctx, { x: center.x, y: y + height }, marked);
+    if (marked >= 0 && marked < 1) this.renderMark(ctx, { x: center.x, y: y + height }, marked, book.sign);
   }
 
-  renderDot(ctx, { x, y }) {
+  renderDot(ctx, { x, y }, sign) {
     ctx.save();
     ctx.globalAlpha *= this.shown;
     ctx.translate(x, y);
-    MoonShape.render(ctx, SCROLL_GLOW.dot.radius, 0.3, { colors: MOON.colors, tilt: -0.5, line: 1.1, back: 1 });
+    sign.dot(ctx, SCROLL_GLOW.dot.radius);
     ctx.restore();
   }
 
-  renderRing(ctx, { x, y }, radius, share) {
+  renderRing(ctx, { x, y }, radius, share, color) {
     const { grow, line } = SCROLL_GLOW.ring;
     ctx.save();
     ctx.globalAlpha *= (1 - share) ** 1.4;
-    ctx.strokeStyle = MOON.colors.light;
+    ctx.strokeStyle = color;
     ctx.lineWidth = line * (1 - share) + 0.4;
     ctx.beginPath();
     ctx.arc(x, y, radius + 3 + grow * (1 - (1 - share) ** 3), 0, TAU);
@@ -60,13 +59,13 @@ export class ScrollGlow {
     ctx.restore();
   }
 
-  renderMark(ctx, { x, y }, share) {
+  renderMark(ctx, { x, y }, share, sign) {
     const { size, lift, lit, tilt } = SCROLL_GLOW.mark;
     const settle = 1 - (1 - Math.min(1, share * 3)) ** 3;
     ctx.save();
     ctx.globalAlpha *= Math.min(1, share * 8, (1 - share) * 2.5);
     ctx.translate(x, y + 6 + lift * settle * 0.7);
-    MoonShape.render(ctx, size * (0.6 + 0.4 * settle), lit, { colors: MOON.colors, tilt, line: 1.3, back: 0.9 });
+    sign.mark(ctx, size * (0.6 + 0.4 * settle), { lit, tilt });
     ctx.restore();
   }
 }

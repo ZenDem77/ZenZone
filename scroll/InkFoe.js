@@ -6,8 +6,8 @@ import { Enemy } from '../entities/Enemy.js';
 import { StatSystem } from '../systems/StatSystem.js';
 
 export class InkFoe extends Enemy {
-  constructor(x, y, target) {
-    super('dummy', { ...StatSystem.enemyTier('dummy', { ...TUTORIAL_TRAINERS.dummy, ...STAGE_FOE }, 1, 1) }, 1, x, y);
+  constructor(x, y, target, look = STAGE_FOE) {
+    super('dummy', { ...StatSystem.enemyTier('dummy', { ...TUTORIAL_TRAINERS.dummy, ...look }, 1, 1) }, 1, x, y);
     this.faceToward(target);
     this.showsHpBar = false;
   }

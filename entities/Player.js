@@ -9,6 +9,7 @@ import { HealAura } from '../effects/HealAura.js';
 import { HealSkill } from './HealSkill.js';
 import { ClassLook } from '../render/ClassLook.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
+import { CombatSystem } from '../systems/CombatSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { Inventory } from '../systems/Inventory.js';
 import { DustPuff } from '../effects/DustPuff.js';
@@ -667,6 +668,21 @@ export class Player {
       free = next;
     }
     return free;
+  }
+
+  landingBehind(attacker, world, { most, behind, turns }) {
+    const { x: dx, y: dy } = CombatSystem.directionBetween(this, attacker);
+    const reach = (attacker.radius ?? 0) + this.radius + behind;
+    if (!attacker.radius || Math.hypot(attacker.x - this.x, attacker.y - this.y) - attacker.radius - this.radius > most) return null;
+    const base = Math.atan2(dy, dx);
+    for (const turn of turns) {
+      const angle = base + (turn * Math.PI) / 180;
+      const spot = { x: attacker.x + Math.cos(angle) * reach, y: attacker.y + Math.sin(angle) * reach };
+      const distance = Math.hypot(spot.x - this.x, spot.y - this.y);
+      const direction = CombatSystem.directionBetween(this, spot);
+      if (this.freeDistance(direction, distance, world) >= distance - CONFIG.loop.timeEpsilon) return spot;
+    }
+    return null;
   }
 
   onForcedMoveProgress() {}

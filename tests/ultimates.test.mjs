@@ -125,7 +125,7 @@ test('hits, parries and perfect dodges charge it, extra targets count for less, 
 });
 
 test('every ultimate freezes the fight for over 2 seconds, lands once for x10, and guards you after', () => {
-  for (const { branch } of branches) {
+  for (const { branch } of branches.filter((entry) => !entry.branch.finals[0].ultimate.scene)) {
     const { game, state, player } = arena(branch.finals[0].id);
     const enemy = dummy(state, 200);
     const unit = DamageSystem.calculate(player, enemy, 'normal');

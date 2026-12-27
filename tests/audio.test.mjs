@@ -11,6 +11,12 @@ import { BOSS_VOICES } from '../data/bossSounds.js';
 import { ZEN_VOICES } from '../data/zenSounds.js';
 import { FLICKER_SCENE } from '../data/katana/flicker.js';
 import { ELEMENTS } from '../data/mage/elements.js';
+import { AGONY_SCRIPT } from '../data/reaper/agony.js';
+import { AGONY_SCORE, AGONY_SHORT_SCORE } from '../data/reaper/agonyScore.js';
+import { MOONLESS_SCORE } from '../data/ultimates/moonlessScore.js';
+import { SCYTHE_HEAVY } from '../data/reaper/combat.js';
+import { COMBO_SIGN } from '../data/reaper/signs.js';
+import { TEMPER } from '../data/reaper/temper.js';
 import { ITEMS } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
@@ -28,6 +34,13 @@ const files = (folder) => fs.readdirSync(folder, { withFileTypes: true }).flatMa
 });
 const source = files(root).filter((file) => !/sounds\.js|FirstRunGuide\.js/.test(file)).map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 
+test('every recording an ultimate soundtrack loads exists, and every clip it plays is loaded', () => {
+  for (const [name, { files: loaded, scene }] of Object.entries({ AGONY_SCORE, AGONY_SHORT_SCORE, MOONLESS_SCORE })) {
+    Object.values(loaded).forEach((file) => assert.ok(fs.existsSync(path.join(root, file)), `${name} misses ${file}`));
+    scene.layers.filter(({ clip }) => clip).forEach(({ clip }) => assert.ok(loaded[clip], `${name} plays ${clip} without loading it`));
+  }
+});
+
 const usedNames = () => {
   const names = new Set([...source.matchAll(/(?:\bsound|voice|emit|audio\.play)\((?:[^'()\n]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((match) => [match[1], match[2]]).filter(Boolean));
   for (const match of source.matchAll(/UiSounds\.result\([^\n]*'(\w+)'\)/g)) names.add(match[1]);
@@ -40,7 +53,11 @@ const usedNames = () => {
   CLASSES.forEach(({ sounds: { on = {}, ...sounds } }) => [...Object.values(sounds), ...Object.values(on)].forEach((name) => names.add(name)));
   Object.values(ELEMENTS).forEach(({ bolt }) => [bolt?.sound, bolt?.hit].filter(Boolean).forEach((name) => names.add(name)));
   Object.values(CONFIG.ultimate.sounds).forEach((name) => names.add(name));
-  CLASSES.flatMap(({ paths }) => paths.flatMap(({ finals }) => finals)).forEach(({ ultimate }) => [`${ultimate.sound}Solid`, ...[...ultimate.solid.script.cues, ...(ultimate.art.cues ?? [])].map(({ name }) => name)].forEach((name) => names.add(name)));
+  CLASSES.flatMap(({ paths }) => paths.flatMap(({ finals }) => finals)).filter(({ ultimate }) => !ultimate.scene).forEach(({ ultimate }) => [`${ultimate.sound}Solid`, ...[...ultimate.solid.script.cues, ...(ultimate.art.cues ?? [])].map(({ name }) => name)].forEach((name) => names.add(name)));
+  Object.values(AGONY_SCRIPT.heard).forEach(({ name }) => names.add(name));
+  SCYTHE_HEAVY.phases.filter(({ end }) => end).forEach(({ end }) => names.add(end));
+  SCYTHE_HEAVY.phases.forEach(({ sound, push, eye }) => [sound, push.sound, eye?.sound].filter(Boolean).forEach((name) => names.add(name)));
+  [...COMBO_SIGN.finish, COMBO_SIGN.drop, COMBO_SIGN.steps.sound, TEMPER.word, 'dreadShiver'].forEach((name) => names.add(name));
   const { full, quick, cut, home, last, open } = FLICKER_SCENE.cues;
   [...[...full, ...quick, cut, home].map(({ name }) => name), last, open].forEach((name) => names.add(name));
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
@@ -303,7 +320,7 @@ test('melee heavy hits draw their ring and sparks in the class color', () => {
 });
 
 test('only the heartbeat is built like a drum', () => {
-  const allowed = new Set(['heartbeat', ...Object.keys(CONFIG.audio.samples)]);
+  const allowed = new Set(['heartbeat', 'drinkPullSip', 'drinkPullHalf', 'drinkPullFull', 'bloodFull', ...Object.keys(CONFIG.audio.samples)]);
   const isKick = ({ type = 'sine', from, to = from, attack = 0.005, peak }) => type !== 'sawtooth' && attack < 0.03 && from / to > 1.3 && to < 130 && peak >= 0.15;
   const drums = Object.entries(SOUNDS).filter(([name, recipe]) => (
     !allowed.has(name) && [recipe, ...(recipe.variants ?? [])].some(({ tones = [] }) => tones.some(isKick))

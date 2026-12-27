@@ -1,14 +1,16 @@
-import { SCROLL_CHAPTERS } from '../data/katana/scrollChapters.js';
+import { chapterOf, chaptersOf } from '../data/scrollChapters.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
 export class ScrollRecord {
-  constructor(data = null) {
-    const known = (ids) => SCROLL_CHAPTERS.map(({ id }) => id).filter((id) => list(ids).includes(id));
+  constructor(data = null, classId = 'katana') {
+    const all = chaptersOf(classId);
+    this.all = all;
+    const known = (ids) => all.map(({ id }) => id).filter((id) => list(ids).includes(id));
     this.opened = known(data?.opened);
     this.read = known(data?.read).filter((id) => this.opened.includes(id));
     this.waiting = known(data?.waiting).filter((id) => !this.opened.includes(id));
-    this.goals = Object.fromEntries(SCROLL_CHAPTERS.map(({ id, goal }) => [id, ScrollRecord.clean(data?.goals?.[id], goal.count)]));
+    this.goals = Object.fromEntries(all.map(({ id, goal }) => [id, ScrollRecord.clean(data?.goals?.[id], goal.count)]));
   }
 
   static clean(value, most) {
@@ -16,11 +18,11 @@ export class ScrollRecord {
   }
 
   static chapter(id) {
-    return SCROLL_CHAPTERS.find((chapter) => chapter.id === id);
+    return chapterOf(id);
   }
 
   get chapters() {
-    return SCROLL_CHAPTERS.filter(({ id }) => this.opened.includes(id));
+    return this.all.filter(({ id }) => this.opened.includes(id));
   }
 
   get unread() {

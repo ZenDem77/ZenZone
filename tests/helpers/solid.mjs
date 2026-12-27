@@ -9,6 +9,8 @@ const HUGE = 1e9;
 
 export const FINALS = CLASSES.flatMap((classDef) => classDef.paths.map((branch) => ({ classDef, branch })));
 
+export const STRIKES = FINALS.filter(({ branch }) => !branch.finals[0].ultimate.scene);
+
 export const withGl = (action) => {
   const made = [];
   graphics.make = () => made[made.push(fakeGl()) - 1];

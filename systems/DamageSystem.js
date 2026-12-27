@@ -6,7 +6,7 @@ export class DamageSystem {
   static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1, leaves = 0 }) {
     const sneaks = flat === null && target.isAsleep === true && attacker !== null && attacker === world?.player;
     const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier * (attacker.title?.sneakScale() ?? 1) : multiplier;
-    const bonus = (attacker?.passive?.damageDealt() ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1) * (attacker?.title?.damageDealt(target) ?? 1);
+    const bonus = (attacker?.passive?.damageDealt(target) ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1) * (attacker?.title?.damageDealt(target) ?? 1);
     const full = flat ?? DamageSystem.calculate(attacker, target, attackType, boost * bonus);
     const unshielded = target.pathSkill?.absorb(full, clock, world) ?? full;
     const taken = target.ultimate?.absorb(unshielded, clock, world) ?? unshielded;
@@ -14,11 +14,13 @@ export class DamageSystem {
     const softened = kept > 0 ? Math.min(taken, Math.max(0, target.hp - kept)) : taken;
     const spared = target.blessings?.survive(softened, clock, world) ?? softened;
     const stood = target.title?.survive(spared, clock, world) ?? spared;
-    const amount = target.totem?.survive(stood, clock, world) ?? stood;
+    const refused = target.notDoneYet?.survive(stood, clock, world) ?? stood;
+    const amount = target.totem?.survive(refused, clock, world) ?? refused;
     if (flat === null && attackType !== 'ultimate') attacker?.ultimate?.gain(full / DamageSystem.calculate(attacker, target, 'normal'), target, clock);
     const calm = CALM.includes(target.state);
     target.takeDamage(amount, clock, attacker);
     if (world && attacker) attacker.unseen?.provoke(target, world, calm);
+    if (world && attacker) attacker.dread?.provoke(target, world, calm);
     if (attackType !== 'burn') attacker?.noteCombat?.(clock);
     target.noteCombat?.(clock);
     if (amount > 0) world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });

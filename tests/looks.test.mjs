@@ -5,6 +5,7 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES } from '../data/classes.js';
 import { CLASS_LOOKS } from '../data/classLooks.js';
 import { KATANA_FIGURES } from '../data/katana/figure.js';
+import { REAPER_FIGURES } from '../data/reaper/figure.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 
 const luminance = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
@@ -18,12 +19,12 @@ test('every upgraded class has its own look, and no look is left over', () => {
   const { outlineColor } = CONFIG.player;
   const bodies = ids.map((id) => CLASS_LOOKS[id].color);
   assert.equal(new Set([...bodies, ...CLASSES.map(({ color }) => color)]).size, bodies.length + CLASSES.length);
-  assert.ok(Object.entries(CLASS_LOOKS).every(([id, look]) => look.accent && (look.weapon || KATANA_FIGURES[id]) && luminance(look.color) > luminance(outlineColor)));
+  assert.ok(Object.entries(CLASS_LOOKS).every(([id, look]) => look.accent && (look.weapon || KATANA_FIGURES[id] || REAPER_FIGURES[id]) && luminance(look.color) > luminance(outlineColor)));
 });
 
-test('only the Ronin is dressed before the first upgrade', () => {
+test('only the special classes are dressed before the first upgrade', () => {
   assert.deepEqual(CLASSES.map(({ id }) => id).filter((id) => CLASS_LOOKS[id]), []);
-  assert.ok(KATANA_FIGURES.base);
+  assert.ok(KATANA_FIGURES.base && REAPER_FIGURES.base);
 });
 
 test('the look changes at major upgrades only, and never changes size or reach', () => {

@@ -1,8 +1,8 @@
 # ZenZone Special Class Blueprint
 
-How to make a class of the Ronin's kind: one path, one focus, a high skill ceiling, and a look, sound and guide of its own. The next one should be equally special and play nothing like the Ronin.
+How to make a class of the Ronin's kind: one path, one focus, a high skill ceiling, and a look, sound and guide of its own. The next one should be equally special and play nothing like the ones before it.
 
-Read `docs/CLASS_BLUEPRINT.md` first. Everything there still applies (files, saves, texts, tests, phone version). This file only says what a special class adds or changes. The Ronin is the example throughout; its full design is in `docs/specs/ronin.md`.
+Read `docs/CLASS_BLUEPRINT.md` first. Everything there still applies (files, saves, texts, tests, phone version). This file only says what a special class adds or changes. The Ronin is the example throughout; its full design is in `docs/specs/ronin.md`. The Reaper is the second one, in `docs/specs/reaper.md`.
 
 Parts marked **(proposed)** are suggestions the user has not decided on yet.
 
@@ -30,12 +30,13 @@ Choose this first, because every other choice follows from it. The focus is the 
 | Focus | What it could mean (proposed) | Taken |
 | --- | --- | --- |
 | Heavy attack | Everything builds up to one great release | Ronin |
+| Normal attack and E as one combo | What a skill does depends on the clicks before it | Reaper, paid with his own HP |
 | Normal attack | A rhythm or a chain that changes with timing and is never just held down | Free |
 | Space skill | The defense is the attack: the class waits, answers and punishes | Free |
 | Dash | Movement deals the damage: lines, crossings and angles matter | Free |
 | E skill | One tool used in many ways, thrown, called back or set up | Free |
 | Position | Places, marks or distance decide the damage | Free |
-| Own HP | Risk is the fuel: the class spends or endangers its health | Free |
+| Own HP | Risk is the fuel: the class spends or endangers its health | Partly: the Reaper pays with it |
 
 **The focus test.** All four must be true:
 
@@ -108,18 +109,18 @@ One path, with the levels and costs of every class.
 
 The user expects these far above the regular classes. Research first and list the sources.
 
-- **Write the class's motion rule in one line.** The Ronin's is "stillness, one cut, stillness". Another class could be "never stops moving" or "slow, slow, sudden" (proposed). Every action follows it.
+- **Write the class's motion rule in one line.** The Ronin's is "stillness, one cut, stillness", the Reaper's "loose, loose, vicious". Another class could be "never stops moving" or "slow, slow, sudden" (proposed). Every action follows it.
 - **Every action has its own motion.** No attack is another one turned around, and a chain changes from step to step.
 - **Each action has a before, a hit and an after.** The hit is the shortest part. The input answers on the next update, and the beauty goes into the after.
 - **The payoff grows with the resource:** freeze, shake, zoom and size rise with what was spent.
 - **Effects never cover** warnings, enemies' faces or HP bars.
 - **E skill scene (if the user wants one):** at most half an ultimate, one camera move, a much shorter version when used again soon.
-- **Ultimate scene:** agree on one sentence that the picture tells without words. Moonless Night: the Ronin takes the moon out of the sky, and gives it back. Moonless Night is the only one allowed to last 8s, so ask the user before planning anything longer than twice the 2D version.
-- **Not to be reused:** ink pages, a dark world with cuts that open late, petals, moonlight. They belong to the Ronin.
+- **Ultimate scene:** agree on one sentence that the picture tells without words. Moonless Night: the Ronin takes the moon out of the sky, and gives it back. Moonless Night and Agony Divine are the only ones allowed to last 8s, so ask the user before planning anything longer than twice the 2D version. A scene that can return every 20s also needs a short version.
+- **Not to be reused:** ink pages, a dark world with cuts that open late, petals and moonlight belong to the Ronin. The eye in a black void, the world as an eye, blood and bandages belong to the Reaper.
 
 ## 8. Sound
 
-- **One material and one idea.** The Ronin's is thin steel and silence. Pick a material no class has yet.
+- **One material and one idea.** The Ronin's is thin steel and silence, the Reaper's rusty iron, wet cloth and a voice. Pick a material no class has yet.
 - Record or find real sounds for the weapon, free to use and listed in `CREDITS.md`, and layer them with synthesized bass and texture (GDD §12.1).
 - **The resource can be heard:** each step up has its own note, full is unmistakable, and losing it has a sound.
 - Good and perfect actions sound different with closed eyes.
@@ -132,7 +133,8 @@ The user expects these far above the regular classes. Research first and list th
 - **The guide is an object from the class's world,** found by playing: the Ronin's is a page that drifts out of the sheath and becomes the Moon Scroll. It cannot be missed or lost.
 - **Chapters open when something first happens,** with a moving drawing, one or two sentences, a practice goal and a training yard. The last chapter asks for the whole loop in one fight.
 - It never pauses a fight, and progress belongs to the save.
-- **Before the second special class:** the scroll's texts, scenes and yard are read from `data/katana/`. Make that part work for any class first, then add the new guide.
+- **Combo page (only for classes with button sequences):** give the book a `combos` entry like `data/reaper/comboList.js`. It is visible from the start, and its totals come from the real combo code.
+- **How to add one:** write a `book.js` in the class's data folder and list it in `data/scrollBooks.js`. The code in `scroll/` and the training yard read everything from it. `data/reaper/book.js` is an example, and `tests/reaperNotes.test.mjs` shows what to test.
 
 ## 10. What to ask the user
 
@@ -152,18 +154,18 @@ Ask only these. Propose the rest and mark it as proposed.
 
 Fill this in for the new class and show it to the user with the spec. At least six of the eight must differ from every special class before it, and the first two always must.
 
-| | Ronin | New class |
-| --- | --- | --- |
-| Focus | Heavy attack | |
-| Resource and its shape | Moon, 6 points filled and spent | |
-| How it defends | Cuts through the attacker | |
-| Motion rule | Stillness, one cut, stillness | |
-| Theme and colors | Moon, ink, silver, pale violet | |
-| Material of its sound | Thin steel and silence | |
-| Senses | Reads attacks, unseen, slips while charging | |
-| Ultimate's story | Takes the moon, gives it back | |
+| | Ronin | Reaper | New class |
+| --- | --- | --- | --- |
+| Focus | Heavy attack | Combos of clicks and E | |
+| Resource and its shape | Moon, 6 points filled and spent | His own HP, spent and drunk back | |
+| How it defends | Cuts through the attacker | Hooks the attacker and swings them around | |
+| Motion rule | Stillness, one cut, stillness | Loose, loose, vicious | |
+| Theme and colors | Moon, ink, silver, pale violet | Blood, bandages, ash gray, bone | |
+| Material of its sound | Thin steel and silence | Rusty iron, wet cloth and a voice | |
+| Senses | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | |
+| Ultimate's story | Takes the moon, gives it back | Hurts himself until the world is his eye | |
 
-**The last test:** a player who has mastered the Ronin should have to learn this class from the beginning.
+**The last test:** a player who has mastered the Ronin and the Reaper should have to learn this class from the beginning.
 
 ## 12. Order of work
 

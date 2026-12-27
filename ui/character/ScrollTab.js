@@ -1,19 +1,19 @@
 import { CONFIG } from '../../data/config.js';
-import { MOON } from '../../data/katana/moon.js';
-import { SCROLL_COLORS } from '../../data/katana/scroll.js';
-import { SCROLL_CHAPTERS } from '../../data/katana/scrollChapters.js';
+import { KATANA_BOOK } from '../../data/katana/book.js';
 import { SCROLL_PAGE } from '../../data/katana/scrollPage.js';
-import { SCROLL_SCENES, STAGE } from '../../data/katana/scrollScenes.js';
-import { MoonShape } from '../../render/MoonShape.js';
+import { STAGE } from '../../data/katana/scrollScenes.js';
+import { bookOf } from '../../data/scrollBooks.js';
 import { ScrollPaper } from '../../scroll/ScrollPaper.js';
 import { ScrollRecord } from '../../scroll/ScrollRecord.js';
 import { ScrollStage } from '../../scroll/ScrollStage.js';
 import { ScrollText } from '../../scroll/ScrollText.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
+import { SpilledBar } from '../SpilledBar.js';
 import { TextFit } from '../TextFit.js';
 import { TimingBar } from '../TimingBar.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
+import { ComboPage } from './ComboPage.js';
 
 const inside = ({ x, y, width, height }, point) => point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
 
@@ -21,6 +21,7 @@ export class ScrollTab extends CharacterTab {
   constructor(definition) {
     super(definition);
     this.paper = new ScrollPaper();
+    this.book = KATANA_BOOK;
     this.chapterId = null;
     this.pageIndex = 0;
     this.stage = null;
@@ -42,10 +43,27 @@ export class ScrollTab extends CharacterTab {
     return this.chapter.pages[this.pageIndex];
   }
 
+  get isList() {
+    return this.book.combos !== undefined && this.chapterId === this.book.combos.id;
+  }
+
+  entries(scroll) {
+    return this.book.combos ? [this.book.combos, ...scroll.chapters] : scroll.chapters;
+  }
+
+  read(player) {
+    const book = bookOf(player.classDef.id);
+    if (book === this.book) return;
+    this.book = book;
+    this.paper = new ScrollPaper(undefined, book);
+    this.chapterId = null;
+  }
+
   onOpen({ state, player }) {
     const { scroll } = state.game.run;
+    this.read(player);
     const [fresh] = scroll.unread;
-    const wanted = fresh ?? (scroll.isOpen(this.chapterId) ? this.chapterId : scroll.chapters.at(-1)?.id);
+    const wanted = fresh ?? (this.isList || scroll.isOpen(this.chapterId) ? this.chapterId : scroll.chapters.at(-1)?.id);
     this.hovered = null;
     this.request = null;
     this.stage = null;
@@ -56,7 +74,7 @@ export class ScrollTab extends CharacterTab {
     this.chapterId = id;
     this.pageIndex = index;
     this.shownAt = this.time;
-    this.stage = new ScrollStage(SCROLL_SCENES[this.page.scene], player, STAGE);
+    this.stage = this.isList ? null : new ScrollStage(this.book.scenes[this.page.scene], player, STAGE);
   }
 
   noteRead({ game }) {
@@ -109,11 +127,11 @@ export class ScrollTab extends CharacterTab {
   }
 
   update(input, rect, context, realDt = 0) {
-    if (!this.stage) return;
+    if (!this.chapterId) return;
     this.time += realDt;
     this.noteRead(context.state);
-    this.stage.update(realDt);
-    const layout = this.layout(rect, context.state.game.run.scroll.chapters);
+    this.stage?.update(realDt);
+    const layout = this.layout(rect, this.entries(context.state.game.run.scroll));
     const before = this.hovered;
     this.hovered = this.hoverAt(input.mouse, layout, context);
     if (this.hovered && !this.hovered.locked && (before?.kind !== this.hovered.kind || before?.id !== this.hovered.id)) UiSounds.hover(`scroll-${this.hovered.kind}-${this.hovered.id ?? ''}`);
@@ -123,7 +141,7 @@ export class ScrollTab extends CharacterTab {
   }
 
   turn(step, context) {
-    const { chapters } = context.state.game.run.scroll;
+    const chapters = this.entries(context.state.game.run.scroll);
     const index = chapters.findIndex(({ id }) => id === this.chapterId);
     const page = this.pageIndex + step;
     if (page >= 0 && page < this.chapter.pages.length) this.show(this.chapterId, page, context.player);
@@ -148,36 +166,44 @@ export class ScrollTab extends CharacterTab {
   }
 
   render(ctx, rect, context) {
-    if (!this.stage) return;
+    if (!this.chapterId) return;
     const { run, tutorialProgress } = context.state.game;
     const simple = tutorialProgress.simpleMode;
-    const layout = this.layout(rect, run.scroll.chapters);
+    const layout = this.layout(rect, this.entries(run.scroll));
     const { sheet } = layout;
     this.paper.render(ctx, sheet.x, sheet.y, sheet.width, sheet.height);
     this.renderSigns(ctx, layout, run.scroll);
     ctx.save();
     ctx.globalAlpha *= Math.min(1, 0.25 + ((this.time - this.shownAt) / SCROLL_PAGE.turn) * 0.75);
     this.renderTitle(ctx, layout, simple);
-    this.renderStage(ctx, layout);
-    this.renderBar(ctx, layout, context.player, simple);
-    this.renderText(ctx, layout, context.player, simple);
+    if (this.isList) ComboPage.render(ctx, layout, { page: this.page, player: context.player, simple, colors: this.book.colors, family: this.font });
+    else this.renderLesson(ctx, layout, context.player, simple);
     ctx.restore();
-    this.renderGoal(ctx, layout, context.player, run.scroll, simple);
+    if (!this.isList) this.renderGoal(ctx, layout, context.player, run.scroll, simple);
     this.renderFoot(ctx, layout, context, simple);
+  }
+
+  renderLesson(ctx, layout, player, simple) {
+    this.renderStage(ctx, layout);
+    this.renderBar(ctx, layout, player, simple);
+    this.renderText(ctx, layout, player, simple);
   }
 
   renderSigns(ctx, { signs }, scroll) {
     const { size, chosen, dot, first, rest } = SCROLL_PAGE.signs;
     for (const { id, x, y } of signs) {
-      const order = SCROLL_CHAPTERS.findIndex((chapter) => chapter.id === id);
+      const { chapters, combos } = this.book;
+      const list = id === combos?.id;
+      const order = chapters.findIndex((chapter) => chapter.id === id);
       const active = id === this.chapterId;
-      const lit = first + ((1 - first) * order) / (SCROLL_CHAPTERS.length - 1);
+      const lit = first + ((1 - first) * order) / (chapters.length - 1);
       ctx.save();
       ctx.translate(x, y);
       if (!active && this.hovered?.id !== id) ctx.globalAlpha *= rest;
-      MoonShape.render(ctx, size * (active ? chosen : 1), lit, { colors: MOON.colors, tilt: MOON.gauge.tilt, line: 1.3, back: 0.95 });
+      if (list) ComboPage.sign(ctx, size * (active ? chosen : 1), this.book.colors.ink);
+      else this.book.sign.chapter(ctx, size * (active ? chosen : 1), lit);
       ctx.restore();
-      if (!scroll.read.includes(id)) this.dot(ctx, x + size, y - size, dot, SCROLL_COLORS.glow);
+      if (!list && !scroll.read.includes(id)) this.dot(ctx, x + size, y - size, dot, this.book.colors.glow);
     }
   }
 
@@ -190,13 +216,13 @@ export class ScrollTab extends CharacterTab {
 
   renderTitle(ctx, { center, sheet }, simple) {
     const { top, size } = SCROLL_PAGE.title;
-    this.text(ctx, ScrollText.title(this.chapter, simple), center, sheet.y + top, { size, bold: true, align: 'center', color: SCROLL_COLORS.ink });
+    this.text(ctx, ScrollText.title(this.chapter, simple), center, sheet.y + top, { size, bold: true, align: 'center', color: this.book.colors.ink });
   }
 
   renderStage(ctx, { stage }) {
     this.stage.render(ctx, stage.x, stage.y);
     ctx.save();
-    ctx.strokeStyle = SCROLL_COLORS.line;
+    ctx.strokeStyle = this.book.colors.line;
     ctx.lineWidth = 1.4;
     ctx.globalAlpha *= 0.75;
     ctx.strokeRect(stage.x, stage.y, STAGE.width, STAGE.height);
@@ -208,13 +234,17 @@ export class ScrollTab extends CharacterTab {
     if (!bar) return;
     const { top, height } = SCROLL_PAGE.bar;
     const box = { x: left + 6, y: sheet.y + top, width: width - 46, height };
-    const { stage } = this;
-    if (bar === 'charge') {
-      const { heavy } = stage.player;
-      TimingBar.renderCharge(ctx, { ...box, width: width - 12 }, { phases: heavy.phases, elapsed: heavy.charging ? heavy.elapsed(stage.clock) : null, reached: heavy.phase(stage.clock) });
+    const { stage, book } = this;
+    if (bar === 'blood') {
+      SpilledBar.renderPage(ctx, { ...box, width: width - 12 }, stage.player, book.colors);
       return;
     }
-    TimingBar.renderHit(ctx, box, { kind: bar, left: stage.timeToHit, marks: stage.marks, simple, slip: ScrollText.slipTime(player) });
+    if (bar === 'charge') {
+      const { heavy } = stage.player;
+      TimingBar.renderCharge(ctx, { ...box, width: width - 12 }, { phases: heavy.phases, elapsed: heavy.charging ? heavy.elapsed(stage.clock) : null, reached: heavy.phase(stage.clock), book });
+      return;
+    }
+    TimingBar.renderHit(ctx, box, { kind: bar, left: stage.timeToHit, marks: stage.marks, simple, slip: ScrollText.slipTime(player), book });
   }
 
   renderText(ctx, { left, width, sheet }, player, simple) {
@@ -226,10 +256,10 @@ export class ScrollTab extends CharacterTab {
     const room = lowest - top - extras.length * extra.line;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillStyle = SCROLL_COLORS.ink;
+    ctx.fillStyle = this.book.colors.ink;
     const { lines, lineHeight } = TextFit.fillBlock(ctx, ScrollText.pick(this.page.text, player, simple), left, top, width, room, size, { family: this.font, lineGap: text.line, minSize: 13 });
     let y = top + lines.length * lineHeight + extra.gap;
-    ctx.fillStyle = SCROLL_COLORS.glow;
+    ctx.fillStyle = this.book.colors.glow;
     for (const entry of extras) {
       TextFit.fillLine(ctx, ScrollText.pick(entry, player, simple), left, y, width, extra.size, { family: this.font });
       y += extra.line;
@@ -243,23 +273,24 @@ export class ScrollTab extends CharacterTab {
     const { count } = this.chapter.goal;
     ctx.save();
     ctx.translate(left + mark, y);
-    MoonShape.render(ctx, mark, done ? 0.32 : 0, { colors: MOON.colors, tilt: MOON.gauge.tilt, line: 1.3, back: 0.9, opacity: done ? 1 : 0.7 });
+    this.book.sign.goal(ctx, mark, done);
     ctx.restore();
     const tally = `${scroll.goals[this.chapterId]} / ${count}`;
-    this.text(ctx, tally, left + width, y, { size, bold: true, align: 'right', baseline: 'middle', color: done ? SCROLL_COLORS.ink : SCROLL_COLORS.soft });
+    this.text(ctx, tally, left + width, y, { size, bold: true, align: 'right', baseline: 'middle', color: done ? this.book.colors.ink : this.book.colors.soft });
     ctx.textAlign = 'left';
-    ctx.fillStyle = done ? SCROLL_COLORS.ink : SCROLL_COLORS.soft;
+    ctx.fillStyle = done ? this.book.colors.ink : this.book.colors.soft;
     TextFit.fillLine(ctx, ScrollText.goal(this.chapter, player, simple), left + mark * 2 + 9, y, width - mark * 2 - 60, size, { family: this.font });
   }
 
   renderFoot(ctx, layout, context, simple) {
-    const { foot, button } = SCROLL_PAGE;
+    const { foot } = SCROLL_PAGE;
+    const { button } = this.book;
     const { pages } = this.chapter;
     const lock = this.practiceLock(context);
     this.arrow(ctx, layout.back, -1, this.pageIndex > 0, this.hovered?.kind === 'back');
     this.arrow(ctx, layout.next, 1, this.pageIndex < pages.length - 1, this.hovered?.kind === 'next');
     const middle = (layout.back.x + layout.next.x + foot.arrow) / 2;
-    pages.forEach((_, index) => this.dot(ctx, middle + (index - (pages.length - 1) / 2) * foot.dotGap, layout.foot, foot.dot, index === this.pageIndex ? SCROLL_COLORS.ink : SCROLL_COLORS.faint));
+    pages.forEach((_, index) => this.dot(ctx, middle + (index - (pages.length - 1) / 2) * foot.dotGap, layout.foot, foot.dot, index === this.pageIndex ? this.book.colors.ink : this.book.colors.faint));
     const { x, y, width, height } = layout.practice;
     ctx.save();
     ctx.fillStyle = lock ? button.disabled : this.hovered?.kind === 'practice' ? button.hover : button.fill;
@@ -273,14 +304,14 @@ export class ScrollTab extends CharacterTab {
     ctx.fillStyle = button.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    TextFit.fillLine(ctx, ScrollText.named(lock ? 'fighting' : 'practice', simple), x + width / 2, y + height / 2 + 1, width - CONFIG.textFit.buttonPadding * 2, 15, { bold: true, family: this.font });
+    TextFit.fillLine(ctx, ScrollText.named(lock ? 'fighting' : 'practice', simple, this.book), x + width / 2, y + height / 2 + 1, width - CONFIG.textFit.buttonPadding * 2, 15, { bold: true, family: this.font });
     ctx.restore();
   }
 
   arrow(ctx, { x, y, width, height }, side, enabled, hovered) {
     ctx.save();
     ctx.globalAlpha *= enabled ? 1 : 0.25;
-    ctx.strokeStyle = hovered ? SCROLL_COLORS.mark : SCROLL_COLORS.soft;
+    ctx.strokeStyle = hovered ? this.book.colors.mark : this.book.colors.soft;
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';

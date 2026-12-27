@@ -1,5 +1,6 @@
 import { KATANA_LOOKS } from './katana/looks.js';
 import { MAGE_LOOKS } from './mage/looks.js';
+import { REAPER_LOOKS } from './reaper/looks.js';
 import { SUMMON_LOOKS } from './summonLooks.js';
 
 const DARK = '#1f2a3a';
@@ -25,6 +26,7 @@ export const CLASS_LOOKS = {
   ...SUMMON_LOOKS,
   ...MAGE_LOOKS,
   ...KATANA_LOOKS,
+  ...REAPER_LOOKS,
   knight: {
     color: '#3f7fd8',
     accent: '#7ab8ff',

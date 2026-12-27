@@ -4,6 +4,7 @@ import { Button } from '../Button.js';
 export class CharacterTab {
   constructor(definition) {
     this.definition = definition;
+    this.look = definition;
   }
 
   get settings() {
@@ -15,7 +16,7 @@ export class CharacterTab {
   }
 
   get label() {
-    return this.definition.label;
+    return this.look.label;
   }
 
   onOpen() {}
