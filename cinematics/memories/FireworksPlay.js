@@ -1,3 +1,4 @@
+import { CONFIG } from '../../data/config.js';
 import { FIREWORKS } from '../../data/memories.js';
 import { FIRE_LINES, STORY_PROMPTS } from '../../data/storyText.js';
 import { GlowDisc } from '../../effects/GlowDisc.js';
@@ -24,7 +25,7 @@ export class FireworksPlay extends MemoryPlay {
     this.nextIn = FIREWORKS.firstAt;
     this.soot = { zen: 0 };
     this.white = 0;
-    this.flakes = Array.from({ length: 90 }, () => ({ x: this.random.range(0, 1280), y: this.random.range(0, 720), speed: this.random.range(18, 44), size: this.random.range(1.2, 3) }));
+    this.flakes = Array.from({ length: 90 }, () => ({ x: this.random.range(0, CONFIG.canvas.width), y: this.random.range(0, 720), speed: this.random.range(18, 44), size: this.random.range(1.2, 3) }));
   }
 
   get score() {

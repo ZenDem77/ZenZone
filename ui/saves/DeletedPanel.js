@@ -4,6 +4,7 @@ import { SaveSystem } from '../../systems/SaveSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
 import { Button } from '../Button.js';
+import { Enlarged } from '../Enlarged.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
@@ -34,6 +35,10 @@ export class DeletedPanel {
     return CONFIG.menus.deletedPanel;
   }
 
+  get big() {
+    return Enlarged.of('deleted');
+  }
+
   get shownButtons() {
     return [...this.restoreButtons.slice(0, this.entries.length), this.closeButton];
   }
@@ -51,10 +56,12 @@ export class DeletedPanel {
   }
 
   isHovering(mouse) {
-    return this.shownButtons.some((button) => button.isHovered(mouse));
+    const point = this.big.toPage(mouse);
+    return this.shownButtons.some((button) => button.isHovered(point));
   }
 
-  update(input) {
+  update(screenInput) {
+    const input = this.big.input(screenInput);
     if (input.wasPressed('Escape')) UiSounds.emit('uiClose');
     if (this.closeButton.isClicked(input) || input.wasPressed('Escape')) {
       this.active = false;
@@ -68,8 +75,11 @@ export class DeletedPanel {
     return slot;
   }
 
-  render(ctx, mouse, { simple, now }) {
-    if (!this.active) return;
+  render(ctx, mouse, view) {
+    if (this.active) this.big.render(ctx, mouse, (point) => this.renderBoard(ctx, point, view));
+  }
+
+  renderBoard(ctx, mouse, { simple, now }) {
     const { theme } = CONFIG;
     const { width, height, padding, title, hint, button, row } = this.settings;
     const pick = (entry, values) => TutorialText.pick(entry, simple, values);

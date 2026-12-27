@@ -13,7 +13,7 @@ export class MenuFingers {
   }
 
   begin(touch, others) {
-    Object.assign(touch, { role: 'menu', from: { ...touch.client }, steps: 0, axis: null });
+    Object.assign(touch, { role: 'menu', from: { ...touch.client }, steps: 0, axis: null, page: others.length === 0 ? TouchTargets.pageAt(touch.point) : null, reached: touch.point.y });
     if (others.length === 0) return;
     [touch, ...others].forEach((finger) => { finger.far = true; });
     this.pair = MenuFingers.between([touch, others[0]].map(({ client }) => client));
@@ -56,6 +56,11 @@ export class MenuFingers {
       if (touch.steps !== 0 || Math.abs(dx) < across) return;
       touch.steps = 1;
       this.input.notePress(dx < 0 ? 'ArrowRight' : 'ArrowLeft');
+      return;
+    }
+    if (touch.page) {
+      touch.page.pull(touch.reached - touch.point.y);
+      touch.reached = touch.point.y;
       return;
     }
     const steps = Math.trunc(-dy / down);

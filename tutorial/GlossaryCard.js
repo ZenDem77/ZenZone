@@ -2,8 +2,11 @@ import { CONFIG } from '../data/config.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
+import { Enlarged } from '../ui/Enlarged.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
+
+const NOWHERE = { x: -1, y: -1 };
 
 export class GlossaryCard {
   constructor() {
@@ -11,6 +14,11 @@ export class GlossaryCard {
     this.rect = null;
     this.closeRect = null;
     this.boxes = [];
+    this.top = 0;
+  }
+
+  get big() {
+    return Enlarged.of('term', { y: this.top });
   }
 
   static find(termId) {
@@ -33,22 +41,29 @@ export class GlossaryCard {
     this.rect = null;
   }
 
-  contains(point) {
+  contains(mouse) {
+    const point = this.big.toPage(mouse);
     const { rect } = this;
     return Boolean(rect) && point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
   }
 
-  click(point) {
+  click(mouse) {
     if (!this.open) return false;
+    const point = this.big.toPage(mouse);
     const { closeRect } = this;
     const onClose = closeRect && Math.hypot(point.x - closeRect.x, point.y - closeRect.y) <= closeRect.radius;
     const link = RichText.termAt(this.boxes, point);
     if (link && !onClose) this.show(link);
-    else if (onClose || !this.contains(point)) this.close();
+    else if (onClose || !this.contains(mouse)) this.close();
     return true;
   }
 
-  render(ctx, { simple, values, top }) {
+  render(ctx, view) {
+    this.top = view.top;
+    this.big.render(ctx, NOWHERE, () => this.renderCard(ctx, view));
+  }
+
+  renderCard(ctx, { simple, values, top }) {
     const entry = GlossaryCard.find(this.termId);
     if (!entry) return;
     const settings = CONFIG.tutorial.glossaryCard;

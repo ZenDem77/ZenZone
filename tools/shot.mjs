@@ -5,9 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const [scenarioFile, outDir = path.join(os.tmpdir(), 'zenzone-shots')] = process.argv.slice(2);
+const options = process.argv.slice(2);
+const phone = options.find((option) => option.startsWith('--phone='))?.slice(8).split('x').map(Number) ?? null;
+const [scenarioFile, outDir = path.join(os.tmpdir(), 'zenzone-shots')] = options.filter((option) => !option.startsWith('--'));
+const [viewWidth, viewHeight] = phone ?? [1280, 720];
 if (!scenarioFile) {
-  console.log('Usage: node tools/shot.mjs <scenario.mjs> [output folder]');
+  console.log('Usage: node tools/shot.mjs <scenario.mjs> [output folder] [--phone=WIDTHxHEIGHTxNOTCH]');
   process.exit(1);
 }
 
@@ -78,7 +81,7 @@ try {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: viewWidth, height: viewHeight, deviceScaleFactor: 1, mobile: false });
 
   const evaluate = async (code, ...args) => {
     const source = typeof code === 'function' ? `(${code})(...${JSON.stringify(args)})` : code;
@@ -92,7 +95,15 @@ try {
     async open() {
       await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
       await wait(500);
-      await evaluate(async () => {
+      await evaluate(async (screen) => {
+        if (screen) {
+          const { ScreenFit } = await import('/systems/ScreenFit.js');
+          const { TouchMode } = await import('/systems/TouchMode.js');
+          const { PhoneSizes } = await import('/systems/PhoneSizes.js');
+          ScreenFit.use({ long: screen[0], short: screen[1], notch: screen[2] });
+          TouchMode.on = true;
+          PhoneSizes.use();
+        }
         const { Game } = await import('/Game.js');
         const canvas = document.querySelector('canvas');
         window.game = new Game(canvas);
@@ -103,7 +114,7 @@ try {
           for (let i = 0; i < Math.round(seconds * 60); i++) window.game.update();
           window.game.render();
         };
-      });
+      }, phone);
     },
     async crashGraphics() {
       const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();

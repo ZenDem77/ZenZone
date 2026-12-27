@@ -1,5 +1,6 @@
 import { SeededRandom } from '../../../render/SeededRandom.js';
 import { WIPE } from '../../../data/worldEnd/wipe.js';
+import { ScreenFit } from '../../../systems/ScreenFit.js';
 
 const TAU = Math.PI * 2;
 
@@ -25,7 +26,7 @@ export class RockWipe {
     if (Math.abs(share) >= 1) return;
     const { corners } = this;
     ctx.save();
-    ctx.translate(640 + share * WIPE.travel[0], 360 + share * WIPE.travel[1]);
+    ctx.translate(ScreenFit.middle + share * WIPE.travel[0], 360 + share * WIPE.travel[1]);
     ctx.rotate(share * WIPE.turn);
     this.trace(ctx);
     ctx.fillStyle = WIPE.color;

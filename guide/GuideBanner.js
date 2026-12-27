@@ -1,5 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { Button } from '../ui/Button.js';
+import { Enlarged } from '../ui/Enlarged.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 import { KeyCap } from '../tutorial/KeyCap.js';
 import { ParchmentRenderer } from './ParchmentRenderer.js';
 import { TouchWords } from '../tutorial/TouchWords.js';
@@ -33,7 +36,13 @@ export class GuideBanner {
 
   get rect() {
     const { x, y, width, height } = this.layout;
-    return { x, y, width, height };
+    return this.big.toScreen({ x, y, width, height });
+  }
+
+  get big() {
+    const { y } = this.settings;
+    const room = (ScreenFit.right - ScreenFit.edge - y * 2) / (this.layout?.width ?? 1);
+    return new Enlarged(Math.min(PhoneSizes.scale('banner'), Math.max(1, room)), { y });
   }
 
   alpha() {
@@ -87,16 +96,19 @@ export class GuideBanner {
   }
 
   contains(mouse) {
-    return this.ready && Boolean(this.layout?.buttons.some(({ button }) => button.contains(mouse)));
+    return this.ready && Boolean(this.layout?.buttons.some(({ button }) => button.contains(this.big.toPage(mouse))));
   }
 
   handleInput(input) {
     if (!this.ready) return null;
-    return this.layout.buttons.find(({ button }) => button.isClicked(input))?.action ?? null;
+    return this.layout.buttons.find(({ button }) => button.isClicked(this.big.input(input)))?.action ?? null;
   }
 
   render(ctx, mouse, time) {
-    if (!this.layout) return;
+    if (this.layout) this.big.render(ctx, mouse, (point) => this.renderStrip(ctx, point, time));
+  }
+
+  renderStrip(ctx, mouse, time) {
     const { layout, view } = this;
     const { paddingX, textSize } = this.settings;
     const alpha = this.alpha();

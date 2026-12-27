@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { Device } from './Device.js';
 
 export class AppUpdates {
-  constructor(game) {
+  constructor(game = null) {
     this.game = game;
     this.registration = null;
     this.switching = false;
@@ -9,11 +10,12 @@ export class AppUpdates {
   }
 
   static get released() {
-    return Boolean(document.querySelector('meta[name="release"]')) && 'serviceWorker' in navigator;
+    return Device.released && 'serviceWorker' in navigator;
   }
 
   get safe() {
     const { game } = this;
+    if (!game) return false;
     return game.currentStateName === 'Menu' && !game.run && !game.suspended && !game.loading.active && !game.currentState.settingsPanel.active;
   }
 

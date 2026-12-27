@@ -12,6 +12,8 @@ import { CLASS_CRYSTAL } from '../data/items.js';
 import { ItemIcon } from '../ui/ItemIcon.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { Button } from '../ui/Button.js';
+import { Enlarged } from '../ui/Enlarged.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
 import { PathHint } from '../systems/PathHint.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
@@ -75,7 +77,8 @@ export class EndState extends State {
   guideTarget(name) {
     if (name !== 'reviveButton' || this.result !== 'loss') return null;
     const { button } = this.buttons[0];
-    return GuideTarget.rect(button.x, button.y, button.width, button.height);
+    const { x, y, width, height } = this.big.toScreen({ x: button.x, y: button.y, width: button.width, height: button.height });
+    return GuideTarget.rect(x, y, width, height);
   }
 
   winButtons() {
@@ -99,6 +102,14 @@ export class EndState extends State {
       { label: `Enter ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'runStart', action: () => this.continueRun() },
       { label: 'Back', sound: 'uiBack', action: () => this.hideWarning() },
     ]);
+  }
+
+  get big() {
+    const { width, height } = CONFIG.canvas;
+    const { panel } = this;
+    const { edge } = CONFIG.menus.panel.board;
+    const room = Math.min(width / (panel.width + edge * 4), height / (panel.height + edge * 4));
+    return new Enlarged(Math.min(PhoneSizes.scale('end'), Math.max(1, room)));
   }
 
   showWarning() {
@@ -156,9 +167,10 @@ export class EndState extends State {
   }
 
   update() {
-    const { input, guide } = this.game;
+    const { guide } = this.game;
+    const input = this.big.input(this.game.input);
     if (guide.showingCard) {
-      guide.updateCard(this, input);
+      guide.updateCard(this, this.game.input);
       return;
     }
     guide.showNext(this);
@@ -174,7 +186,7 @@ export class EndState extends State {
   }
 
   render(ctx) {
-    this.renderScreen(ctx);
+    this.big.render(ctx, this.game.input.mouse, (mouse) => this.renderScreen(ctx, mouse));
     this.renderWinFade(ctx);
     this.game.guide.renderOverlay(ctx, this.game.input.mouse);
   }
@@ -231,7 +243,7 @@ export class EndState extends State {
     return this.result === 'win' ? `${CONFIG.boss.name} has fallen. You walk out.` : `${CONFIG.boss.name} remains.`;
   }
 
-  renderScreen(ctx) {
+  renderScreen(ctx, mouse) {
     const { x, y, width, height } = this.panel;
     ThemePanel.board(ctx, x, y, width, height);
     let top = y + CONFIG.endScreen.panel.padding;
@@ -239,7 +251,7 @@ export class EndState extends State {
       draw(ctx, top + row / 2);
       top += row;
     });
-    this.buttons.forEach(({ button }) => button.render(ctx, this.game.input.mouse));
+    this.buttons.forEach(({ button }) => button.render(ctx, mouse));
   }
 
   renderGain(ctx, item, text, y, { size, color, iconGap, iconSize }) {

@@ -4,6 +4,10 @@ import { TitleEffect } from '../systems/TitleEffect.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { GlyphRenderer } from './GlyphRenderer.js';
 import { TextFit } from './TextFit.js';
+import { Enlarged } from './Enlarged.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+
+const NOWHERE = { x: -1, y: -1 };
 
 export class TitleCard {
   constructor() {
@@ -30,14 +34,17 @@ export class TitleCard {
 
   render(ctx, simple) {
     const [id] = this.queue;
-    if (!id) return;
-    const { duration, fade, y, width, height, radius, background, opacity, edge, edgeWidth, badge, textLeft, small, name, effect, gold, text, rise } = TITLE_CARD;
+    if (id) Enlarged.of('title', { y: TITLE_CARD.top }).render(ctx, NOWHERE, () => this.renderCard(ctx, id, simple));
+  }
+
+  renderCard(ctx, id, simple) {
+    const { duration, fade, shift, y, width, height, radius, background, opacity, edge, edgeWidth, badge, textLeft, small, name, effect, gold, text, rise } = TITLE_CARD;
     const title = TITLES[id];
     const pick = (entry) => TutorialText.pick(entry, simple, { ...TutorialText.values(), ...TitleEffect.values(id) });
     const shown = Math.max(0, Math.min(1, this.age / fade, (duration - this.age) / fade));
     ctx.save();
     ctx.globalAlpha *= shown;
-    ctx.translate((CONFIG.canvas.width - width) / 2, y + rise * (1 - shown));
+    ctx.translate((CONFIG.canvas.width - width) / 2 + shift / PhoneSizes.scale('title'), y + rise * (1 - shown));
     ctx.beginPath();
     ctx.roundRect(0, 0, width, height, radius);
     ctx.globalAlpha *= opacity;

@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { Enlarged } from '../ui/Enlarged.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { KeyCap } from './KeyCap.js';
+import { TextFit } from '../ui/TextFit.js';
 import { RichText } from './RichText.js';
 import { TouchWords } from './TouchWords.js';
 import { LessonControls } from './LessonControls.js';
@@ -17,7 +19,19 @@ export class InstructionPanel {
   }
 
   termAt(point) {
-    return RichText.termAt(this.termBoxes, point);
+    return RichText.termAt(this.termBoxes, this.big.toPage(point));
+  }
+
+  get big() {
+    return Enlarged.of('lesson', { y: 0 });
+  }
+
+  isHovering(mouse) {
+    return this.controls.isHovering(this.big.toPage(mouse));
+  }
+
+  handleInput(input) {
+    return this.controls.handleInput(this.big.input(input));
   }
 
   get settings() {
@@ -43,21 +57,28 @@ export class InstructionPanel {
   }
 
   layout(ctx, content) {
-    const { width, padding } = this.settings;
+    const { width, padding, compact } = this.settings;
     const { theme } = CONFIG;
     const { lineGap } = CONFIG.tutorial.text;
     ctx.font = `bold ${content.textSize}px ${theme.font}`;
     const text = RichText.layout(ctx, content.text, width - padding * 2);
     const { lines } = text;
     const lineHeight = content.textSize * lineGap;
-    const keysHeight = content.keys.length ? CONFIG.tutorial.keyCap.size + 12 : 0;
-    const progressHeight = content.progress ? 26 : 0;
+    const keysHeight = content.keys.length && !compact ? CONFIG.tutorial.keyCap.size + 12 : 0;
+    const progressHeight = content.progress && !compact ? 26 : 0;
     const height = padding + 18 + 30 + lines.length * lineHeight + 8 + keysHeight + progressHeight + LessonControls.settings.height + padding;
     return { text, lines, lineHeight, height };
   }
 
   render(ctx, content, mouse) {
-    const { width, y, padding, seed } = this.settings;
+    const { big } = this;
+    big.render(ctx, mouse, (point) => this.renderBoard(ctx, content, point));
+    this.bottom = big.toScreen({ x: 0, y: this.bottom }).y;
+    this.keyCenters = this.keyCenters.map((center) => big.toScreen(center));
+  }
+
+  renderBoard(ctx, content, mouse) {
+    const { width, y, padding, seed, headerSize, compact } = this.settings;
     const { theme } = CONFIG;
     const { text, lines, lineHeight, height } = this.layout(ctx, content);
     const left = (CONFIG.canvas.width - width) / 2;
@@ -68,10 +89,12 @@ export class InstructionPanel {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = theme.textMuted;
-    ctx.font = `bold 13px ${theme.font}`;
+    ctx.font = `bold ${headerSize}px ${theme.font}`;
     ctx.fillText(content.header, left + padding, top + padding);
+    const note = compact ? content.progress : content.escLabel;
+    const room = width - padding * 3 - ctx.measureText(content.header).width;
     ctx.textAlign = 'right';
-    ctx.fillText(content.escLabel, left + width - padding, top + padding);
+    if (note) TextFit.fillLine(ctx, note, left + width - padding, top + padding, room, headerSize, { bold: true });
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text;
     ctx.font = `bold 22px ${theme.font}`;
@@ -83,11 +106,11 @@ export class InstructionPanel {
     cursor += lines.length * lineHeight;
     cursor += 8;
     this.keyCenters = [];
-    if (content.keys.length) {
+    if (content.keys.length && !compact) {
       this.renderKeys(ctx, content, centerX, cursor + CONFIG.tutorial.keyCap.size / 2);
       cursor += CONFIG.tutorial.keyCap.size + 12;
     }
-    if (content.progress) {
+    if (content.progress && !compact) {
       ctx.fillStyle = theme.textMuted;
       ctx.font = `bold 16px ${theme.font}`;
       ctx.textBaseline = 'top';

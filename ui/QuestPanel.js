@@ -2,11 +2,21 @@ import { QUEST_PANEL, QUESTS } from '../data/quests.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
 import { QuestText } from '../quests/QuestText.js';
 import { StoryFlower } from '../render/StoryFlower.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 import { TextFit } from './TextFit.js';
+import { Enlarged } from './Enlarged.js';
+
+const NOWHERE = { x: -1, y: -1 };
 
 export class QuestPanel {
-  static render(ctx, quest, distance, simple, petals = 0) {
-    const { x, y, width, height, padding, radius, opacity, edgeWidth, title, body, bodyTop, bodyHeight, distance: small, text, metersPerPixel, story } = QUEST_PANEL;
+  static render(ctx, ...details) {
+    const { x, y } = QUEST_PANEL;
+    Enlarged.of('quest', { x: ScreenFit.edge + x, y }).render(ctx, NOWHERE, () => QuestPanel.renderCard(ctx, ...details));
+  }
+
+  static renderCard(ctx, quest, distance, simple, petals = 0) {
+    const { y, width, height, padding, radius, opacity, edgeWidth, title, body, bodyTop, bodyHeight, distance: small, text, metersPerPixel, story } = QUEST_PANEL;
+    const x = ScreenFit.edge + QUEST_PANEL.x;
     const chapter = Boolean(QUESTS[quest.id].story);
     const { background, edge, muted } = chapter ? story : QUEST_PANEL;
     const { flower } = story;

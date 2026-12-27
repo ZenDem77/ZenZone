@@ -4,8 +4,29 @@ import { TouchMode } from './TouchMode.js';
 export class TouchTargets {
   static list = [];
 
+  static pages = [];
+
+  static cleared = false;
+
   static clear() {
     TouchTargets.list = [];
+    TouchTargets.pages = [];
+    TouchTargets.cleared = true;
+  }
+
+  static within(place, draw) {
+    const { list, pages, cleared } = TouchTargets;
+    Object.assign(TouchTargets, { list: [], pages: [], cleared: false });
+    draw();
+    const inside = TouchTargets.list.map(place).filter(Boolean);
+    const alone = TouchTargets.cleared;
+    TouchTargets.list = alone ? inside : [...list, ...inside];
+    TouchTargets.pages = alone ? TouchTargets.pages : [...pages, ...TouchTargets.pages];
+    TouchTargets.cleared = cleared || alone;
+  }
+
+  static pageAt(point) {
+    return TouchTargets.pages.findLast((page) => page.holds(point)) ?? null;
   }
 
   static add({ x, y, width, height }, extra = {}) {

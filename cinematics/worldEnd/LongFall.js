@@ -4,6 +4,7 @@ import { FLAT } from '../../data/worldEnd/flat.js';
 import { INK } from '../../data/worldEnd/ink.js';
 import { ZEN_ULTIMATE } from '../../data/zenUltimate.js';
 import { Track } from './Track.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const TAU = Math.PI * 2;
 
@@ -27,7 +28,7 @@ export class LongFall {
     const { x, y } = ZEN_ULTIMATE.spots.player;
     const spot = { x, y: Track.at([[boom, y - FLAT.drop, 'smooth'], [land, y]], time) };
     ctx.fillStyle = '#05020f';
-    ctx.fillRect(0, 0, 1280, 720);
+    ScreenFit.fill(ctx, -ScreenFit.side);
     if (time >= boom) {
       this.scene.space.render(ctx, time, { zoom: 1.6 });
       this.renderRoom(ctx, spot, fall);
@@ -46,7 +47,7 @@ export class LongFall {
     ctx.save();
     ctx.fillStyle = this.colors().core;
     ctx.globalAlpha = Comfort.flash(share * 0.85);
-    ctx.fillRect(0, 0, 1280, 720);
+    ScreenFit.fill(ctx, -ScreenFit.side);
     ctx.restore();
   }
 
@@ -61,13 +62,13 @@ export class LongFall {
     ctx.save();
     ctx.globalAlpha = strength;
     ctx.fillStyle = colors.core;
-    ctx.fillRect(0, 0, 1280, 720);
+    ScreenFit.fill(ctx, -ScreenFit.side);
     const rim = ctx.createRadialGradient(x, y, 260 + 300 * share, x, y, 900);
     rim.addColorStop(0, `${colors.mid}00`);
     rim.addColorStop(1, colors.mid);
     ctx.globalAlpha = strength * 0.55;
     ctx.fillStyle = rim;
-    ctx.fillRect(0, 0, 1280, 720);
+    ScreenFit.fill(ctx, -ScreenFit.side);
     ctx.restore();
   }
 

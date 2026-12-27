@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { Button } from './Button.js';
 import { UiSounds } from './UiSounds.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 const KEYS = [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]];
 
@@ -25,8 +26,9 @@ export class CardPager {
 
   arrowBox(side) {
     const { y, height } = this.settings.card;
-    const { margin, width, height: tall } = this.settings.pager.arrow;
-    return { x: side < 0 ? margin : CONFIG.canvas.width - margin - width, y: y + (height - tall) / 2, width, height: tall };
+    const { margin, width, height: tall, top } = this.settings.pager.arrow;
+    if (top !== undefined) return { x: ScreenFit.right - margin - width * (side < 0 ? 2.1 : 1), y: top, width, height: tall };
+    return { x: side < 0 ? ScreenFit.edge + margin : ScreenFit.right - margin - width, y: y + (height - tall) / 2, width, height: tall };
   }
 
   place() {

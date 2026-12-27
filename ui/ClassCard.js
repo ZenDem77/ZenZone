@@ -108,7 +108,7 @@ export class ClassCard {
     ctx.fillStyle = theme.textMuted;
     [
       `${weapon} · ${range} range`,
-      `Space: ${spaceSkill.name}`,
+      TutorialText.pick(CLASS_SELECT_TEXT.defense, simple, { skill: spaceSkill.name }),
       spaceSkill.description,
     ].forEach((line, index) => TextFit.fillLine(ctx, line, intro.x, intro.rows[index], width, intro.rowSize));
   }

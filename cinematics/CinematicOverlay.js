@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { TOUCH, TOUCH_TEXT } from '../data/touch.js';
 import { TouchMode } from '../systems/TouchMode.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class CinematicOverlay {
   static renderDim(ctx, dim, amount, area) {
@@ -43,7 +44,7 @@ export class CinematicOverlay {
     ctx.font = `${TouchMode.on ? TOUCH.skip.size : skip.size}px ${theme.font}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(TouchMode.on ? TOUCH_TEXT.skip.standard : skip.text, canvas.width - skip.margin, canvas.height - barHeight / 2);
+    ctx.fillText(TouchMode.on ? TOUCH_TEXT.skip.standard : skip.text, ScreenFit.right - skip.margin, canvas.height - barHeight / 2);
     ctx.restore();
   }
 

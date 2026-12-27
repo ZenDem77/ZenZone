@@ -9,6 +9,7 @@ import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
 import { MemoryGround } from './MemoryGround.js';
 import { MemoryPlay } from './MemoryPlay.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const { height } = CONFIG.canvas;
 const DARK = ['dark', 'slip'];
@@ -154,7 +155,7 @@ export class DoorPlay extends MemoryPlay {
     this.hero.stride = 0;
     if (this.phaseAge < DOOR.leave.dark * 2) return;
     this.ground = this.morning;
-    this.camera = { x: 0, y: 0 };
+    this.camera = { x: -ScreenFit.side, y: 0 };
     Object.assign(this.hero, { x: DOOR.outside.from, y: 470 });
     this.friends = {};
     this.enter('outside');
@@ -290,7 +291,8 @@ export class DoorPlay extends MemoryPlay {
   }
 
   renderSlip(ctx) {
-    const { wait, time, x, y } = DOOR.slip;
+    const { wait, time, y } = DOOR.slip;
+    const x = ScreenFit.side + DOOR.slip.x;
     const { width } = CONFIG.canvas;
     const age = this.phaseAge - wait;
     CinematicOverlay.renderFill(ctx, this.back, 1);

@@ -4,6 +4,7 @@ import { SAVE_TEXT } from '../../data/menuText.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
 import { Button } from '../Button.js';
+import { Enlarged } from '../Enlarged.js';
 import { PlaqueRenderer } from '../PlaqueRenderer.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
@@ -29,6 +30,10 @@ export class DeletePrompt {
     return CONFIG.menus.deletePrompt;
   }
 
+  get big() {
+    return Enlarged.of('prompt');
+  }
+
   get progress() {
     return Math.min(1, this.held / this.settings.holdTime);
   }
@@ -43,10 +48,12 @@ export class DeletePrompt {
   }
 
   isHovering(mouse) {
-    return this.holdButton.isHovered(mouse) || this.keepButton.isHovered(mouse);
+    const point = this.big.toPage(mouse);
+    return this.holdButton.isHovered(point) || this.keepButton.isHovered(point);
   }
 
-  update(realDt, input) {
+  update(realDt, screenInput) {
+    const input = this.big.input(screenInput);
     if (input.wasPressed('Escape')) {
       UiSounds.emit('uiBack');
       return 'keep';
@@ -59,7 +66,10 @@ export class DeletePrompt {
   }
 
   render(ctx, mouse, simple) {
-    if (!this.active) return;
+    if (this.active) this.big.render(ctx, mouse, (point) => this.renderBoard(ctx, point, simple));
+  }
+
+  renderBoard(ctx, mouse, simple) {
     const { theme } = CONFIG;
     const { width, height, padding, title, name, detail, note } = this.settings;
     const pick = (entry, values) => TutorialText.pick(entry, simple, values);

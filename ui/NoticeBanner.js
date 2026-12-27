@@ -1,4 +1,7 @@
 import { CONFIG } from '../data/config.js';
+import { Enlarged } from './Enlarged.js';
+
+const NOWHERE = { x: -1, y: -1 };
 
 export class NoticeBanner {
   constructor(settings) {
@@ -45,7 +48,10 @@ export class NoticeBanner {
   }
 
   render(ctx) {
-    if (!this.text) return;
+    if (this.text) Enlarged.of('notice', { y: 0 }).render(ctx, NOWHERE, () => this.renderBox(ctx));
+  }
+
+  renderBox(ctx) {
     const { y, maxWidth, padding, cornerRadius, fontSize, lineHeight, background, backgroundOpacity, outline } = this.settings;
     ctx.save();
     ctx.font = `bold ${fontSize}px ${CONFIG.theme.font}`;

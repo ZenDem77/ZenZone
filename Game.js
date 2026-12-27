@@ -429,7 +429,7 @@ export class Game {
     TouchTargets.clear();
     Backdrop.render(ctx, this.currentState.backdrop ?? 'menu');
     this.currentState.render(ctx);
-    if (TouchMode.on) this.touchHud.render(ctx, this.touchLayout());
+    if (TouchMode.on) this.touchHud.render(ctx, { ...this.touchLayout(), opacity: this.currentState.hudAlpha?.() ?? 1 });
     if (updated) UiSounds.settleHover();
     if (this.loading.active) this.loading.render(ctx);
     if (CONFIG.debug.showStats) this.renderDebug(ctx);

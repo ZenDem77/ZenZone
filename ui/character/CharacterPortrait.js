@@ -7,6 +7,7 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
 import { TextFit } from '../TextFit.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
+import { PhoneSizes } from '../../systems/PhoneSizes.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 
 export class CharacterPortrait {
@@ -166,9 +167,9 @@ export class CharacterPortrait {
     if (this.showsTitles) this.renderSlots(ctx, page, state);
   }
 
-  renderOverlay(ctx, mouse, { state }) {
+  renderOverlay(ctx, mouse, { state }, room = { x: 0, width: CONFIG.canvas.width }) {
     if (this.hoveredSlot === null) return;
-    this.renderTooltip(ctx, this.titleTooltip(state), mouse);
+    this.renderTooltip(ctx, this.titleTooltip(state), mouse, room.x + room.width);
   }
 
   titleTooltip({ game }) {
@@ -283,13 +284,13 @@ export class CharacterPortrait {
     });
   }
 
-  renderTooltip(ctx, value, mouse) {
+  renderTooltip(ctx, value, mouse, right) {
     const { tooltip } = CONFIG.characterScreen;
     ctx.save();
     ctx.font = `${this.text.small}px ${this.font}`;
     const width = ctx.measureText(value).width + 20;
-    const x = mouse.x + 14;
-    const y = mouse.y + 14;
+    const x = Math.min(mouse.x + 14, right - width - 14);
+    const y = mouse.y + 14 - (PhoneSizes.on ? 80 : 0);
     ctx.fillStyle = tooltip.background;
     ctx.strokeStyle = tooltip.outline;
     ctx.lineWidth = 1.5;

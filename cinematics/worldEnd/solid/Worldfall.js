@@ -22,6 +22,7 @@ import { GapShot } from './shots/GapShot.js';
 import { LandShot } from './shots/LandShot.js';
 import { MeadowShot } from './shots/MeadowShot.js';
 import { TouchShot } from './shots/TouchShot.js';
+import { ScreenFit } from '../../../systems/ScreenFit.js';
 
 export class Worldfall extends WorldEnd {
   constructor(state, assets, ultimate) {
@@ -97,7 +98,11 @@ export class Worldfall extends WorldEnd {
 
   renderLine(ctx, time) {
     const opacity = this.leaving(time);
-    if (opacity > 0) OmenArt.line(ctx, TutorialText.pick(ZEN_ULTIMATE_TEXT.line, this.state.game.tutorialProgress.simpleMode), 1, opacity);
+    if (opacity <= 0) return;
+    ctx.save();
+    ctx.translate(ScreenFit.side, 0);
+    OmenArt.line(ctx, TutorialText.pick(ZEN_ULTIMATE_TEXT.line, this.state.game.tutorialProgress.simpleMode), 1, opacity);
+    ctx.restore();
   }
 
   renderScreen(ctx) {

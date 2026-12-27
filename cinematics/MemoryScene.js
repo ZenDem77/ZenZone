@@ -7,6 +7,7 @@ import { Song } from '../systems/Song.js';
 import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
 import { StoryScene } from './StoryScene.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 const FRIENDS = ['matt', 'qyrie', 'terence', 'frank', 'zen'];
 
@@ -58,7 +59,7 @@ export class MemoryScene extends StoryScene {
     ctx.fillRect(0, this.floor, width, height - this.floor);
     this.renderDust(ctx);
     this.scenes[this.index](ctx);
-    CompanionRenderer.render(ctx, { x: watcher.x, y: watcher.y + Math.sin(this.time * 2) * 4, time: this.time, scale: watcher.scale, face: 'sad', look: { x: 0, y: -1 }, form: { worn: this.world.game.run.companion.worn } });
+    CompanionRenderer.render(ctx, { x: ScreenFit.side + watcher.x, y: watcher.y + Math.sin(this.time * 2) * 4, time: this.time, scale: watcher.scale, face: 'sad', look: { x: 0, y: -1 }, form: { worn: this.world.game.run.companion.worn } });
     CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, 50);
     ctx.restore();
   }
@@ -118,7 +119,7 @@ export class MemoryScene extends StoryScene {
 
   scenes = [
     (ctx) => {
-      const { x } = MEMORY.gate;
+      const x = ScreenFit.side + MEMORY.gate.x;
       this.renderGate(ctx, x);
       FRIENDS.forEach((id, index) => {
         const at = 250 + index * 62 + this.time * 132;

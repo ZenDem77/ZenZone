@@ -4,6 +4,7 @@ import { MenuFingers } from './MenuFingers.js';
 import { TouchKeyboard } from './TouchKeyboard.js';
 import { TouchMode } from './TouchMode.js';
 import { TouchTargets } from './TouchTargets.js';
+import { ScreenFit } from './ScreenFit.js';
 
 const DIRECTIONS = { KeyD: [1, 0], KeyA: [-1, 0], KeyS: [0, 1], KeyW: [0, -1] };
 const HALF_TURN = Math.sin(Math.PI / 8);
@@ -43,6 +44,11 @@ export class TouchControls {
     const { x, y } = TouchControls.pull(touch, TOUCH.stick);
     const length = Math.hypot(x, y);
     return length < TOUCH.stick.dead ? null : { x: x / length, y: y / length };
+  }
+
+  static get rest() {
+    const { x, y } = TOUCH.stick.rest;
+    return { x: ScreenFit.edge + x, y };
   }
 
   static pull({ origin, point }, { radius }) {
@@ -110,6 +116,7 @@ export class TouchControls {
   }
 
   endInMenu(touch) {
+    touch.page?.release();
     const left = this.menuTouches();
     if (left.length === 0) this.menu.forget();
     left.forEach((other) => { other.from = { ...other.client }; });
@@ -132,8 +139,8 @@ export class TouchControls {
   }
 
   static inSkipCorner({ x, y }) {
-    const { width, height } = CONFIG.canvas;
-    return x > width - TOUCH.skip.width && y > height - TOUCH.skip.height;
+    const { height } = CONFIG.canvas;
+    return x > ScreenFit.right - TOUCH.skip.width && y > height - TOUCH.skip.height;
   }
 
   move(id, point, client = point) {
@@ -144,17 +151,7 @@ export class TouchControls {
     if (Math.hypot(point.x - touch.origin.x, point.y - touch.origin.y) > TOUCH.still) touch.far = true;
     if (touch.role === 'menu') this.menu.move(touch, this.menuTouches(), this.layout().mode);
     if (touch.role === 'tap') Object.assign(this.input.mouse, point);
-    if (touch.role === 'stick') this.followThumb(touch);
     if (touch.role === 'button' && touch.drags) this.drag(touch);
-  }
-
-  followThumb({ origin, point }) {
-    const { radius } = TOUCH.stick;
-    const distance = Math.hypot(point.x - origin.x, point.y - origin.y);
-    if (distance <= radius) return;
-    const share = (distance - radius) / distance;
-    origin.x += (point.x - origin.x) * share;
-    origin.y += (point.y - origin.y) * share;
   }
 
   drag(touch) {

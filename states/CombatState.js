@@ -63,6 +63,7 @@ import { TouchTargets } from '../systems/TouchTargets.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { PauseButton } from '../ui/PauseButton.js';
 import { ScrollGlow } from '../ui/ScrollGlow.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -89,7 +90,7 @@ export class CombatState extends State {
     const help = CONFIG.tutorial.helpButton;
     this.helpSize = 18;
     this.pauseButton = new PauseButton();
-    this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: this.helpSize, quiet: true, sound: 'uiOpen' });
+    this.helpButton = new Button({ x: ScreenFit.right - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: this.helpSize, quiet: true, sound: 'uiOpen' });
     this.characterButton = new CharacterButton({ x: this.helpButton.x - CONFIG.hud.characterButton.gap - help.size, y: help.margin, size: help.size });
     this.scrollGlow = new ScrollGlow();
     this.characterScreen = new CharacterScreen();
@@ -439,7 +440,8 @@ export class CombatState extends State {
   touchButtons() {
     if (this.touchMode !== 'play') return [];
     this.placeTopButtons();
-    const { x, y, radius } = TOUCH.action;
+    const { y, radius } = TOUCH.action;
+    const x = ScreenFit.fromRight(TOUCH.action.x);
     const action = this.touchAction ? [{ slot: 'action', code: RESIDENT_RULES.key, x, y, radius }] : [];
     return [...this.skillCluster.buttons(this.player), this.pauseButton.spot, ...action];
   }
@@ -448,7 +450,7 @@ export class CombatState extends State {
     const { helpButton, characterButton, pauseButton } = this;
     const { size, margin, fontSize } = TouchMode.on ? TOUCH.topButtons : { fontSize: this.helpSize, ...CONFIG.tutorial.helpButton };
     const gap = CONFIG.hud.characterButton.gap;
-    const left = CONFIG.canvas.width - margin - size;
+    const left = ScreenFit.right - margin - size;
     Object.assign(helpButton, { x: left, y: margin, width: size, height: size, fontSize });
     Object.assign(characterButton, { x: left - gap - size, y: margin, width: size, height: size });
     if (this.showsHelpButton) Object.assign(pauseButton, { x: characterButton.x - gap - size, y: margin });
@@ -599,7 +601,7 @@ export class CombatState extends State {
     if (name === 'ring') return this.worldTarget(context.source, context.source.radius + CONFIG.combat.cueRing.startOffset + CONFIG.combat.cueRing.lineWidth);
     if (name === 'stun') return this.worldTarget(this.player, this.stunReach());
     if (name === 'difficultyLabel') return this.runInfoRect();
-    const rect = this.characterScreen.levelGuideRects()?.[name];
+    const rect = this.characterScreen.guideRect(name, this.game.guide.showingCard);
     return rect ? GuideTarget.rect(rect.x, rect.y, rect.width, rect.height) : null;
   }
 
@@ -1224,14 +1226,14 @@ export class CombatState extends State {
     const ctx = CombatState.measureContext ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     ctx.font = `bold ${fontSize}px ${CONFIG.theme.font}`;
     const width = ctx.measureText(this.runInfoText()).width;
-    return GuideTarget.rect(CONFIG.canvas.width - right - width, y, width, fontSize);
+    return GuideTarget.rect(ScreenFit.right - right - width, y, width, fontSize);
   }
 
   renderRunInfo(ctx) {
     const { right, fontSize } = CONFIG.hud.runInfo;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    OutlinedText.render(ctx, this.runInfoText(), CONFIG.canvas.width - right, this.runInfoY, fontSize);
+    OutlinedText.render(ctx, this.runInfoText(), ScreenFit.right - right, this.runInfoY, fontSize);
   }
 
   renderUnderPause() {}

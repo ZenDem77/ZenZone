@@ -2,6 +2,7 @@ import { SeededRandom } from '../../render/SeededRandom.js';
 import { Comfort } from '../../systems/Comfort.js';
 import { INK } from '../../data/worldEnd/ink.js';
 import { Tint } from './Tint.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const TAU = Math.PI * 2;
 
@@ -42,9 +43,9 @@ export class InkShow {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.fillStyle = tones.paper;
-    ctx.fillRect(0, 0, 1280, 720);
+    ScreenFit.fill(ctx);
     this.painter.paint(ctx, frame, { tones, random, held, index });
-    ctx.translate(640, 372);
+    ctx.translate(ScreenFit.middle, 372);
     if (frame.spikes) InkShow.spikes(ctx, frame.spikes, tones.ink, random);
     if (frame.lines) InkShow.lines(ctx, frame.lines, tones.half, random);
     ctx.restore();
@@ -135,7 +136,7 @@ export class InkShow {
 
   static shield(ctx, reach, tones) {
     ctx.save();
-    ctx.translate(640, 372);
+    ctx.translate(ScreenFit.middle, 372);
     for (const side of [-1, 1]) {
       [[1.5, tones.half], [1, tones.ink]].forEach(([grow, color]) => {
         ctx.fillStyle = color;

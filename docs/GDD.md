@@ -1602,6 +1602,8 @@ data/
   settlements.js
   worldmap.js
   characterTabs.js
+  characterText.js
+  phoneSizes.js
   areas.js
   biomes.js
   weather.js
@@ -1618,6 +1620,7 @@ data/
   enemies.js
   glossary.js
   guide.js
+  installText.js
   items.js
   sounds.js
   soundParts.js
@@ -2151,6 +2154,9 @@ systems/
   AiLodSystem.js
   AmbienceSystem.js
   AppUpdates.js
+  Device.js
+  PhoneSizes.js
+  ScreenFit.js
   AudioSystem.js
   BeastSystem.js
   BookPages.js
@@ -2258,14 +2264,17 @@ ui/
   DungeonPanel.js
   AlertMark.js
   Backdrop.js
+  BigPage.js
   Button.js
   CharacterButton.js
   ClassCard.js
   ClearSpot.js
   CueRing.js
+  Enlarged.js
   GlyphRenderer.js
   InventoryDebugView.js
   ItemIcon.js
+  InstallPage.js
   LevelBadge.js
   StatusBar.js
   UltimateHint.js
@@ -2275,6 +2284,7 @@ ui/
   OutlinedText.js
   PauseButton.js
   PauseMenu.js
+  PhoneShelf.js
   PlaqueRenderer.js
   PortalDive.js
   ProgressBar.js
@@ -2309,6 +2319,7 @@ ui/
     LevelTab.js
     LevelUpAnimation.js
     PathText.js
+    PhoneBook.js
     QuestsTab.js
     StorySection.js
     TitlesTab.js
@@ -2408,9 +2419,9 @@ Approved by the user on December 25, 2026, and started on December 26, 2026. It 
 
 **Parts**
 
-1. Installable app, offline play and safe updates (§13, Saving and hosting): built, waiting for the user's test.
+1. Installable app, offline play and safe updates (§13, Saving and hosting): built, waiting for the user's test. The download page and the full-screen picture were added on December 28, 2026.
 2. Touch controls in play and automatic aiming: built on December 27, 2026, waiting for the user's test on a real phone.
-3. Every screen usable by finger: menus, the book, the world map, saves and typing a name. Built on December 28, 2026, waiting for the user's test on a real phone.
+3. Every screen usable by finger: menus, the book, the world map, saves and typing a name. Built on December 28, 2026, waiting for the user's test on a real phone. The user played it on a phone and found everything too small, so every screen was made bigger the same day.
 4. Every text in touch words: lessons, the first-run guide, glossary, skill cards, Moon Scroll and Bandage Notes. Built on December 28, 2026, waiting for the same test.
 5. Speed: built on December 28, 2026. Measured only in a slowed-down browser on a computer, not on a real phone yet.
 
@@ -2422,7 +2433,12 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - Code in play reads input.play, never the mouse directly, so the attack button and a tap on the screen stay apart. A new skill that is aimed works when tapped and when dragged.
 - Every text that names a key or the mouse also needs touch words. data/touchWords.js swaps the common ones by itself; a text that needs its own wording gets a touch entry with standard and simple beside the normal ones. node tools/check.mjs reports any data text that still names a key on a phone.
 - Everything in a menu that can be tapped registers its area with TouchTargets while it is drawn. Buttons do it by themselves. A window that covers the screen clears the list first.
-- A layout that is too small for fingers gets a touch block beside its normal numbers in the data file, read through TouchMode.fit().
+- Sizes on a phone: text at least 20 px and buttons at least 64 px high, better 80, because 720 px is only about 7 cm on a phone. The computer keeps its own sizes. Pick the simplest way that fits:
+  - A number that only needs to be bigger goes in PHONE_SIZES in data/phoneSizes.js. systems/PhoneSizes.js writes these over the normal settings once, before the game loads, on phones only.
+  - A small window is drawn through Enlarged (ui/Enlarged.js) with a scale in PHONE_SCALE.
+  - A page with a lot on it is drawn through BigPage (ui/BigPage.js), or PhoneShelf for rows of cards. It is enlarged to the full width and scrolls with a finger.
+  - A layout that differs for every touch screen, not only phones, gets a touch block read through TouchMode.fit().
+- Add every new screen to tools/scenes/phone.mjs. `LIST=9 node tools/shot.mjs tools/scenes/phone.mjs <folder> --phone=1280x720x0` reports each text and button that is too small and each text that names a key. Run it at 1560x720x90 too.
 - New decoration that costs time to draw looks at Smoothness.look and is reduced or left out at the lower levels. Attack warnings, enemies, items and anything else the player must see are never reduced.
 - Tests cover the touch way too (tests/touch.test.mjs), and the screenshots are checked at phone size, where 1280 × 720 is shown at about half size.
 - Keep the skill icon layout (§12, skill display). It copies the touch controls of Zenless Zone Zero on purpose, so the icons can become the touch buttons.
@@ -2436,16 +2452,27 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - **Hold and drag a skill:** the player aims by hand, sees the area, and releases to use it.
 - **Who a tap picks:** the enemy the player is fighting, then a boss, then the nearest enemy.
 - **Attack button:** one button for both attacks, as on a computer. A tap is a normal attack; holding charges the heavy attack. Holding while the heavy attack is on cooldown repeats normal attacks. Normal attacks aim by themselves.
-- **Movement stick:** appears where the left thumb lands, only on the left side of the screen, opposite the skills on the right.
+- **App only:** a phone cannot play in the browser. The link shows a download page instead of the menu.
+- **Movement stick:** appears where the left thumb lands and stays there, only on the left side of the screen, opposite the skills on the right.
 - **Portrait:** a screen asks to turn the phone, because an iPhone cannot be locked to landscape.
 - **Saves:** computer and phone saves stay separate; no transfer code.
-- **Icons on the right:** they are the buttons, 1.35 times bigger on a phone and without key names.
+- **Icons on the right:** they are the buttons, 1.5 times bigger on a phone and without key names, with heal above the attack button.
 - **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most.
 
 **How it works today**
 
 - The first touch switches the game to touch controls, and moving a mouse switches back (systems/TouchMode.js). Phones start with them. systems/TouchControls.js turns fingers into the same presses the keys make, and ui/TouchHud.js draws the stick and the drag.
-- **Stick:** starts anywhere on the left half and follows the thumb. It walks in any direction at full speed.
+- **Download page** (ui/InstallPage.js, texts in data/installText.js): opens instead of the game on an Android phone or tablet and on an iPhone, unless the game was opened from the home screen. The game itself is not loaded behind it.
+  - Android: Download opens the phone's own install window. Without one after 4 seconds, the page shows the steps for the browser's menu.
+  - iPhone: the page shows the steps for Add to Home Screen, because Apple allows no install button.
+  - Inside apps such as Messenger, which cannot install: Android gets an Open in Chrome button, iPhone gets the steps to open Safari.
+  - Only a release (tools/release.mjs) shows it, so Live Server still opens the game on a phone for testing.
+- **Full-screen picture** (systems/ScreenFit.js): in the installed app on a phone, the picture gets as wide as the screen, from 1280 up to 1600 (`canvas.widest`) at the same height of 720. The player sees more of the world to the sides; nothing is stretched. Browsers and computers keep 1280 × 720.
+  - The size is chosen once, before the game loads, so it is safe to read CONFIG.canvas.width anywhere, but never write 1280 or 640 for the screen in code. Use ScreenFit.middle, ScreenFit.side (the extra width on each side) and ScreenFit.fill().
+  - Buttons and readouts at the left and right edges stay clear of the camera notch: they start from ScreenFit.edge and ScreenFit.right.
+  - Zen's room and the lesson rooms stay 1280 wide in the middle, with their scenery around them.
+  - `node tools/shot.mjs <scenario> <folder> --phone=1560x720x90` takes pictures at a phone's width, height and notch.
+- **Stick:** starts anywhere on the left half and stays where the thumb landed. Dragging moves only the knob, up to the edge of the ring. It walks in any direction at full speed.
 - **Drag:** pulling a finger from the attack, E or Q button aims by hand, farther for a longer drag. Moving back to the middle of the button aims by itself again.
 - **Heavy attack without a drag:** goes at the target for every class. With no target it goes where the player last walked.
 - **Tap an enemy:** makes it the target. Tapping the ground never attacks.
@@ -2456,7 +2483,11 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - **Menus:** a tap counts when the finger lifts, and lands on the nearest button within 30 px. A swipe up or down scrolls, and a swipe sideways turns the page.
 - **Zoom:** two fingers enlarge any menu page up to 3 times, drawn sharper while enlarged. On the world map they zoom the map, and one finger moves it.
 - **Typing a name:** a tap on the field opens the phone's keyboard.
-- **Bigger layouts:** the pause menu and settings use bigger buttons, switches and sliders on a phone. A tap anywhere on a switch's row flips it.
+- **Bigger layouts:** every screen has its own phone size. A tap anywhere on a switch's row flips it.
+  - **Character book and Save Book:** one page at a time, as wide as possible, with named tiles on the right instead of ribbons: You (the character page), Close and one tile for each page. In the Save Book, the buttons for the save are under the tiles.
+  - **Class Select, Saves, lessons and glossary:** two or three big cards in a row that scroll up and down. A round arrow at the bottom shows that there is more.
+  - **Lessons:** the panel leaves out the key picture and shows the progress in its top corner, so the training targets stay visible.
+- **Stick in scenes:** hidden together with the other readouts while an ultimate or story scene plays.
 - **Lessons:** key pictures show the button's name instead, and the real button glows.
 - **Speed:** systems/Smoothness.js counts frames during play. Below 48 per second for 2.5 seconds it lowers the effects by one level; the levels are in data/smooth.js. It works on computers too. This is the Auto choice of Graphics quality (§12); High, Medium and Low hold one level.
   - **Medium:** no cloud shadows, floating leaves or water glitter, half the rain, snow and grass, 60% of the sparks, and a minimap that is redrawn 15 times per second.

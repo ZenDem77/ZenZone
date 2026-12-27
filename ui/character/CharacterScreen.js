@@ -9,6 +9,9 @@ import { ClassSystem } from '../../systems/ClassSystem.js';
 import { CloseButton } from './CloseButton.js';
 import { UiSounds } from '../UiSounds.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
+import { PhoneSizes } from '../../systems/PhoneSizes.js';
+import { PHONE_BOOK } from '../../data/phoneSizes.js';
+import { PhoneBook } from './PhoneBook.js';
 
 export class CharacterScreen {
   static lastId = null;
@@ -24,6 +27,8 @@ export class CharacterScreen {
     this.book = new BookRenderer();
     this.portrait = new CharacterPortrait();
     this.closeButton = new CloseButton(this.book.rect);
+    this.phone = PhoneSizes.on ? new PhoneBook(this) : null;
+    if (this.phone) Object.assign(this.closeButton, this.phone.closeRect);
     this.seenPath = null;
     this.openedAtLevel = 0;
     this.seenLevel = 0;
@@ -62,6 +67,7 @@ export class CharacterScreen {
     this.selectTab(this.startingIndex(context));
     this.tabs.forEach((tab) => tab.onOpen(context));
     this.portrait.reset(context.player);
+    this.phone?.open();
     this.openedAtLevel = context.player.level;
     this.seenLevel = context.player.level;
     this.seenPath = context.player.path;
@@ -75,6 +81,13 @@ export class CharacterScreen {
   levelGuideRects() {
     if (!this.onLevelPage()) return null;
     return this.activeTab.guideRects();
+  }
+
+  guideRect(name, reveal = false) {
+    const rect = this.levelGuideRects()?.[name];
+    if (!rect || !this.phone) return rect ?? null;
+    if (reveal) this.phone.tabPage.reveal(rect);
+    return this.phone.hero ? null : this.phone.tabPage.toScreen(rect);
   }
 
   levelsGained(player) {
@@ -137,6 +150,7 @@ export class CharacterScreen {
       this.turn.swapped = true;
       this.selectTab(this.turn.to);
       this.activeTab.onOpen(context);
+      this.phone?.tabPage.top();
     }
     if (this.turn.time >= half * 2) this.turn = null;
   }
@@ -160,12 +174,14 @@ export class CharacterScreen {
       return;
     }
     if (this.phase !== 'open') return;
-    this.portrait.update(realDt, input, this.book.pages.left, { ...context, previewId: this.activeTab.previewId?.() });
+    const { left, right } = this.phone?.update(realDt, input) ?? { left: input, right: input };
+    this.portrait.update(realDt, left, this.book.pages.left, { ...context, previewId: this.activeTab.previewId?.() });
     if (this.turn) {
       this.updateTurn(realDt, context);
       this.hoveredRibbon = null;
       return;
     }
+    if (this.phone?.choose(input)) return;
     this.hoveredRibbon = this.ribbonAt(input.mouse);
     if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex) UiSounds.hover(`ribbon-${this.hoveredRibbon}`);
     if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex && input.wasPressed('Mouse0')) {
@@ -173,17 +189,19 @@ export class CharacterScreen {
       return;
     }
     const wanted = this.portrait.hoveredTab ? this.indexOf(this.portrait.hoveredTab) : this.activeIndex;
+    if (this.portrait.hoveredTab && input.wasPressed('Mouse0')) this.phone?.showHero(false);
     if (wanted !== this.activeIndex && input.wasPressed('Mouse0')) {
       this.startTurn(wanted);
       return;
     }
-    this.activeTab.update(input, this.contentRect, context, realDt);
+    this.activeTab.update(right, this.contentRect, context, realDt);
     if (context.player.level > this.seenLevel || context.player.path !== this.seenPath) this.portrait.celebrate();
     this.seenPath = context.player.path;
     this.seenLevel = context.player.level;
   }
 
   ribbonRect(index) {
+    if (this.phone) return this.phone.tabRect(index);
     const { rect } = this;
     const { ribbons } = this.settings;
     const out = index === this.activeIndex ? ribbons.activeOut : ribbons.out;
@@ -212,11 +230,16 @@ export class CharacterScreen {
     const opacity = this.progress();
     TouchTargets.clear();
     ctx.save();
-    ctx.globalAlpha = opacity * settings.dim;
+    ctx.globalAlpha = opacity * (this.phone ? PHONE_BOOK.dim : settings.dim);
     ctx.fillStyle = settings.dimColor;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
     ctx.globalAlpha = opacity;
     ctx.translate(0, this.offsetY());
+    if (this.phone) {
+      this.renderOnPhone(ctx, context);
+      ctx.restore();
+      return;
+    }
     this.renderRibbons(ctx, true, context);
     this.book.render(ctx);
     this.renderRibbons(ctx, false, context);
@@ -227,6 +250,23 @@ export class CharacterScreen {
     this.portrait.renderOverlay(ctx, context.mouse, context);
     if (this.hoveredRibbon !== null) this.renderRibbonLabel(ctx, this.hoveredRibbon);
     ctx.restore();
+  }
+
+  renderOnPhone(ctx, context) {
+    const { left } = this.book.pages;
+    this.phone.render(ctx, context, {
+      hero: (local) => {
+        this.book.render(ctx);
+        this.portrait.render(ctx, left, local);
+        this.portrait.renderOverlay(ctx, local.mouse, local, left);
+      },
+      tab: (local) => {
+        this.book.render(ctx);
+        if (this.turn) this.renderTurningPage(ctx, local);
+        else this.activeTab.render(ctx, this.contentRect, local);
+      },
+    });
+    this.closeButton.render(ctx, context.mouse);
   }
 
   renderTurningPage(ctx, context) {
