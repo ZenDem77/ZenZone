@@ -6,7 +6,7 @@ import { CLASS_PATHS } from './classPaths.js';
 import { MAGE_CLASS } from './mage/class.js';
 import { KATANA_CLASS } from './katana/class.js';
 import { REAPER_CLASS } from './reaper/class.js';
-import { TARGET_LOCK } from './targetLock.js';
+import { SHOOTER_LOCK, TARGET_LOCK } from './targetLock.js';
 
 const DOUBLE_CHEVRON = [
   { type: 'line', points: [[-0.6, -0.5], [-0.12, 0], [-0.6, 0.5]] },
@@ -134,6 +134,7 @@ export const CLASSES = [
     attack: CONFIG.classAttacks.ranged,
     skill: CONFIG.classSkills.ranged,
     heavy: CONFIG.classHeavy.ranged,
+    targetLock: SHOOTER_LOCK,
     skillGlyphs: SKILL_GLYPHS.ranged,
     paths: CLASS_PATHS.ranged,
     entity: RangedPlayer,

@@ -9,6 +9,7 @@ export class InputSystem {
     this.mouse = { x: 0, y: 0, buttons: new Set() };
     this.typed = [];
     this.wheel = 0;
+    this.interruptions = 0;
     this.bindEvents();
   }
 
@@ -22,6 +23,7 @@ export class InputSystem {
     });
     window.addEventListener('keyup', (event) => this.keysDown.delete(event.code));
     window.addEventListener('blur', () => {
+      this.interruptions++;
       this.keysDown.clear();
       this.mouse.buttons.clear();
     });
@@ -67,6 +69,7 @@ export class InputSystem {
   }
 
   suppressHeld() {
+    this.interruptions++;
     this.mouse.buttons.clear();
     this.pressed = this.pressed.filter((press) => !press.code.startsWith('Mouse'));
   }

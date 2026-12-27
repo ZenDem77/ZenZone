@@ -61,8 +61,8 @@ for (const classId of ['melee', 'katana', 'scythe']) {
   });
 }
 
-test('classes that shoot keep aiming at the cursor', () => {
-  for (const classId of ['ranged', 'summon', 'mage']) {
+test('the Summoner and the Mage keep aiming at the cursor', () => {
+  for (const classId of ['summon', 'mage']) {
     const { game, player, foe } = arena(classId);
     foe(100);
     run(game, 0.05);

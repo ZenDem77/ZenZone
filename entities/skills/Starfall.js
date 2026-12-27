@@ -17,13 +17,19 @@ export class Starfall extends ClassSkill {
     return Math.round(this.settings.duration / this.settings.interval);
   }
 
-  activate(clock, world) {
-    const { castRange } = this.settings;
+  aimShape() {
+    const { castRange, radius } = this.settings;
     const { player } = this;
     const distance = Math.min(castRange, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y));
+    return { x: player.x + Math.cos(player.aimAngle) * distance, y: player.y + Math.sin(player.aimAngle) * distance, radius };
+  }
+
+  activate(clock, world) {
+    const { player } = this;
+    const { x, y } = this.aimShape();
     this.zone = {
-      x: player.x + Math.cos(player.aimAngle) * distance,
-      y: player.y + Math.sin(player.aimAngle) * distance,
+      x,
+      y,
       startedAt: clock,
       ticksDone: 0,
       arrows: this.planArrows(),

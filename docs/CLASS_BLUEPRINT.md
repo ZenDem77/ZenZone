@@ -66,6 +66,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | Name and effect of the Space skill, and what the heavy attack does, in lessons and the guide | `TUTORIAL_DEFEND` and `TUTORIAL_HEAVY` in `data/tutorial.js` |
 | What enemies may sidestep and what the aim line shows | `heavyShape` and `shotReach` in the player class |
 | Turning to a marked enemy by itself (close-range classes) | `targetLock: TARGET_LOCK` in the class entry (`data/targetLock.js`); call `super.renderHeavyPreview` so the mark is drawn |
+| Turning to a marked enemy by itself (ranged classes) | `targetLock: SHOOTER_LOCK` in the class entry, `shotTime` in the entity, and `aimed: true` on every skill and ultimate that is aimed |
 | Skill cards in the book | `data/skillCards.js` |
 
 The class id is saved in save files, so it can never change later. Old saves must keep loading.

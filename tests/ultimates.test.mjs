@@ -163,7 +163,7 @@ test('Last Dawn shields, World Splitter stuns, Zero Star weakens, Eye of the Sto
   assert.equal(far.hp, HP);
 
   const astral = arena('astralHunter');
-  const [line, aside] = [dummy(astral.state, 900), dummy(astral.state, 300, 160)];
+  const [line, aside] = [dummy(astral.state, 900), dummy(astral.state, 420, 160)];
   cast(astral.game, astral.state);
   finish(astral.game, astral.state);
   near(line.vulnerableBonus, 0.2);

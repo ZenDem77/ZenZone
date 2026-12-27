@@ -64,13 +64,20 @@ export class Ultimate {
     return true;
   }
 
+  aimShape() {
+    const { player } = this;
+    const { castRange = 0, castLeast = 0, radius, length, width } = this.settings;
+    if (length) return { length, width };
+    const distance = Math.min(castRange, Math.max(castLeast, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y)));
+    return { x: player.x + Math.cos(player.aimAngle) * distance, y: player.y + Math.sin(player.aimAngle) * distance, radius };
+  }
+
   aim(world) {
     const { player } = this;
-    const { castRange = 0, castLeast = 0 } = this.settings;
-    const distance = Math.min(castRange, Math.max(castLeast, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y)));
+    const { x = player.x, y = player.y } = this.aimShape();
     this.angle = player.aimAngle;
     this.origin = { x: player.x, y: player.y };
-    this.center = { x: player.x + Math.cos(this.angle) * distance, y: player.y + Math.sin(this.angle) * distance };
+    this.center = { x, y };
     this.targets = world.enemies.filter((enemy) => enemy.alive && this.covers(enemy));
   }
 

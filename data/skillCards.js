@@ -31,7 +31,7 @@ const CARDS = {
     },
   }),
   ranged: ({ attack, skill }) => ({
-    attack: { title: 'Bow shot', description: 'Fire an arrow toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Range', pixels(attack.arrow.arrowMaxRange)]] },
+    attack: { title: 'Bow shot', description: 'Fire an arrow at the marked enemy. The heavy arrow goes where you point.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Range', pixels(attack.arrow.arrowMaxRange)]] },
     heavy: (heavy) => ({ description: 'Hold to charge, release an arrow that pierces enemies.', stats: heavyStats(heavy, 'Range') }),
     defend: evade(skill),
   }),

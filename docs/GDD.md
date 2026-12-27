@@ -422,13 +422,22 @@ Every red and gold attack follows one timeline, measured on the game clock rathe
 
 ### 6.5 Target lock
 
-The Swordsman, the Ronin and the Reaper turn to a marked enemy by themselves (systems/TargetLock.js, numbers in data/targetLock.js, switched on by targetLock in a class's entry).
+The Swordsman, the Ronin, the Reaper and the Archer turn to a marked enemy by themselves (systems/TargetLock.js, numbers in data/targetLock.js, switched on by targetLock in a class's entry).
 
 - **Who is marked:** the enemy the player is fighting, then a boss, then the nearest, within 340 px. Four bone-white brackets show it.
 - **How long:** until it dies or is over 420 px away. Pointing at another enemy for 0.12s switches.
 - **What follows it:** attacks, heavy attacks, E skills and ultimates. With nobody marked they go toward the cursor.
 - **What does not:** dashes go the way the player moves, or toward the cursor when standing still.
-- The Archer, the Summoner and the Mage aim with the cursor.
+- The Summoner and the Mage still aim with the cursor; they get the Archer's rules next.
+
+**The Archer (SHOOTER_LOCK in data/targetLock.js, entities/SkillAim.js, tests/shooterAim.test.mjs)**
+
+- **Reach:** marks an enemy within 335 px and lets go at 365 px, because his arrows fly 300 px from the bow.
+- **Normal arrows:** fly at the marked enemy, aimed up to 50 px ahead when it walks. They never follow it, so it can still dodge.
+- **Heavy arrow:** goes toward the cursor while it charges, to line up a shot through a group. Charging never switches the mark.
+- **Starfall, Zero Star and Eye of the Storm (aimed in their data):** a quick press aims at the marked enemy. Holding the key for 0.2s aims with the cursor and shows the area, and letting go uses the skill. A dash, a stun, a pause or leaving the window drops it without using it.
+- **Gale Step:** needs no aim and works the moment the key goes down.
+- **Walls:** enemies in sight are marked first. A marked enemy behind a wall for 0.6s loses the mark to one in sight, unless the cursor is on it.
 
 ## 7. Stats and Damage
 
@@ -1870,6 +1879,7 @@ entities/
   Player.js
   Projectile.js
   RangedPlayer.js
+  SkillAim.js
   ReaperPlayer.js
   Resident.js
   Staff.js
@@ -2392,7 +2402,7 @@ Approved by the user on December 25, 2026, and started on December 26, 2026. It 
 **How it works today**
 
 - There is no touch input, and tapping the skill icons does not use them.
-- Everything aims at the mouse, except the Swordsman, the Ronin and the Reaper, whose target lock picks and keeps an enemy (§6.5).
+- The Summoner and the Mage aim everything at the mouse. The other classes have a target lock that picks and keeps an enemy, and the Archer's skills already know a quick press from a hold (§6.5).
 - An ultimate locks in every enemy inside its area when Q is pressed and hits them all equally, with no priority. With nobody in the area it does not fire and keeps its charge.
 
 | Ultimate | Area | Aiming away from the enemies |
