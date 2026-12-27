@@ -5,22 +5,27 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from '../ui/Button.js';
 import { SaveSlotCard } from '../ui/SaveSlotCard.js';
+import { PhoneShelf } from '../ui/PhoneShelf.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { DeletedPanel } from '../ui/saves/DeletedPanel.js';
 import { DeletePrompt } from '../ui/saves/DeletePrompt.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class SlotSelectState extends State {
   constructor(game) {
     super(game);
     const { width, height, gap, y } = CONFIG.menus.slotSelect.card;
     const { slots } = SaveSystem;
-    const columns = Math.ceil(slots.length / 2);
+    const { columns } = CONFIG.menus.slotSelect;
     const startX = (CONFIG.canvas.width - columns * width - (columns - 1) * gap) / 2;
     this.cards = slots.map((slot, index) => new SaveSlotCard(slot, startX + (index % columns) * (width + gap), y + Math.floor(index / columns) * (height + gap), width, height));
-    this.backButton = new Button({ ...CONFIG.menus.backButton, label: '', quiet: true, sound: null });
+    this.shelf = new PhoneShelf('saves');
+    this.shelf.fit(this.cards, { across: columns * width + (columns - 1) * gap });
+    this.backButton = new Button({ ...CONFIG.menus.backButton, x: ScreenFit.edge + CONFIG.menus.backButton.x, label: '', quiet: true, sound: null });
     const { deleted } = CONFIG.menus.slotSelect;
-    this.deletedButton = new Button({ x: CONFIG.canvas.width - deleted.right - deleted.width, y: deleted.y, width: deleted.width, height: deleted.height, label: '', fontSize: deleted.fontSize, quiet: true, sound: 'uiOpen' });
+    this.deletedButton = new Button({ x: ScreenFit.right - deleted.right - deleted.width, y: deleted.y, width: deleted.width, height: deleted.height, label: '', fontSize: deleted.fontSize, quiet: true, sound: 'uiOpen' });
     this.deletedPanel = new DeletedPanel();
     this.deletePrompt = new DeletePrompt();
     this.deletedCount = 0;
@@ -43,6 +48,7 @@ export class SlotSelectState extends State {
     this.now = this.game.now();
     this.deletedPanel.active = false;
     this.deletePrompt.close();
+    this.shelf.open();
     this.refresh();
   }
 
@@ -93,10 +99,11 @@ export class SlotSelectState extends State {
       this.game.changeState(this.mode === 'new' ? 'ClassSelect' : 'Menu');
       return;
     }
-    const card = this.cards.find((entry) => entry.isClicked(input));
+    const shelfInput = this.shelf.input(input);
+    const card = this.cards.find((entry) => entry.isClicked(shelfInput));
     if (card) this.choose(card);
     if (this.game.currentState !== this) return;
-    this.game.setPointer(this.backButton.isHovered(input.mouse) || (this.showsDeleted && this.deletedButton.isHovered(input.mouse)) || this.cards.some((entry) => entry.contains(input.mouse)));
+    this.game.setPointer(this.backButton.isHovered(input.mouse) || (this.showsDeleted && this.deletedButton.isHovered(input.mouse)) || this.cards.some((entry) => entry.contains(shelfInput.mouse)));
   }
 
   choose(card) {
@@ -116,7 +123,9 @@ export class SlotSelectState extends State {
   }
 
   updateRealtime(realDt) {
-    this.cards.forEach((card) => card.update(realDt, this.pointer));
+    this.shelf.update(realDt);
+    const mouse = this.shelf.mouse(this.pointer);
+    this.cards.forEach((card) => card.update(realDt, mouse));
   }
 
   render(ctx) {
@@ -125,8 +134,8 @@ export class SlotSelectState extends State {
     const simple = this.game.tutorialProgress.simpleMode;
     const pick = (entry) => TutorialText.pick(entry, simple, { slotCount: CONFIG.save.slotCount });
     const [title, subtitle] = this.mode === 'new' ? [SAVE_TEXT.newTitle, SAVE_TEXT.newSubtitle] : [SAVE_TEXT.title, SAVE_TEXT.subtitle];
-    ThemePanel.heading(ctx, pick(title), CONFIG.menus.slotSelect.titleY, pick(subtitle));
-    this.cards.forEach((card) => card.render(ctx, pointer, { simple, now: this.now }));
+    ThemePanel.heading(ctx, pick(title), CONFIG.menus.slotSelect.titleY, PhoneSizes.on ? null : pick(subtitle));
+    this.shelf.render(ctx, pointer, (point) => this.cards.forEach((card) => card.render(ctx, point, { simple, now: this.now })));
     this.backButton.label = pick(MENU_TEXT.back);
     this.backButton.render(ctx, pointer);
     if (this.showsDeleted) {

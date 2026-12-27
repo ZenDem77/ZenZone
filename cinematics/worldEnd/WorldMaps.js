@@ -18,7 +18,7 @@ export class WorldMaps {
   }
 
   static paintGround(map, { x, y }) {
-    const { width, height } = CONFIG.canvas;
+    const { width, height } = CONFIG.bossRoom;
     const camera = new Camera(width, height);
     camera.x = x;
     camera.y = y;

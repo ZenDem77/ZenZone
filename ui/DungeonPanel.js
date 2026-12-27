@@ -3,11 +3,21 @@ import { DUNGEON_PANEL, DUNGEON_RANKS } from '../data/dungeons.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { DungeonProps } from '../render/DungeonProps.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
+import { Enlarged } from './Enlarged.js';
 import { TextFit } from './TextFit.js';
 
+const NOWHERE = { x: -1, y: -1 };
+
 export class DungeonPanel {
-  static render(ctx, { gate, theme, floor, cleared, enemies, simple }) {
-    const { x, y, width, height, padding, radius, background, opacity, edgeWidth, badge, title, small, text, muted, dot } = DUNGEON_PANEL;
+  static render(ctx, view) {
+    const { x, y } = DUNGEON_PANEL;
+    Enlarged.of('dungeon', { x: ScreenFit.edge + x, y }).render(ctx, NOWHERE, () => DungeonPanel.renderCard(ctx, view));
+  }
+
+  static renderCard(ctx, { gate, theme, floor, cleared, enemies, simple }) {
+    const x = ScreenFit.edge + DUNGEON_PANEL.x;
+    const { y, width, height, padding, radius, background, opacity, edgeWidth, badge, title, small, text, muted, dot } = DUNGEON_PANEL;
     const { color, rooms } = DUNGEON_RANKS[gate.rank];
     const pick = (entry, values) => TutorialText.pick(entry, simple, values);
     ctx.save();

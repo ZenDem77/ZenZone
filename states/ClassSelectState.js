@@ -6,8 +6,11 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from '../ui/Button.js';
 import { CardPager } from '../ui/CardPager.js';
 import { ClassCard } from '../ui/ClassCard.js';
+import { PhoneShelf } from '../ui/PhoneShelf.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class ClassSelectState extends State {
   constructor(game) {
@@ -15,8 +18,11 @@ export class ClassSelectState extends State {
     const { width, height, y } = CONFIG.menus.classSelect.card;
     this.cards = CLASSES.map((classDef) => new ClassCard(classDef, 0, y, width, height));
     this.pager = new CardPager(this.cards, CONFIG.menus.classSelect);
-    this.backButton = new Button({ ...CONFIG.menus.backButton, label: '', quiet: true, sound: null });
+    this.backButton = new Button({ ...CONFIG.menus.backButton, x: ScreenFit.edge + CONFIG.menus.backButton.x, label: '', quiet: true, sound: null });
     this.slot = null;
+    const { perPage } = CONFIG.menus.classSelect.pager;
+    this.shelf = new PhoneShelf('classes');
+    this.shelf.fit(this.cards, { across: perPage * width + (perPage - 1) * CONFIG.menus.classSelect.card.gap });
   }
 
   get backdrop() {
@@ -28,6 +34,7 @@ export class ClassSelectState extends State {
   }
 
   enter({ slot = null } = {}) {
+    this.shelf.open();
     this.slot = slot;
   }
 
@@ -39,9 +46,10 @@ export class ClassSelectState extends State {
       else this.game.changeState('Menu');
       return;
     }
-    this.game.setPointer(this.backButton.isHovered(input.mouse) || this.pager.isHovering(input.mouse) || this.cards.some((card) => card.contains(input.mouse)));
+    this.game.setPointer(this.backButton.isHovered(input.mouse) || this.pager.isHovering(input.mouse) || this.cards.some((card) => card.contains(this.shelf.mouse(input.mouse))));
     if (this.pager.update(input)) return;
-    const chosen = this.cards.find((card) => card.isClicked(input));
+    const shelfInput = this.shelf.input(input);
+    const chosen = this.cards.find((card) => card.isClicked(shelfInput));
     if (!chosen) return;
     if (this.pager.isOpen(chosen)) this.choose(chosen.classDef.id);
     else if (this.pager.turn(this.pager.sideOf(chosen))) UiSounds.emit('pageTurn');
@@ -55,14 +63,16 @@ export class ClassSelectState extends State {
 
   updateRealtime(realDt) {
     this.pager.updateRealtime(realDt);
-    this.cards.forEach((card) => card.update(realDt, this.game.input.mouse));
+    this.shelf.update(realDt);
+    const mouse = this.shelf.mouse(this.game.input.mouse);
+    this.cards.forEach((card) => card.update(realDt, mouse));
   }
 
   render(ctx) {
     const { mouse } = this.game.input;
     const simple = this.game.tutorialProgress.simpleMode;
-    ThemePanel.heading(ctx, TutorialText.pick(CLASS_SELECT_TEXT.title, simple), CONFIG.menus.classSelect.titleY, TutorialText.pick(CLASS_SELECT_TEXT.subtitle, simple));
-    this.pager.renderCards(ctx, (card) => card.render(ctx, mouse, simple));
+    ThemePanel.heading(ctx, TutorialText.pick(CLASS_SELECT_TEXT.title, simple), CONFIG.menus.classSelect.titleY, PhoneSizes.on ? null : TutorialText.pick(CLASS_SELECT_TEXT.subtitle, simple));
+    this.shelf.render(ctx, mouse, (point) => this.pager.renderCards(ctx, (card) => card.render(ctx, point, simple)));
     this.pager.render(ctx, mouse);
     this.backButton.label = TutorialText.pick(MENU_TEXT.back, simple);
     this.backButton.render(ctx, mouse);

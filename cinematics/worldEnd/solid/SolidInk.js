@@ -5,6 +5,7 @@ import { InkShow } from '../InkShow.js';
 import { Tint } from '../Tint.js';
 import { Vec } from './gl/Vec.js';
 import { Stage } from './Stage.js';
+import { ScreenFit } from '../../../systems/ScreenFit.js';
 
 export class SolidInk {
   constructor(scene) {
@@ -23,7 +24,7 @@ export class SolidInk {
     if (held && !frame.slit) InkShow.shield(ctx, frame.angle === 'far' ? 150 : 250, tones);
     if (!frame.cracks && !frame.slit) return;
     ctx.save();
-    ctx.translate(640, 372);
+    ctx.translate(ScreenFit.middle, 372);
     if (frame.cracks) {
       InkShow.cracks(ctx, { share: 0.9, color: tones.half, half: tones.half, random, width: 20 });
       InkShow.cracks(ctx, { share: 0.75, color: tones.ink, half: tones.ink, random, width: 11 });

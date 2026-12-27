@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { TOUCH } from '../data/touch.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { SkillIcon } from './SkillIcon.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class SkillCluster {
   constructor() {
@@ -10,10 +11,10 @@ export class SkillCluster {
   }
 
   static place(slot) {
-    const { width, height } = CONFIG.canvas;
+    const { height } = CONFIG.canvas;
     const { offsetX, offsetY, size } = CONFIG.skillCluster.icons[slot];
     const scale = TouchMode.on ? TOUCH.cluster : 1;
-    return { x: width + offsetX * scale, y: height + offsetY * scale, radius: (size / 2) * scale, scale };
+    return { x: ScreenFit.right + offsetX * scale, y: height + offsetY * scale, radius: (size / 2) * scale, scale };
   }
 
   static keyName(slot) {

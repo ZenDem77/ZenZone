@@ -12,6 +12,8 @@ import { FlatInk } from './FlatInk.js';
 import { LongFall } from './LongFall.js';
 import { RoomCard } from './RoomCard.js';
 import { Sparks } from './Sparks.js';
+import { CONFIG } from '../../data/config.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const TAU = Math.PI * 2;
 const UP = -Math.PI / 2;
@@ -45,6 +47,7 @@ export class OnlyOneWorld extends WorldEnd {
     const { card, turn, decide, light } = this.beats;
     ctx.save();
     ctx.lineJoin = 'round';
+    if (time < decide || time >= light) ctx.translate(ScreenFit.side, 0);
     if (time < card - 0.5) this.renderAway(ctx, time);
     else if (time < turn) this.renderCard(ctx, time);
     else if (time < decide) this.renderWorlds(ctx, time);
@@ -54,7 +57,10 @@ export class OnlyOneWorld extends WorldEnd {
   }
 
   renderScreen(ctx) {
+    ctx.save();
+    ctx.translate(ScreenFit.side, 0);
     this.fall.renderLanding(ctx, 1 - Track.smooth(this.time, this.beats.land, this.beats.land + WORLD_END.flashFade));
+    ctx.restore();
   }
 
   renderAway(ctx, time) {
@@ -364,7 +370,8 @@ export class OnlyOneWorld extends WorldEnd {
     if (swell >= 1) this.renderClosing(ctx, time, flow);
     this.renderFloater(ctx, flow);
     if (still) this.renderStillness(ctx, time);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const size = ctx.canvas.height / CONFIG.canvas.height;
+    ctx.setTransform(size, 0, 0, size, ScreenFit.side * size, 0);
     const { x, y } = this.floater(still ? hush : flow);
     this.prompt.render(ctx, { x: HEART.x + (x - HEART.x) * zoom, y: HEART.y + (y - HEART.y) * zoom }, FLAT.ring, time);
   }
@@ -524,19 +531,21 @@ export class OnlyOneWorld extends WorldEnd {
     const { hush } = this.beats;
     const beat = Math.max(...[0.1, 0.45].map((late) => Math.max(0, 1 - Math.abs(time - hush - late - 0.04) / 0.16)));
     ctx.save();
+    const { width, height } = ctx.canvas;
+    const size = height / CONFIG.canvas.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'saturation';
     ctx.globalAlpha = 0.86 * Track.ramp(time, hush, hush + 0.06);
     ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'multiply';
     ctx.globalAlpha = Track.ramp(time, hush, hush + 0.06);
-    const shade = ctx.createRadialGradient(640, 372, 60, 640, 372, 760);
+    const shade = ctx.createRadialGradient(width / 2, 372 * size, 60 * size, width / 2, 372 * size, 760 * size);
     shade.addColorStop(0, '#d9ccff');
     shade.addColorStop(0.35 + 0.1 * beat, '#7a66b8');
     shade.addColorStop(1, '#0d0626');
     ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillRect(0, 0, width, height);
     ctx.restore();
     const { x, y, scale } = this.floater(hush);
     this.hero.render(ctx, x, y, scale * (1 + 0.06 * beat), { time: hush });

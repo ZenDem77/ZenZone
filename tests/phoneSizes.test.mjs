@@ -1,0 +1,98 @@
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { newRun, run } from './helpers/headless.mjs';
+import { CONFIG } from '../data/config.js';
+import { CLASS_SELECT_TEXT } from '../data/menuText.js';
+import { PHONE_SIZES } from '../data/phoneSizes.js';
+import { STORY_PROMPTS } from '../data/storyText.js';
+import { KEYBOARD_WORDS } from '../data/touchWords.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
+import { BigPage } from '../ui/BigPage.js';
+import { Enlarged } from '../ui/Enlarged.js';
+import { SkillCluster } from '../ui/SkillCluster.js';
+
+afterEach(() => {
+  PhoneSizes.reset();
+  TouchMode.on = false;
+  TouchTargets.clear();
+});
+
+const phone = () => {
+  PhoneSizes.use();
+  TouchMode.on = true;
+};
+const tall = () => {
+  const page = new BigPage();
+  page.fit({ x: 0, y: 0, width: 500, height: 900 }, { x: 100, y: 50, width: 1000, height: 600 });
+  return page;
+};
+
+test('phone sizes leave no trace on a computer', () => {
+  const before = JSON.stringify(PHONE_SIZES.map(([target]) => target));
+  PhoneSizes.use();
+  assert.notEqual(JSON.stringify(PHONE_SIZES.map(([target]) => target)), before);
+  assert.equal(PhoneSizes.scale('prompt') > 1, true);
+  PhoneSizes.reset();
+  assert.equal(JSON.stringify(PHONE_SIZES.map(([target]) => target)), before);
+  assert.equal(PhoneSizes.scale('prompt'), 1);
+});
+
+test('a page wider than its text scrolls with the finger and stops at both ends', () => {
+  const page = tall();
+  assert.equal(page.scale, 2);
+  assert.equal(page.most, 1200);
+  page.pull(300);
+  assert.equal(page.scroll, 300);
+  assert.deepEqual(page.toPage({ x: 300, y: 50 }), { x: 100, y: 150 });
+  page.pull(5000);
+  assert.equal(page.scroll, 1200);
+  page.pull(-9000);
+  assert.equal(page.scroll, 0);
+});
+
+test('an enlarged page never answers to a tap outside it', () => {
+  const page = tall();
+  const { x, y } = page.toPage({ x: 40, y: 300 });
+  assert.equal(x < 0 && y < 0, true);
+  assert.equal(page.seen({ x: 10, y: 800, width: 50, height: 50 }), null);
+});
+
+test('buttons inside an enlarged panel are tapped where they are seen', () => {
+  phone();
+  const big = Enlarged.of('prompt');
+  const button = { x: 600, y: 400, width: 100, height: 40 };
+  const seen = big.toScreen(button);
+  const tap = big.toPage({ x: seen.x + seen.width / 2, y: seen.y + seen.height / 2 });
+  assert.ok(Math.abs(tap.x - 650) < 1e-6 && Math.abs(tap.y - 420) < 1e-6);
+});
+
+test('the skill buttons keep apart and stay on screen at phone size', () => {
+  phone();
+  const spots = Object.keys(CONFIG.skillCluster.icons).map((slot) => SkillCluster.place(slot));
+  spots.forEach((spot, index) => {
+    assert.ok(spot.x + spot.radius <= CONFIG.canvas.width && spot.y + spot.radius <= CONFIG.canvas.height);
+    spots.slice(index + 1).forEach((other) => assert.ok(Math.hypot(spot.x - other.x, spot.y - other.y) > spot.radius + other.radius));
+  });
+});
+
+test('no stick is drawn while an ultimate scene hides the readouts', () => {
+  phone();
+  const game = newRun('melee');
+  run(game, 0.2);
+  let drawn = 0;
+  game.touchHud.renderStick = () => { drawn += 1; };
+  game.render();
+  assert.equal(drawn, 1);
+  game.currentState.hudAlpha = () => 0;
+  game.render();
+  assert.equal(drawn, 1);
+});
+
+test('the door memory and the class cards name no key on a phone', () => {
+  TouchMode.on = true;
+  const said = [TutorialText.pick(CLASS_SELECT_TEXT.defense, false, { skill: 'Parry' }), TutorialText.pick(STORY_PROMPTS.walk, false)];
+  said.forEach((text) => assert.doesNotMatch(text, KEYBOARD_WORDS));
+});

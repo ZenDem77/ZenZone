@@ -72,4 +72,4 @@ export const TOUCH_WORDS = [
   [/(^|[.!?·] )tap\b/g, '$1Tap'],
 ];
 
-export const KEYBOARD_WORDS = /\b(?:click\w*|mouse|cursor|keyboard|wheel|WASD|W A S D|Esc|Escape|Enter to|or Enter|Enter:|Space|SPACE|LMB|RMB|Hold the key|hold the key|[EQ])\b|\bPress [A-Z]\b|\bthe the\b|\bbutton button\b|\bW, A\b/;
+export const KEYBOARD_WORDS = /\b(?:click\w*|mouse|cursor|keyboard|wheel|WASD|W A S D|Esc|Escape|Enter to|or Enter|Enter:|Space|SPACE|LMB|RMB|Hold the key|hold the key|[EQ])\b|\bPress [A-Z]\b|\bthe the\b|\bbutton button\b|\bW, A\b|^[A-Z]: /;

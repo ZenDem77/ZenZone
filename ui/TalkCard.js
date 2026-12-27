@@ -6,6 +6,7 @@ import { ResidentRenderer } from '../render/ResidentRenderer.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { QUEST_TEXT } from '../data/questText.js';
 import { Button } from './Button.js';
+import { Enlarged } from './Enlarged.js';
 import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
 
@@ -18,6 +19,10 @@ export class TalkCard {
 
   get active() {
     return this.resident !== null;
+  }
+
+  get big() {
+    return Enlarged.of('talk', { y: CONFIG.canvas.height });
   }
 
   get book() {
@@ -49,7 +54,7 @@ export class TalkCard {
   }
 
   isHovering(mouse) {
-    return this.choosing && Object.values(this.buttons()).some((button) => button.contains(mouse));
+    return this.choosing && Object.values(this.buttons()).some((button) => button.contains(this.big.toPage(mouse)));
   }
 
   choose(input) {
@@ -74,7 +79,8 @@ export class TalkCard {
     this.resident = null;
   }
 
-  update(realDt, input) {
+  update(realDt, screenInput) {
+    const input = this.big.input(screenInput);
     this.age += realDt;
     this.pageAge += realDt;
     if (input.wasPressed('Escape')) {
@@ -97,7 +103,10 @@ export class TalkCard {
   }
 
   render(ctx, mouse) {
-    if (!this.active) return;
+    if (this.active) this.big.render(ctx, mouse, (point) => this.renderCard(ctx, point));
+  }
+
+  renderCard(ctx, mouse) {
     const { width, height, bottom, open, rise, padding, textLeft, textTop, nameSize, roleSize, roleGap, textSize, textHeight, footer, portrait } = TALK_CARD;
     const { spec } = this.resident;
     const { font, text } = this.book;

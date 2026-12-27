@@ -3,6 +3,7 @@ import { TouchTargets } from '../systems/TouchTargets.js';
 import { JOURNEY_NAMES, NAME_TEXT } from '../data/menuText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
+import { Enlarged } from './Enlarged.js';
 import { TextEntry } from './TextEntry.js';
 import { TextFit } from './TextFit.js';
 import { ThemePanel } from './ThemePanel.js';
@@ -23,6 +24,10 @@ export class NamePrompt {
 
   get settings() {
     return CONFIG.menus.namePrompt;
+  }
+
+  get big() {
+    return Enlarged.of('prompt');
   }
 
   get buttons() {
@@ -46,10 +51,12 @@ export class NamePrompt {
   }
 
   isHovering(mouse) {
-    return this.buttons.some((button) => button.isHovered(mouse));
+    const point = this.big.toPage(mouse);
+    return this.buttons.some((button) => button.isHovered(point));
   }
 
-  update(realDt, input) {
+  update(realDt, screenInput) {
+    const input = this.big.input(screenInput);
     this.entry.update(realDt, input);
     if (this.suggestButton.isClicked(input)) this.suggest();
     if (input.wasPressed('Escape') || this.cancelButton.isClicked(input)) return 'cancel';
@@ -58,7 +65,10 @@ export class NamePrompt {
   }
 
   render(ctx, mouse, simple) {
-    if (!this.active) return;
+    if (this.active) this.big.render(ctx, mouse, (point) => this.renderBoard(ctx, point, simple));
+  }
+
+  renderBoard(ctx, mouse, simple) {
     const { theme } = CONFIG;
     const { width, height, title, hint, field } = this.settings;
     const pick = (entry) => TutorialText.pick(entry, simple);

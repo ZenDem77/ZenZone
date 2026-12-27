@@ -118,7 +118,7 @@ export const STORY_PROMPTS = {
   lights: both('Bring the four lights to the fire', 'Bring the four lights to the fire'),
   seat: same('{talkKey}: Sit down'),
   dodge: both('Stay out of the circles', 'Stay out of the circles!'),
-  walk: both('D: Walk', 'D: Walk'),
+  walk: { ...both('D: Walk', 'D: Walk'), touch: both('Slide your left thumb to walk', 'Slide your left thumb to walk') },
 };
 
 export const STORY_POINTERS = {

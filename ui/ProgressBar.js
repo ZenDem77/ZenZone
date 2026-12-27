@@ -92,7 +92,7 @@ export class ProgressBar {
     ctx.fillStyle = theme.textInverse;
     ctx.strokeStyle = theme.healthBarBack;
     ctx.lineWidth = 3;
-    ctx.font = `bold 14px ${theme.font}`;
+    ctx.font = `bold ${CONFIG.hud.healthBar.fontSize}px ${theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeText(label, this.centerX, this.y + this.height / 2 + 1);

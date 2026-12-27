@@ -10,6 +10,10 @@ import { TutorialText } from './TutorialText.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { Button } from '../ui/Button.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
+import { PHONE_CARDS } from '../data/phoneSizes.js';
+import { BigPage } from '../ui/BigPage.js';
 
 export class GlossaryPage {
   constructor(progress) {
@@ -19,6 +23,36 @@ export class GlossaryPage {
     this.boxes = [];
     this.book = new BookRenderer();
     this.refresh();
+    this.sides = PhoneSizes.on ? this.enlarge() : null;
+  }
+
+  enlarge() {
+    const { left, right } = this.book.pages;
+    const { width, height } = CONFIG.canvas;
+    const wide = (width - ScreenFit.edge * 2) / 2;
+    const tall = height - PHONE_CARDS.glossary.bottom;
+    const sides = { left: new BigPage(), right: new BigPage() };
+    sides.left.fit(left, { x: ScreenFit.edge, y: 0, width: wide, height: tall });
+    sides.right.fit(right, { x: ScreenFit.edge + wide, y: 0, width: wide, height: tall });
+    return sides;
+  }
+
+  fitDefinition(needed) {
+    const { right } = this.book.pages;
+    const side = this.sides?.right;
+    if (side) side.fit({ ...right, height: Math.max(side.view.height / side.scale, needed) }, side.view);
+  }
+
+  get definitionHeight() {
+    return this.sides?.right.page.height ?? this.book.pages.right.height;
+  }
+
+  point(side, mouse) {
+    return this.sides?.[side].toPage(mouse) ?? mouse;
+  }
+
+  update(realDt) {
+    Object.values(this.sides ?? {}).forEach((side) => side.update(realDt));
   }
 
   refresh() {
@@ -80,12 +114,13 @@ export class GlossaryPage {
   }
 
   isHovering(mouse) {
-    return this.chipAt(mouse) !== null || RichText.termAt(this.boxes, mouse) !== null;
+    return this.chipAt(this.point('left', mouse)) !== null || RichText.termAt(this.boxes, this.point('right', mouse)) !== null;
   }
 
   select(termId) {
     if (!this.terms.some((entry) => entry.id === termId)) return;
     this.selectedId = termId;
+    this.sides?.right.top();
     this.turnTo(Math.floor(this.terms.findIndex(({ id }) => id === termId) / this.perSheet));
     UiSounds.emit('pageTurn');
   }
@@ -93,24 +128,40 @@ export class GlossaryPage {
   handleInput(input) {
     this.swipe(input);
     if (!input.wasPressed('Mouse0')) return;
-    const turner = this.turners().find(({ button }) => button.isClicked(input));
+    const turner = this.turners().find(({ button }) => button.isClicked(this.sides?.left.input(input) ?? input));
     if (turner) {
       this.turnTo(turner.to);
       return;
     }
-    const chip = this.chipAt(input.mouse);
+    const chip = this.chipAt(this.point('left', input.mouse));
     if (chip) this.select(chip.entry.id);
-    const link = RichText.termAt(this.boxes, input.mouse);
+    const link = RichText.termAt(this.boxes, this.point('right', input.mouse));
     if (link) this.select(link);
   }
 
   render(ctx, mouse, simple, values) {
+    if (!this.sides) {
+      this.book.render(ctx);
+      this.renderTerms(ctx, mouse, simple, values);
+      this.renderDefinition(ctx, simple, values);
+      return;
+    }
+    this.sides.left.render(ctx, mouse, (point) => {
+      this.book.render(ctx);
+      this.renderTerms(ctx, point, simple, values);
+    });
+    this.sides.right.render(ctx, mouse, () => {
+      this.book.render(ctx);
+      this.renderDefinition(ctx, simple, values);
+    });
+  }
+
+  renderTerms(ctx, mouse, simple, values) {
     const { theme } = CONFIG;
     const { titleY, titleSize, dividerY, margin } = this.settings;
     const { left } = this.book.pages;
     const centerX = left.x + left.width / 2;
     ctx.save();
-    this.book.render(ctx);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text;
@@ -120,7 +171,6 @@ export class GlossaryPage {
     const hovered = this.chipAt(mouse);
     this.chips.forEach((chip) => this.renderChip(ctx, chip, chip.entry === hovered?.entry, simple, values));
     this.renderTurners(ctx, mouse);
-    this.renderDefinition(ctx, simple, values);
     ctx.restore();
   }
 
@@ -164,13 +214,15 @@ export class GlossaryPage {
     const entry = GLOSSARY_TERMS.find((term) => term.id === this.selectedId);
     const width = right.width - padding * 2;
     const centerX = right.x + right.width / 2;
+    ctx.save();
+    ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text;
     TextFit.fillLine(ctx, TutorialText.pick(entry.term, simple, values), centerX, right.y + titleY, width, titleSize, { bold: true });
     ThemePanel.divider(ctx, centerX, right.y + dividerY, width);
     ctx.fillStyle = theme.textMuted;
     ctx.font = `italic ${hintSize}px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossarySubtitle, simple), centerX, right.y + right.height - hintBottom);
+    ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossarySubtitle, simple), centerX, right.y + this.definitionHeight - hintBottom);
     ctx.textBaseline = 'top';
     const size = TutorialText.size(simple);
     ctx.font = `bold ${size}px ${theme.font}`;
@@ -183,5 +235,7 @@ export class GlossaryPage {
       align: 'left',
       color: theme.text,
     });
+    this.fitDefinition(textY + layout.lines.length * size * CONFIG.tutorial.text.lineGap + hintBottom * 2);
+    ctx.restore();
   }
 }

@@ -5,6 +5,7 @@ import { BlessingSystem } from '../systems/BlessingSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { FATE_COIN, FATE_TOSS, ITEM_TEXT } from '../data/usableItems.js';
 import { Button } from './Button.js';
+import { Enlarged } from './Enlarged.js';
 import { GlyphRenderer } from './GlyphRenderer.js';
 import { ItemIcon } from './ItemIcon.js';
 import { OutlinedText } from './OutlinedText.js';
@@ -21,13 +22,18 @@ export class BlessingPicker {
     this.close();
   }
 
+  get big() {
+    return Enlarged.of('blessings');
+  }
+
   toss(offers) {
     this.coins = 0;
     this.tossing = { age: 0, next: offers, swapped: false };
   }
 
-  isHovering(point) {
+  isHovering(mouse) {
     if (this.tossing) return false;
+    const point = this.big.toPage(mouse);
     return this.indexAt(point) >= 0 || (this.coins > 0 && this.button.contains(point));
   }
 
@@ -75,7 +81,8 @@ export class BlessingPicker {
     });
   }
 
-  update(realDt, input) {
+  update(realDt, screenInput) {
+    const input = this.big.input(screenInput);
     this.age += realDt;
     this.cardAge += realDt;
     if (this.tossing) {
@@ -92,6 +99,10 @@ export class BlessingPicker {
   }
 
   render(ctx, mouse, simple) {
+    this.big.render(ctx, mouse, (point) => this.renderOffers(ctx, point, simple));
+  }
+
+  renderOffers(ctx, mouse, simple) {
     const { dim, dimOpacity, fadeIn, titleY, titleSize, subtitleSize, hintY, stagger, rise } = BLESSING_VIEW;
     const { width, height } = CONFIG.canvas;
     const pick = (entry) => TutorialText.pick(entry, simple);

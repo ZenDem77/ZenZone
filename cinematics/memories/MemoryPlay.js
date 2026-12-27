@@ -9,6 +9,7 @@ import { Subtitle } from '../../ui/Subtitle.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
 import { MemoryGround } from './MemoryGround.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 export class MemoryPlay {
   constructor(stage) {
@@ -17,7 +18,7 @@ export class MemoryPlay {
     this.leaving = null;
     this.phase = 'start';
     this.phaseAge = 0;
-    this.camera = { x: 0, y: 0 };
+    this.camera = { x: -ScreenFit.side, y: 0 };
     this.hero = { x: 0, y: 0, stride: 0 };
     this.friends = {};
     this.stepIn = 0;

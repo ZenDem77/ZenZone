@@ -54,6 +54,7 @@ export class SaveDetailState extends State {
 
   get buttons() {
     const watch = this.preview?.run.story.ended ? [this.watchButton] : [];
+    if (this.book.phone) return [this.enterButton, this.renameButton, this.deleteButton, this.copyButton, ...watch];
     return [this.backButton, this.renameButton, this.copyButton, this.deleteButton, ...watch, this.enterButton];
   }
 
@@ -75,6 +76,13 @@ export class SaveDetailState extends State {
     Backdrop.scene.setHero(getClass(data.classId), data.classPath, data);
     this.book.phase = 'closed';
     this.book.open(this.context);
+    if (this.book.phone) this.placeOnPhone();
+  }
+
+  placeOnPhone() {
+    const { buttons } = this;
+    const rows = [1, 2, 1, 1].slice(0, buttons.length - 1);
+    this.book.phone.actionRects(rows).forEach((rect, index) => Object.assign(buttons[index], rect));
   }
 
   load() {

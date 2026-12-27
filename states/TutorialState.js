@@ -209,7 +209,7 @@ export class TutorialState extends PracticeState {
     const { mouse } = input;
     const overText = this.panel.termAt(mouse) !== null || this.glossaryCard.contains(mouse);
     const overMap = Boolean(this.step?.mapPreview) && this.mapPreview.contains(mouse);
-    this.pointerOverUi = this.options.isHovering(mouse) || this.panel.controls.isHovering(mouse) || overText || overMap;
+    this.pointerOverUi = this.options.isHovering(mouse) || this.panel.isHovering(mouse) || overText || overMap;
     this.game.setPointer(this.pointerOverUi);
     const clickedUi = this.pointerOverUi && input.wasPressed('Mouse0');
     this.handleUiInput(input);
@@ -234,7 +234,7 @@ export class TutorialState extends PracticeState {
     const option = this.options.handleInput(input);
     if (option === 'reset') this.restartStepWithRoom(this.stepIndex);
     if (option === 'simple') this.toggleSimple();
-    const control = this.panel.controls.handleInput(input);
+    const control = this.panel.handleInput(input);
     if (control === 'back') this.restartStepWithRoom(Math.max(0, this.stepIndex - 1));
     if (control === 'skip' && this.phase === 'step') this.advance();
     if (control === 'next' || input.wasPressed(CONFIG.tutorial.practice.readyKey)) this.pressNext();
@@ -414,8 +414,8 @@ export class TutorialState extends PracticeState {
     }
     const pointsUp = Boolean(target.keys);
     if (pointsUp && this.panel.keyCenters.length) point = { x: this.panel.keyCenters[0].x, y: this.panel.keyCenters[0].y + CONFIG.tutorial.keyCap.size };
-    if (!point) return;
-    HintArrow.render(ctx, point.x, point.y, this.realTime, pointsUp);
+    if (!point && !pointsUp) return;
+    if (point) HintArrow.render(ctx, point.x, point.y, this.realTime, pointsUp);
     const hint = TutorialText.pick(this.step.hint, this.simple, this.textValues);
     if (!hint) return;
     const { theme } = CONFIG;

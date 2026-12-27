@@ -255,6 +255,8 @@ export const TITLE_CARD = {
   duration: 4.5,
   fade: 0.35,
   y: 196,
+  top: 232,
+  shift: 0,
   width: 430,
   height: 76,
   radius: 14,

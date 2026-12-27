@@ -1,0 +1,145 @@
+const SMALLEST = { text: 19.4, button: 60 };
+const only = process.env.ONLY?.split(',');
+
+export default async (page) => {
+  await page.open();
+  await page.evaluate(() => {
+    const seen = new Map();
+    const proto = CanvasRenderingContext2D.prototype;
+    for (const name of ['fillText']) {
+      const real = proto[name];
+      proto[name] = function draw(text, ...rest) {
+        if (this.canvas === window.game.canvas && this.globalAlpha > 0.05 && String(text).trim().length > 1) {
+          const { a, b } = this.getTransform();
+          const size = (Number.parseFloat(this.font.match(/([\d.]+)px/)[1]) * Math.hypot(a, b)) / window.game.sharpness;
+          seen.set(String(text), Math.round(size * 10) / 10);
+        }
+        return real.call(this, text, ...rest);
+      };
+    }
+    window.audit = async (limits) => {
+      const { TouchTargets } = await import('/systems/TouchTargets.js');
+      const { KEYBOARD_WORDS } = await import('/data/touchWords.js');
+      seen.clear();
+      window.game.render();
+      const texts = [...seen].filter(([, size]) => size < limits.text).sort((one, other) => one[1] - other[1]);
+      const layout = window.game.touchLayout();
+      const targets = layout.mode === 'menu' || window.game.currentState.paused ? TouchTargets.list : layout.buttons.map(({ x, y, radius }) => ({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 }));
+      const buttons = targets.filter(({ width, height }) => Math.min(width, height) < limits.button).map(({ width, height }) => `${Math.round(width)}x${Math.round(height)}`);
+      const keys = [...seen.keys()].filter((text) => KEYBOARD_WORDS.test(text));
+      return { all: seen.size, keys, texts, targets: targets.length, buttons };
+    };
+    window.key = (code) => { window.game.input.pressed.push({ code, time: window.game.clock }); window.step(0.1); };
+    window.play = (id = 'melee', path = [], level = 60) => {
+      const { game } = window;
+      if (game.currentState.characterScreen) game.currentState.characterScreen.phase = 'closed';
+      game.suspended = null;
+      game.run = null;
+      game.startRun(id, 1, 'Test');
+      game.run.guide.skipped = true;
+      game.guide.reset();
+      const { player } = game.run;
+      Object.assign(game.run, { difficulty: 3 });
+      player.levelCap = 100;
+      player.level = level;
+      player.setPath(path);
+      player.hp = player.maxHp;
+      game.changeState('Map', { resume: true, rescale: true, player });
+      const state = game.currentState;
+      state.enemies = [];
+      state.spawner.update = () => {};
+      window.step(1);
+      return state;
+    };
+    window.book = (id) => {
+      const book = window.game.currentState.characterScreen;
+      if (!book.active) {
+        window.game.currentState.openCharacterScreen();
+        window.step(0.6);
+      }
+      const index = book.tabs.findIndex((tab) => tab.definition.id === id);
+      if (index < 0) throw new Error(`No page ${id}: ${book.tabs.map((tab) => tab.definition.id)}`);
+      book.selectTab(index);
+      book.activeTab.onOpen(window.game.currentState.characterContext());
+      window.step(0.3);
+    };
+  });
+  let bad = 0;
+  const scene = async (name, action, ...args) => {
+    if (only && !only.some((part) => name.includes(part))) return;
+    try {
+      await page.evaluate(action, ...args);
+    } catch (error) {
+      console.log(`!! ${name}: ${error.message.split('\n')[0]}`);
+      return;
+    }
+    const { all, keys, texts, targets, buttons } = await page.evaluate((limits) => window.audit(limits), SMALLEST);
+    bad += texts.length + buttons.length + keys.length;
+    keys.forEach((text) => console.log(`!! ${name} names a key: ${text}`));
+    console.log(`${name}: ${texts.length}/${all} texts too small, ${buttons.length}/${targets} buttons too small`);
+    if (process.env.LIST) {
+      texts.slice(0, Number(process.env.LIST)).forEach(([text, size]) => console.log(`     ${size} ${text.slice(0, 60)}`));
+      if (buttons.length > 0) console.log(`     buttons ${[...new Set(buttons)].join(' ')}`);
+    }
+    await page.shot(name);
+  };
+  await scene('01-menu', () => { window.play(); window.game.exitRun(true); window.step(1); });
+  await scene('02-settings', () => { window.game.changeState('Menu'); window.game.currentState.settingsPanel.open(); window.step(0.2); });
+  await scene('03-classes', () => { window.game.changeState('ClassSelect'); window.step(0.3); });
+  await scene('04-saves', () => { window.play('ranged', ['marksman', 'deadeye']); window.game.exitRun(true); window.game.changeState('SlotSelect', { mode: 'load' }); window.step(0.3); });
+  await scene('05-save-book', () => { window.play('melee', ['barbarian', 'berserker']); window.game.exitRun(true); window.game.changeState('SaveDetail', { slot: 1 }); window.step(1); });
+  await scene('06-rename', () => { const state = window.game.currentState; Object.assign(window.game.input.mouse, { x: 0, y: 0 }); state.prompt.open({ title: { standard: 'Rename', simple: 'Rename' }, confirm: { standard: 'Keep', simple: 'Keep' }, value: 'Test' }); window.step(0.3); });
+  await scene('07-delete', () => { const state = window.game.currentState; state.prompt.close(); state.deletePrompt.open({ slot: 1, data: state.preview.data }); window.step(0.2); });
+  await scene('08-name', () => { window.game.changeState('NameJourney', { classId: 'melee', slot: 2 }); window.step(0.3); });
+  await scene('09-guide', () => { window.game.startRun('melee', 1); window.step(3); });
+  await scene('10-map', () => { const state = window.play(); const camp = state.map.landscape.camps[1]; Object.assign(state.player, { x: camp.x, y: camp.y + 330 }); state.game.run.quests.accept('apples', false); window.step(1); });
+  await scene('11-fight', () => {
+    const state = window.game.currentState;
+    for (const [tier, x, y] of [['elite', 200, -40], ['common', -160, 60], ['legend', 260, 120]]) state.enemies.push(Object.assign(state.spawner.createEnemy(tier, { x: state.player.x + x, y: state.player.y + y }), { level: 60, dormantUntil: Infinity }));
+    window.step(0.5);
+  });
+  await scene('12-pause', () => { window.key('Escape'); window.step(0.3); });
+  await scene('13-world-map', () => { window.play().openMap(); window.step(0.6); });
+  await scene('14-talk', () => {
+    const state = window.play();
+    const giver = state.settlements.residents.find((resident) => resident.id === 'ysolde');
+    Object.assign(state.player, { x: giver.x + 10, y: giver.y + 90 });
+    window.step(1.5);
+    window.key('KeyF');
+    window.step(2);
+  });
+  for (const [index, id] of ['level', 'stats', 'skills', 'class', 'inventory', 'quests', 'titles', 'companion', 'memories'].entries()) {
+    await scene(`2${index}-book-${id}`, (tab) => {
+      if (tab === 'level') {
+        window.play('melee', ['knight', 'paladin', 'dawnbringer'], 80);
+        const { game } = window;
+        const { run } = game;
+        Object.assign(run.companion, { found: true, named: true });
+        run.quests.finished.push('pages', 'witness', 'keybearer');
+        ['apples', 'bait', 'prowler'].forEach((quest) => run.quests.accept(quest, false));
+        for (const item of ['shard1', 'crystal1', 'core1', 'shard2', 'totem', 'campfireKit', 'waystoneShard', 'fateCoin']) run.player.inventory.add(item, 4);
+        window.step(1);
+      }
+      window.book(tab);
+    }, id);
+  }
+  await scene('30-ronin-scroll', () => { window.play('katana', []).game.run.scroll.open(window.game.run.scroll.all[0].id); const book = window.game.currentState.characterScreen; window.book('level'); const id = book.tabs.map((tab) => tab.definition.id).find((name) => /scroll/i.test(name)); window.book(id); });
+  await scene('31-reaper-skills', () => { window.play('scythe', []).game.run.scroll.open(window.game.run.scroll.all[0].id); window.book('skills'); });
+  await scene('32-reaper-notes', () => { const book = window.game.currentState.characterScreen; window.book(book.tabs.map((tab) => tab.definition.id).find((name) => /scroll|notes/i.test(name))); });
+  await scene('33-reaper-combos', () => { const { activeTab } = window.game.currentState.characterScreen; activeTab.show(activeTab.book.combos.id, 0, window.game.run.player); window.step(0.3); });
+  await scene('40-boss', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 90); window.game.changeState('BossRoom', { player: state.player }); window.game.currentState.intro.finish(false); window.step(1); });
+  await scene('41-dungeon', () => {
+    const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 80);
+    const gate = window.game.run.gates.open[0];
+    window.game.changeState('Dungeon', { player: state.player, gate });
+    window.step(1.5);
+  });
+  await scene('42-blessings', () => { const state = window.game.currentState; state.progress.pending = 1; state.pickWait = 9; state.updatePick(1); window.step(1.2); if (!state.picker.active) throw new Error('No blessings'); });
+  await scene('50-defeat', () => { window.play(); window.game.run.player.hp = 0; for (let i = 0; i < 600 && window.game.currentStateName !== 'End'; i++) window.game.update(); window.step(0.6); });
+  await scene('51-victory', () => { const { player } = window.play(); window.game.changeState('End', { player, result: 'win' }); window.step(2); });
+  await scene('60-tutorial', () => { window.game.run = null; window.game.changeState('Menu'); window.game.startTutorial(); window.step(2); });
+  await scene('61-glossary', () => { window.game.currentState.hub.showPage('glossary'); window.step(0.3); });
+  await scene('62-lesson', () => { window.game.changeState('Tutorial', { lessonId: 'defend', classId: 'melee' }); window.step(2); });
+  await scene('63-lesson-levels', () => { window.game.changeState('Tutorial', { lessonId: 'levels', classId: 'melee' }); window.step(2); });
+  console.log(`${bad} things too small in all`);
+};

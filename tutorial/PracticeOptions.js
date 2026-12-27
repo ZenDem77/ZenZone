@@ -5,6 +5,7 @@ import { TouchMode } from '../systems/TouchMode.js';
 import { Button } from '../ui/Button.js';
 import { SwitchButton } from '../ui/SwitchButton.js';
 import { TutorialText } from './TutorialText.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class PracticeOptions {
   constructor() {
@@ -27,8 +28,8 @@ export class PracticeOptions {
 
   place() {
     const { x, y, width, height, gap, fontSize, strike } = TouchMode.fit(CONFIG.tutorial.options);
-    this.column.forEach((button, index) => Object.assign(button, { x, y: y + index * (height + gap), width, height, fontSize }));
-    Object.assign(this.strikeButton, { x: strike.x, y, width, height, fontSize });
+    this.column.forEach((button, index) => Object.assign(button, { x: ScreenFit.edge + x, y: y + index * (height + gap), width, height, fontSize }));
+    Object.assign(this.strikeButton, { x: ScreenFit.edge + strike.x, y: strike.y ?? y, width, height, fontSize });
   }
 
   get column() {

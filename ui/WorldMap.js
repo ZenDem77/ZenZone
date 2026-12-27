@@ -17,17 +17,17 @@ import { UiSounds } from './UiSounds.js';
 import { TOUCH } from '../data/touch.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class WorldMap {
   constructor() {
-    const { width } = CONFIG.canvas;
     const { panel, close } = this.settings;
     this.active = false;
     this.selected = null;
     this.drag = null;
     this.age = 0;
-    this.closeButton = new Button({ x: width - close.margin - close.size, y: close.margin, width: close.size, height: close.size, label: '×', fontSize: 26, quiet: true, sound: null });
-    this.actionButton = new Button({ x: width - panel.right - panel.width + panel.padding, y: 0, width: panel.width - panel.padding * 2, height: panel.button, label: '', fontSize: 18, sound: null });
+    this.closeButton = new Button({ x: ScreenFit.right - close.margin - close.size, y: close.margin, width: close.size, height: close.size, label: '×', fontSize: close.fontSize, quiet: true, sound: null });
+    this.actionButton = new Button({ x: ScreenFit.right - panel.right - panel.width + panel.padding, y: 0, width: panel.width - panel.padding * 2, height: panel.button, label: '', fontSize: panel.buttonFont, sound: null });
   }
 
   get settings() {
@@ -108,7 +108,7 @@ export class WorldMap {
 
   isOverPanel(point) {
     const { panel } = this.settings;
-    return Boolean(this.selected) && point.x > CONFIG.canvas.width - panel.right - panel.width && point.x < CONFIG.canvas.width - panel.right && point.y > panel.top && point.y < panel.top + panel.height;
+    return Boolean(this.selected) && point.x > ScreenFit.right - panel.right - panel.width && point.x < ScreenFit.right - panel.right && point.y > panel.top && point.y < panel.top + panel.height;
   }
 
   isHovering(mouse) {
@@ -295,8 +295,8 @@ export class WorldMap {
     const { header } = this.settings;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    OutlinedText.render(ctx, this.view.title, header.x, header.y, header.size);
-    OutlinedText.render(ctx, this.view.subtitle, header.x, header.y + header.gap, header.small);
+    OutlinedText.render(ctx, this.view.title, ScreenFit.edge + header.x, header.y, header.size);
+    OutlinedText.render(ctx, this.view.subtitle, ScreenFit.edge + header.x, header.y + header.gap, header.small);
   }
 
   renderLegend(ctx) {
@@ -315,15 +315,15 @@ export class WorldMap {
     ];
     const height = legend.padding * 2 + rows.length * legend.row;
     const y = CONFIG.canvas.height - legend.bottom - height;
-    this.card(ctx, legend.x, y, legend.width, height);
+    this.card(ctx, ScreenFit.edge + legend.x, y, legend.width, height);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = this.settings.card.text;
     rows.forEach(([type, label, options], index) => {
       const middle = y + legend.padding + (index + 0.5) * legend.row;
-      MapIcons.draw(ctx, type, legend.x + legend.icon, middle + (type === 'pin' ? legend.size : 0), legend.size, { angle: -Math.PI / 2, ...options });
+      MapIcons.draw(ctx, type, ScreenFit.edge + legend.x + legend.icon, middle + (type === 'pin' ? legend.size : 0), legend.size, { angle: -Math.PI / 2, ...options });
       ctx.fillStyle = this.settings.card.text;
-      TextFit.fillLine(ctx, label, legend.x + legend.icon * 2, middle, legend.width - legend.icon * 2 - legend.padding, legend.font, { bold: true });
+      TextFit.fillLine(ctx, label, ScreenFit.edge + legend.x + legend.icon * 2, middle, legend.width - legend.icon * 2 - legend.padding, legend.font, { bold: true });
     });
   }
 
@@ -377,7 +377,7 @@ export class WorldMap {
 
   renderPanel(ctx, mouse) {
     const { panel, card } = this.settings;
-    const x = CONFIG.canvas.width - panel.right - panel.width;
+    const x = ScreenFit.right - panel.right - panel.width;
     const inner = panel.width - panel.padding * 2;
     const { name, label, text } = this.details();
     this.card(ctx, x, panel.top, panel.width, panel.height);

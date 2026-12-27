@@ -15,13 +15,16 @@ export class TouchHud {
     this.time += realDt;
   }
 
-  render(ctx, { mode, buttons, lit = [] }) {
-    if (!['play', 'walk'].includes(mode)) return;
+  render(ctx, { mode, buttons, lit = [], opacity = 1 }) {
+    if (!['play', 'walk'].includes(mode) || opacity <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
     this.renderGlow(ctx, lit);
     this.renderStick(ctx);
     const action = buttons.find(({ slot }) => slot === 'action');
     if (action) this.renderAction(ctx, action);
     for (const touch of this.touch.touches.values()) if (touch.role === 'button' && touch.drags) this.renderDrag(ctx, touch);
+    ctx.restore();
   }
 
   circle(ctx, x, y, radius) {
@@ -38,7 +41,7 @@ export class TouchHud {
     ctx.lineWidth = line;
     ctx.globalAlpha *= opacity * (1 - wave);
     for (const slot of slots) {
-      const { x, y, radius } = slot === 'stick' ? { ...TOUCH.stick.rest, radius: TOUCH.stick.radius } : SkillCluster.place(slot);
+      const { x, y, radius } = slot === 'stick' ? { ...TouchControls.rest, radius: TOUCH.stick.radius } : SkillCluster.place(slot);
       this.circle(ctx, x, y, radius + grow * wave);
       ctx.stroke();
     }
@@ -46,9 +49,9 @@ export class TouchHud {
   }
 
   renderStick(ctx) {
-    const { radius, knob, rest, line, color, fill, fillOpacity, restOpacity, opacity } = TOUCH.stick;
+    const { radius, knob, line, color, fill, fillOpacity, restOpacity, opacity } = TOUCH.stick;
     const touch = this.touch.stickTouch;
-    const base = touch?.origin ?? rest;
+    const base = touch?.origin ?? TouchControls.rest;
     const pull = touch ? TouchControls.pull(touch, TOUCH.stick) : { x: 0, y: 0 };
     ctx.save();
     ctx.lineWidth = line;

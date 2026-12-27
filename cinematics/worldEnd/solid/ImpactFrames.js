@@ -5,6 +5,7 @@ import { SeededRandom } from '../../../render/SeededRandom.js';
 import { InkShow } from '../InkShow.js';
 import { SolidInk } from './SolidInk.js';
 import { Stage } from './Stage.js';
+import { ScreenFit } from '../../../systems/ScreenFit.js';
 
 export class ImpactFrames {
   constructor(fall) {
@@ -25,7 +26,7 @@ export class ImpactFrames {
     const { x, y } = ZEN_ULTIMATE.spots.player;
     Stage.show(ctx, this.fall.render(time, false, { uInk: 1, uCut: cut, uPaper: SolidInk.screen(tones.paper), uLine: SolidInk.screen(tones.ink), uHalf: SolidInk.screen(tones.half) }));
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(ScreenFit.side + x, y);
     ctx.lineJoin = 'round';
     if (cracks) {
       InkShow.cracks(ctx, { share: cracks, color: tones.half, half: tones.half, random, width: 15 });

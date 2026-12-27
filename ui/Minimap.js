@@ -5,13 +5,14 @@ import { Smoothness } from '../systems/Smoothness.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { MapIcons } from './MapIcons.js';
 import { OutlinedText } from './OutlinedText.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class Minimap {
   constructor(viewWidth) {
     const settings = CONFIG.minimap;
     this.settings = settings;
     this.radius = settings.diameter / 2;
-    this.centerX = settings.margin + this.radius;
+    this.centerX = ScreenFit.edge + settings.margin + this.radius;
     this.centerY = settings.margin + this.radius;
     this.scale = settings.diameter / (viewWidth * settings.minimapViewScale);
     this.worldRadius = this.radius / this.scale;
@@ -58,7 +59,7 @@ export class Minimap {
   createPicture() {
     this.age = 0;
     const { width, height } = this.settings.picture;
-    return Object.assign(document.createElement('canvas'), { width, height });
+    return Object.assign(document.createElement('canvas'), { width: width + ScreenFit.edge, height });
   }
 
   paint(ctx, { player, enemies, map, markers, pin, mouse }) {

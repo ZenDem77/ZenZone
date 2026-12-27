@@ -37,6 +37,65 @@
       font: 22px/1.5 Georgia, serif;
       text-align: center;
     }
+    #install {
+      box-sizing: border-box;
+      width: 100%;
+      max-height: 100%;
+      padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      overflow-y: auto;
+      touch-action: pan-y;
+      color: #e9e0ff;
+      font: 18px/1.5 Georgia, serif;
+      text-align: center;
+    }
+    #install[hidden] {
+      display: none;
+    }
+    #install h1 {
+      margin: 0;
+      color: #f3d489;
+      font-size: 56px;
+      line-height: 1.1;
+      text-shadow: 0 0 26px #8d6bff;
+    }
+    #install h2 {
+      margin: 4px 0 24px;
+      font-size: 20px;
+      font-style: italic;
+      font-weight: normal;
+    }
+    #install button, #install a {
+      display: inline-block;
+      box-sizing: border-box;
+      min-width: 240px;
+      margin-bottom: 18px;
+      padding: 16px 32px;
+      border: 2px solid #d9b866;
+      border-radius: 12px;
+      background: #5a36b8;
+      color: #ffffff;
+      font: bold 24px/1.2 Georgia, serif;
+      text-decoration: none;
+    }
+    #install button:active, #install a:active {
+      background: #43278c;
+    }
+    #install ol {
+      display: inline-block;
+      max-width: 420px;
+      margin: 14px 0;
+      padding-left: 28px;
+      text-align: left;
+    }
+    #install li {
+      margin-bottom: 8px;
+    }
+    #install small {
+      display: block;
+      margin-top: 10px;
+      color: #b8abd8;
+      font-size: 16px;
+    }
     canvas {
       display: block;
       background: #0b0918;
@@ -45,6 +104,7 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <section id="install" hidden></section>
   <p id="offline" hidden>ZenZone needs a local server to run. In VS Code, right-click index.html and choose Open with Live Server.</p>
   <script>
     if (location.protocol === 'file:') {

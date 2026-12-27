@@ -267,3 +267,15 @@ test('moving a mouse gives the mouse controls back', () => {
   assert.equal(player.hand, null);
   assert.equal(state.helpButton.width, CONFIG.tutorial.helpButton.size);
 });
+
+test('the stick stays where the thumb landed, however far it is dragged', () => {
+  const { player, touch, game } = arena();
+  touch.start(1, { x: 220, y: 500 });
+  touch.move(1, { x: 520, y: 500 });
+  assert.deepEqual(touch.stickTouch.origin, { x: 220, y: 500 });
+  const from = player.x;
+  run(game, 0.3);
+  assert.ok(player.x > from);
+  touch.move(1, { x: 190, y: 500 });
+  assert.ok(touch.stick.x < 0);
+});

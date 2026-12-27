@@ -3,6 +3,7 @@ import { FLAT } from '../../data/worldEnd/flat.js';
 import { InkShow } from './InkShow.js';
 import { ZenFace } from './ZenFace.js';
 import { GiantHand } from './GiantHand.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const TAU = Math.PI * 2;
 
@@ -33,14 +34,14 @@ export class FlatInk {
     const radius = 980;
     const wide = held ? gap * 2.1 : gap;
     for (const side of [-1, 1]) {
-      const x = 640 + side * (radius + wide * 420);
+      const x = ScreenFit.middle + side * (radius + wide * 420);
       ctx.fillStyle = tones.ink;
       ctx.beginPath();
       ctx.arc(x, 372, radius, 0, TAU);
       ctx.fill();
       this.hatch(ctx, x, 372, radius, side, tones.half, random);
       ctx.save();
-      ctx.translate(640 + side * wide * 420, 372);
+      ctx.translate(ScreenFit.middle + side * wide * 420, 372);
       this.scatter(ctx, tones.paper, random, side);
       ctx.restore();
     }
@@ -50,7 +51,7 @@ export class FlatInk {
 
   shards(ctx, frame, { tones, random, held }) {
     ctx.save();
-    ctx.translate(640, 372);
+    ctx.translate(ScreenFit.middle, 372);
     this.scatter(ctx, tones.half, random, 0);
     this.scatter(ctx, tones.ink, random, 0);
     ctx.restore();
@@ -79,15 +80,15 @@ export class FlatInk {
     ctx.save();
     ctx.shadowColor = tones.half;
     ctx.shadowBlur = 36;
-    hero.render(ctx, 640, 372, zoom * 2.6, { ink: { paper: tones.paper, ink: tones.half } });
+    hero.render(ctx, ScreenFit.middle, 372, zoom * 2.6, { ink: { paper: tones.paper, ink: tones.half } });
     ctx.restore();
-    hero.render(ctx, 640, 372, zoom * 2.6, { ink: { paper: tones.paper, ink: tones.ink } });
+    hero.render(ctx, ScreenFit.middle, 372, zoom * 2.6, { ink: { paper: tones.paper, ink: tones.ink } });
     if (held) InkShow.shield(ctx, 330, tones);
   }
 
   eyes(ctx, { zoom }, { tones, random }) {
     ctx.save();
-    ctx.translate(640, 330);
+    ctx.translate(ScreenFit.middle, 330);
     ctx.fillStyle = tones.half;
     ctx.save();
     ctx.translate(random.range(-12, 12), 10);
@@ -100,7 +101,7 @@ export class FlatInk {
 
   cracks(ctx, { share }, { tones, random }) {
     ctx.save();
-    ctx.translate(640, 372);
+    ctx.translate(ScreenFit.middle, 372);
     InkShow.cracks(ctx, { share: share * 1.2, color: tones.half, half: tones.half, random, width: 24 });
     InkShow.cracks(ctx, { share, color: tones.ink, half: tones.ink, random, width: 13 });
     ctx.restore();
@@ -110,7 +111,7 @@ export class FlatInk {
   fists(ctx, { gap }, { tones, held }) {
     for (const side of [-1, 1]) {
       ctx.save();
-      ctx.translate(640 + side * (330 + gap * 420), 380);
+      ctx.translate(ScreenFit.middle + side * (330 + gap * 420), 380);
       ctx.scale(330 * -side, 330);
       ctx.rotate(-0.12);
       const { palm, fingers, thumb } = GiantHand.parts(FLAT.pose.push);
@@ -132,7 +133,7 @@ export class FlatInk {
   slit(ctx, { width }, { tones, random, held }) {
     const colors = held ? this.heldColors : INK.colors;
     ctx.save();
-    ctx.translate(640, 360);
+    ctx.translate(ScreenFit.middle, 360);
     InkShow.slit(ctx, width, tones, colors, random);
     ctx.restore();
     if (width < 200) this.hero(ctx, { zoom: 0.8 }, { tones: { paper: tones.paper, ink: colors.pale, half: colors.mid }, held });

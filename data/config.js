@@ -1,6 +1,7 @@
 export const CONFIG = {
   canvas: {
     width: 1280,
+    widest: 1600,
     height: 720,
   },
   loop: {
@@ -225,8 +226,8 @@ export const CONFIG = {
     regions: { size: 17, font: '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', color: '#fff8ea', outline: '#2a2140', outlineWidth: 4 },
     legend: { x: 24, bottom: 24, width: 178, padding: 12, row: 27, icon: 20, size: 8.5, font: 14 },
     hint: { bottom: 26, size: 14, height: 30, padding: 20, background: '#1d1a33', opacity: 0.88, edge: '#a994e6' },
-    close: { margin: 20, size: 42 },
-    panel: { right: 24, top: 84, width: 290, height: 262, padding: 20, title: 22, labelY: 30, small: 14, textY: 58, body: 16, textHeight: 88, button: 42, warningGap: 38 },
+    close: { margin: 20, size: 42, fontSize: 26 },
+    panel: { right: 24, top: 84, width: 290, height: 262, padding: 20, title: 22, labelY: 30, small: 14, textY: 58, body: 16, textHeight: 88, button: 42, buttonFont: 18, warningGap: 38 },
     notice: { duration: 4.5, fade: 0.35, y: 92, maxWidth: 520, padding: 14, cornerRadius: 12, fontSize: 17, lineHeight: 24, background: '#1d1a33', backgroundOpacity: 0.86, outline: { width: 2, color: '#a994e6', opacity: 0.8 } },
   },
   loading: {
@@ -1610,7 +1611,7 @@ export const CONFIG = {
       { left: 950, top: 650, right: 1280, bottom: 720 },
       { left: 1008, top: 538, right: 1280, bottom: 720 },
     ],
-    healthBar: { width: 360, height: 22, bottom: 50, low: { below: 0.3, color: '#ff9a5c' } },
+    healthBar: { width: 360, height: 22, bottom: 50, fontSize: 14, low: { below: 0.3, color: '#ff9a5c' } },
     shieldOutline: { color: '#4fb4ff', hitColor: '#e6f6ff', hitFlash: 0.1, width: 3, offset: 4.5, track: 0.25, back: '#1d1a33', ease: 14, fade: 0.25 },
     levelBadge: { width: 62, height: 30, gap: 12, fontSize: 15, background: '#1d1a33', backgroundOpacity: 0.85, outline: { width: 2, color: '#d9b866', opacity: 0.85 } },
     statusBar: {
@@ -1814,7 +1815,7 @@ export const CONFIG = {
         dots: { y: 708, gap: 20, radius: 3, grow: 1.6, color: '#fbe9b8', opacity: 0.4 },
       },
     },
-    slotSelect: { titleY: 58, deleted: { width: 220, height: 46, right: 40, y: 38, fontSize: 16 }, card: { width: 376, height: 250, gap: 22, y: 126 } },
+    slotSelect: { titleY: 58, columns: 3, deleted: { width: 220, height: 46, right: 40, y: 38, fontSize: 16 }, card: { width: 376, height: 250, gap: 22, y: 126 } },
     classCard: {
       margin: 26,
       roleColor: '#87560f',
@@ -2151,6 +2152,7 @@ export const CONFIG = {
     hub: {
       card: { width: 220, height: 120, gap: 16, seed: 640, padding: 16, titleY: 14, nameY: 33, summaryTop: 62, badgeGap: 6 },
       top: 120,
+      columns: 5,
       groupLabelHeight: 28,
       groupGap: 14,
       slideIn: { stagger: 0.05, duration: 0.25, distance: 40 },
@@ -2159,11 +2161,11 @@ export const CONFIG = {
       badge: { color: '#c9952f', textColor: '#2a1a10', height: 20 },
       group: { size: 21, color: '#fbe9b8', outline: '#140f30', outlineWidth: 4 },
       titleY: 46,
-      buttons: { width: 180, height: 44, y: 662, spacing: 20 },
-      toggle: { width: 210, height: 40 },
+      buttons: { width: 180, height: 44, y: 662, spacing: 20, fontSize: 20 },
+      toggle: { width: 210, height: 40, fontSize: 18 },
     },
     helpButton: { size: 28, margin: 16 },
-    panel: { width: 520, y: 14, padding: 18, slideDuration: 0.25, seed: 731 },
+    panel: { width: 520, y: 14, padding: 18, slideDuration: 0.25, seed: 731, headerSize: 13, compact: false },
     controls: { width: 108, height: 32, gap: 10, fontSize: 15, touch: { width: 116, height: 48, gap: 8, fontSize: 16 } },
     options: { x: 16, y: 190, width: 190, height: 34, gap: 8, fontSize: 15, strike: { x: 214 }, touch: { y: 104, width: 200, height: 48, fontSize: 17, strike: { x: 224 } } },
     keyCap: { size: 36, radius: 8, gap: 10, pulse: { scale: 1.08, frequency: 1.5 }, flashDuration: 0.1 },

@@ -1,16 +1,19 @@
 import { CONFIG } from '../../data/config.js';
 import { MEMORY_LANDS, MEMORY_RULES } from '../../data/memories.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const TAU = Math.PI * 2;
 
 export class MemoryGround {
-  constructor(land, { width = CONFIG.canvas.width, height = CONFIG.canvas.height, clear = () => false } = {}) {
+  constructor(land, { width = null, height = CONFIG.canvas.height, clear = () => false } = {}) {
     this.look = MEMORY_LANDS[land];
-    this.width = width;
+    const left = width === null ? -ScreenFit.side : 0;
+    const right = width ?? CONFIG.canvas.width - ScreenFit.side;
+    this.width = right - left;
     this.height = height;
     const random = new SeededRandom(this.look.seed);
-    const spot = () => ({ x: random.range(0, width), y: random.range(60, height), size: random.range(0.7, 1.5), turn: random.range(-0.4, 0.4) });
+    const spot = () => ({ x: random.range(left, right), y: random.range(60, height), size: random.range(0.7, 1.5), turn: random.range(-0.4, 0.4) });
     this.tufts = Array.from({ length: this.look.tufts }, spot);
     this.trees = Array.from({ length: this.look.trees * 4 }, spot).filter((tree) => !clear(tree)).slice(0, this.look.trees).sort((a, b) => a.y - b.y);
   }
