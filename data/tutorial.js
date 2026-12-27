@@ -73,29 +73,31 @@ export const TUTORIAL_LESSONS = [
     summary: { standard: 'Charge a stronger attack.', simple: 'Make a big hit.' },
     steps: [
       {
-        title: { katana: { standard: 'Charge it up', simple: 'Hold it' }, standard: 'Charge it up', simple: 'Fill the bar' },
+        title: { katana: { standard: 'Charge it up', simple: 'Hold it' }, scythe: { standard: 'Charge it up', simple: 'Hold it' }, standard: 'Charge it up', simple: 'Fill the bar' },
         text: {
           katana: { standard: 'Hold left mouse to [[charge]]. A short moment is enough for a first try.', simple: 'Hold the left mouse button.' },
+          scythe: { standard: 'Hold left mouse to [[charge]]. A short moment is enough for a first try.', simple: 'Hold the left mouse button.' },
           standard: 'Hold left mouse. After {tapThreshold}s you start to [[charge]], and the bar under you fills over {chargeTime}s up to x{maxMultiplier} damage ([[multiplier]]).',
           simple: 'Hold the left mouse button. Watch the bar fill up.',
         },
         keys: ['HOLD LMB'],
         task: { type: 'heavyFull' },
-        hint: { katana: { standard: 'Keep holding the button down.', simple: 'Keep holding the button down.' }, standard: 'Keep holding until the bar shows MAX.', simple: 'Keep holding the button down.' },
+        hint: { katana: { standard: 'Keep holding the button down.', simple: 'Keep holding the button down.' }, scythe: { standard: 'Keep holding the button down.', simple: 'Keep holding the button down.' }, standard: 'Keep holding until the bar shows MAX.', simple: 'Keep holding the button down.' },
       },
       {
         title: { standard: 'Release', simple: 'Let go' },
         text: {
           katana: { standard: 'Now let go of the button. {heavyEffect}', simple: 'Now let go of the button. {heavyEffectSimple}' },
+          scythe: { standard: 'Now let go of the button. {heavyEffect}', simple: 'Now let go of the button. {heavyEffectSimple}' },
           standard: 'Release at full charge. {heavyEffect}',
           simple: 'Now let go of the button. {heavyEffectSimple}',
         },
         keys: ['HOLD LMB'],
         task: { type: 'heavyRelease' },
-        hint: { katana: { standard: 'Hold the button again for a moment, then let go.', simple: 'Hold the button. Then let go.' }, standard: 'Charge to MAX again, then let go.', simple: 'Fill the bar. Then let go.' },
+        hint: { katana: { standard: 'Hold the button again for a moment, then let go.', simple: 'Hold the button. Then let go.' }, scythe: { standard: 'Hold the button again for a moment, then let go.', simple: 'Hold the button. Then let go.' }, standard: 'Charge to MAX again, then let go.', simple: 'Fill the bar. Then let go.' },
       },
       {
-        without: ['katana'],
+        without: ['katana', 'scythe'],
         title: { standard: 'Cooldown', simple: 'Wait for it' },
         text: {
           standard: 'The heavy attack now has a {heavyCooldown}s [[cooldown]]. The ring around the attack button fills up again as it recovers, with the time left above it. Normal attacks still work.',
@@ -307,7 +309,7 @@ export const TUTORIAL_LESSONS = [
   },
   {
     id: 'skill',
-    without: ['katana'],
+    without: ['katana', 'scythe'],
     number: 9,
     room: 'skill',
     title: { standard: 'Class skills', simple: 'Special skill' },
@@ -689,6 +691,7 @@ export const TUTORIAL_HEAVY = {
   melee: { effect: 'You dash forward with a huge swing.', effectSimple: 'You swing very hard.' },
   ranged: { effect: 'A huge arrow flies out and can [[pierce]].', effectSimple: 'You shoot a huge arrow.' },
   katana: { effect: 'You draw your blade in one wide cut.', effectSimple: 'You cut everything in front of you.' },
+  scythe: { effect: 'You swing your scythe with all your weight.', effectSimple: 'You swing very hard.' },
   mage: { effect: 'A burst goes off at your cursor. Every bolt that hit left a [[mark]], and each mark adds x{perMark} damage.', effectSimple: 'You make a blast. Enemies you shot first take much more.' },
   summon: { effect: 'A wolf leaps to your cursor, hits every enemy there, then fights beside you for up to {callLife}s ([[beast]]).', effectSimple: 'A wolf jumps to your cursor and helps you fight.' },
 };
@@ -705,6 +708,12 @@ export const TUTORIAL_DEFEND = {
     effect: 'You cut through the attacker and stun it for a moment.',
     effectSimple: 'You cut gold attacks.',
     success: 'Parry',
+  },
+  scythe: {
+    name: 'parry',
+    effect: 'You hook the attacker, swing it around you and stun it for a moment.',
+    effectSimple: 'You hook gold attacks.',
+    success: 'Hook',
   },
   ranged: {
     name: 'evade',

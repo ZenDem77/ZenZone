@@ -74,7 +74,8 @@ export class CharacterPortrait {
   }
 
   get scale() {
-    return this.puppet.look ? this.settings.lookScale : this.settings.scale;
+    const { scale, lookScale, longLooks } = this.settings;
+    return this.puppet.look ? longLooks[this.puppet.classDef.id] ?? lookScale : scale;
   }
 
   bodyRadius() {

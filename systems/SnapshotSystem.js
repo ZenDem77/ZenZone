@@ -1,5 +1,6 @@
 import { getItem } from '../data/items.js';
 import { ElementSystem } from './ElementSystem.js';
+import { WoundSystem } from './WoundSystem.js';
 import { CampSystem } from './CampSystem.js';
 import { WhistleSystem } from './WhistleSystem.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
@@ -38,6 +39,7 @@ export class SnapshotSystem {
       buffs: Object.fromEntries(BUFF_SOURCES.map((source) => [source, player[source]?.saveBuff(clock) ?? null])),
       ...(player.beasts ? { beasts: player.beasts.save(clock) } : {}),
       ...(player.moon ? { moon: player.moon.points } : {}),
+      ...(player.saveOwn ? { own: player.saveOwn(clock) } : {}),
       totemRest: SnapshotSystem.remaining(player.totem?.readyAt, clock),
       healLeft: SnapshotSystem.remaining(player.healSkill.endsAt, clock),
       sinceCombat: Number.isFinite(player.lastCombatAt) ? clock - player.lastCombatAt : null,
@@ -63,6 +65,7 @@ export class SnapshotSystem {
     }
     player.beasts?.restore(data.beasts, clock);
     player.moon?.set(number(data.moon));
+    player.restoreOwn?.(data.own, clock);
     if (player.totem) player.totem.readyAt = clock + number(data.totemRest);
     player.healSkill.endsAt = clock + number(data.healLeft);
     player.lastCombatAt = SnapshotSystem.isNumber(data.sinceCombat) ? clock - number(data.sinceCombat) : -Infinity;
@@ -81,6 +84,7 @@ export class SnapshotSystem {
       ...(enemy.eased ? { eased: true } : {}),
       aggro: !CALM_STATES.includes(enemy.state),
       ...ElementSystem.save(enemy),
+      ...(WoundSystem.isOpen(enemy) ? { wound: WoundSystem.save(enemy) } : {}),
       ...(enemy.camp ? { camp: enemy.camp } : {}),
       ...(enemy.activity ? { activity: { id: enemy.activity.id, facing: enemy.activity.facing } } : {}),
     };
@@ -95,6 +99,7 @@ export class SnapshotSystem {
     enemy.activity = CampSystem.activityFrom(data.activity);
     enemy.state = data.aggro === true ? 'chasing' : 'idle';
     ElementSystem.load(enemy, data.element);
+    WoundSystem.load(enemy, data.wound);
     return enemy;
   }
 
@@ -142,6 +147,7 @@ export class SnapshotSystem {
       y: boss.y,
       hp: boss.hp,
       ...ElementSystem.save(boss),
+      ...(WoundSystem.isOpen(boss) ? { wound: WoundSystem.save(boss) } : {}),
       ...(boss.totemSpent ? { totemSpent: true } : {}),
       lastAttackKey: boss.lastAttackKey,
       normalsSinceRed: boss.normalsSinceRed,
@@ -158,6 +164,7 @@ export class SnapshotSystem {
     }
     if (isNumber(data.hp)) boss.hp = Math.min(boss.maxHp, Math.max(1, data.hp));
     ElementSystem.load(boss, data.element);
+    WoundSystem.load(boss, data.wound);
     boss.totemSpent = data.totemSpent === true;
     boss.lastAttackKey = typeof data.lastAttackKey === 'string' ? data.lastAttackKey : null;
     boss.normalsSinceRed = Number.isInteger(data.normalsSinceRed) ? data.normalsSinceRed : 0;

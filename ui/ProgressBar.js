@@ -50,7 +50,7 @@ export class ProgressBar {
     ctx.restore();
   }
 
-  render(ctx, fraction, label) {
+  render(ctx, fraction, label, renderSection = null) {
     const { theme } = CONFIG;
     const x = this.centerX - this.width / 2 + this.shakeOffset();
     const radius = this.height / 2;
@@ -75,6 +75,7 @@ export class ProgressBar {
       ctx.roundRect(x, this.y, Math.max(this.height, filled), this.height, radius);
       ctx.fill();
     }
+    renderSection?.();
 
     const settings = this.impactSettings;
     if (settings && this.impactAge < settings.flashDuration) {

@@ -1,4 +1,5 @@
 import { KATANA_GLYPHS } from './katana/glyphs.js';
+import { REAPER_GLYPHS } from './reaper/glyphs.js';
 
 const FLAKE = [0, 1, 2].map((arm) => ({ type: 'line', points: [[Math.cos(arm * Math.PI / 3) * 0.85, Math.sin(arm * Math.PI / 3) * 0.85], [-Math.cos(arm * Math.PI / 3) * 0.85, -Math.sin(arm * Math.PI / 3) * 0.85]] }));
 const PLUS = [{ type: 'fill', points: [[-0.22, -0.8], [0.22, -0.8], [0.22, -0.22], [0.8, -0.22], [0.8, 0.22], [0.22, 0.22], [0.22, 0.8], [-0.22, 0.8], [-0.22, 0.22], [-0.8, 0.22], [-0.8, -0.22], [-0.22, -0.22]] }];
@@ -53,6 +54,9 @@ export const STATUS_EFFECTS = {
     text: { standard: 'You deal {bonusPct}% more damage. This grows as your HP drops.', simple: 'You are hurt, so you hit harder.' },
   },
   unbroken: { kind: 'buff', glyph: KATANA_GLYPHS.duelist, name: { standard: 'Unbroken', simple: 'Unbroken' }, text: { standard: 'You deal {bonusPct}% more damage. Red and gold hits lower it.', simple: 'You hit harder. A red or gold hit ends it.' } },
+  hysterics: { kind: 'buff', glyph: REAPER_GLYPHS.laughing, name: { standard: 'Hysterics', simple: 'Hysterics' }, text: { standard: 'You attack {hastePct}% faster. Finishing a combo renews it, and dropping one ends it.', simple: 'You attack faster. Keep finishing combos.' } },
+  agonyDivine: { kind: 'buff', name: { standard: 'Agony Divine', simple: 'Agony Divine' }, text: { standard: 'You take {reductionPct}% less damage, deal {damagePct}% more and reach farther, but you bleed.', simple: 'You are hard to kill and hit harder, but you bleed.' } },
+  notDoneYet: { kind: 'debuff', glyph: REAPER_GLYPHS.notDoneYet, name: { standard: 'Not Done Yet resting', simple: 'Not Done Yet resting' }, text: { standard: 'A deadly hit can kill you until this runs out, except in a boss fight.', simple: 'You cannot cheat death again yet.' } },
   aegis: {
     kind: 'buff',
     name: { standard: 'Aegis', simple: 'Aegis' },

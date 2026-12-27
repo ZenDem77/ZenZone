@@ -7,12 +7,15 @@ export class Comfort {
 
   static hideCompanion = false;
 
+  static strongLanguage = true;
+
   static get settings() {
-    return { shake: Comfort.shake, reduceFlashes: Comfort.reduceFlashes, hideCompanion: Comfort.hideCompanion };
+    return { shake: Comfort.shake, reduceFlashes: Comfort.reduceFlashes, hideCompanion: Comfort.hideCompanion, strongLanguage: Comfort.strongLanguage };
   }
 
-  static apply({ shake, reduceFlashes, hideCompanion = false }) {
+  static apply({ shake, reduceFlashes, hideCompanion = false, strongLanguage = true }) {
     Comfort.hideCompanion = hideCompanion;
+    Comfort.strongLanguage = strongLanguage;
     Comfort.shake = shake;
     Comfort.reduceFlashes = reduceFlashes;
   }
@@ -28,6 +31,10 @@ export class Comfort {
 
   static toggleCompanion() {
     Comfort.hideCompanion = !Comfort.hideCompanion;
+  }
+
+  static toggleLanguage() {
+    Comfort.strongLanguage = !Comfort.strongLanguage;
   }
 
   static flash(opacity) {

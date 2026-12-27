@@ -356,7 +356,7 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, flatScenes: false, scenesTold: false };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
@@ -365,6 +365,7 @@ export class SaveSystem {
         shake: CONFIG.comfort.shakeLevels.includes(data?.shake) ? data.shake : defaults.shake,
         reduceFlashes: data?.reduceFlashes === true,
         hideCompanion: data?.hideCompanion === true,
+        strongLanguage: data?.strongLanguage !== false,
         flatScenes: data?.flatScenes === true,
         scenesTold: data?.scenesTold === true,
       };

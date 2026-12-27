@@ -261,6 +261,10 @@ export class BossRoomState extends CombatState {
     return this.staged || super.cinematic;
   }
 
+  get someoneSpeaks() {
+    return super.someoneSpeaks || this.plea !== null || this.mercy !== null;
+  }
+
   updateCinematic(realDt) {
     if (!this.staged) {
       if (this.worldEnd && this.game.input.wasPressed('Escape')) this.pause();

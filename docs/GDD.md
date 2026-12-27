@@ -35,7 +35,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | State | Purpose |
 | --- | --- |
 | Menu | Continue (the save played last), New Game, Saves, Tutorial and Settings |
-| Class Select | Choose Swordsman, Archer, Summoner, Mage or Ronin. Three cards show at a time; the arrows, A and D, the arrow keys, the mouse wheel or a click on a card at the edge move to the next one (ui/CardPager.js). Each card says what the class focuses on, its starting stats, and its paths: what each path focuses on and its upgrades, with both final classes where a path forks. A class with one path shows it alone in the middle. The Ronin's card draws a plain figure with only a katana (data/katana/card.js, render/PlainFigure.js) and names what is hard about the class in the same calm tone as the others; the detailed look starts in the run. The texts are the `focus` entries of each class and path, each in a standard and a simple version |
+| Class Select | Choose Swordsman, Archer, Summoner, Mage, Ronin or Reaper. Three cards show at a time; the arrows, A and D, the arrow keys, the mouse wheel or a click on a card at the edge move to the next one (ui/CardPager.js). Each card says what the class focuses on, its starting stats, and its paths: what each path focuses on and its upgrades, with both final classes where a path forks. A class with one path shows it alone in the middle. The Ronin's card draws a plain figure with only a katana (data/katana/card.js, render/PlainFigure.js) and names what is hard about the class in the same calm tone as the others; the detailed look starts in the run. The texts are the `focus` entries of each class and path, each in a standard and a simple version |
 | Slot Select | Six save slots as parchment cards. For a new game: pick a slot (a filled one asks first, and replacing it means holding a button for 1.5s). From Saves: a save opens its Save Book, an empty slot starts a new game there. Deleted saves lists the last 3 deleted or replaced saves, each with Restore |
 | Save Book | Shows one save without entering it, with Back, Rename, Copy, Delete (a pop-up names the save, and its button must be held for 1.5s), Watch the ending (once the true ending has played) and Enter the world |
 | Ending | Plays the true ending again from the Save Book and returns there; Esc leaves, Enter skips one scene |
@@ -49,7 +49,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music, comfort settings (screen shake and flashes), the companion, Fullscreen and Cinematics (§12), with Resume, Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
 | Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
-| Training Yard | Practice room of the Moon Scroll (§12.3), for one chapter at a time. Esc returns to the scroll and to the same moment of the run |
+| Training Yard | Practice room of the Moon Scroll and the Bandage Notes (§12.3), for one chapter at a time. Esc returns to the page and to the same moment of the run |
 
 ## 4. Classes
 
@@ -60,8 +60,9 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Summoner | Staff with a bell, and beasts | Medium (210 px) | Evade (slows time on success; beasts are not slowed) |
 | Mage | Floating spellbook | Medium (260 px) | Blink (readies the heavy attack and fills the attacker with marks) |
 | Ronin | Katana | Short (130 px past the body) | Parry (cuts through the attacker and ends behind them) |
+| Reaper | Two-handed scythe | Short (150 px past the body) | Hook (swings the attacker to the other side) |
 
-In code and in the rest of this document, the Swordsman is also called melee and the Archer ranged. Saves keep the ids melee, ranged, summon, mage and katana. Attack speeds: Swordsman one swing every 0.8s, Archer one arrow every 0.75s, Summoner one bolt every 0.9s, Mage one bolt every 0.8s, Ronin one cut every 0.5s.
+In code and in the rest of this document, the Swordsman is also called melee and the Archer ranged. Saves keep the ids melee, ranged, summon, mage, katana and scythe. Attack speeds: Swordsman one swing every 0.8s, Archer one arrow every 0.75s, Summoner one bolt every 0.9s, Mage one bolt every 0.8s, Ronin one cut every 0.5s, Reaper one swing every 0.42s.
 
 Melee attacks with a sword. The hit area is a 120° arc in front of the player reaching 120 px past the body; the damage sweep crosses it over 0.15s, alternating direction each swing, and each enemy takes damage as the sweep passes over it. The sword itself is drawn only and never changes the hit area, hit detection, damage timing, attack speed, or range. Its parts are sized from the player radius r, each with a 3 px dark outline (#3d4650): a hand (radius 0.28r, the player's blue) at 0.95r from the player's center; a gold (#e0b84c) pommel (radius 0.18r) 0.12r behind the hand; a navy (#2c3a55) grip 0.7r long and 0.22r wide with 3 diagonal wrap lines; a gold crossguard 1.15r wide from 0.7r to 0.9r past the hand; and a blade from 0.9r past the hand to exactly the melee range, 0.55r wide at the base, straight for 70% of its length and then tapering to a point, white on its upper half and steel (#c3ced9) on its lower half, with a 2 px fuller line from 12% to 72% of its length. Each swing (T = the melee attack speed, 0.8s at base) has a strike over 15% of T with ease-in-cubic, timed so the sword crosses the arc center at the middle of the damage sweep; a follow-through over 15% of T that overshoots the arc end by 12°; and a settle over 70% of T with a 4° bounce, after which the sword rests on that side until the next swing. During the strike a 4 px white gleam runs from the blade base to the tip, and a tapered white crescent follows the tip and fades over 0.15s. The full hit area shows as a faint wedge (12% fill, 2 px edge at 30%; config showSwingArea, default on). Each enemy hit throws 5 white-yellow sparks from the contact point, lasting 0.2s. At rest the sword bobs 2 px at 1.2 Hz and sways 3° at 0.6 Hz. While a parry is active, the sword eases over 0.08s into a guard held across the front, perpendicular to the aim and 0.9r ahead of the player; a successful parry flashes it white for 0.1s with sparks at its center. Ranged uses a bow: an arc 26 px from the player's center, 4 px thick, that rotates toward the mouse and bends from 100° at rest to 140° at full draw, with a 2 px string between its tips whose nock point moves back 14 px at full draw, the arrow resting on it. Each attack cycle lasts the attack speed T (0.7s at base): draw for 50% of T, release for 10%, and settle for 40% while the string vibrates and the bow relaxes. The arrow leaves at the end of the draw, toward wherever the player is aiming at that moment. A dash or stagger cancels the draw and fires nothing. The arrow has a 28 × 4 px wooden shaft (darker brown #8d6857 on its upper half, lighter #bd8a59 below), a barbed 9 × 11 px steel head, two swept-back 11 × 5 px feathers and a 2 px nock, all in sage gray (#9cbeaa) with white highlights and a 2 px navy outline (#161c2e), drawn the same for normal and heavy arrows, turned to its direction of travel, with a 5-segment trail lasting 0.15s and 6 sparks lasting 0.2s on a hit; its hitbox is a circle of 8 px radius. It flies at 900 px/s for the first 180 px, then slows at a constant 3240 px/s² over the last 120 px to 180 px/s, fades out over its last 0.1s, and disappears at 300 px. Evade's enemy slow does not affect the player's arrows. A reach indicator shows where the arrow will land (see §12). While the heavy attack is on cooldown, holding left mouse keeps attacking at the attack-speed rate; when it becomes ready while the button is still held, charging starts right after the current attack finishes (§6.2). **Adding a class:** each class is a data entry in data/classes.js (stats, attack settings, space-key skill) plus a small class file, so a new class does not change existing systems.
 
@@ -136,11 +137,61 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   - **Falling Petal (entities/passives/FallingPetal.js):** a normal, red or gold hit that lands while Moon Draw is charging is dodged by itself, up to twice per charge. He slips 58 px aside, takes no damage and keeps the charge. Hits within 0.2s count as the same one. It gives no moon, no Unbroken and no Flicker reset, and does not help against blue attacks or Zen's ultimate.
 - **What stays quiet:** Class Select, the menu's lessons, the glossary, tips and the first-run guide say nothing about the moon, and nothing shows that something is left out (ownGuide in the class entry, tests/hidden.test.mjs). Inside a run, the Moon Scroll teaches the class (§12.3).
 
+**Reaper:** a laughing maniac with a scythe whose fighting is far more exact than he looks. He spills his own blood in the right combos, tears enemies open and drinks it back. Like the Ronin he rewards skill: measured against one enemy, a finished Death deals about 82% of a normal class's damage when played badly, 124% decently and 127% mastered; against five it is 78%, 107% and 111%. The plain class rewards it little (about 101%), because its combos start at level 20. Drink stays at about 40% of his damage or less. Numbers are in data/reaper/.
+
+- **Spilled blood (entities/reaper/SpilledBlood.js, data/reaper/blood.js):** HP he spends stays on the HP bar as a dark part (ui/SpilledBar.js), up to 18% of max HP, with marks at 6%, 12% and at full. Drops circle him and show the same. It never fades with time, is part of the saved moment and empties on death.
+
+  | Event | Blood |
+  |---|---|
+  | The third swing hits, or a cut with E hits | Spends 3% of max HP. A miss costs nothing |
+  | Drink | The blood its level needs (6%, 12% or 18%) comes back as HP |
+  | Hit by a normal or blue attack | −3% of max HP |
+  | Hit by red, hit by gold | Half of it, all of it |
+
+- **The floor:** his own attacks and bleeding never take him below 30% HP. Down there they are free and take half as much blood from the enemy instead, so he can always heal back up.
+- **Combos (entities/reaper/ComboChain.js, numbers in data/reaper/combat.js and chains.js).** What E does depends on the clicks before it. A click comes every 0.42s, an E cut every 0.45s, and 1.2s without an attack starts over. A dash or a hook never does: the combo waits and can go on for 1.5s afterwards.
+
+  | Level | Input | Name | Damage |
+  |---|---|---|---|
+  | 1 | Three clicks | Swings; the third goes all around | ×0.5, ×0.5, ×1 |
+  | 20 | E | Pounce: leaps up to 180 px and replaces the first click. E again is only another Pounce | ×0.3 |
+  | 20 | One click, E | Carve: a quick cut, and the next click is the second one | ×0.5 |
+  | 20 | Two clicks, E twice | Open Wound: the enemy takes 20% more damage from him for 12s. The next click is the second one | ×0.65 each |
+  | 20 | Three clicks, E three times | Butchery | ×0.85, ×0.85, ×0.95 |
+  | 20 | Perfect dodge or hook, then E twice | Payback: Open Wound without the clicks | as above |
+  | 50 | A finished combo, a full Drink, then E three times within 3s | Encore: Butchery without the clicks | as above |
+
+- **Spamming does not pay:** from level 20, clicks after a third swing that no E combo followed deal 40% less, until a combo is finished or 3s pass without a click. E alone wounds nobody, gives no Hysterics and opens no Encore. Measured on a still dummy, only clicks or only E give at most 45% of the full route's damage, and at most 60% together with Drink. Charging Drink never counts as dropping a combo.
+- **Drink (heavy attack, entities/reaper/Drink.js):** always ready. He vanishes, cuts the target from every side and lands behind it. Every hit is real, with its own small shake and its own number, fanned out. He cannot be hurt while gone. If a wounded enemy is hit, he heals 3% more, once per Drink.
+
+  | Blood | Charge | Gone for | Hits | Area |
+  |---|---|---|---|---|
+  | Under 6% | 0.35s | Not gone | One swing for ×0.6 | 150 px |
+  | Sip, 6% | 0.35s | 0.2s | 3, together ×0.8 | 100 px |
+  | Gulp, 12% | 0.6s | 0.34s | 6, together ×1.5 | 170 px |
+  | Drain, 18% | 0.85s | 0.5s | 9, together ×3.4 | 270 px |
+
+  Letting go early spends only the blood of the level reached.
+  - **Charging (effects/reaper/DrinkVisual.js):** a circle on the target starts tiny, creeps outward and snaps to each level's real size with a jolt, a small shake and more blood rushing in. The blade fills with blood, and the surroundings darken and go quiet.
+  - **Drain only:** on release the fight stands still for 0.22s while the camera rushes in to his eye (2.7×, less with a lower Screen Shake setting). He vanishes as it snaps back out. Nothing can hit the player meanwhile.
+  - **Names:** *Sip*, *Gulp* and *DRAIN!* appear above the target when he lands.
+- **Full blood is noticed without looking at him (systems/TargetLock.js):** the brackets around the marked enemy snap tight, turn thick, beat and drip until the blood is used. A pale ring also sweeps 230 px over the ground around him, for when there is no target.
+- **Combo signs (effects/reaper/ComboSign.js, data/reaper/signs.js), from level 20:** every combo step that hits adds a small mark beside him, a slash for a click and a drop for E. A finished combo writes its name with a counter for combos in a row (Open Wound, Butchery, Payback, Encore). A dropped one breaks the marks and writes a gray *Dropped*. The signs move to a side where they cover no enemy, name or HP bar. Tired clicks and lone Pounces give no marks.
+
+- **Several enemies:** the target takes full damage, others 40%, and 35% from Drink.
+- **Target lock (systems/TargetLock.js):** he turns to the marked enemy by himself, with a step of up to 40 px to stay in reach. It picks the enemy he is fighting, then a boss, then the nearest, and keeps it until it dies or is over 420 px away. Pointing at another enemy for 0.12s switches. The mark is four bone-white brackets, which also show full blood. Dashes are never aimed.
+- **Temper (entities/reaper/Temper.js, data/reaper/temper.js):** each finished combo in a row widens his grin and makes him shake, but he laughs out loud only in Agony Divine. After a combo dropped halfway he swears at the player in a line above him, at most one every 12s and never over another speaker. The pause menu has a **Strong language** switch for this class only; off uses milder lines.
+- **Senses (data/reaper/senses.js):**
+  - **Scent (level 20):** wounded enemies cannot heal, not even through a Mender. They leave a dark trail and stay marked at the edge of the screen.
+  - **Dread (level 50):** enemies that notice him tremble, stare and step back instead of attacking. Only the ones he hits fight back, until they have walked home. Bosses, Zen, quest enemies that come in waves or attack someone else, and the Legend a whistle calls are not afraid.
+  - **Not Done Yet (level 50):** with at least half blood, a deadly hit takes all the blood instead and leaves him at 10% HP. Once per boss fight, every 90s elsewhere.
+- **What stays quiet:** outside a run nothing says that he notices how he is played and talks about it. Inside a run, the Bandage Notes teach the class (§12.3).
+
 ### 4.1 Class upgrades
 
 **New classes:** `docs/CLASS_BLUEPRINT.md` lists everything a class needs and what to ask first.
 
-Each class has two paths, except the Ronin, who has one. A path has three major upgrades and four minor ones. The Summoner's second path forks at the end: its final step is one of two classes (data/classPaths.js, data/summonPaths.js, data/mage/paths.js and data/katana/paths.js, final classes in data/classFinals.js, data/summonFinals.js, data/mage/finals.js and data/katana/final.js; rules in systems/ClassSystem.js; levels, costs and keys in classUpgrades in data/config.js).
+Each class has two paths, except the Ronin and the Reaper, who have one. A path has three major upgrades and four minor ones. The Summoner's second path forks at the end: its final step is one of two classes (data/classPaths.js, data/summonPaths.js, data/mage/paths.js, data/katana/paths.js and data/reaper/paths.js, final classes in data/classFinals.js, data/summonFinals.js, data/mage/finals.js and data/katana/final.js; rules in systems/ClassSystem.js; levels, costs and keys in classUpgrades in data/config.js).
 
 - **Cost:** the first upgrade needs level 20 and the second level 50. Each costs 1 Hexa Crystal.
 - **Final class:** needs level 75 and 3 Octa Crystals (classUpgrades.final).
@@ -163,6 +214,7 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Mage | Ember Mage | Wildfire Heart: an enemy that dies while burning passes its burns to the 2 nearest within 140 px. Fire bolts and Lightning come with it (§4) |
 | Mage | Tide Mage | Shatter: the next hit on a frozen enemy breaks the ice for ×2.5, and ×0.8 to others within 110 px. Each missing soak makes both a third weaker. It ends the freeze. Water bolts and Ice come with it (§4) |
 | Ronin | Duelist | Unbroken: each perfect dodge or parry gives +3% damage, up to 5 times. A red hit takes one, a gold hit three, and all fade 15s after the last one. Threads of light on the blade show the count. Three more passives come with it: Zanshin, Unseen and Falling Petal (§4) |
+| Reaper | Laughing Reaper | Hysterics: each finished combo makes him attack 4% faster, up to 3 times, for 12s. A dropped combo ends it. **Bloodletting (E) comes with it**, 30 levels earlier than other skills, and so does Scent (§4) |
 
 | From | Second upgrade (level 50) | Skill on E | Cooldown |
 | --- | --- | --- | --- |
@@ -175,9 +227,10 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Ember Mage | Pyromancer | Wildfire: a wall of fire across the cursor (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
 | Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the cursor (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
 | Duelist | Blademaster | Flicker: blinks up to 260 px toward the cursor and cuts everyone in a 120 px wide lane, the enemy aimed at for ×2.2 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and gives 2 extra uses within 3s, each for half damage (`chain` in data/katana/paths.js). Another slip adds no uses or time. The cooldown starts after the second extra use, or when the 3s end; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.2 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
+| Laughing Reaper | Crimson Psycho | No new skill, because E came at level 20. A full Drink ends in a burst for ×0.9 on everyone in its area, and Encore, Dread and Not Done Yet are added (§4) | None: E costs blood instead |
 
 - Trade Places always moves the player at least 200 px, unless a rock is in the way: with the bear too close, they slide on past it.
-- **Cast:** E holds the fight still for 0.42s (skillCast in data/config.js), then the skill fires. Keys pressed meanwhile still count. See §12 for the animation.
+- **Cast:** E holds the fight still for 0.42s (skillCast in data/config.js), then the skill fires. The Reaper's E has no such pause, because it is part of his combos. Keys pressed meanwhile still count. See §12 for the animation.
 - Skill damage is a multiple of a normal hit and goes through the damage function as its own attack type (skill), so Bloodrage raises it. Enemies cannot heavy-dodge a skill.
 - Aegis does not stop the stun or knockback of red and gold hits, and a hit it fully absorbs does not cancel Heal.
 - Stuns and slows from skills are half as strong on Zen (boss.controlShare 0.5).
@@ -197,10 +250,11 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Ember Mage | Fire spreads to 2 → 3 enemies | Lightning jumps 220 → 300 px | Wildfire 320 → 420 px long | Wall explosion ×2 → ×2.6 |
 | Tide Mage | Shatter radius 110 → 140 px | Full freeze 1.5s → 2s | Undertow cooldown 16s → 13s | Undertow radius 170 → 210 px |
 | Duelist | Unbroken +3% → +4% each | Full Moon Draw ×4.5 → ×5 | Flicker range 260 → 330 px | Flicker ×2.2 → ×2.8 |
+| Laughing Reaper | Hysterics 4% → 5% each | Full Drink 9 → 11 hits, ×3.4 → ×3.85 | Wounds last 12s → 16s | Last cut of Butchery ×0.95 → ×1.2 |
 
 **Penta Crystal:** every Legend, on any difficulty, has a 20% chance to drop one, and the 7th Legend in a row without one always does (about 4 Legends each on average, so about 16 for all four minor upgrades). Extra crystals pay for switching paths. It never vanishes; one left on the ground is collected when the player dies or enters the boss room. Crystals and the count toward the guarantee survive death.
 
-**Looks:** the Swordsman, Archer, Summoner and Mage start as a plain colored circle with a simple weapon; only the Ronin is dressed from level 1. Every major upgrade changes the body color, headgear, cape or scarves, weapon, swing colors and dash ghosts (data/classLooks.js, data/summonLooks.js and data/mage/looks.js, drawn by render/ClassLook.js and render/ShapePainter.js; the Ronin's are in data/katana/looks.js, drawn by entities/katana/KatanaFigure.js). Final classes add wings, crowns or auras. Size, reach and hit areas never change. The Class page previews the chosen class, and save slots show it.
+**Looks:** the Swordsman, Archer, Summoner and Mage start as a plain colored circle with a simple weapon; only the Ronin and the Reaper are dressed from level 1. Every major upgrade changes the body color, headgear, cape or scarves, weapon, swing colors and dash ghosts (data/classLooks.js, data/summonLooks.js and data/mage/looks.js, drawn by render/ClassLook.js and render/ShapePainter.js; the Ronin's are in data/katana/looks.js, drawn by entities/katana/KatanaFigure.js). Final classes add wings, crowns or auras. Size, reach and hit areas never change. The Class page previews the chosen class, and save slots show it.
 
 **Ultimates** come with the final class and are used with Q. Each has a 3D scene, with the 2D one as a backup (§12, Ultimate scene). Damage and rules do not depend on which one plays. The 3D one lasts longer because of its slow motion, at most twice as long as the 2D one.
 
@@ -216,10 +270,14 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Pyromancer | Cataclyst | Cinderfall: a burning meteor wrapped in lightning | 340 px around the cursor, 215 to 350 px away | Survivors hold 3 burns for 6s, and lightning does not use them up |
 | Cryomancer | Winterborn | Stillwater: a giant wave freezes solid as it crashes, then shatters | 760 × 340 px lane | Survivors are frozen for 1.5s, also right after a thaw |
 | Blademaster | Kensei | Moonless Night: one draw in the dark, and every cut opens at once | 420 px around the player | The moon is full afterwards |
+| Crimson Psycho | Death | Agony Divine: he turns the scythe on himself | Himself; needs an enemy within 700 px | No damage. For 12s he takes 70% less damage, deals 20% more, bleeds 2% of max HP per second into spilled blood, and every attack is larger |
 
 - While merged, the bear does not fight on its own. The heavy attack slams with its spirit, and Trade Places becomes a 200 px leap in the move direction with the same slam, damage and stun.
+- **Agony Divine (entities/ultimates/AgonyDivine.js, data/reaper/final.js)** breaks the rules below on purpose: it deals no damage, charges with 22 normal hits, and its 20s cooldown runs from the moment it is used, so 8s remain after the effect.
+  - **Larger attacks:** swings 150 → 210 px, the third 160 → 240 px, Pounce 180 → 260 px, Open Wound 150 → 210 px, Butchery 150 → 230 px, Drink 100 → 140, 170 → 240 and 270 → 370 px. They have their own animations, shakes 1.6 times as strong and a deeper sound. The rhythm stays the same.
+  - **Two lengths, one effect:** an 8s scene and a 3s one. In boss fights the long one plays on the 1st use, the 4th, the 7th and so on. Everywhere else it plays once, then rests for 40s, or until 5s have passed without fighting.
 
-- **Damage:** ×10 a normal hit, as its own attack type (ultimate). Everything lands at once on the finisher.
+- **Damage:** ×10 a normal hit, as its own attack type (ultimate), except Agony Divine. Everything lands at once on the finisher.
 - **Charge:** damage dealt fills it, measured in normal hits (chargeHits per class), so one target takes about 25s of steady fighting. Within 0.3s, hits on further targets count 15%. A parry or perfect dodge adds 8%. The ultimate itself adds nothing.
 - **Cooldown:** 30s; the charge is still the main limit against one enemy. Charge and cooldown are part of the saved moment, and so are Oathguard's window and the shields and speed boosts of class skills and ultimates, with their time left.
 - **Needs a target:** with no enemy in its area, Q does nothing, keeps the charge and shows "No enemy in range" above the button.
@@ -231,10 +289,10 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Input | Action |
 | --- | --- |
 | W A S D | Move |
-| Left mouse | Tap to attack. Hold over 0.2s, when ready, to charge a heavy attack; release to fire it. The Ronin's is always ready |
+| Left mouse | Tap to attack. Hold over 0.2s, when ready, to charge a heavy attack; release to fire it. The Ronin's and the Reaper's are always ready |
 | Right mouse | Dash (2 uses, 0.8s cooldown refreshes both) |
-| Space | Parry (Swordsman, Ronin) or Evade (Archer, Summoner), Blink (Mage) |
-| E | Class skill, after the level 50 class upgrade (§4.1) |
+| Space | Parry (Swordsman, Ronin), Evade (Archer, Summoner), Blink (Mage) or Hook (Reaper) |
+| E | Class skill, after the level 50 class upgrade, or level 20 for the Reaper (§4.1) |
 | Q | Ultimate, as a final class with a full charge (§4.1) |
 | Esc | Pause menu |
 | Z · C | Heal (every class) · open the character book |
@@ -272,6 +330,7 @@ Every enemy attack has a short windup, then a hit. Red and gold attacks are tele
 | Evade (Archer, Summoner) | Succeeds against a gold hit when Space is pressed within the 0.35s before its hit frame, with the payoff at the hit frame; slides the player 120 px aside and slows enemies and projectiles to 0.5x for 1.5s; refunds 1 dash charge; no cooldown and no whiff recovery |
 | Blink (Mage) | The same window. Jumps 160 px in the move direction, or away from the attacker when standing still, and stops at rocks. The attacker gets 3 stacks of the current element, the heavy attack is ready at once, 1 dash charge comes back, 0.4s invincible. Time is not slowed |
 | Parry (Ronin) | The same window. Cuts the attacker for ×1, passes through them and ends behind them, or beside them if a rock or the map edge is in the way. Refunds 1 dash charge, 0.4s invincible. See the table below |
+| Hook (Reaper) | The same window. Hits the attacker for ×0.5, swings them around to his other side and stuns them for 0.6s, or 1s when Space is pressed in the last 0.15s (Perfect hook!). Bosses are not moved; he swings around them. Refunds 1 dash charge, 0.4s invincible, and opens Payback (SCYTHE_HOOK in data/reaper/combat.js) |
 
 **Ronin: parry and perfect parry.** The time of the key press decides which one it is, measured on the attacker's clock like every parry, and only one text ever shows (KATANA_PARRY in data/katana/combat.js):
 
@@ -369,16 +428,16 @@ Every red and gold attack follows one timeline, measured on the game clock rathe
 | Movement speed | Mobility |
 | Defense | Reduces incoming damage |
 
-Stats come from the class and the level; there are no stat points. Damage, max HP and defense start from shared bases (5, 20 and 10) times the class multiplier (melee 0.95 / 1.2 / 1.2, ranged 1.1 / 0.85 / 0.8, summon 1 / 1 / 0.95, mage 1 / 0.9 / 0.9, katana 1 / 0.85 / 0.85) and grow ×1.1067 per level (statGrowthRate), so each doubles about every 7 levels and level 75 matches what level 100 had at the old ×1.0787 rate. Penetration grows 0.4% per level up to 30%. Growth stops at level 75 (maxGrowthLevel): from 75 to 100 every stat, penetration and the defense constant K stay at their level 75 values, for players and enemies alike. Attack speed and movement speed are fixed per class. Final stat = (base + level growth + flat modifiers) × (1 + percent modifiers), computed in StatSystem.js. Zephyr Draw is a flat modifier on attack speed; each modifier is tagged with its source so items and buffs can add and remove them later. Values live in data/config.js and data/classes.js.
+Stats come from the class and the level; there are no stat points. Damage, max HP and defense start from shared bases (5, 20 and 10) times the class multiplier (melee 0.95 / 1.2 / 1.2, ranged 1.1 / 0.85 / 0.8, summon 1 / 1 / 0.95, mage 1 / 0.9 / 0.9, katana 1 / 0.85 / 0.85, scythe 1 / 1 / 0.8) and grow ×1.1067 per level (statGrowthRate), so each doubles about every 7 levels and level 75 matches what level 100 had at the old ×1.0787 rate. Penetration grows 0.4% per level up to 30%. Growth stops at level 75 (maxGrowthLevel): from 75 to 100 every stat, penetration and the defense constant K stay at their level 75 values, for players and enemies alike. Attack speed and movement speed are fixed per class. Final stat = (base + level growth + flat modifiers) × (1 + percent modifiers), computed in StatSystem.js. Zephyr Draw is a flat modifier on attack speed; each modifier is tagged with its source so items and buffs can add and remove them later. Values live in data/config.js and data/classes.js.
 
-| Stat | Melee level 1 | Melee level 20 | Ranged level 1 | Ranged level 20 | Summoner level 1 | Summoner level 20 | Mage level 1 | Mage level 20 | Ronin level 1 | Ronin level 20 | Growth |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Max HP | 24 | 165 | 17 | 117 | 20 | 137 | 18 | 124 | 17 | 117 | ×1.1067 per level |
-| Damage | 4.8 | 33 | 5.5 | 38 | 5 | 34 | 5 | 34 | 5 | 34 | ×1.1067 per level |
-| Attack speed (seconds per attack) | 0.8 | 0.8 | 0.75 (0.5 with Zephyr Draw) | 0.75 (0.5 with Zephyr Draw) | 0.9 | 0.9 | 0.8 | 0.8 | 0.5 | 0.5 | None |
-| Penetration | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | +0.4% per level, max 30% |
-| Movement speed (px/s) | 190 | 190 | 210 | 210 | 200 | 200 | 205 | 205 | 215 | 215 | None |
-| Defense | 12 | 82 | 8 | 55 | 10 | 65 | 9 | 62 | 8.5 | 58 | ×1.1067 per level |
+| Stat | Melee level 1 | Melee level 20 | Ranged level 1 | Ranged level 20 | Summoner level 1 | Summoner level 20 | Mage level 1 | Mage level 20 | Ronin level 1 | Ronin level 20 | Reaper level 1 | Reaper level 20 | Growth |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Max HP | 24 | 165 | 17 | 117 | 20 | 137 | 18 | 124 | 17 | 117 | 20 | 137 | ×1.1067 per level |
+| Damage | 4.8 | 33 | 5.5 | 38 | 5 | 34 | 5 | 34 | 5 | 34 | 5 | 34 | ×1.1067 per level |
+| Attack speed (seconds per attack) | 0.8 | 0.8 | 0.75 (0.5 with Zephyr Draw) | 0.75 (0.5 with Zephyr Draw) | 0.9 | 0.9 | 0.8 | 0.8 | 0.5 | 0.5 | 0.42 | 0.42 | None |
+| Penetration | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | 0% | 7.6% | +0.4% per level, max 30% |
+| Movement speed (px/s) | 190 | 190 | 210 | 210 | 200 | 200 | 205 | 205 | 215 | 215 | 200 | 200 | None |
+| Defense | 12 | 82 | 8 | 55 | 10 | 65 | 9 | 62 | 8.5 | 58 | 8 | 55 | ×1.1067 per level |
 
 ### 7.2 Damage function
 
@@ -855,6 +914,10 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **Signs (render/ElementSigns.js):** marks, flames or drops circle the enemy, one per stack, clear of its name and HP bar. Ice wraps the body in a clear shell that cracks before it thaws.
   - **Fire and lightning:** explosions show in the order the lightning jumps, 0.08s apart. The wall is a row of flames with embers, and it stays below attack warnings.
   - **Water and ice:** the whirlpool turns inward with foam; broken ice flies outward in shards.
+- **Reaper (effects/reaper/, entities/reaper/, data/reaper/figure.js, motion.js and slashes.js):** loose, loose, vicious. He sways and drags the scythe, then every cut is sudden and exact. Ash gray, black and dirty bandages; the look goes from a hood to a torn coat and one glowing eye, and at last a broken halo of blades and floating bandages.
+  - **Scythe (data/reaper/scythe.js):** black iron with a dark red cutting edge, a shaft and blade back built like a spine, and a long curved blade. It grows with each class: worn and chipped with few bones, then longer with small thorns, then red cracks and a second small blade, and at last thorns almost to the tip, dripping blood and a red eye in the joint. Blood fills the blade from the tip while the heavy attack charges. Its look never changes the attack range.
+  - **Blood** is near-black crimson with an ink outline, always below attack warnings, and never a ring or a filled area, so it cannot be mistaken for a red attack. Wounds and stains, but no organs and no severed limbs.
+  - **Drink:** a stretched smear toward the target, one thin cut per hit at its own angle, then he lands crouched and the blood bursts from all cuts at once.
 - **HUD: a diep.io-like flat theme. HP bar (360 × 22 px) at the bottom center, whose text rounds both current and max HP up so a full bar reads N / N, with a level badge (Lv N) to its left and the character button (a small closed book glyph, with a pulsing gold dot when a level is affordable) beside it, the skill display at the bottom right, difficulty and playtime at the top right, and Zen's HP bar at the top of the boss room. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
 - **Character book: press C or click the character button to open it; the game pauses underneath, and Esc, C or the round red X button on the cover's top right corner closes it. It cannot open during the boss intro. It looks like an adventurer's ragged book that matches the meadow map, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. Left page: the player's character, drawn with the real player renderer at 3x on a patch of grass, breathing slowly; clicking it plays an attack. Under it are the class, level / cap, difficulty (all three with a paper-colored edge, so wings and capes never hide them), an HP bar, and three Title slots, which show the worn titles and open the Titles page (§10.4). Right page: one of up to ten pages chosen with colored cloth ribbons on the book's right edge (data/characterTabs.js), each showing its name on hover. A page appears only once it can be used (systems/BookPages.js), in the Save Book too: Stats, Level, Skills and Inventory from the start; Class with the first Hexa Crystal or from Challenger on; Titles with the first title or from Challenger on (the Title slots appear with it); Companion once Snow is found; Quests and Memories on Apex; the Moon Scroll in a Ronin run once its first page is found (§12.3). Practice lessons always show their pages. Switching pages plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. Class: the two paths side by side, each with its two upgrades as cards joined by ink lines (glyph, level, name, what the passive or skill does, cooldown). Owned cards are gold, the path not taken fades, and one button below upgrades after a second click or says what is missing; the book opens here when an upgrade is affordable (§4.1). The Skills page lists the class skill as a sixth entry in tighter rows. Stats: a ledger with dotted leader lines between each stat name and value, and the breakdown (base, level growth, modifiers by source) in smaller ink under each row. Level: the level, the level progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), stats with green +X gains for the target, Level Up, the next checkpoint and what is at risk if you fall. Skills: one journal entry per ability with its inked glyph from data/classes.js, key, cooldown and description (data/skillCards.js). Inventory: a satchel grid of 64 px sketched slots with counts, rarity ink washes and tooltips.**
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
@@ -898,6 +961,14 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **Quality:** eight levels (levels in data/ultimates/moonlessLook.js). Lens streaks and ground detail go first, then motion blur, the beams, and the mirror, which becomes a soft glow. Solid enemies stay at every level. The loading screen tries it with a crowd of 12 stand-ins.
   - **After it:** the broken ground stays on the map for about 6s at the same place and size as in the scene. It is a real top-down picture of the 3D ground (shaders/moon/print.js), taken once cold and once glowing as the last shot begins. The glow cools in about 2s and the mark turns fainter (calm in the script), always below fighters, drops and warnings and never over rocks or water. Dust drifts for up to 2s (effects/RuinScar.js, RuinDust.js). If the 3D fails before the picture is taken, a drawn mark takes its place.
   - **If the 3D fails,** the 2D version takes over at the matching moment of its own scene (flat in the script), and the hit still lands once.
+- **Agony Divine (cinematics/agony/, data/reaper/agony.js):** a scene of its own, 8s or 3s, told in one shot. The fight stands still meanwhile.
+  - **0–1.0s:** a pitch black void and one closed eye. Nothing else of him is ever shown here: no skin, no brow.
+  - **1.0–2.6s:** it snaps open, gray, with the blade reflected in it. The blade goes in out of sight: the pupil shrinks to a dot, the veins swell and red burns through the iris.
+  - **2.6–3.2s:** ink impact frames, then a dark hooded figure arched backward with the scythe through him and one eye burning.
+  - **3.2–5.4s:** the camera shoots up and away through three layers of cloud, until the curve of the world shows. Clouds rushing toward the middle make the speed and the size.
+  - **5.4–8.0s:** red spreads over the land like an iris. The world is his eye and he is its pupil. It blinks, and the fight is back.
+  - **The 3s version** has the eye, the red, one fast flight and the blink, without impact frames and without the world as an eye.
+  - **Quality and backup:** five quality levels. The 2D version (AgonyFlat.js) plays when Cinematics is on 2D or the 3D breaks, also in the middle of the scene. Reduced Flashes draws the impact frames in dark, calm tones.
 - **Zen's ultimate scene:** real time, and it cannot be skipped or shortened; Escape pauses it, sound included (cinematics/worldEnd/, data/worldEnd/). There are two versions with the same rules, the same 14 impact frames and the same ending.
   - **Worldfall, in 3D (WebGL 2 without any library, worldEnd/solid/):** 22s until control returns. 0–2.5s: it opens on the exact picture of the fight, the HUD fades, the flat floor grows grass, and the camera sinks behind the player until Zen stands against a night sky. The player is a 3D model of their own class look, for all 26 looks. 2.5–6.5s: he tears the sky open, and two worlds, painted from the game's own Casual and Challenger maps, come through. 6.5–10s: the ground breaks and lifts the player toward them under a red sky. 10–14s: a rock sweeps past, and the player hangs on a last piece of meadow between the closing worlds. 14–15s: the colors drain, only a heartbeat is left, and the gold ring closes. 15–16s: the impact frames. 16–18.5s: from far away, the worlds touch without a sound. 18.5–21.5s: they burst, and the player falls burning through the sky, back into the room.
   - **Light and air (3D):** real shadows with one main light at a time, light shafts, bloom and filmic colors (AgX), mist, dust between the worlds, clouds, motion blur, and a curtain of molten rock where the worlds touch. Both worlds are planets with land, water, clouds and glowing cracks. The flames of the fall are drawn around the player's own model, orange after a full hit and in the class color after a parry.
@@ -976,6 +1047,12 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
     - **Moon returns:** ice cracks across the sky, stones fall, then water, wind, a warm low chord and the bell again. It rings out for 1.8s in the game.
     - **Falling halves** splash when and where they land, on a channel of their own that is not lowered, so nothing splashes when nobody falls.
     - **Recordings:** assets/audio/moonless/ (sources in CREDITS.md), with clips the game already had. Until the score is ready, separate sounds play at the same moments.
+- **Reaper:** rusty iron over stone, wet cloth and a voice. 48 sounds and a charging hum (data/reaper/sounds.js), layered with free recordings (assets/audio/reaper/ with its CREDITS.md, data/reaper/recordings.js).
+  - **Voice:** he laughs only in Agony Divine, and his angry lines come with a growl.
+  - **Combos:** each step rings one note higher, quieter for clicks than for E. A finished combo closes with a scrape and a bell that get heavier up to the third in a row, a dropped one with a dull iron clank.
+  - **Blood:** a heavy drop into water at each mark, with a low tone below the full one.
+  - **Drink:** while charging, one, two, then three heartbeats, each deeper, and a ringing blade at the third level. Vanishing and landing sound heavier with each level. One thin scrape per cut, each a little higher than the last.
+  - **Agony Divine:** one score for each length (data/reaper/agonyScore.js): heartbeat, breath, a scream that breaks into laughter, the wind of the flight and near silence at the top.
 - **Enemies:** noticing the player, each windup (lunge, slash, projectile), feints, sidesteps, strikes (normal, red and gold versions), shots breaking on walls, and deaths. Pitch follows the tier: commons are high, Legends low, Zen lowest. A dying Legend's charge-up and explosion have their own sounds.
 - **Dungeon bosses:** recipes, loops and the sound of every move are in data/bossSounds.js. Each attack has three stages: a windup that grows until the hit, a release, and an extra hit sound in the boss's element when it lands. A release layers a sharp start, a body, low weight and a tail of debris. Signatures are the loudest, then red and gold releases, then normal ones, then windups. Boss sounds never drop below 70% loudness with distance. Each boss also has its own presence loop, roar (entrance and second phase), wall-hit sound and death.
   - Matt: creaking and splintering wood, stones and leaves. Roots groan underground before they erupt; bark knocks when it blocks and splinters when it breaks.
@@ -1034,9 +1111,9 @@ A contextual guide teaches the essentials while playing. When something happens 
 - **Sounds:** recipes in data/sounds.js, played with the master volume and mute. Card opens: a paper rustle and a soft wooden thock. Text: very quiet pen-scratch ticks, one every 3 characters. Spotlight: two airy glass notes. Continue: the page-turn sound. Freeze: a muffled time-stop sweep. Try-it success: the tutorial chime. Skip tip: a paper flick. Skip guide: a closing-book thud.
 - **Progress:** stored per save slot (see 13); saves made before the guide count as fully guided and show no moments.
 
-### 12.3 Moon Scroll
+### 12.3 Moon Scroll and Bandage Notes
 
-A second guide, only for the Ronin and only inside a run. It has its own texts, look and progress, separate from the first-run guide, and skipping that one does not touch it. Nothing mentions it before it is found.
+A second guide, only for special classes and only inside a run. Each such class has a book of its own (data/scrollBooks.js): the Ronin's Moon Scroll and the Reaper's Bandage Notes. The code in scroll/ is shared; chapters, drawings, colors, signs and what opens a chapter come from the class's `book.js`. What follows describes the Moon Scroll; the notes work the same way. It has its own texts, look and progress, separate from the first-run guide, and skipping that one does not touch it. Nothing mentions it before it is found.
 
 - **Finding it:** when a fourth cut hits for the first time, a pale page drifts out of the sheath and flies to the book button. From then on the character book has a Moon Scroll ribbon (ui/character/ScrollTab.js). It cannot be missed or lost.
 - **Chapters (data/katana/scrollChapters.js):** each opens by itself when its moment comes. If several are waiting, one opens every 3s. Chapters that are not open yet are not shown.
@@ -1063,6 +1140,25 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 - **Never in the way:** a new chapter makes the book button glow and plays one quiet note. It never pauses a fight or opens by itself. Unread chapters leave a small dot on the ribbon.
 - **Progress** belongs to the save slot (SaveSystem.saveScroll) and survives falling, reviving and new difficulties.
 
+**Bandage Notes (data/reaper/scrollChapters.js):** a strip of bandage comes loose when the third swing first hits, with notes he scratched on it himself.
+
+- **Combos (data/reaper/comboList.js, ui/character/ComboPage.js):** the first page of the notes, there from the start. It lists every combo with its buttons, what it does, the level it needs and its total damage to one enemy, also those the player has not reached yet. The totals come from the real combo code (scroll/ComboTotals.js), include owned minor upgrades and leave out the bonus against wounded enemies. The training yard opens from it with full blood.
+
+  | Chapter | Opens with | Practice goal |
+  |---|---|---|
+  | Swings | The first third swing that hits | 5 third swings |
+  | Blood | The first mark | Fill the blood 3 times |
+  | Drink | The first full blood | 3 full Drinks |
+  | Hook | The first gold attack faced | 3 perfect hooks |
+  | Open Wound | Laughing Reaper | 5 times |
+  | Butchery | The first open wound | 5 times |
+  | Payback | The first perfect dodge or hook with E | 3 times |
+  | The Floor | The first time at 30% HP by his own attacks | Drink from there twice |
+  | Encore | Crimson Psycho | 3 times |
+  | Dread | Crimson Psycho | Hit 5 trembling enemies |
+  | Agony Divine | Death | 6 combos during it |
+  | Again | Wound, Butchery and a full Drink in one fight, as Death | All three without being hit by red or gold |
+
 ## 13. Technical Plan
 
 **Stack**
@@ -1070,7 +1166,7 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 - HTML5 Canvas + vanilla JavaScript (ES modules), no engine, no build step
 - VS Code with the Live Server extension
 - Claude Code for development (rules in CLAUDE.md)
-- No engine, no build step and no dependencies; Node runs the checks in tools/. Everything is drawn with 2D canvas shapes, except three 3D scenes, which use the browser's own WebGL 2: Zen's ultimate, Morning and the class ultimates
+- No engine, no build step and no dependencies; Node runs the checks in tools/. Everything is drawn with 2D canvas shapes, except the 3D scenes, which use the browser's own WebGL 2: Zen's ultimate, Morning, the class ultimates and Agony Divine
 
 **Architecture**
 
@@ -1097,7 +1193,7 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 **Working notes**
 
 - Run the game with Live Server on index.html; it does not work from file://. Node is needed only for the checks in tools/.
-- Players see Swordsman, Archer, Summoner and Ronin, but the class ids stay `melee`, `ranged`, `summon` and `katana` so older saves keep working.
+- Players see Swordsman, Archer, Summoner, Ronin and Reaper, but the class ids stay `melee`, `ranged`, `summon`, `katana` and `scythe` so older saves keep working.
 - The dungeon enemy Caller was once named Summoner. Its file and id keep the old name, so old saves load.
 - After moving anything on a map, run tests/landscape.test.mjs: it checks that every camp, waypoint and the boss entrance can be reached.
 - World text (gate, entrance, door and prompt labels) is drawn in renderLabels, after the scenery and the player, never in renderArea. Scenery fades in front of anything returned by keptInView: gates, Zen's entrance and dropped crystals. Labels, marks and key prompts in Zen's room pick a spot the HUD does not cover (ui/ClearSpot.js, hud.zones).
@@ -1107,6 +1203,7 @@ A second guide, only for the Ronin and only inside a run. It has its own texts, 
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/moves/index.html is the move lab: it plays every Ronin move at full, half and frame-by-frame speed, with sound, beside another class.
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
+- tools/reaper/index.html shows still pictures of Agony Divine: the three eyes, the figure and the world.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
 - tools/balance.mjs compares the damage of every class build. Class ids after it limit the run, for example `node tools/balance.mjs melee`. With `levels` it plays every class badly, decently and masterfully instead.
 - Tests check scenes and other big objects with `assert.ok(x === null)`, never `assert.equal`: a failed `assert.equal` prints the whole game as text and can fill the computer's memory.
@@ -1170,6 +1267,17 @@ cinematics/
   StoryVoice.js
   EchoScene.js
   MercyWait.js
+  agony/
+    shaders/
+      eye.js
+      figure.js
+      finish.js
+      flight.js
+      world.js
+    AgonyFlat.js
+    AgonyPicture.js
+    AgonyScene.js
+    EyeLids.js
   ending/
     EndingDirector.js
     EndingScene.js
@@ -1370,13 +1478,16 @@ cinematics/
         HeroAura.js
         HeroGear.js
         HeroModel.js
+        HoodHead.js
         KatanaDress.js
         BookModel.js
         KatanaHead.js
         KatanaModel.js
         PaintedBall.js
         PartShape.js
+        ReaperDress.js
         Rocks.js
+        ScytheModel.js
         Shapes.js
         Slabs.js
         StaffModel.js
@@ -1449,6 +1560,8 @@ data/
   quests.js
   questText.js
   residents.js
+  scrollBooks.js
+  scrollChapters.js
   settlements.js
   worldmap.js
   characterTabs.js
@@ -1509,6 +1622,34 @@ data/
   song.js
   storySounds.js
   storyText.js
+  reaper/
+    agony.js
+    agonyScore.js
+    blood.js
+    book.js
+    card.js
+    cards.js
+    chains.js
+    class.js
+    combat.js
+    comboList.js
+    figure.js
+    final.js
+    glyphs.js
+    looks.js
+    model.js
+    motion.js
+    paths.js
+    recordings.js
+    scroll.js
+    scrollChapters.js
+    scrollScenes.js
+    scythe.js
+    senses.js
+    signs.js
+    slashes.js
+    sounds.js
+    temper.js
   worldEnd/
     boulders.js
     endOfWorld.js
@@ -1569,6 +1710,7 @@ data/
     storm.js
     war.js
   katana/
+    book.js
     card.js
     cards.js
     class.js
@@ -1663,6 +1805,16 @@ effects/
     SlashCut.js
     StillWorld.js
     ThreadSnap.js
+  reaper/
+    BandageDrift.js
+    BloodGround.js
+    BloodSpikes.js
+    BloodSpray.js
+    ComboSign.js
+    DrinkVisual.js
+    ReaperArt.js
+    ReaperGhost.js
+    VanishSmear.js
 entities/
   Bird.js
   Campfire.js
@@ -1701,6 +1853,7 @@ entities/
   Player.js
   Projectile.js
   RangedPlayer.js
+  ReaperPlayer.js
   Resident.js
   Staff.js
   SummonPlayer.js
@@ -1714,9 +1867,13 @@ entities/
     BloodScent.js
     Bloodrage.js
     ClassPassive.js
+    Dread.js
     Guardian.js
+    Hysterics.js
     LongShot.js
+    NotDoneYet.js
     Oathguard.js
+    Scent.js
     Shatter.js
     WildfireHeart.js
     ZephyrDraw.js
@@ -1724,8 +1881,23 @@ entities/
     FallingPetal.js
     Unseen.js
     Zanshin.js
+  reaper/
+    BloodDrops.js
+    ComboChain.js
+    Drink.js
+    HookSwing.js
+    ReaperBody.js
+    ReaperFigure.js
+    ReaperIcon.js
+    ReaperMotion.js
+    ReaperPose.js
+    Scythe.js
+    ScytheShape.js
+    SpilledBlood.js
+    Temper.js
   skills/
     Aegis.js
+    Bloodletting.js
     ClassSkill.js
     Earthsplitter.js
     Flicker.js
@@ -1736,6 +1908,7 @@ entities/
     Undertow.js
     Wildfire.js
   ultimates/
+    AgonyDivine.js
     BeastUltimate.js
     Cinderfall.js
     EyeOfTheStorm.js
@@ -1881,12 +2054,20 @@ render/
   CampLeftovers.js
   MoonShape.js
 scroll/
+  BloodSign.js
   InkFoe.js
+  KatanaNotes.js
+  MoonSign.js
+  PageWatcher.js
+  ComboTotals.js
+  ReaperNotes.js
+  ReaperWatcher.js
   ScrollPaper.js
   ScrollRecord.js
   ScrollStage.js
   ScrollText.js
   ScrollWatcher.js
+  StageAgony.js
   StageCamera.js
   StageInput.js
   StageNight.js
@@ -1916,6 +2097,7 @@ systems/
   Fullscreen.js
   GateSystem.js
   QuestSystem.js
+  TargetLock.js
   TitleEffect.js
   TotemGuard.js
   SettlementSystem.js
@@ -1967,6 +2149,7 @@ systems/
   Song.js
   StoryProgress.js
   StorySpots.js
+  WoundSystem.js
 tutorial/
   BossPreview.js
   CheckpointTrack.js
@@ -2006,6 +2189,7 @@ ui/
   LoadingScreen.js
   QuestPanel.js
   ChapterCard.js
+  SpilledBar.js
   TitleCard.js
   MapIcons.js
   SurgeRing.js
@@ -2073,6 +2257,7 @@ ui/
     StatsTab.js
     CompanionTab.js
     MemoriesTab.js
+    ComboPage.js
     ScrollTab.js
 world/
   Biome.js
@@ -2115,6 +2300,12 @@ The original order the game was built in. All of it is done; later work is liste
 
 ## 15. Open Items
 
+- The Reaper in real play. Everything was measured, tested with random bots and looked at in pictures, but nobody has played him by hand or heard him yet:
+  - His laughs, scream and growls, which are free recordings: whether they sound like a maniac or silly, and whether they get tiring
+  - Whether the combos feel good to press, and whether dropping one feels like the player's own fault
+  - Whether Dread makes camps too easy (letting the others find their courage about 5s after a fight starts is the first thing to try)
+  - Whether Agony Divine every 20s stays exciting, and whether its scenes read well in motion
+  - The plain class rewards skill only a little before level 20
 - The Ronin in real play. Everything was measured and looked at in pictures, but nobody has played it by hand or heard its sounds yet:
   - Whether filling the moon with cuts alone feels too slow against Commons, and whether crescent and half moons have their moments or waiting for a full one is always right
   - Whether 0.15s for a perfect parry is hard but fair, and whether losing the moon stings without making players give up a fight
@@ -2184,7 +2375,7 @@ Approved by the user on December 25, 2026, and started on December 26, 2026. It 
 **How it works today**
 
 - There is no touch input, and tapping the skill icons does not use them.
-- Everything aims at the mouse. Nothing picks targets by itself.
+- Everything aims at the mouse, except the Reaper, whose target lock picks and keeps an enemy (systems/TargetLock.js).
 - An ultimate locks in every enemy inside its area when Q is pressed and hits them all equally, with no priority. With nobody in the area it does not fire and keeps its charge.
 
 | Ultimate | Area | Aiming away from the enemies |
@@ -2199,9 +2390,11 @@ Approved by the user on December 25, 2026, and started on December 26, 2026. It 
 | Stillwater | 760 × 340 px lane toward the cursor | Misses |
 | One Heart | 340 px around the player | Still hits, because aim does not matter |
 | Moonless Night | 420 px around the player | Still hits, because aim does not matter |
+| Agony Divine | Himself, with an enemy within 700 px | Still works, because aim does not matter |
 
 - **Summoner:** a tap on Call or Rush picks its spot with the same order. Trade Places needs no aim.
 - **Mage:** a tap on the heavy attack, Wildfire or Undertow picks its spot with the same order. Blink needs no aim.
+- **Reaper:** already aims by himself with his target lock, in the order above. Tapping an enemy would switch it. Hook, Drink and Agony Divine need no aim.
 - **Ronin:** a tap on the heavy attack charges to the highest phase the moon allows and aims by itself; holding chooses the phase and dragging aims. Flicker goes toward the chosen enemy. The Moon Scroll already works with taps only.
 
 **Where to build it:** `aim()` in `entities/ultimates/Ultimate.js` and `aimPoint` and `aimAngle` in `entities/Player.js` decide where everything goes, so choosing a target there covers every skill.

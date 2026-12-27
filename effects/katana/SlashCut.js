@@ -6,8 +6,8 @@ const DEGREES = Math.PI / 180;
 const STEPS = 34;
 
 export class SlashCut {
-  constructor({ x, y, angle, reach, shape, anchor = null, seed = 1, strength = 1, wait = 0 }) {
-    Object.assign(this, { x, y, angle, reach, shape, anchor, strength });
+  constructor({ x, y, angle, reach, shape, anchor = null, seed = 1, strength = 1, wait = 0, colors = SLASH_COLORS }) {
+    Object.assign(this, { x, y, angle, reach, shape, anchor, strength, colors });
     this.age = (anchor ? -shape.lead : 0) - wait;
     const random = new SeededRandom(seed);
     this.from = shape.sweep[0] * DEGREES;
@@ -16,7 +16,7 @@ export class SlashCut {
     this.strands = Array.from({ length: shape.strands }, (_, index) => this.strand(index, random));
     this.streaks = Array.from({ length: shape.smear.streaks }, (_, index) => this.streak((index + 0.5) / shape.smear.streaks, random));
     this.splashes = Array.from({ length: 3 }, () => ({ from: random.range(0.02, 0.12), long: random.range(0.05, 0.13), at: random.range(0.15, 0.85), wide: random.range(0.04, 0.09) }));
-    this.dust = new Dust(Array.from({ length: Math.round(shape.dust * strength) }, () => this.flake(random)));
+    this.dust = new Dust(Array.from({ length: Math.round(shape.dust * strength) }, () => this.flake(random)), undefined, colors);
   }
 
   get alive() {
@@ -133,9 +133,9 @@ export class SlashCut {
     const depth = thick * this.opened;
     this.place(ctx, () => {
       ctx.globalAlpha = glow * left * this.strength;
-      ctx.fillStyle = lit ? SLASH_COLORS.silver : SLASH_COLORS.violet;
+      ctx.fillStyle = lit ? this.colors.silver : this.colors.violet;
       this.ribbon(ctx, this.torn(0), 1, (t) => -9 * this.bulge(t), (t) => depth * 1.5 * this.bulge(t));
-      ctx.fillStyle = SLASH_COLORS.ink;
+      ctx.fillStyle = this.colors.ink;
       this.renderInk(ctx, depth, ink * left ** 0.6);
       if (this.age < smear.time) this.renderSmear(ctx, smear);
       this.strands.forEach((strand) => this.renderStrand(ctx, strand, depth, left));
@@ -164,7 +164,7 @@ export class SlashCut {
       const to = streak.to - back;
       if (to - from < 0.05) return;
       const swell = (t) => width * ((t - from) / (to - from)) ** 1.4 * Math.min(1, (to - t) / 0.03);
-      ctx.fillStyle = SLASH_COLORS[tone];
+      ctx.fillStyle = this.colors[tone];
       ctx.globalAlpha = opacity * left * this.strength;
       this.ribbon(ctx, from, to, (t) => deep * depth - swell(t), (t) => deep * depth + swell(t));
     });
@@ -174,7 +174,7 @@ export class SlashCut {
     const eaten = this.torn(strand.late);
     const from = strand.from + (strand.to - strand.from) * eaten;
     if (from >= strand.to) return;
-    ctx.fillStyle = SLASH_COLORS[strand.tone];
+    ctx.fillStyle = this.colors[strand.tone];
     ctx.globalAlpha = Math.min(1, 0.35 + left) * this.strength;
     const half = strand.width * depth * 0.62 * (0.35 + 0.65 * left);
     const middle = (t) => depth * strand.depth * this.bulge(t);
@@ -194,13 +194,13 @@ export class SlashCut {
     const left = Math.min(1, 1 - this.age / life);
     this.place(ctx, () => {
       if (left > 0) {
-        ctx.fillStyle = SLASH_COLORS.core;
+        ctx.fillStyle = this.colors.core;
         ctx.globalAlpha = Math.min(1, left * 1.5) * this.strength;
         this.ribbon(ctx, this.torn(0) * 0.98, 1, (t) => -1.5 * this.bulge(t), (t) => (1 + 2.4 * left) * this.bulge(t));
       }
       const share = Math.max(0, this.age / (life + thread));
       const drift = 3 + 9 * share;
-      ctx.fillStyle = SLASH_COLORS.lilac;
+      ctx.fillStyle = this.colors.lilac;
       ctx.globalAlpha = 0.7 * (1 - share) ** 1.2 * this.strength;
       this.ribbon(ctx, 0.1 + share * 0.62, 0.99, (t) => -drift - 0.65 * this.bulge(t), (t) => -drift + 0.65 * this.bulge(t));
       if (this.age >= 0) this.dust.render(ctx);

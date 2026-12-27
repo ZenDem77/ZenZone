@@ -3,6 +3,7 @@ import { BEASTS } from './beasts.js';
 import { PathText } from '../ui/character/PathText.js';
 import { MAGE_CARDS } from './mage/cards.js';
 import { KATANA_CARDS } from './katana/cards.js';
+import { REAPER_CARDS } from './reaper/cards.js';
 
 const seconds = (value) => `${value}s`;
 const pixels = (value) => `${value} px`;
@@ -18,6 +19,7 @@ const heavyStats = (heavy, range) => [['Full charge', seconds(heavy.chargeTime)]
 
 const CARDS = {
   katana: KATANA_CARDS,
+  scythe: REAPER_CARDS,
   mage: MAGE_CARDS,
   melee: ({ attack }) => ({
     attack: { title: 'Sword swing', description: 'Sweep your sword in an arc toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
@@ -47,7 +49,7 @@ export function skillCards(player, simple = false) {
   const { dash, heal } = CONFIG;
   const cards = CARDS[classDef.id](classDef);
   const heavy = player.heavy.settings;
-  const ability = (slot, source) => (source ? [{ slot, title: source.settings.name, cooldown: seconds(source.settings.cooldown), description: PathText.describe(source.settings, classDef, simple), stats: [] }] : []);
+  const ability = (slot, source) => (source ? [{ slot, title: source.settings.name, cooldown: source.settings.cooldown > 0 ? seconds(source.settings.cooldown) : 'None', description: PathText.describe(source.settings, classDef, simple), stats: [] }] : []);
   return [
     { slot: 'attack', cooldown: seconds(player.stat('attackSpeed')), ...(typeof cards.attack === 'function' ? cards.attack(heavy) : cards.attack) },
     { slot: 'heavy', title: 'Heavy attack', cooldown: heavy.cooldown > 0 ? seconds(heavy.cooldown) : 'None', ...cards.heavy(heavy, Boolean(player.beasts?.guardian)) },

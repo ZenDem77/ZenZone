@@ -1,4 +1,4 @@
-import { SCROLL_COLORS } from '../data/katana/scroll.js';
+import { KATANA_BOOK } from '../data/katana/book.js';
 import { SCROLL_PAGE } from '../data/katana/scrollPage.js';
 import { PictureShelf } from '../render/PictureShelf.js';
 import { SeededRandom } from '../render/SeededRandom.js';
@@ -6,8 +6,8 @@ import { SeededRandom } from '../render/SeededRandom.js';
 const EDGE = 16;
 
 export class ScrollPaper {
-  constructor(seed = SCROLL_PAGE.sheet.seed) {
-    this.seed = seed;
+  constructor(seed = SCROLL_PAGE.sheet.seed, { colors, wraps } = KATANA_BOOK) {
+    Object.assign(this, { seed, colors, wraps });
     this.sheets = new PictureShelf();
   }
 
@@ -27,7 +27,7 @@ export class ScrollPaper {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
     ctx.shadowBlur = 10;
     ctx.shadowOffsetY = 4;
-    ctx.fillStyle = SCROLL_COLORS.edge;
+    ctx.fillStyle = this.colors.edge;
     this.trace(ctx, outline);
     ctx.fill();
     ctx.restore();
@@ -36,7 +36,7 @@ export class ScrollPaper {
     ctx.clip();
     this.paint(ctx, width, height, random.fork(2));
     ctx.restore();
-    ctx.strokeStyle = SCROLL_COLORS.edge;
+    ctx.strokeStyle = this.colors.edge;
     ctx.lineWidth = 2;
     this.trace(ctx, outline);
     ctx.stroke();
@@ -62,11 +62,13 @@ export class ScrollPaper {
   }
 
   paint(ctx, width, height, random) {
+    const { colors, wraps } = this;
     const { fibers, washes } = SCROLL_PAGE.sheet;
-    const light = ctx.createRadialGradient(width * 0.5, height * 0.34, 20, width * 0.5, height * 0.42, height * 0.78);
-    light.addColorStop(0, SCROLL_COLORS.paper);
-    light.addColorStop(0.6, SCROLL_COLORS.deep);
-    light.addColorStop(1, SCROLL_COLORS.edge);
+    const reach = Math.max(height * 0.78, wraps ? width * wraps.lit : 0);
+    const light = ctx.createRadialGradient(width * 0.5, height * 0.34, 20, width * 0.5, height * 0.42, reach);
+    light.addColorStop(0, colors.paper);
+    light.addColorStop(0.6, colors.deep);
+    light.addColorStop(1, colors.rim ?? colors.edge);
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, width, height);
     for (let index = 0; index < washes; index++) {
@@ -74,13 +76,14 @@ export class ScrollPaper {
       const x = random.range(0, width);
       const y = random.range(0, height);
       const wash = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius);
-      const color = index % 2 ? SCROLL_COLORS.edge : SCROLL_COLORS.faint;
+      const color = index % 2 ? colors.edge : colors.faint;
       wash.addColorStop(0, `${color}22`);
       wash.addColorStop(1, `${color}00`);
       ctx.fillStyle = wash;
       ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
-    ctx.strokeStyle = SCROLL_COLORS.fiber;
+    if (wraps) this.wrap(ctx, width, height, random.fork(9));
+    ctx.strokeStyle = colors.fiber;
     ctx.lineWidth = 0.8;
     for (let index = 0; index < fibers; index++) {
       const x = random.range(0, width);
@@ -96,9 +99,48 @@ export class ScrollPaper {
     ctx.globalAlpha = 1;
   }
 
+  wrap(ctx, width, height, random) {
+    const { every, lean, stains, stain, tall } = this.wraps;
+    for (let y = -lean; y < height + every; y += every * random.range(0.85, 1.15)) {
+      const from = y + random.range(-6, 6);
+      const to = y + lean + random.range(-6, 6);
+      const shade = ctx.createLinearGradient(0, from, 0, from + 16);
+      shade.addColorStop(0, 'rgba(40, 24, 18, 0.26)');
+      shade.addColorStop(1, 'rgba(40, 24, 18, 0)');
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.moveTo(0, from);
+      ctx.lineTo(width, to);
+      ctx.lineTo(width, to + 16);
+      ctx.lineTo(0, from + 16);
+      ctx.fill();
+      ctx.strokeStyle = this.colors.line;
+      ctx.lineWidth = 1.1;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, from);
+      ctx.lineTo(width, to);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    for (let index = 0; index < stains; index++) {
+      const side = index % 2 ? width : 0;
+      const x = side + random.range(-36, 36);
+      const y = random.range(height * 0.1, height * 0.95);
+      const radius = random.range(30, 78) * Math.min(1, height / tall);
+      const spot = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      spot.addColorStop(0, `${stain}77`);
+      spot.addColorStop(0.72, `${stain}55`);
+      spot.addColorStop(0.82, `${stain}22`);
+      spot.addColorStop(1, `${stain}00`);
+      ctx.fillStyle = spot;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+  }
+
   border(ctx, width, height, random) {
     const inset = 9;
-    ctx.strokeStyle = SCROLL_COLORS.line;
+    ctx.strokeStyle = this.colors.line;
     ctx.lineCap = 'round';
     for (const [x1, y1, x2, y2] of [[inset + 14, inset, width - inset - 14, inset], [inset + 14, height - inset, width - inset - 14, height - inset], [inset, inset + 14, inset, height - inset - 14], [width - inset, inset + 14, width - inset, height - inset - 14]]) {
       let at = 0;

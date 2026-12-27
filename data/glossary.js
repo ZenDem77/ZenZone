@@ -59,8 +59,8 @@ export const GLOSSARY_TERMS = [
     id: 'parry',
     term: { standard: 'Parry', simple: 'Parry' },
     definition: {
-      standard: 'Swordsman and Ronin only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. Your blade stops it, the attacker is [[staggered|stagger]] for up to {parryStagger}s, and you get a [[dash]] charge back.',
-      simple: 'The Swordsman and the Ronin use Space against gold attacks. Press it as the ring closes.',
+      standard: 'Swordsman, Ronin and Reaper only. Press Space in the last {defendWindow}s before a [[gold attack]] lands. Your blade stops it, the attacker is [[staggered|stagger]] for up to {parryStagger}s, and you get a [[dash]] charge back.',
+      simple: 'The Swordsman, the Ronin and the Reaper use Space against gold attacks. Press it as the ring closes.',
     },
   },
   {
@@ -123,7 +123,7 @@ export const GLOSSARY_TERMS = [
     id: 'heavy attack',
     term: { standard: 'Heavy attack', simple: 'Big hit' },
     definition: {
-      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], the Summoner calls a [[beast]] to the cursor, the Mage sets off every [[mark]] there, and the Ronin makes one wide cut. Its [[cooldown]] is {heavyCooldown}s at most.',
+      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], the Summoner calls a [[beast]] to the cursor, the Mage sets off every [[mark]] there, the Ronin makes one wide cut, and the Reaper swings with all his weight. Its [[cooldown]] is {heavyCooldown}s at most.',
       simple: 'Hold the left button. Let go for a big hit.',
     },
   },
@@ -172,6 +172,7 @@ export const GLOSSARY_TERMS = [
     term: { standard: 'Charge', simple: 'Charge' },
     definition: {
       katana: { standard: 'Holding left mouse to power up a [[heavy attack]]. Let go to use it.', simple: 'Hold the button, then let go.' },
+      scythe: { standard: 'Holding left mouse to power up a [[heavy attack]]. Let go to use it.', simple: 'Hold the button, then let go.' },
       standard: 'Holding left mouse to power up a [[heavy attack]]. Charging starts after {tapThreshold}s of holding and is full after {chargeTime}s more. The bar under you shows the [[multiplier]].',
       simple: 'Hold the button. A bar fills under you.',
     },
@@ -181,6 +182,7 @@ export const GLOSSARY_TERMS = [
     term: { standard: 'Multiplier', simple: 'Multiplier' },
     definition: {
       katana: { standard: 'A number your [[damage]] is multiplied by. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.', simple: 'It makes a hit stronger. x2 means twice the damage.' },
+      scythe: { standard: 'A number your [[damage]] is multiplied by. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.', simple: 'It makes a hit stronger. x2 means twice the damage.' },
       standard: 'A number your [[damage]] is multiplied by. A full [[charge]] gives x{maxMultiplier}. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.',
       simple: 'It makes a hit stronger. x2 means twice the damage.',
     },
@@ -438,6 +440,7 @@ export const GLOSSARY_TERMS = [
     term: { standard: 'Penta Crystal', simple: 'Penta Crystal' },
     definition: {
       katana: { standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes. Use it for small class upgrades.' },
+      scythe: { standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes. Use it for small class upgrades.' },
       standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
       simple: 'Legends drop it sometimes. Use it for small class upgrades, or save {switchCost} to switch your path.',
     },

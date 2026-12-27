@@ -5,6 +5,7 @@ import { SummonPlayer } from '../entities/SummonPlayer.js';
 import { CLASS_PATHS } from './classPaths.js';
 import { MAGE_CLASS } from './mage/class.js';
 import { KATANA_CLASS } from './katana/class.js';
+import { REAPER_CLASS } from './reaper/class.js';
 
 const DOUBLE_CHEVRON = [
   { type: 'line', points: [[-0.6, -0.5], [-0.12, 0], [-0.6, 0.5]] },
@@ -161,6 +162,7 @@ export const CLASSES = [
   },
   MAGE_CLASS,
   KATANA_CLASS,
+  REAPER_CLASS,
 ];
 
 export function getClass(id) {

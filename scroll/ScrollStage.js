@@ -1,12 +1,13 @@
 import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { CONFIG } from '../data/config.js';
-import { SCROLL_COLORS } from '../data/katana/scroll.js';
 import { STAGE } from '../data/katana/scrollScenes.js';
+import { bookOf } from '../data/scrollBooks.js';
 import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { TimeSystem } from '../systems/TimeSystem.js';
 import { InkFoe } from './InkFoe.js';
+import { StageAgony } from './StageAgony.js';
 import { StageCamera } from './StageCamera.js';
 import { StageInput } from './StageInput.js';
 import { StageNight } from './StageNight.js';
@@ -18,6 +19,7 @@ export class ScrollStage {
   constructor(scene, reader, { width, height }) {
     this.scene = scene;
     this.reader = reader;
+    this.book = bookOf(reader.classDef.id);
     this.size = { width, height };
     this.projectiles = [];
     this.pointerOverUi = false;
@@ -57,12 +59,11 @@ export class ScrollStage {
     this.player.level = reader.level;
     this.player.setPath(scene.path?.(reader.path) ?? reader.path, reader.minorRank);
     this.player.hp = this.player.maxHp;
-    this.player.moon.set(scene.moon ?? 0);
+    this.book.notes.readyStage(this, scene);
     this.player.lastCombatAt = this.clock;
     this.aim = { x: x + 100, y };
-    this.enemies = (scene.foes ?? []).map(([foeX, foeY]) => new InkFoe(foeX, foeY, this.player));
+    this.enemies = (scene.foes ?? []).map(([foeX, foeY]) => new InkFoe(foeX, foeY, this.player, this.book.foe));
     this.player.aimAt(this.aim);
-    if (this.player.passive && scene.threads) Object.assign(this.player.passive, { stacks: scene.threads, until: this.clock + this.player.passive.settings.lasts });
     if (this.player.pathSkill) this.player.pathSkill.readyAt = -Infinity;
   }
 
@@ -99,7 +100,7 @@ export class ScrollStage {
 
   play(dt) {
     this.follow(dt);
-    this.player.hp = this.player.maxHp;
+    if (this.scene.hp === undefined) this.player.hp = this.player.maxHp;
     this.player.update(dt, this.clock, this.input, this.aim, this);
     this.enemies.forEach((foe) => foe.update(dt, this.clock, this));
     this.effects.updateGame(dt);
@@ -154,18 +155,18 @@ export class ScrollStage {
   }
 
   dash(x, y) {
-    this.note(SCROLL_COLORS.mark);
+    this.note(this.book.colors.note ?? this.book.colors.mark);
     this.input.steer(x, y);
     this.input.press('Mouse2', this.clock);
   }
 
   space() {
-    this.note(SCROLL_COLORS.mark);
+    this.note(this.book.colors.note ?? this.book.colors.mark);
     this.input.press('Space', this.clock);
   }
 
   skill() {
-    this.note(SCROLL_COLORS.mark);
+    this.note(this.book.colors.note ?? this.book.colors.mark);
     this.input.press(CONFIG.classUpgrades.key, this.clock);
   }
 
@@ -187,6 +188,10 @@ export class ScrollStage {
 
   ready() {
     if (this.player.pathSkill) this.player.pathSkill.readyAt = -Infinity;
+  }
+
+  agony() {
+    this.ultimateScene = new StageAgony(this);
   }
 
   nightfall() {
@@ -273,7 +278,7 @@ export class ScrollStage {
     else this.renderWorld(ctx, width, height);
     if (this.cover > 0) {
       ctx.globalAlpha *= this.cover;
-      ctx.fillStyle = SCROLL_COLORS.deep;
+      ctx.fillStyle = this.book.colors.night ?? this.book.colors.deep;
       ctx.fillRect(0, 0, width, height);
     }
     ctx.restore();
@@ -291,8 +296,8 @@ export class ScrollStage {
 
   renderLight(ctx, width, height) {
     const light = ctx.createRadialGradient(width / 2, height / 2, 10, width / 2, height / 2, width * 0.56);
-    light.addColorStop(0, STAGE.light.near);
-    light.addColorStop(1, STAGE.light.far);
+    light.addColorStop(0, this.book.light.near);
+    light.addColorStop(1, this.book.light.far);
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, width, height);
   }
@@ -300,7 +305,7 @@ export class ScrollStage {
   renderGround(ctx) {
     ctx.save();
     const base = ctx.globalAlpha;
-    ctx.strokeStyle = SCROLL_COLORS.faint;
+    ctx.strokeStyle = this.book.colors.faint;
     ctx.lineCap = 'round';
     ctx.lineWidth = STAGE.ground.line;
     for (const { x, y, long, bend, opacity } of this.strokes) {

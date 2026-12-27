@@ -1,52 +1,19 @@
-import { SCROLL_TEXT } from '../data/katana/scrollChapters.js';
-import { MOON } from '../data/katana/moon.js';
-import { KATANA_PATHS } from '../data/katana/paths.js';
+import { KATANA_BOOK } from '../data/katana/book.js';
+import { bookOf } from '../data/scrollBooks.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 
-const [PATH] = KATANA_PATHS;
-const [FINAL] = PATH.finals;
-const { senses } = PATH;
-const number = (value) => Number(value.toFixed(2));
-
 export class ScrollText {
   static values(player, extra = {}) {
-    const { attack, skill } = player.classDef;
-    const { heavy } = player;
-    const passive = player.passive?.settings ?? PATH.passive;
-    const flicker = player.pathSkill?.settings ?? PATH.next.skill;
-    const night = player.ultimate?.settings ?? FINAL.ultimate;
-    return {
-      restart: attack.restart,
-      crescentCut: number(heavy.multiplierOf(1)),
-      halfCut: number(heavy.multiplierOf(2)),
-      fullCut: number(heavy.multiplierOf(MOON.phases.length - 1)),
-      lungeWindow: attack.lunge.window,
-      lungeReach: attack.lunge.distance,
-      perfectWindow: skill.perfect,
-      perfectStun: skill.stun.perfect,
-      threadPct: number(passive.share * 100),
-      threadMost: passive.most,
-      threadTime: passive.lasts,
-      flickerReach: flicker.distance,
-      flickerCut: number(flicker.multiplier),
-      flickerUses: flicker.chain.uses,
-      flickerWindow: flicker.chain.window,
-      flickerExtraPct: number(flicker.chain.damage * 100),
-      nightReach: night.radius,
-      nightCut: night.multiplier,
-      senseLead: senses.zanshin.lead,
-      unseenReach: senses.unseen.reach,
-      ...extra,
-    };
+    return { ...bookOf(player.classDef.id).notes.values(player), ...extra };
   }
 
   static pick(entry, player, simple, extra = {}) {
     return TutorialText.pick(entry, simple, ScrollText.values(player, extra));
   }
 
-  static named(id, simple) {
-    return TutorialText.pick(SCROLL_TEXT[id], simple);
+  static named(id, simple, book = KATANA_BOOK) {
+    return TutorialText.pick(book.text[id], simple);
   }
 
   static title({ title }, simple) {
@@ -54,7 +21,7 @@ export class ScrollText {
   }
 
   static slipTime(player) {
-    return (player.pathSkill?.settings ?? PATH.next.skill).invincibility;
+    return bookOf(player.classDef.id).notes.slipTime?.(player) ?? 0;
   }
 
   static extras({ extra }, player) {

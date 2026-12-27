@@ -30,7 +30,15 @@ export class PauseMenu {
     this.saveButton = createButton('Save & Exit', 2, null);
     this.volumeControl = new VolumeControl(width / 2 + volume.right, this.panel.y + volume.y);
     this.musicControl = new MusicControl(width / 2 + volume.right, this.panel.y + volume.musicY);
+    this.talks = false;
     this.comfortControl = new ComfortControl(width / 2, this.panel.y + comfort.y);
+  }
+
+  suit(classId) {
+    const talks = getClass(classId)?.talks === true;
+    if (talks === this.talks) return;
+    this.talks = talks;
+    this.comfortControl = new ComfortControl(CONFIG.canvas.width / 2, this.panel.y + this.settings.comfort.y, talks);
   }
 
   get settings() {

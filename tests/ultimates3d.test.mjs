@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FINALS, arena, cast, hurt, left, play, prepare, quietly, withGl } from './helpers/solid.mjs';
+import { FINALS, STRIKES, arena, cast, hurt, left, play, prepare, quietly, withGl } from './helpers/solid.mjs';
 import { ImpactFrames } from '../cinematics/ultimates/ImpactFrames.js';
 import { CONFIG } from '../data/config.js';
 import { SOUNDS } from '../data/sounds.js';
@@ -14,7 +14,7 @@ import { InkFrames } from '../cinematics/ultimates/solid/InkFrames.js';
 import { Tempo } from '../cinematics/ultimates/Tempo.js';
 import { RuinShape } from '../cinematics/ultimates/solid/RuinShape.js';
 
-const COMMON = FINALS.filter(({ branch }) => !branch.finals[0].ultimate.solid.script.beats);
+const COMMON = STRIKES.filter(({ branch }) => !branch.finals[0].ultimate.solid.script.beats);
 const tempoOf = ({ branch }) => new Tempo(branch.finals[0].ultimate.solid.script.slow, SOLID_ULTIMATE.slow.steps);
 
 COMMON.forEach((entry) => {
@@ -108,7 +108,7 @@ COMMON.forEach((entry) => {
   });
 });
 
-FINALS.forEach((entry) => {
+STRIKES.forEach((entry) => {
   const { name } = entry.branch.finals[0].ultimate;
 
   test(`${name} never repeats a sound so fast that the game drops it`, () => {
@@ -352,7 +352,7 @@ test('leaving in the middle of a 3D ultimate brings the canvas back to its norma
 }));
 
 test('flying rocks never fill the picture when they pass the camera', () => withGl(() => {
-  FINALS.forEach((final) => {
+  STRIKES.forEach((final) => {
     const visit = arena(final);
     prepare(visit);
     cast(visit);
