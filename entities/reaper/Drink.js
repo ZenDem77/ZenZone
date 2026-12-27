@@ -25,6 +25,7 @@ export class Drink {
     this.spot = this.target ? { x: this.target.x, y: this.target.y } : { x: player.x + Math.cos(player.aimAngle) * reach, y: player.y + Math.sin(player.aimAngle) * reach };
     this.landing = this.target ? player.landingBehind(this.target, world, land) : this.spot;
     this.done = 0;
+    this.lines = [];
     this.struck = false;
     this.healed = false;
     this.owed = BLOOD.marks[phase - 1].share;

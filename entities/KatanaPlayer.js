@@ -165,6 +165,7 @@ export class KatanaPlayer extends Player {
   }
 
   mainTarget(targets, angle) {
+    if (targets.includes(this.lock.target)) return this.lock.target;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const off = ({ x, y }) => {
@@ -417,6 +418,7 @@ export class KatanaPlayer extends Player {
   renderHeavyPreview(ctx, clock, world) {
     this.moonLight.renderGround(ctx, this, world.cueFocus?.amount);
     this.heavyVisual.renderGround(ctx, this, clock, world);
+    super.renderHeavyPreview(ctx, clock, world);
   }
 
   renderFigure(ctx, clock, stunned) {

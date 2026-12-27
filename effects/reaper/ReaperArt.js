@@ -8,6 +8,7 @@ import { SlashCut } from '../katana/SlashCut.js';
 import { BloodGround } from './BloodGround.js';
 import { BloodSpikes } from './BloodSpikes.js';
 import { BloodSpray } from './BloodSpray.js';
+import { DrinkScar } from './DrinkScar.js';
 import { ReaperGhost } from './ReaperGhost.js';
 import { VanishSmear } from './VanishSmear.js';
 
@@ -77,12 +78,13 @@ export class ReaperArt {
     world.effects.gust(player.x, player.y, 60, 0.2);
   }
 
-  static drinkCut({ player, center, area, wild, done }, enemies, angle, last, world) {
+  static drinkCut({ player, center, area, wild, done, lines }, enemies, angle, last, world) {
     const { cut, ghost, shadow } = DRINK_ART;
     const reach = area * cut.reach * (last ? 1.1 : 0.8 + 0.2 * Math.sin(done * 2.1));
     const off = area * cut.off * Math.sin(done * 1.7);
     const middle = { x: center.x - Math.sin(angle) * off, y: center.y + Math.cos(angle) * off };
     const at = (side) => ({ x: middle.x + Math.cos(angle) * reach * side, y: middle.y + Math.sin(angle) * reach * side });
+    lines.push([at(-1), at(1)]);
     const settings = last ? REAPER_LINES.drinkLast : REAPER_LINES.drink;
     world.effects.add(new LineCut({ from: at(-1), to: at(1), settings, seed: KatanaArt.seed(), colors: REAPER_COLORS.drink, dust: last ? 12 : 4 }));
     const { moves, ...look } = ghost;
@@ -107,6 +109,10 @@ export class ReaperArt {
       if (full) ReaperArt.mark(enemy, Math.random() * Math.PI, REAPER_LINES.heavy, REAPER_COLORS.blood, world);
     }
     if (wild && full) world.effects.add(new BloodSpikes(center, area));
+    if (full && world.deathEffects) {
+      DrinkScar.leave(drink, KatanaArt.seed(), world);
+      world.sound('drinkGround', { at: center });
+    }
     const { color, line } = DRINK_ART.ghost;
     world.effects.add(new ReaperGhost(player, { life: 0.3, opacity: 0.4, color, line }));
   }

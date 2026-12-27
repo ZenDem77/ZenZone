@@ -73,7 +73,7 @@ Built numbers are in GDD §4.
 - **The loop:** Open Wound (6%) and Butchery (12%) fill the blood exactly once, then Drink.
 - **The decision:** wound a new enemy or finish the old one; drink half now or risk everything for a full one.
 - A click comes every 0.42s and an E cut every 0.45s. The combo restarts after 1.2s without an attack.
-- **Agreed: dashing never resets a combo.** The combo timer stops during a dash or parry, and afterwards he has a grace period of 1.5s to go on from the same step. `L L`, dash, `E E` is still Open Wound.
+- **Agreed: dashing never resets a combo.** The combo timer stops during a dash or parry, and afterwards he has a grace period of 2.5s (1.5s at first) to go on from the same step. Later agreed too: a perfect dodge or hook counts as a step, a cut cancelled by a dash is not lost, a red hit takes one step and a gold hit two (GDD §4). `L L`, dash, `E E` is still Open Wound.
 - Range 150 px and 160°; the third swing 160 px all around. The target takes full damage, everyone else 40%, and 35% from Drink.
 - Every cut of a skill is a real hit with its own damage number.
 

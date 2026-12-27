@@ -1,9 +1,7 @@
-import { TARGET_LOCK } from '../data/reaper/combat.js';
-
 const TAU = Math.PI * 2;
 
 export class TargetLock {
-  constructor(settings = TARGET_LOCK) {
+  constructor(settings) {
     this.settings = settings;
     this.reset();
   }

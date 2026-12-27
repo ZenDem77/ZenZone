@@ -33,13 +33,13 @@ export class ReaperPlayer extends Player {
     this.heavy = new MoonCharge(classDef.heavy, this.blood);
     this.heavyVisual = new DrinkVisual();
     this.chain = new ComboChain(classDef.attack);
-    this.lock = new TargetLock();
     this.temper = new Temper(this);
     this.sign = new ComboSign();
     this.body = new ReaperBody(this);
     this.now = -Infinity;
     this.queued = null;
     this.strikes = [];
+    this.unlanded = null;
     this.drift = null;
     this.drinking = null;
     this.hooked = null;
@@ -94,17 +94,11 @@ export class ReaperPlayer extends Player {
     return { ...shake, magnitude: Math.min(WILD.most, shake.magnitude * WILD.shake) };
   }
 
-  aimAt(point) {
-    super.aimAt(point);
-    const { target } = this.lock;
-    if (!target?.alive) return;
-    this.aimAngle = Math.atan2(target.y - this.y, target.x - this.x);
-    this.aimPoint = { x: target.x, y: target.y };
+  get lockFull() {
+    return this.blood.full;
   }
 
   update(dt, clock, input, aimPoint, world) {
-    if (this.sheltered) this.lock.reset();
-    else this.lock.update(this, aimPoint, world, clock);
     if (this.heavy.charging) this.chain.hold(clock);
     if (this.chain.expired(clock)) this.loseChain(clock, world);
     this.now = clock;
@@ -157,6 +151,7 @@ export class ReaperPlayer extends Player {
   }
 
   attack(clock, world) {
+    this.unlanded = this.chain.save();
     const { index, dropped, tired } = this.chain.click(clock);
     if (dropped) this.drop(clock, world);
     const { cuts, tired: rest } = this.attackConfig;
@@ -165,14 +160,16 @@ export class ReaperPlayer extends Player {
   }
 
   fireCut(clock, world) {
-    const { id, route, last, earns, title } = this.chain.cut(clock);
+    this.unlanded = this.chain.save();
+    const { id, carries = null, route, last, earns, title } = this.chain.cut(clock);
     const steps = id === 'pounce' ? null : [...this.chain.steps];
     const scale = this.stat('attackSpeed') / this.attackConfigBase;
     this.nextAttackAt = clock + CHAIN_INTERVAL * scale;
     this.counters.skills++;
-    const cut = id === LAST_CUT ? { ...CHAIN_CUTS[id], multiplier: this.pathSkill.settings.lastCut } : CHAIN_CUTS[id];
+    const own = id === LAST_CUT ? this.pathSkill.settings.lastCut : CHAIN_CUTS[id].multiplier;
+    const cut = { ...CHAIN_CUTS[id], multiplier: own + (carries ? CHAIN_CUTS[carries].multiplier : 0) };
     if (last) this.chain.finishRoute();
-    this.strike(cut, { attackType: 'skill', route, finishes: last, earns, title, steps, bleeds: true, id }, clock, world);
+    this.strike(cut, { attackType: 'skill', route, finishes: last, earns, title, steps, bleeds: true, carries, id }, clock, world);
   }
 
   get attackConfigBase() {
@@ -205,7 +202,21 @@ export class ReaperPlayer extends Player {
     if (reach > 0) this.startForcedMove(clock, direction, { distance: reach, duration: travel, easePower }, { heavyDash: true });
   }
 
+  takeBack(clock) {
+    if (!this.unlanded) return;
+    this.chain.restore(this.unlanded);
+    this.chain.stretch(clock, clock);
+    this.unlanded = null;
+  }
+
+  counterStep(world) {
+    if (this.path.length === 0 || !this.chain.counter()) return;
+    this.sign.step(this.chain.steps);
+    world.sound(COMBO_SIGN.counter);
+  }
+
   landStrike(cut, plan, angle, clock, world) {
+    this.unlanded = null;
     const reach = this.radius + cut.reach;
     const targets = world.enemies.filter((enemy) => enemy.alive && CombatSystem.circleInArc(this, angle, reach, cut.arcDegrees, enemy));
     const hit = this.slice(targets, { ...plan, multiplier: cut.multiplier, angle, mark: cut.mark }, clock, world);
@@ -217,6 +228,7 @@ export class ReaperPlayer extends Player {
     if (cut.opens) for (const enemy of hit.filter(({ alive }) => alive)) this.wound(enemy, world);
     if (plan.steps && this.path.length > 0) this.tellStep(plan.steps, world);
     if (plan.bleeds) this.spill(clock, world);
+    if (plan.carries) this.spill(clock, world);
     if (plan.route === undefined) this.scroll?.onSwing(plan);
     if (plan.finishes) this.finish(plan, clock, world);
   }
@@ -391,8 +403,10 @@ export class ReaperPlayer extends Player {
     const { defend } = this;
     this.perfect = defend?.stance === true && defend.elapsed <= SCYTHE_HOOK.perfect + CONFIG.loop.timeEpsilon;
     super.rewardDefense(clock, world);
+    this.takeBack(clock);
     this.chain.hold(clock);
     this.chain.pay(clock);
+    this.counterStep(world);
     this.scroll?.onHook(this.perfect);
   }
 
@@ -427,6 +441,7 @@ export class ReaperPlayer extends Player {
     super.onDashAvoid(attackType, clock, world);
     if (attackType === 'normal' || this.counters.dodges[attackType] === before) return;
     this.chain.pay(clock);
+    this.counterStep(world);
     this.scroll?.onDodge(attackType);
   }
 
@@ -434,6 +449,7 @@ export class ReaperPlayer extends Player {
     super.startDash(time, direction, timeScale);
     this.strikes = [];
     this.drift = null;
+    this.takeBack(time);
     this.chain.hold(time + CONFIG.dash.duration);
     if (!this.heavy.charging) this.body.dash(time, Math.atan2(direction.y, direction.x));
   }
@@ -447,15 +463,27 @@ export class ReaperPlayer extends Player {
       world.sound('bloodLost');
     }
     this.scroll?.onHurt(type, lost);
-    if (type !== 'red' && type !== 'gold') return;
-    const inCombo = this.chain.open;
-    this.chain.end();
-    if (inCombo && this.path.length > 0) {
+    const slips = this.attackConfig.slips[type];
+    this.unlanded = slips ? null : this.unlanded;
+    if (!slips || !this.chain.open) return;
+    if (this.chain.slip(slips, clock)) {
+      if (this.path.length === 0) return;
+      this.sign.slip(this.chain.steps);
+      world.sound(COMBO_SIGN.slip);
+      return;
+    }
+    if (this.path.length > 0) {
       this.sign.drop();
       world.sound(COMBO_SIGN.drop);
       this.passive?.onDrop(clock);
       this.temper.onHurt(clock, world);
     }
+  }
+
+  applyStagger(clock, duration, options) {
+    super.applyStagger(clock, duration, options);
+    this.chain.hold(clock + duration);
+    this.chain.stretch(clock, clock + duration);
   }
 
   updateWeapon(clock, world) {
@@ -481,6 +509,7 @@ export class ReaperPlayer extends Player {
   dropAttack() {
     super.dropAttack();
     this.strikes = [];
+    this.unlanded = null;
     this.drift = null;
     this.queued = null;
     if (this.forcedMove?.heavyDash && !this.drinking) this.forcedMove = null;
@@ -489,12 +518,12 @@ export class ReaperPlayer extends Player {
   resetMotion() {
     super.resetMotion();
     this.strikes = [];
+    this.unlanded = null;
     this.drift = null;
     this.queued = null;
     this.drinking = null;
     this.hooked = null;
     this.chain.reset();
-    this.lock.reset();
     this.temper.reset();
     this.sign.reset();
     this.notDoneYet?.reset();
@@ -539,7 +568,6 @@ export class ReaperPlayer extends Player {
 
   updateRealtime(realDt, clock, world) {
     super.updateRealtime(realDt, clock, world);
-    this.lock.updateRealtime(realDt, this.blood.full);
     this.sign.update(realDt, this, world.enemies);
     this.temper.updateRealtime(realDt);
     this.scent?.updateRealtime(realDt, world);
@@ -554,7 +582,7 @@ export class ReaperPlayer extends Player {
 
   renderHeavyPreview(ctx, clock, world) {
     this.heavyVisual.renderGround(ctx, this, clock, world);
-    if (!this.sheltered) this.lock.render(ctx);
+    super.renderHeavyPreview(ctx, clock, world);
     this.scent?.render(ctx, world.camera.visibleBounds(), world);
   }
 

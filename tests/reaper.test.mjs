@@ -395,7 +395,7 @@ test('blood, scenes and the rest of his state survive a save', () => {
   near(other.player.notDoneYet.readyAt - other.game.clock, 50, 'rest', 1e-3);
 });
 
-test('red and gold hits wash blood away and end the combo', () => {
+test('red and gold hits wash blood away and end a combo of one step', () => {
   for (const [type, left] of [['normal', 0.15], ['red', 0.09], ['gold', 0]]) {
     const setup = arena(LAUGHING, { blood: 0.18 });
     foe(setup, 90);
@@ -434,5 +434,30 @@ test('every class and minor rank fights for a minute without an error', () => {
     }
     assert.ok(setup.player.alive);
     assert.ok(Number.isFinite(setup.player.x + setup.player.blood.share + setup.player.hp));
+  }
+});
+
+test('only DRAIN! breaks the ground, with one crack per cut that stays in its area and then fades', () => {
+  for (const [blood, seconds, broken] of [[0.06, 0.5, false], [0.12, 0.7, false], [0.18, 1, true]]) {
+    const setup = arena(DEATH, { blood });
+    const { state, player } = setup;
+    const enemy = foe(setup, 120);
+    const names = [];
+    const { sound } = state;
+    state.sound = (name, ...rest) => { names.push(name); return sound.call(state, name, ...rest); };
+    hold(setup, seconds);
+    wait(setup, 1 / 60);
+    const { drinking } = player;
+    for (let left = 120; player.drinking && left > 0; left--) wait(setup, 1 / 60);
+    const [scar, dust] = state.deathEffects.craters;
+    assert.equal(Boolean(scar && dust), broken, `${blood} blood`);
+    assert.equal(names.includes('drinkGround'), broken);
+    if (!broken) continue;
+    assert.equal(drinking.lines.length, 9);
+    for (const point of drinking.lines.flat()) assert.ok(Math.hypot(point.x - enemy.x, point.y - enemy.y) < drinking.area * 1.12);
+    wait(setup, 1);
+    assert.equal(state.deathEffects.craters.length, 2);
+    wait(setup, 2.5);
+    assert.equal(state.deathEffects.craters.length, 0);
   }
 });

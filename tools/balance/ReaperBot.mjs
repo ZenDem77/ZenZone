@@ -9,8 +9,30 @@ export class ReaperBot extends DuelBot {
   constructor(...setup) {
     super(...setup);
     this.keys = [];
+    this.played = [];
+    this.clever = this.skill.answers > 0.5;
     this.wants = this.skill.answers < 0.5 ? 2 : 3;
     this.drops = this.skill.answers < 0.5 ? DROPS.badly : this.skill.answers < 0.9 ? DROPS.decently : DROPS.mastered;
+  }
+
+  regain(count) {
+    if (!this.clever) return;
+    for (let left = count; left > 0 && this.played.length > 0; left--) this.keys.unshift(this.played.pop());
+    this.keptUntil = this.clock + 2.5;
+  }
+
+  answer() {
+    const { plan, player } = this;
+    const cut = Boolean(player.unlanded);
+    super.answer();
+    if (plan && !this.plan && cut) this.regain(1);
+  }
+
+  sendAttack() {
+    const { attack, player } = this;
+    const { wounds } = player.counters;
+    super.sendAttack();
+    if (attack && !this.attack && player.counters.wounds > wounds) this.regain(player.attackConfig.slips[attack.type]);
   }
 
   useSkill() {
@@ -48,9 +70,12 @@ export class ReaperBot extends DuelBot {
         return;
       }
       this.keys = [...this.route()];
+      this.played = [];
     }
     if (clock < player.nextAttackAt - 0.03) return;
+    if (this.clever && player.chain.gift && player.chain.clicks >= 2 && this.keys[0] === 'E' && this.keys.length > 1) this.played.push(this.keys.shift());
     const key = this.keys.shift();
+    this.played.push(key);
     if (random() < this.drops) this.keys = [];
     this.press(key === 'L' ? 'Mouse0' : 'KeyE');
     this.keptUntil = clock + 1.6;

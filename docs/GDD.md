@@ -130,14 +130,14 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   | Full | 0.85s | ×4.5 | 340 px, 240° | 0.5s |
 
 - **Parry and perfect parry (Space):** §6.2.
-- **Several enemies:** cuts and Moon Draw hit the enemy closest to the aim line fully, Flicker the one closest to the cursor, and every other one for 45%. The ultimate hits everyone equally.
+- **Several enemies:** the marked enemy takes full damage from cuts, Moon Draw and Flicker, and every other one 45%. If the marked one is out of reach, the enemy closest to the aim line takes full damage. The ultimate hits everyone equally.
 - **Three senses (level 20, together with Unbroken; numbers in data/katana/senses.js).** None of them raises a stat:
   - **Zanshin (entities/passives/Zanshin.js):** 0.25s before an enemy starts its attack, a glint in the attack's color crosses its face, a thread of light runs there from the sheath and the guard clicks. Normal attacks glint faintly in white, and **a feint shows no glint**. It reads one enemy at a time: the first to decide, or the one aimed at when two decide within 0.12s. For this, enemies decide earlier (ai/Foresight.js). Bosses do so inside their pauses and keep their pace; between the quick moves of a combo the glint comes as early as the pause allows. The sensed normal enemy starts 0.25s later and keeps moving meanwhile. The warning itself and the timing of a parry stay the same. It works on Zen's normal attacks and combos, not on skills or ultimates.
   - **Unseen (entities/passives/Unseen.js):** enemies other than bosses never notice the player until he strikes. The enemy he hits and everyone within 300 px of it join the fight, and forget him once they have walked home. It works in dungeons too. Quest enemies that attack in waves or attack someone else, and the Legend a whistle calls, still come for him.
   - **Falling Petal (entities/passives/FallingPetal.js):** a normal, red or gold hit that lands while Moon Draw is charging is dodged by itself, up to twice per charge. He slips 58 px aside, takes no damage and keeps the charge. Hits within 0.2s count as the same one. It gives no moon, no Unbroken and no Flicker reset, and does not help against blue attacks or Zen's ultimate.
 - **What stays quiet:** Class Select, the menu's lessons, the glossary, tips and the first-run guide say nothing about the moon, and nothing shows that something is left out (ownGuide in the class entry, tests/hidden.test.mjs). Inside a run, the Moon Scroll teaches the class (§12.3).
 
-**Reaper:** a laughing maniac with a scythe whose fighting is far more exact than he looks. He spills his own blood in the right combos, tears enemies open and drinks it back. Like the Ronin he rewards skill: measured against one enemy, a finished Death deals about 82% of a normal class's damage when played badly, 124% decently and 127% mastered; against five it is 78%, 107% and 111%. The plain class rewards it little (about 101%), because its combos start at level 20. Drink stays at about 40% of his damage or less. Numbers are in data/reaper/.
+**Reaper:** a laughing maniac with a scythe whose fighting is far more exact than he looks. He spills his own blood in the right combos, tears enemies open and drinks it back. Like the Ronin he rewards skill: measured against one enemy, a finished Death deals about 82% of a normal class's damage when played badly, 119% decently and 124% mastered; against five it is 76%, 107% and 108%. The plain class rewards it little (about 101%), because its combos start at level 20. Drink stays at about 40% of his damage or less. Numbers are in data/reaper/.
 
 - **Spilled blood (entities/reaper/SpilledBlood.js, data/reaper/blood.js):** HP he spends stays on the HP bar as a dark part (ui/SpilledBar.js), up to 18% of max HP, with marks at 6%, 12% and at full. Drops circle him and show the same. It never fades with time, is part of the saved moment and empties on death.
 
@@ -149,7 +149,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   | Hit by red, hit by gold | Half of it, all of it |
 
 - **The floor:** his own attacks and bleeding never take him below 30% HP. Down there they are free and take half as much blood from the enemy instead, so he can always heal back up.
-- **Combos (entities/reaper/ComboChain.js, numbers in data/reaper/combat.js and chains.js).** What E does depends on the clicks before it. A click comes every 0.42s, an E cut every 0.45s, and 1.2s without an attack starts over. A dash or a hook never does: the combo waits and can go on for 1.5s afterwards.
+- **Combos (entities/reaper/ComboChain.js, numbers in data/reaper/combat.js and chains.js).** What E does depends on the clicks before it. A click comes every 0.42s, an E cut every 0.45s, and 1.2s without an attack starts over. A dash or a hook never does: the combo waits and can go on for 2.5s afterwards.
 
   | Level | Input | Name | Damage |
   |---|---|---|---|
@@ -158,9 +158,13 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   | 20 | One click, E | Carve: a quick cut, and the next click is the second one | ×0.5 |
   | 20 | Two clicks, E twice | Open Wound: the enemy takes 20% more damage from him for 12s. The next click is the second one | ×0.65 each |
   | 20 | Three clicks, E three times | Butchery | ×0.85, ×0.85, ×0.95 |
-  | 20 | Perfect dodge or hook, then E twice | Payback: Open Wound without the clicks | as above |
+  | 20 | Perfect dodge or hook, then E twice within 2.5s | Payback: Open Wound without the clicks | as above |
   | 50 | A finished combo, a full Drink, then E three times within 3s | Encore: Butchery without the clicks | as above |
 
+- **Defending inside a combo (ComboChain.js, tests/reaperCounter.test.mjs):**
+  - **A counter is a step (from level 20):** a perfect dodge of a red or gold attack, or a hook, during a combo takes the place of one E. After two clicks one E opens the wound, and after three clicks two E's finish Butchery. The next cut carries the damage and the blood of the one it skipped, so countering never costs damage. The finishing cut always has to be pressed. One step can wait at a time, and it shows as a small bone diamond among the combo marks, with its own sound.
+  - **No wasted cuts:** a dash or a hook before a click or a cut lands gives that step back.
+  - **Hits take steps (slips in data/reaper/combat.js):** a red hit takes one step, a gold hit two, a waiting counter first. The lost marks break, and the combo waits until 2.5s after the stun. It is only dropped when no step is left. An unfinished Payback or Encore can then be started again. Normal and blue hits take none.
 - **Spamming does not pay:** from level 20, clicks after a third swing that no E combo followed deal 40% less, until a combo is finished or 3s pass without a click. E alone wounds nobody, gives no Hysterics and opens no Encore. Measured on a still dummy, only clicks or only E give at most 45% of the full route's damage, and at most 60% together with Drink. Charging Drink never counts as dropping a combo.
 - **Drink (heavy attack, entities/reaper/Drink.js):** always ready. He vanishes, cuts the target from every side and lands behind it. Every hit is real, with its own small shake and its own number, fanned out. He cannot be hurt while gone. If a wounded enemy is hit, he heals 3% more, once per Drink.
 
@@ -174,12 +178,13 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   Letting go early spends only the blood of the level reached.
   - **Charging (effects/reaper/DrinkVisual.js):** a circle on the target starts tiny, creeps outward and snaps to each level's real size with a jolt, a small shake and more blood rushing in. The blade fills with blood, and the surroundings darken and go quiet.
   - **Drain only:** on release the fight stands still for 0.22s while the camera rushes in to his eye (2.7×, less with a lower Screen Shake setting). He vanishes as it snaps back out. Nothing can hit the player meanwhile.
+  - **Drain breaks the ground (effects/reaper/DrinkScar.js, ground in data/reaper/slashes.js):** when he lands, the ground tears open like after a 3D ultimate, but smaller: a crater under the target and one crack along each of his nine cuts, the last one the widest, with rubble, dust and red motes. The cracks open outward in 0.12s, glow blood red, cool, and are gone after about 3s. They stay inside the area Drain hits, so they grow with it during Agony Divine. It is only for looks, lies below fighters and warnings, and stops at rocks, water and the edge of the map. Breaking rock is heard with it.
   - **Names:** *Sip*, *Gulp* and *DRAIN!* appear above the target when he lands.
 - **Full blood is noticed without looking at him (systems/TargetLock.js):** the brackets around the marked enemy snap tight, turn thick, beat and drip until the blood is used. A pale ring also sweeps 230 px over the ground around him, for when there is no target.
 - **Combo signs (effects/reaper/ComboSign.js, data/reaper/signs.js), from level 20:** every combo step that hits adds a small mark beside him, a slash for a click and a drop for E. A finished combo writes its name with a counter for combos in a row (Open Wound, Butchery, Payback, Encore). A dropped one breaks the marks and writes a gray *Dropped*. The signs move to a side where they cover no enemy, name or HP bar. Tired clicks and lone Pounces give no marks.
 
 - **Several enemies:** the target takes full damage, others 40%, and 35% from Drink.
-- **Target lock (systems/TargetLock.js):** he turns to the marked enemy by himself, with a step of up to 40 px to stay in reach. It picks the enemy he is fighting, then a boss, then the nearest, and keeps it until it dies or is over 420 px away. Pointing at another enemy for 0.12s switches. The mark is four bone-white brackets, which also show full blood. Dashes are never aimed.
+- **Target lock (§6.5):** he turns to the marked enemy by himself, with a step of up to 40 px to stay in reach. For him the brackets also show full blood.
 - **Temper (entities/reaper/Temper.js, data/reaper/temper.js):** each finished combo in a row widens his grin and makes him shake, but he laughs out loud only in Agony Divine. After a combo dropped halfway he swears at the player in a line above him, at most one every 12s and never over another speaker. The pause menu has a **Strong language** switch for this class only; off uses milder lines.
 - **Senses (data/reaper/senses.js):**
   - **Scent (level 20):** wounded enemies cannot heal, not even through a Mender. They leave a dark trail and stay marked at the edge of the screen.
@@ -226,7 +231,7 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 | Warden | Beastbound | Trade Places: the player and the bear swap; the bear slams the old spot for ×2.5 within 140 px with a 0.5s stun; 0.25s invincible | 12s |
 | Ember Mage | Pyromancer | Wildfire: a wall of fire across the cursor (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
 | Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the cursor (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
-| Duelist | Blademaster | Flicker: blinks up to 260 px toward the cursor and cuts everyone in a 120 px wide lane, the enemy aimed at for ×2.2 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and gives 2 extra uses within 3s, each for half damage (`chain` in data/katana/paths.js). Another slip adds no uses or time. The cooldown starts after the second extra use, or when the 3s end; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.2 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
+| Duelist | Blademaster | Flicker: blinks up to 260 px toward the marked enemy (the cursor when none is marked) and cuts everyone in a 120 px wide lane, the enemy aimed at for ×2.2 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and gives 2 extra uses within 3s, each for half damage (`chain` in data/katana/paths.js). Another slip adds no uses or time. The cooldown starts after the second extra use, or when the 3s end; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.2 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
 | Laughing Reaper | Crimson Psycho | No new skill, because E came at level 20. A full Drink ends in a burst for ×0.9 on everyone in its area, and Encore, Dread and Not Done Yet are added (§4) | None: E costs blood instead |
 
 - Trade Places always moves the player at least 200 px, unless a rock is in the way: with the bear too close, they slide on past it.
@@ -414,6 +419,16 @@ Every red and gold attack follows one timeline, measured on the game clock rathe
 - **Hit recoil:** when the player’s normal attack (sword swing or normal arrow) hits an enemy other than Zen, the enemy’s body bounces 6 px away from the hit and settles back over the same 0.1s as its white hit flash (out in the first 30% with ease-out, back with a smooth ease). It is drawn only, so the enemy’s real position, movement, attacks, and timers are never affected. This is the weight a normal attack carries.
 - After a parry's hit-stop, everything runs at 0.3x speed for 0.3s of real time. The parried enemy (boss included) is staggered for 1.0s from the end of the hit-stop; the stagger replaces its recovery, so it picks its next attack with no extra wait.
 - After an evade's hit-stop, enemies and projectiles run at 0.5x speed for 1.5s. The player is unaffected, and there is no global slow-motion. A new evade success during the slow resets it to 1.5s; it does not stack.
+
+### 6.5 Target lock
+
+The Swordsman, the Ronin and the Reaper turn to a marked enemy by themselves (systems/TargetLock.js, numbers in data/targetLock.js, switched on by targetLock in a class's entry).
+
+- **Who is marked:** the enemy the player is fighting, then a boss, then the nearest, within 340 px. Four bone-white brackets show it.
+- **How long:** until it dies or is over 420 px away. Pointing at another enemy for 0.12s switches.
+- **What follows it:** attacks, heavy attacks, E skills and ultimates. With nobody marked they go toward the cursor.
+- **What does not:** dashes go the way the player moves, or toward the cursor when standing still.
+- The Archer, the Summoner and the Mage aim with the cursor.
 
 ## 7. Stats and Damage
 
@@ -741,7 +756,7 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 - **Trust** grows per place by 1–3 per quest: Stranger 0, Friend 2, Trusted 7, Family 15. It opens better quests and raises that place's rewards by 0 / 10 / 20 / 30%.
 - **Repeats:** a finished quest returns after 4 minutes, a given-up one after 45s.
 - **Defend:** raiders drain the banner by 3.5% per second each while they stand at it without fighting. If it falls, or the player goes more than 1500 px away, the raid resets and can be tried again.
-- **Quest enemies** match the player's level, appear when the player comes near, never respawn, and are not stored in the saved moment. The quest remembers which ones fell, so they come back without them.
+- **Quest enemies** are always exactly at the player's level, whatever their kind. They appear when the player comes near, never respawn, and are not stored in the saved moment. The quest remembers which ones fell, so they come back without them.
 - **Dying** keeps quests and trust; a raid under way starts over. Quests, trust, waiting times and counts are saved with the run (world/QuestLog.js); older saves start with an empty log.
 - **Quests page** in the character book: the story section on top, then a card per quest with goal, reward, Track and Give up (second click confirms), and trust in each place side by side.
 - **Files:** one class per type in quests/, run by systems/QuestSystem.js; render/QuestRenderer.js, ui/QuestPanel.js, ui/character/QuestsTab.js.
@@ -1201,7 +1216,7 @@ A second guide, only for special classes and only inside a run. Each such class 
 - The next frame is requested before drawing, so a drawing error costs one frame instead of freezing the game. The test canvas (tests/helpers/headless.mjs) throws where a browser would, for example on a negative circle radius. For Zen's 3D scene, tests/helpers/fakeGl.mjs plays the graphics card: it refuses broken numbers and counts what is never given back.
 - The browser can drop every picture kept in graphics memory at any time (graphics card reset, driver update, sleep). A picture that is painted once and reused must be kept in a render/PictureShelf.js, which paints it again after a loss; never store it with `??=`. Canvases redrawn every frame do not need it. tests/pictures.test.mjs checks the main screens, and `node tools/shot.mjs tools/scenes/graphicsReset.mjs` crashes the real browser's graphics and takes pictures before and after.
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
-- tools/moves/index.html is the move lab: it plays every Ronin move at full, half and frame-by-frame speed, with sound, beside another class.
+- tools/moves/index.html is the move lab: it plays the Ronin's and the Reaper's moves at full, half and frame-by-frame speed, with sound, beside another class.
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
 - tools/reaper/index.html shows still pictures of Agony Divine: the three eyes, the figure and the world.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
@@ -1594,6 +1609,7 @@ data/
   ultimateRecordings.js
   ultimateSounds.js
   ultimateText.js
+  targetLock.js
   titles.js
   tutorial.js
   zen.js
@@ -1811,6 +1827,7 @@ effects/
     BloodSpikes.js
     BloodSpray.js
     ComboSign.js
+    DrinkScar.js
     DrinkVisual.js
     ReaperArt.js
     ReaperGhost.js
@@ -2375,7 +2392,7 @@ Approved by the user on December 25, 2026, and started on December 26, 2026. It 
 **How it works today**
 
 - There is no touch input, and tapping the skill icons does not use them.
-- Everything aims at the mouse, except the Reaper, whose target lock picks and keeps an enemy (systems/TargetLock.js).
+- Everything aims at the mouse, except the Swordsman, the Ronin and the Reaper, whose target lock picks and keeps an enemy (§6.5).
 - An ultimate locks in every enemy inside its area when Q is pressed and hits them all equally, with no priority. With nobody in the area it does not fire and keeps its charge.
 
 | Ultimate | Area | Aiming away from the enemies |

@@ -11,6 +11,7 @@ import { ClassLook } from '../render/ClassLook.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
+import { TargetLock } from '../systems/TargetLock.js';
 import { Inventory } from '../systems/Inventory.js';
 import { DustPuff } from '../effects/DustPuff.js';
 
@@ -41,6 +42,7 @@ export class Player {
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;
     this.aimPoint = { x, y };
+    this.lock = classDef.targetLock ? new TargetLock(classDef.targetLock) : null;
     this.heavy = new HeavyCharge(classDef.heavy);
     this.heavyVisual = new HeavyChargeVisual(classDef.heavy);
     this.heavyRelease = null;
@@ -335,6 +337,7 @@ export class Player {
   }
 
   update(dt, clock, input, aimPoint, world) {
+    this.updateLock(clock, aimPoint, world);
     this.refreshDash(clock);
     this.expireDefend(dt, clock, world);
     this.updateStaggerEnd(clock, world);
@@ -355,7 +358,17 @@ export class Player {
     this.updateHealSound(clock, world);
   }
 
-  aimAt({ x, y }) {
+  get lockFull() {
+    return false;
+  }
+
+  updateLock(clock, aimPoint, world) {
+    if (this.sheltered) this.lock?.reset();
+    else this.lock?.update(this, aimPoint, world, clock);
+  }
+
+  aimAt(point) {
+    const { x, y } = this.lock?.target?.alive ? this.lock.target : point;
     this.aimAngle = Math.atan2(y - this.y, x - this.x);
     this.aimPoint = { x, y };
   }
@@ -521,6 +534,7 @@ export class Player {
 
   updateRealtime(realDt, clock, world) {
     this.look?.update(realDt, this, clock);
+    this.lock?.updateRealtime(realDt, this.lockFull);
     this.healGlowAge += realDt;
     if (this.healAura.update(realDt, this.healGlowStrength())) world.sound('healSparkle');
     this.healSkill.updateGlow(realDt, clock);
@@ -712,6 +726,7 @@ export class Player {
     this.dashTrail = [];
     this.heavy.cancel();
     this.heavyVisual.reset();
+    this.lock?.reset();
     this.passive?.reset();
     this.pathSkill?.cancelCast();
     this.pathSkill?.reset();
@@ -920,7 +935,9 @@ export class Player {
   }
 
 
-  renderHeavyPreview() {}
+  renderHeavyPreview(ctx) {
+    if (!this.sheltered) this.lock?.render(ctx);
+  }
 
   renderBeasts() {}
 

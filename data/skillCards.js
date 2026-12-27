@@ -22,7 +22,7 @@ const CARDS = {
   scythe: REAPER_CARDS,
   mage: MAGE_CARDS,
   melee: ({ attack }) => ({
-    attack: { title: 'Sword swing', description: 'Sweep your sword in an arc toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
+    attack: { title: 'Sword swing', description: 'Sweep your sword in an arc at the marked enemy.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
     heavy: (heavy) => ({ description: 'Hold to charge, release to dash forward and strike.', stats: heavyStats(heavy, 'Dash range') }),
     defend: {
       title: 'Parry',

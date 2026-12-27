@@ -4,6 +4,7 @@ import { SCYTHE_ATTACK, SCYTHE_HEAVY, SCYTHE_HOOK, SCYTHE_STATS } from './combat
 import { REAPER_CLASS_COLOR } from './figure.js';
 import { REAPER_GLYPHS } from './glyphs.js';
 import { REAPER_PATHS } from './paths.js';
+import { TARGET_LOCK } from '../targetLock.js';
 
 export const REAPER_CLASS = {
   id: 'scythe',
@@ -28,6 +29,7 @@ export const REAPER_CLASS = {
   attack: SCYTHE_ATTACK,
   skill: SCYTHE_HOOK,
   heavy: SCYTHE_HEAVY,
+  targetLock: TARGET_LOCK,
   skillGlyphs: REAPER_GLYPHS,
   paths: REAPER_PATHS,
   entity: ReaperPlayer,

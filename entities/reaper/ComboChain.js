@@ -19,7 +19,7 @@ export class ComboChain {
   }
 
   clear() {
-    Object.assign(this, { clicks: 0, cuts: 0, route: null, spent: false, swung: false, repeats: false, title: null, steps: [] });
+    Object.assign(this, { clicks: 0, cuts: 0, route: null, spent: false, swung: false, repeats: false, gift: false, title: null, steps: [] });
   }
 
   get open() {
@@ -63,10 +63,14 @@ export class ComboChain {
       else if (this.route === 'wound' && this.clicks < CLICKS - 1) this.title = 'payback';
       if (!this.route) return { id: this.opener(), last: false };
     }
-    this.cuts++;
+    const skips = this.gift && this.clicks >= CLICKS - 1 ? 2 : 1;
+    this.gift = false;
+    const from = this.cuts;
+    this.cuts = Math.min(LENGTH[this.route], from + skips);
+    const carries = this.cuts - from > 1 ? `${this.route}${from + 1}` : null;
     this.steps.push('cut');
     const id = `${this.route}${this.cuts}`;
-    return { id, route: this.route, last: this.cuts === LENGTH[this.route], earns: !this.repeats, title: this.title };
+    return { id, carries, route: this.route, last: this.cuts === LENGTH[this.route], earns: !this.repeats, title: this.title };
   }
 
   opener() {
@@ -102,6 +106,47 @@ export class ComboChain {
 
   hold(clock) {
     if (this.open) this.until = Math.max(this.until, clock + this.settings.grace);
+  }
+
+  counter() {
+    const stepsLeft = !this.route || this.cuts < LENGTH[this.route] - 1;
+    if (!this.open || this.gift || !stepsLeft) return false;
+    this.gift = true;
+    this.steps.push('counter');
+    return true;
+  }
+
+  slip(count, clock) {
+    const window = clock + this.settings.grace;
+    let left = count;
+    if (this.gift) {
+      this.gift = false;
+      left--;
+    }
+    for (; left > 0 && this.open; left--) {
+      if (this.cuts === 0) this.clicks--;
+      else if (--this.cuts === 0) {
+        if (left === 1 && this.title === 'payback') this.paybackUntil = window;
+        if (left === 1 && this.repeats) this.encoreUntil = window;
+        Object.assign(this, { route: null, title: null, repeats: false });
+      }
+    }
+    if (this.open) this.steps.splice(Math.max(0, this.steps.length - count));
+    else this.clear();
+    return this.open;
+  }
+
+  save() {
+    const { settings, ...state } = this;
+    return { ...state, steps: [...this.steps] };
+  }
+
+  restore(state) {
+    Object.assign(this, state);
+  }
+
+  stretch(clock, until) {
+    for (const key of ['paybackUntil', 'encoreUntil']) if (this[key] >= clock) this[key] = Math.max(this[key], until + this.settings.grace);
   }
 
   pay(clock) {

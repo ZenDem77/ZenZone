@@ -28,6 +28,8 @@ export const REAPER_SCENES = {
   tired: { zoom: 0.86, at: [-40, 10], foes: [[66, 10]], script: [...SWINGS, ...SWINGS, END(1.4)] },
   paybackDodge: { zoom: 0.78, at: [-10, 14], foes: [[92, 14]], script: [[0.5, 'attack', 0, 'red'], ...AWAY, CUT(0.3), CUT(), END(1.5)] },
   paybackHook: { zoom: 0.78, at: [-48, 14], foes: [[54, 14]], script: [[0.5, 'attack', 0, 'gold'], [{ before: 0.08 }, 'space'], CUT(0.75), CUT(), END(1.5)] },
+  counterStep: { zoom: 0.78, at: [-10, 14], foes: [[92, 14]], script: [TAP(0.5), TAP(), TAP(), [0.2, 'attack', 0, 'red'], ...AWAY, CUT(0.3), CUT(), END(1.5)] },
+  comboSlip: { zoom: 0.86, at: [-40, 14], foes: [[62, 14]], script: [TAP(0.5), TAP(), [0.1, 'attack', 0, 'red'], [1.9, 'tap'], CUT(), CUT(), END(1.5)] },
   floor: { zoom: 0.92, at: [-40, 10], hp: 0.33, foes: [[66, 10]], script: [...WOUND, TAP(0.6), TAP(), CUT(), CUT(), CUT(), END(1.4)] },
   floorDrink: { zoom: 0.72, at: [-90, 10], hp: 0.3, blood: 0.18, foes: [[70, 10]], script: [...DRINK(0.8), END(1.7)] },
   burst: { zoom: 0.62, at: [-110, 10], blood: 0.18, foes: [[60, 10], [110, -80], [40, 110]], script: [...DRINK(0.6), END(1.8)] },
