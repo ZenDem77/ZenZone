@@ -64,6 +64,9 @@ import { TouchMode } from '../systems/TouchMode.js';
 import { PauseButton } from '../ui/PauseButton.js';
 import { ScrollGlow } from '../ui/ScrollGlow.js';
 import { ScreenFit } from '../systems/ScreenFit.js';
+import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { ClearSpot } from '../ui/ClearSpot.js';
+import { PlayView } from '../systems/PlayView.js';
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -71,6 +74,7 @@ export class CombatState extends State {
     this.loadArea(areaConfig);
     this.cueFocus = new CueFocusSystem();
     this.camera = new Camera(CONFIG.canvas.width, CONFIG.canvas.height);
+    this.playView = new PlayView(this.camera);
     const { width, height } = CONFIG.canvas;
     const bar = CONFIG.hud.healthBar;
     this.healthBar = new ProgressBar(width / 2, height - bar.bottom - bar.height, bar.width, bar.height, CONFIG.theme.healthBar, bar.low);
@@ -180,7 +184,7 @@ export class CombatState extends State {
     if (!scene.finished) return;
     this.storyScene = null;
     this.companion.puppet = null;
-    this.camera.baseZoom = 1;
+    this.camera.rest();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
     this.game.input.suppressHeld();
     scene.finish();
@@ -308,7 +312,7 @@ export class CombatState extends State {
     this.ultimateScene?.leave?.();
     this.ultimateScene = null;
     this.game.sharpen(1);
-    this.camera.baseZoom = 1;
+    this.camera.rest();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
   }
 
@@ -362,6 +366,7 @@ export class CombatState extends State {
     this.damageNumbers.clear();
     this.reachIndicator.reset();
     this.footsteps.reset();
+    this.playView.snap(this);
     this.camera.reset();
     this.camera.follow(this.player, this.map, CONFIG.mapVisuals.cameraEdgeMargin);
   }
@@ -775,7 +780,11 @@ export class CombatState extends State {
   }
 
   get holdsTitles() {
-    return false;
+    return this.notice.text !== null || (PhoneSizes.on && Boolean(this.placeNotice?.text));
+  }
+
+  get placeNotice() {
+    return null;
   }
 
   openCharacterScreen() {
@@ -862,6 +871,7 @@ export class CombatState extends State {
     this.effects.update(realDt * pace);
     this.deathEffects.update(realDt * pace);
     this.damageNumbers.update(realDt);
+    if (!this.framed) this.playView.update(realDt, this);
     this.camera.updateFeel(realDt);
     this.skillCast?.update(realDt);
     if (this.skillCast?.finished) this.skillCast = null;
@@ -956,6 +966,14 @@ export class CombatState extends State {
   startTimeSlow(clock, duration, factor, focus = null) {
     const active = clock < this.slow.until - CONFIG.loop.timeEpsilon;
     this.slow = { startedAt: active ? this.slow.startedAt : clock, until: clock + duration, factor, focus };
+  }
+
+  get framed() {
+    return this.cinematic;
+  }
+
+  get comesClose() {
+    return true;
   }
 
   cameraTarget() {
@@ -1076,6 +1094,7 @@ export class CombatState extends State {
       return;
     }
     ctx.save();
+    ClearSpot.view = this.camera;
     this.camera.apply(ctx);
     const enemies = this.nearEnemies().filter((enemy) => !scene?.hidesEnemy?.(enemy));
     const view = this.camera.visibleBounds();

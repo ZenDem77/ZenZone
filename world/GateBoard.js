@@ -16,7 +16,7 @@ export class GateBoard {
   }
 
   static isGate(gate) {
-    return Boolean(gate) && isWhole(gate.id, 1) && Boolean(DUNGEON_RANKS[gate.rank]) && Boolean(DUNGEON_THEMES[gate.theme])
+    return Boolean(gate) && isWhole(gate.id, 1) && Object.hasOwn(DUNGEON_RANKS, gate.rank) && Object.hasOwn(DUNGEON_THEMES, gate.theme)
       && Number.isFinite(gate.x) && Number.isFinite(gate.y) && isWhole(gate.seed) && isWhole(gate.level, 1);
   }
 

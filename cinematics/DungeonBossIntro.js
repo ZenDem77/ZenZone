@@ -58,7 +58,8 @@ export class DungeonBossIntro {
     const { duration, pan, back, zoom, lift } = BOSS_INTRO;
     const near = Easing.inOut(Easing.clamp01(this.time / pan)) * (1 - Easing.inOut(Easing.clamp01((this.time - duration + back) / back)));
     const { boss, from, state } = this;
-    state.camera.frame(from.x + (boss.x - from.x) * near, from.y + (boss.y + lift - from.y) * near, 1 + (zoom - 1) * near);
+    const { restZoom } = state.camera;
+    state.camera.frame(from.x + (boss.x - from.x) * near, from.y + (boss.y + lift - from.y) * near, restZoom + (zoom - restZoom) * near);
   }
 
   render(ctx) {

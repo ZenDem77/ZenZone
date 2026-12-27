@@ -27,6 +27,16 @@ export const PHONE_SCALE = {
   dungeon: 1.55,
 };
 
+export const PHONE_VIEW = {
+  play: { close: 1.4, least: 1.1, room: { x: 40, y: 40 } },
+  boss: { close: 1.25, least: 1, room: { x: 60, y: 90 } },
+  reach: 700,
+  hold: 1.5,
+  out: 6,
+  back: 1.6,
+  look: 4,
+};
+
 export const PHONE_BOOK = {
   dim: 0.88,
   margin: 16,
@@ -54,17 +64,25 @@ export const PHONE_SIZES = [
     stick: { radius: 90, knob: 42, rest: { x: 186, y: 556 } },
     topButtons: { size: 78, margin: 14, fontSize: 40, infoY: 100 },
     pause: { practiceX: 1188, line: 3 },
-    action: { y: 376, radius: 50 },
+    action: { y: 312, radius: 56 },
     skip: { size: 26, width: 300, height: 100 },
     zones: [
       { left: 280, top: 0, right: 1000, bottom: 84 },
       { left: 1000, top: 0, right: 1280, bottom: 130 },
       { left: 330, top: 580, right: 840, bottom: 720 },
-      { left: 830, top: 380, right: 1280, bottom: 720 },
+      { left: 820, top: 420, right: 1280, bottom: 720 },
+      { left: 1000, top: 250, right: 1280, bottom: 720 },
     ],
   }],
   [CONFIG.skillCluster, {
-    icons: { heal: { offsetX: -142, offsetY: -196, size: 54 } },
+    icons: {
+      attack: { offsetX: -137, offsetY: -120, size: 118 },
+      dash: { offsetX: -47, offsetY: -50, size: 82 },
+      defend: { offsetX: -45, offsetY: -178, size: 82 },
+      skill: { offsetX: -244, offsetY: -48, size: 82 },
+      ultimate: { offsetX: -253, offsetY: -151, size: 96 },
+      heal: { offsetX: -157, offsetY: -231, size: 66 },
+    },
     ultimateHint: { width: 330, padding: 14, lineHeight: 30, titleSize: 22, textSize: 20 },
   }],
   [CONFIG.minimap, { keyHint: { offset: 24, size: 21 }, picture: { width: 260, height: 280 } }],
@@ -75,7 +93,7 @@ export const PHONE_SIZES = [
     runInfo: { fontSize: 21 },
     characterButton: { glyphLineWidth: 3, pulse: { radius: 11 } },
   }],
-  [CONFIG.enemyView, { label: { size: 20, offset: 16, area: { width: 84, height: 26 } }, hpBar: { offset: 10, height: 9 } }],
+  [CONFIG.enemyView, { label: { size: 17, offset: 15, area: { width: 84, height: 26 } }, hpBar: { offset: 10, height: 9 } }],
   [CONFIG.bossRoom, { bossHpBar: { width: 560, height: 18, y: 38, labelSize: 22, labelGap: 7 }, lockLabel: { bottom: 74, size: 20 } }],
   [BOSS_PANEL, { gap: 9, bar: { height: 10 }, title: { size: 20 } }],
   [CONFIG.characterScreen, {
@@ -87,10 +105,10 @@ export const PHONE_SIZES = [
   [QUEST_PAGE, { card: { height: 98 }, button: { height: 34, fontSize: 14 } }],
   [TITLE_CARD, { width: 384, shift: 60, small: 14 }],
   [TITLE_PAGE, { tabs: { height: 36, top: -2 } }],
-  [QUEST_VIEW, { name: { size: 21 }, hint: { size: 20, drop: 70 } }],
-  [RESIDENT_VIEW, { label: { name: 24, hint: 20, gap: 27, drop: 56 } }],
-  [STORY_SPOT, { label: 23, hint: 20 }],
-  [DUNGEON_VIEW, { gate: { labelSize: 23, subSize: 20, subGap: 26, labelLift: 112 } }],
+  [QUEST_VIEW, { name: { size: 16 }, hint: { size: 15, drop: 66 } }],
+  [RESIDENT_VIEW, { label: { name: 18, hint: 15, gap: 21, drop: 50 } }],
+  [STORY_SPOT, { label: 17, hint: 15 }],
+  [DUNGEON_VIEW, { gate: { labelSize: 17, subSize: 15, subGap: 20, labelLift: 112 } }],
   [CONFIG.menus.plaque, { detailSize: 21, detailMin: 20, detailGap: 18 }],
   [CONFIG.menus.backButton, { x: 20, y: 10, width: 170, height: 74, fontSize: 27 }],
   [CONFIG.menus.main, {

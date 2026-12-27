@@ -67,7 +67,10 @@ export class BossRoomState extends CombatState {
     this.player.y = this.room.playerSpawn.y;
     if (snapshot) SnapshotSystem.restorePlayer(this.player, snapshot.player, this.game.clock);
     this.boss = new Boss(this.room.bossSpawn.x, this.room.bossSpawn.y, this.game.run.difficulty);
-    if (snapshot) SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
+    if (snapshot) {
+      SnapshotSystem.restoreBoss(this.boss, snapshot.boss);
+      this.map.resolveCircle(this.boss);
+    }
     const last = StoryProgress.lastFight(this.game.run);
     this.boss.peaceful = this.game.run.story.ended && !last;
     this.boss.leastHp = last ? this.boss.maxHp * MERCY.floor : 0;
@@ -257,6 +260,15 @@ export class BossRoomState extends CombatState {
     if (this.mercy.finished) this.startEnding();
   }
 
+  get framed() {
+    return super.framed || Boolean(this.mercy?.laying);
+  }
+
+  cameraTarget() {
+    const { look } = this.playView;
+    return { x: this.player.x + look.x, y: this.player.y + look.y };
+  }
+
   get cinematic() {
     return this.staged || super.cinematic;
   }
@@ -422,6 +434,7 @@ export class BossRoomState extends CombatState {
 
   startBattle() {
     const { clock } = this.game;
+    this.playView.zoom = 1;
     this.boss.dormantUntil = clock + CONFIG.boss.bossStartGraceTime;
     this.boss.hitFlashUntil = clock + CONFIG.boss.startFlashDuration;
     this.barFillStart = clock;

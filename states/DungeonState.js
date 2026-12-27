@@ -66,6 +66,10 @@ export class DungeonState extends CombatState {
     return 'dungeon';
   }
 
+  get placeNotice() {
+    return this.banner;
+  }
+
   tell(entry, values) {
     this.banner.show(TutorialText.pick(entry, this.simple, { ...TutorialText.values(), ...values }));
   }
@@ -115,7 +119,7 @@ export class DungeonState extends CombatState {
 
   endIntro() {
     this.intro = null;
-    this.camera.baseZoom = 1;
+    this.camera.rest();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
     this.game.input.suppressHeld();
   }
@@ -240,6 +244,7 @@ export class DungeonState extends CombatState {
     const { isNumber } = SnapshotSystem;
     if (!data || !isNumber(data.x) || !isNumber(data.y) || !isNumber(data.hp)) return;
     Object.assign(enemy, { x: data.x, y: data.y, hp: Math.min(enemy.maxHp, Math.max(1, data.hp)) });
+    this.map.resolveCircle(enemy);
     enemy.totemSpent = data.totemSpent === true;
     ElementSystem.load(enemy, data.element);
   }

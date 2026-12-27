@@ -180,3 +180,46 @@ test('the save book closes when its save is gone', () => {
   run(game, 0.1);
   game.render();
 });
+
+test('a save with reserved words in place of names still opens and plays', () => {
+  const place = { x: 900, y: 900 };
+  const progress = { floor: 0, picks: [0], fallen: [] };
+  for (const word of ['constructor', '__proto__', 'toString']) {
+    const game = newRun();
+    run(game, 0.5);
+    game.saveRun();
+    const data = JSON.parse(storage.get(KEY));
+    const gate = { id: 1, rank: 'C', theme: 'violet', ...place, seed: 1, level: 5, progress };
+    data.gates = { area: data.snapshot.map.area, open: [{ ...gate, rank: word }, { ...gate, id: 2, theme: word }], waiting: [] };
+    data.quests = { active: [{ id: word }], rests: { constructor: 50 }, finished: [word] };
+    data.snapshot.map.drops = [{ itemId: word, count: 1, ...place, age: 1 }];
+    data.snapshot.map.enemies[0].activity = { id: word, facing: 0 };
+    storage.set(KEY, JSON.stringify(data));
+    game.exitRun(false);
+    assert.equal(game.continueRun(1), true);
+    assert.equal(game.run.gates.open.length, 0);
+    assert.equal(game.run.quests.active.length, 0);
+    assert.deepEqual(game.run.quests.rests, {});
+    assert.equal(game.currentState.drops.drops.length, 0);
+    assert.equal(game.currentState.enemies[0].activity, null);
+    run(game, 0.5);
+    game.render();
+  }
+});
+
+test('Zen saved far outside his room returns inside it', () => {
+  for (const spot of [{ x: 640, y: 1e12 }, { x: -5000, y: 300 }]) {
+    const game = newRun();
+    game.changeState('BossRoom', { player: game.run.player });
+    game.currentState.intro.finish(false);
+    run(game, 0.1);
+    game.saveRun();
+    const data = JSON.parse(storage.get(KEY));
+    Object.assign(data.snapshot.boss, spot);
+    storage.set(KEY, JSON.stringify(data));
+    game.exitRun(false);
+    assert.equal(game.continueRun(1), true);
+    const { boss, map } = game.currentState;
+    assert.equal(map.blocksEntity({ x: boss.x, y: boss.y, radius: boss.radius - 1 }), false);
+  }
+});

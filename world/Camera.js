@@ -7,12 +7,13 @@ export class Camera {
     this.viewHeight = viewHeight;
     this.x = 0;
     this.y = 0;
+    this.restZoom = 1;
     this.reset();
   }
 
   reset() {
-    this.zoom = 1;
-    this.baseZoom = 1;
+    this.zoom = this.restZoom;
+    this.baseZoom = this.restZoom;
     this.punchAge = Infinity;
     this.zoomProfile = null;
     this.zoomAt = null;
@@ -24,6 +25,10 @@ export class Camera {
     this.kickSettings = null;
     this.kickDirection = { x: 0, y: 0 };
     this.focus = { zoom: 1, offsetX: 0, offsetY: 0, cap: Infinity };
+  }
+
+  rest() {
+    this.baseZoom = this.restZoom;
   }
 
   setFocus(zoom, offsetX, offsetY, cap) {
@@ -50,8 +55,10 @@ export class Camera {
   }
 
   clampAxis(value, worldSize, viewSize, margin) {
-    if (worldSize <= viewSize) return (worldSize - viewSize) / 2;
-    return Math.min(Math.max(value, -margin), worldSize - viewSize + margin);
+    const seen = viewSize / this.restZoom;
+    if (worldSize <= seen) return (worldSize - viewSize) / 2;
+    const spare = (viewSize - seen) / 2 + (worldSize <= viewSize ? 0 : margin);
+    return Math.min(Math.max(value, -spare), worldSize - viewSize + spare);
   }
 
   zoomPunch(profile, at = null) {
@@ -139,11 +146,14 @@ export class Camera {
 
   visibleBounds() {
     const pad = Math.abs(this.shakeOffset.x) + Math.abs(this.shakeOffset.y) + 2;
+    const unseen = 1 - 1 / Math.max(1, Math.min(this.zoom, this.restZoom));
+    const aside = (this.viewWidth / 2) * unseen - pad;
+    const over = (this.viewHeight / 2) * unseen - pad;
     return {
-      left: this.viewX - pad,
-      top: this.viewY - pad,
-      right: this.viewX + this.viewWidth + pad,
-      bottom: this.viewY + this.viewHeight + pad,
+      left: this.viewX + aside,
+      top: this.viewY + over,
+      right: this.viewX + this.viewWidth - aside,
+      bottom: this.viewY + this.viewHeight - over,
     };
   }
 }

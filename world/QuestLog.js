@@ -8,12 +8,12 @@ const isObject = (value) => Boolean(value) && typeof value === 'object';
 
 export class QuestLog {
   constructor(data = null) {
-    const active = (Array.isArray(data?.active) ? data.active : []).filter((quest) => QUESTS[quest?.id]);
+    const active = (Array.isArray(data?.active) ? data.active : []).filter((quest) => Object.hasOwn(QUESTS, quest?.id));
     const once = active.filter((quest, index) => active.findIndex(({ id }) => id === quest.id) === index);
     this.active = once.slice(0, QUEST_RULES.maxActive).map(QuestLog.clean);
     this.tracked = this.find(data?.tracked) ? data.tracked : this.active[0]?.id ?? null;
     this.trust = Object.fromEntries(Object.keys(SETTLEMENTS).map((place) => [place, isWhole(data?.trust?.[place]) ? data.trust[place] : 0]));
-    this.rests = Object.fromEntries(Object.entries(isObject(data?.rests) ? data.rests : {}).filter(([id, left]) => QUESTS[id] && Number.isFinite(left) && left > 0));
+    this.rests = Object.fromEntries(Object.entries(isObject(data?.rests) ? data.rests : {}).filter(([id, left]) => Object.hasOwn(QUESTS, id) && Number.isFinite(left) && left > 0));
     this.finished = (Array.isArray(data?.finished) ? data.finished : []).filter((id) => QUESTS[id]?.once);
     this.helped = (Array.isArray(data?.helped) ? data.helped : []).filter((id) => RESIDENTS.some((resident) => resident.id === id));
     this.talks = Object.fromEntries(Object.entries(isObject(data?.talks) ? data.talks : {}).filter(([, count]) => isWhole(count, 1)));

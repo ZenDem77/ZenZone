@@ -137,7 +137,7 @@ const MATERIALS = Object.fromEntries(Object.entries(MATERIAL_EXP).flatMap(([diff
 export const ITEMS = { ...MATERIALS, [CLASS_CRYSTAL.id]: CLASS_CRYSTAL, [UPGRADE_CRYSTAL.id]: UPGRADE_CRYSTAL, [FINAL_CRYSTAL.id]: FINAL_CRYSTAL, [TOTEM.id]: TOTEM, [STORY_BLOSSOM.id]: STORY_BLOSSOM, ...Object.fromEntries(USABLE_ITEMS.map((item) => [item.id, item])) };
 
 export function getItem(id) {
-  return ITEMS[id] ?? null;
+  return Object.hasOwn(ITEMS, id) ? ITEMS[id] : null;
 }
 
 export function rarityColor(item) {

@@ -4,6 +4,7 @@ import { newRun, run } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { SETTINGS_TABS } from '../data/settingsMenu.js';
 import { TOUCH } from '../data/touch.js';
+import { SaveSystem } from '../systems/SaveSystem.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 import { SettingsPanel } from '../ui/settings/SettingsPanel.js';
@@ -272,4 +273,24 @@ test('the lesson about levels shows the book button', () => {
   show(0.5);
   tap(state.characterButton);
   assert.equal(state.characterScreen.active, true);
+});
+
+test('a finger can choose in the window for a save opened in another tab', () => {
+  const { game, show, tap } = start();
+  game.saveRun();
+  const other = () => {
+    localStorage.setItem(SaveSystem.openKey(1), 'another tab');
+    game.checkTab();
+    show();
+    assert.equal(game.otherTab.active, true);
+  };
+  other();
+  tap(game.otherTab.playButton);
+  assert.equal(game.otherTab.active, false);
+  assert.equal(game.currentStateName, 'Map');
+  show(1);
+  other();
+  tap(game.otherTab.menuButton);
+  assert.equal(game.otherTab.active, false);
+  assert.equal(game.currentStateName, 'Menu');
 });

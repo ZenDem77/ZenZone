@@ -33,6 +33,7 @@ import { TouchZoom } from './systems/TouchZoom.js';
 import { TouchMode } from './systems/TouchMode.js';
 import { TouchHud } from './ui/TouchHud.js';
 import { TurnPhone } from './ui/TurnPhone.js';
+import { OtherTab } from './ui/OtherTab.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
@@ -90,6 +91,7 @@ export class Game {
     this.suspended = null;
     this.loading = new LoadingScreen();
     this.dive = new PortalDive();
+    this.otherTab = new OtherTab();
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
@@ -114,6 +116,7 @@ export class Game {
     canvas.addEventListener('contextrestored', () => this.recoverPicture());
     Fullscreen.watch(() => this.currentState?.loseFocus());
     window.addEventListener('pagehide', () => this.saveRun());
+    window.addEventListener('storage', () => this.checkTab());
     window.addEventListener('blur', () => { this.focused = false; });
     window.addEventListener('focus', () => { this.focused = true; });
     document.addEventListener('visibilitychange', () => {
@@ -121,7 +124,7 @@ export class Game {
         this.saveRun();
         this.audio.sleep();
       } else {
-        this.audio.wake();
+        if (!this.otherTab.active) this.audio.wake();
       }
     });
     window.addEventListener('pointerdown', () => this.audio.unlock());
@@ -166,6 +169,7 @@ export class Game {
   }
 
   startRun(classId, slot, name = '') {
+    SaveSystem.claim(slot);
     this.run = new Run(classId, slot);
     this.run.name = name;
     this.run.guide = GuideRecord.fresh(this.tutorialProgress.guideStarted);
@@ -230,6 +234,7 @@ export class Game {
   continueRun(slot, { revive = false } = {}) {
     const data = SaveSystem.load(slot);
     if (!data) return false;
+    SaveSystem.claim(slot);
     this.run = Run.restore(data, slot);
     this.guide.reset();
     const snapshot = revive ? null : data.snapshot ?? null;
@@ -237,7 +242,32 @@ export class Game {
     return true;
   }
 
+  checkTab() {
+    if (this.otherTab.active || !this.run?.slot || SaveSystem.holds(this.run.slot)) return;
+    this.otherTab.open();
+    this.audio.sleep();
+  }
+
+  leaveOtherTab(choice) {
+    const { slot } = this.run;
+    this.otherTab.close();
+    this.audio.wake();
+    if (this.suspended) this.returnToSuspended();
+    if (choice !== 'play' || !this.continueRun(slot)) this.exitRun(false);
+  }
+
+  updateOtherTab() {
+    this.setPointer(this.otherTab.isHovering(this.input.mouse));
+    const choice = this.otherTab.choose(this.input);
+    this.input.endTick();
+    this.updatesThisSecond++;
+    if (choice) this.leaveOtherTab(choice);
+    UiSounds.flush(this.audio);
+  }
+
   saveRun() {
+    this.checkTab();
+    if (this.otherTab.active) return false;
     const { clock } = this;
     const state = this.suspended?.state ?? this.currentState;
     this.clock = this.suspended?.clock ?? clock;
@@ -320,6 +350,7 @@ export class Game {
 
   touchLayout() {
     const state = this.currentState;
+    if (this.otherTab.active) return { mode: 'menu', buttons: [], taps: [] };
     if (!state || this.loading.active || this.dive.active) return { mode: 'menu', buttons: [], taps: [] };
     return { mode: state.touchMode, buttons: state.touchButtons(), taps: state.touchTaps, lit: state.litKeys };
   }
@@ -343,7 +374,7 @@ export class Game {
       this.input.touch.clear();
       this.currentState.loseFocus();
       this.audio.sleep();
-    } else {
+    } else if (!this.otherTab.active) {
       this.audio.wake();
     }
   }
@@ -373,6 +404,10 @@ export class Game {
       UiSounds.flush(this.audio);
       this.input.endTick();
       this.updatesThisSecond++;
+      return;
+    }
+    if (this.otherTab.active) {
+      this.updateOtherTab();
       return;
     }
     const stateBefore = this.currentState;
@@ -430,6 +465,7 @@ export class Game {
     Backdrop.render(ctx, this.currentState.backdrop ?? 'menu');
     this.currentState.render(ctx);
     if (TouchMode.on) this.touchHud.render(ctx, { ...this.touchLayout(), opacity: this.currentState.hudAlpha?.() ?? 1 });
+    if (this.otherTab.active && !this.loading.active) this.otherTab.render(ctx, this.input.mouse, this.tutorialProgress.simpleMode);
     if (updated) UiSounds.settleHover();
     if (this.loading.active) this.loading.render(ctx);
     if (CONFIG.debug.showStats) this.renderDebug(ctx);

@@ -213,13 +213,14 @@ export class UltimateCinematic {
   framing() {
     const { player } = this.state;
     const { zoom, timing } = this.settings;
+    const { restZoom } = this.state.camera;
     if (this.time < this.slashesAt) {
       const amount = Easing.out(Easing.clamp01(this.time / timing.freeze));
-      return { x: this.from.x + (player.x - this.from.x) * amount, y: this.from.y + (player.y - this.from.y) * amount, zoom: 1 + (zoom.freeze - 1) * amount };
+      return { x: this.from.x + (player.x - this.from.x) * amount, y: this.from.y + (player.y - this.from.y) * amount, zoom: restZoom + (zoom.freeze - restZoom) * amount };
     }
     const back = Easing.inOut(Easing.clamp01((this.time - this.landAt) / (this.duration - this.landAt)));
     const { x, y } = this.art.focus;
-    return { x: x + (this.from.x - x) * back, y: y + (this.from.y - y) * back, zoom: zoom.slashes + (1 - zoom.slashes) * Easing.out(this.slashShare) };
+    return { x: x + (this.from.x - x) * back, y: y + (this.from.y - y) * back, zoom: zoom.slashes + (restZoom - zoom.slashes) * back };
   }
 
   applyCamera() {

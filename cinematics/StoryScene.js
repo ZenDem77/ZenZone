@@ -59,7 +59,7 @@ export class StoryScene {
   frame(point, zoom) {
     const { player, camera } = this.world;
     const share = Easing.inOut(this.presence);
-    camera.frame(player.x + (point.x - player.x) * share, player.y + (point.y - player.y) * share, 1 + (zoom - 1) * share);
+    camera.frame(player.x + (point.x - player.x) * share, player.y + (point.y - player.y) * share, camera.restZoom + (zoom - camera.restZoom) * share);
   }
 
   renderWorld() {}

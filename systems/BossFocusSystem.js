@@ -118,7 +118,8 @@ export class BossFocusSystem {
     const dx = Math.abs(boss.x - player.x);
     const dy = Math.abs(boss.y - player.y);
     const padding = zenGoldZoomPadding * 2;
-    const zoom = Math.max(1, Math.min(zenGoldZoomMax, width / (dx + padding), height / (dy + padding)));
+    const { restZoom } = world.camera;
+    const zoom = Math.max(1, Math.min(zenGoldZoomMax, width / (dx + padding), height / (dy + padding)) / restZoom);
     const home = { x: world.camera.x + width / 2, y: world.camera.y + height / 2 };
     const middle = { x: (boss.x + player.x) / 2, y: (boss.y + player.y) / 2 };
     this.target = { zoom, x: (middle.x - home.x) * centerShift, y: (middle.y - home.y) * centerShift };
@@ -153,8 +154,8 @@ export class BossFocusSystem {
     }
     const zoom = 1 + (this.target.zoom - 1) * amount;
     const { width, height } = CONFIG.canvas;
-    const halfWidth = width / (2 * zoom);
-    const halfHeight = height / (2 * zoom);
+    const halfWidth = width / (2 * zoom * camera.restZoom);
+    const halfHeight = height / (2 * zoom * camera.restZoom);
     const centerX = camera.x + width / 2 + this.target.x * amount;
     const centerY = camera.y + height / 2 + this.target.y * amount;
     const clampedX = Math.min(Math.max(centerX, halfWidth), area.width - halfWidth);

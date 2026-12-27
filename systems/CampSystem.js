@@ -123,6 +123,6 @@ export class CampSystem {
   }
 
   static activityFrom(data) {
-    return ACTIVITIES[data?.id] && Number.isFinite(data.facing) ? new EnemyActivity(data.id, data.facing) : null;
+    return Object.hasOwn(ACTIVITIES, data?.id) && Number.isFinite(data.facing) ? new EnemyActivity(data.id, data.facing) : null;
   }
 }

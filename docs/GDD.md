@@ -826,7 +826,7 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 
 ### 10.4 Titles
 
-Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_LIMIT) and only worn titles work; effects of the same kind add up. They are never lost. New titles go on by themselves while a slot is free. A gold card announces each new one.
+Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_LIMIT) and only worn titles work; effects of the same kind add up. They are never lost. New titles go on by themselves while a slot is free. A gold card announces each new one; it waits while a notice is showing that it would cover: the save notice, and on a phone any notice, place name or dungeon banner.
 
 **Everyday titles** are easy to get on any difficulty and weak; the last three need gates or towns:
 
@@ -1221,6 +1221,7 @@ A second guide, only for special classes and only inside a run. Each such class 
 - Progress is saved in browser local storage in six save slots (save.slotCount), each holding a name, when it was last played, class, class upgrades, minor upgrades, the count toward the next guaranteed Penta Crystal, the difficulties whose Hexa Crystal was claimed, level, level progress, inventory, difficulty, playtime, the bosses defeated, the saved moment of play, the first-run guide progress (the moments already seen and whether the guide was skipped), and the Moon Scroll (chapters opened, read and waiting, and goals).
 - Guide progress is written to the slot as soon as a moment is seen or the guide is skipped, and it is kept when the slot is overwritten on death, on revive, on Stay, Continue or Fight Zen again, and on load. Saves made before the guide have no guide progress and count as fully guided; missing or invalid guide data never blocks loading, so no save version change was needed. Whether this browser has ever started the guide is saved with tutorial progress and decides whether later new games offer Skip guide.
 - All saving goes through SaveSystem.js, so an online save can replace it later without changing the rest of the game.
+- **One tab per save:** the tab that opened a save last owns it, and no other tab can write to it. The older tab stops at once, goes silent and shows "This save is open in another tab" (ui/OtherTab.js). Play here loads the newest save and stops the other tab; Main menu leaves without saving. A save deleted in another tab does not come back.
 - Saves from before names existed load as they are; without a time they count as the oldest. Renaming and copying keep the saved moment and checkpoints (SaveSystem.rename, SaveSystem.copy). Deleting or replacing a save moves it, with its checkpoints, to a list of the last 3 (save.deletedLimit), and Restore puts it back in its old slot, or in the first empty one. If it can't be kept there, nothing is deleted. The game autosaves to the current slot on level up, after defeating the boss, every 30s of play on the map and in the boss room (save.autosaveInterval), when the tab is hidden or the page closes, and on Save & Exit from the pause menu. If a save fails (browser storage full or blocked), a banner says so once, and Save & Exit stays in the world and turns into Leave without saving, so nothing is lost silently; each click tries to save again first. Enemies of an unknown kind in a damaged save are left out. Checkpoints (see 11) are handled by CheckpointSystem, which takes a snapshot of the level, level progress and inventory when a checkpoint level is reached, when the player enters a new difficulty, and on Casual at death. SaveSystem stores the latest snapshot separately for each difficulty in local storage (zenzone.save.<slot>.checkpoint.<difficulty>), writes it with every save, and always uses the snapshot of the difficulty being played as the floor for a revive. If a stored checkpoint is older than the highest checkpoint level the save has reached, loading raises it to that level. When the player dies, the slot is overwritten with the revive state (the level after the level loss, the current inventory, same difficulty, same playtime) and the checkpoint is kept unchanged, so Revive and loading the slot from the menu both start from it, even if the game was saved at a higher level in between. Deleting or overwriting a slot also removes its checkpoints from the slot. Saves are versioned (save version 3). Older saves are migrated when loaded: an old exp pool fills level progress up to one exp below the next level's cost and the rest comes back as materials; older saves without a pool keep their level and start with an empty inventory; a banner says once that the save was updated.
 - Saved moment: every save made during play also stores a snapshot of the exact moment (systems/SnapshotSystem.js), so a player who exits mid-battle continues where they left off instead of starting at the map center at full HP. It records the area (map, boss room or dungeon, with the dungeon's room enemies and drops; gates and their progress are part of the slot itself); the player's position, HP, dash charges, and the time left on the attack, heavy, dash and heal cooldowns (a running heal keeps going); every living map enemy's tier, level, position, spawn point, HP, whether it is the roaming legend and whether it was fighting; pending respawn timers; material drops on the ground; and each camp's state, camp membership and enemy activities. Actions in progress (windups, lunges, projectiles, staggers, dashes, knockbacks) are not saved: enemies that were fighting resume chasing. In the boss room Zen keeps his HP, position, attack guarantees and ultimate meter (but not what he learned about the player), the map behind the entrance is saved too, the intro is skipped and the grace period applies. A save made after Zen dies stores the map with the player at the boss entrance. The end screen saves no moment. A death overwrites the slot without one, so Revive still starts at the map center with a fresh map. A missing or invalid snapshot falls back to the normal start. The saved moment also names its map: one from a different map (such as a Challenger or Apex save from before the bigger maps) keeps level, items, HP and cooldowns, but starts in the middle of the new map with fresh enemies, and drops left on the ground are moved next to the player. A save made inside the boss room continues there.
 - Export and import save codes were dropped in favor of save slots. Volume and comfort settings are saved separately.
@@ -1241,6 +1242,8 @@ A second guide, only for special classes and only inside a run. Each such class 
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
 - tools/reaper/index.html shows still pictures of Agony Divine: the three eyes, the figure and the world.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
+- tools/qa/ holds the quality checks: random bots, real input in Chrome and Edge, storage, offline play, terrain, text overlap, memory and speed. docs/qa/QA_REPORT.md lists the commands, results and open issues.
+- Names read from a save are looked up with `Object.hasOwn`, and positions are moved back inside the map, so a damaged save cannot crash or block a fight.
 - tools/balance.mjs compares the damage of every class build. Class ids after it limit the run, for example `node tools/balance.mjs melee`. With `levels` it plays every class badly, decently and masterfully instead.
 - Tests check scenes and other big objects with `assert.ok(x === null)`, never `assert.equal`: a failed `assert.equal` prints the whole game as text and can fill the computer's memory.
 
@@ -2184,6 +2187,7 @@ systems/
   LevelPlanner.js
   LevelSystem.js
   PathfindingSystem.js
+  PlayView.js
   SaveSystem.js
   SceneMode.js
   Smoothness.js
@@ -2281,6 +2285,7 @@ ui/
   Minimap.js
   NamePrompt.js
   NoticeBanner.js
+  OtherTab.js
   OutlinedText.js
   PauseButton.js
   PauseMenu.js
@@ -2456,7 +2461,7 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - **Movement stick:** appears where the left thumb lands and stays there, only on the left side of the screen, opposite the skills on the right.
 - **Portrait:** a screen asks to turn the phone, because an iPhone cannot be locked to landscape.
 - **Saves:** computer and phone saves stay separate; no transfer code.
-- **Icons on the right:** they are the buttons, 1.5 times bigger on a phone and without key names, with heal above the attack button.
+- **Icons on the right:** they are the buttons, about twice as big on a phone as on a computer and without key names, with heal above the attack button.
 - **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most.
 
 **How it works today**
@@ -2472,6 +2477,11 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
   - Buttons and readouts at the left and right edges stay clear of the camera notch: they start from ScreenFit.edge and ScreenFit.right.
   - Zen's room and the lesson rooms stay 1280 wide in the middle, with their scenery around them.
   - `node tools/shot.mjs <scenario> <folder> --phone=1560x720x90` takes pictures at a phone's width, height and notch.
+- **Closer camera** (systems/PlayView.js, numbers in PHONE_VIEW in data/phoneSizes.js): on phones only, characters and enemies are drawn 1.4 times bigger on the map and in dungeons, and up to 1.25 times in Zen's room.
+  - The view steps back, to no less than 1.1 (1.0 in Zen's room), while the target being fought, an attacking enemy or a boss would be outside it, and comes closer again a moment after they are near. In Zen's room it also looks at the middle between the player and Zen, and shows the whole room during his skills and ultimate.
+  - Lessons keep the normal distance, because their panel covers part of the screen.
+  - Scenes and zoom effects start from and return to `camera.restZoom`; never set the zoom back to 1 in code.
+  - Names and signs in the world are part of the enlarged picture, so their phone sizes are smaller than the text rule and end up readable.
 - **Stick:** starts anywhere on the left half and stays where the thumb landed. Dragging moves only the knob, up to the edge of the ring. It walks in any direction at full speed.
 - **Drag:** pulling a finger from the attack, E or Q button aims by hand, farther for a longer drag. Moving back to the middle of the button aims by itself again.
 - **Heavy attack without a drag:** goes at the target for every class. With no target it goes where the player last walked.

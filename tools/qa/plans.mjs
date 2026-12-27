@@ -1,0 +1,297 @@
+import { newRun, storage } from '../../tests/helpers/headless.mjs';
+import { CLASSES } from '../../data/classes.js';
+import { CONFIG } from '../../data/config.js';
+import { ENEMY_TIERS } from '../../data/enemies.js';
+import { DUNGEON_RANKS, DUNGEON_THEMES } from '../../data/dungeons.js';
+import { TUTORIAL_LESSONS } from '../../data/tutorial.js';
+import { DamageSystem } from '../../systems/DamageSystem.js';
+import { PhoneSizes } from '../../systems/PhoneSizes.js';
+import { TouchMode } from '../../systems/TouchMode.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
+import { Bot, randomFrom } from './Bot.mjs';
+import { inspect, WallWatch } from './inspect.mjs';
+
+const KEY = `${CONFIG.save.slotKeyPrefix}1`;
+const pick = (random, list) => list[Math.floor(random() * list.length)];
+const pathOf = (random, classDef) => {
+  const first = pick(random, classDef.paths);
+  const last = pick(random, first.finals);
+  return [first.id, first.next.id, last.id].slice(0, Math.floor(random() * 4));
+};
+
+export const begin = (seed) => {
+  const random = randomFrom(seed * 7919 + 13);
+  const classDef = pick(random, CLASSES);
+  const game = newRun(classDef.id, seed);
+  const { player } = game.run;
+  game.run.difficulty = 1 + Math.floor(random() * 3);
+  const { levelCap } = CONFIG.difficulty.levels[game.run.difficulty - 1];
+  player.levelCap = levelCap;
+  player.level = 1 + Math.floor(random() * levelCap);
+  player.setPath(pathOf(random, classDef), Math.floor(random() * 5));
+  player.hp = player.maxHp;
+  game.changeState('Map', { resume: true, rescale: true, player });
+  const about = `${classDef.id} [${player.path}] lv${player.level} d${game.run.difficulty}`;
+  return { game, random, player, about };
+};
+
+const comparable = (text) => {
+  const data = JSON.parse(text);
+  delete data.savedAt;
+  delete data.playtime;
+  return data;
+};
+
+const reload = (game) => {
+  if (!game.run?.player?.alive || !game.saveRun()) return null;
+  const before = comparable(storage.get(KEY));
+  game.exitRun(false);
+  if (!game.continueRun(1)) return 'a fresh save does not load';
+  game.saveRun();
+  const after = comparable(storage.get(KEY));
+  for (const key of ['classId', 'classPath', 'minorRank', 'level', 'levelProgress', 'inventory', 'difficulty', 'bossesDefeated', 'quests', 'titles', 'companion', 'story', 'keepsakes', 'waystone', 'discoveries', 'crystalsClaimed']) {
+    if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) return `reload changes ${key}: ${JSON.stringify(before[key])?.slice(0, 160)} to ${JSON.stringify(after[key])?.slice(0, 160)}`;
+  }
+  return null;
+};
+
+const play = (setup, { ticks, immortal = 0.7, reloads = 0.0004, blurs = 0.0005, bot: options, each = null }) => {
+  const { game, random } = setup;
+  const bot = new Bot(game, random, options);
+  const walls = new WallWatch();
+  const kept = random() < immortal;
+  setup.bot = bot;
+  for (let i = 0; i < ticks; i++) {
+    setup.tick = i;
+    bot.tick();
+    if (random() < blurs) game.focused = !game.focused;
+    if (!game.focused && random() < 0.05) game.focused = true;
+    const { player } = game.currentState;
+    if (player?.alive && random() < 0.004) {
+      if (player.ultimate) Object.assign(player.ultimate, { charge: 1, readyAt: -Infinity });
+      if (player.pathSkill) player.pathSkill.readyAt = -Infinity;
+      setup.eager = 60;
+    }
+    if (setup.eager > 0 && setup.eager-- % 20 === 0) bot.strike();
+    if (kept && game.currentState.player?.alive) game.currentState.player.hp = Math.max(game.currentState.player.hp, game.currentState.player.maxHp * 0.5);
+    game.update();
+    if (i % 12 === 0) game.render();
+    const problem = inspect(game) ?? walls.check(game) ?? each?.(i);
+    if (problem) return problem;
+    if (random() < reloads && !game.suspended) {
+      const lost = reload(game);
+      if (lost) return lost;
+    }
+    if (!game.run && ['Menu', 'SlotSelect', 'SaveDetail', 'ClassSelect', 'NameJourney'].includes(game.currentStateName) && random() < 0.02 && !game.continueRun(1)) return null;
+    setup.played = (setup.played ?? 0) + (game.currentState.player && !game.currentState.paused && game.currentStateName !== 'Tutorial' ? 1 : 0);
+  }
+  return null;
+};
+
+const mutate = (random, value, depth = 0) => {
+  const odd = [null, undefined, -1, 0, 1.5, 1e12, 'x', '', '__proto__', 'constructor', [], {}, true, NaN];
+  if (value && typeof value === 'object' && random() < 0.97) {
+    const keys = Object.keys(value);
+    if (keys.length === 0) return pick(random, odd);
+    const key = pick(random, keys);
+    if (depth > 0 && random() < 0.05) delete value[key];
+    else value[key] = mutate(random, value[key], depth + 1);
+    return value;
+  }
+  return pick(random, odd);
+};
+
+export const PLANS = {
+  map: (seed) => {
+    const setup = begin(seed);
+    return { setup, go: () => play(setup, { ticks: 3600 }) };
+  },
+  crowd: (seed) => {
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    const state = game.currentState;
+    const tiers = [...new Set(state.enemies.map(({ tierId }) => tierId))].filter((id) => ENEMY_TIERS[id]);
+    for (let i = 0; i < 25; i++) {
+      const enemy = state.spawner.createEnemy(pick(random, tiers), { x: player.x + (random() - 0.5) * 700, y: player.y + (random() - 0.5) * 500 });
+      enemy.state = 'chasing';
+      state.map.resolveCircle(enemy);
+      state.enemies.push(enemy);
+    }
+    return { setup, go: () => play(setup, { ticks: 1500, bot: { menus: 0.001 } }) };
+  },
+  boss: (seed) => {
+    const setup = begin(seed);
+    const { game, player } = setup;
+    game.changeState('BossRoom', { player });
+    return { setup, go: () => play(setup, { ticks: 4200 }) };
+  },
+  dungeon: (seed) => {
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    const rank = pick(random, Object.keys(DUNGEON_RANKS));
+    const theme = pick(random, Object.keys(DUNGEON_THEMES));
+    const { rooms } = DUNGEON_RANKS[rank];
+    const floor = random() < 0.4 ? rooms : Math.floor(random() * rooms);
+    const progress = { floor, picks: Array(floor + 1).fill(0), cleared: false, fallen: [], looted: false, held: {}, pending: 0, offers: 0 };
+    const gate = { id: 1, rank, theme, x: game.currentState.map.center.x, y: game.currentState.map.center.y, seed: seed % 997, level: player.level, progress };
+    game.run.gates.open = [gate];
+    setup.about += ` ${rank} ${theme} floor ${floor}`;
+    game.changeState('Dungeon', { player, gate });
+    return { setup, go: () => play(setup, { ticks: 4200, each: (i) => {
+      const state = game.currentState;
+      if (i % 400 === 399 && game.currentStateName === 'Dungeon' && !state.boss) state.enemies.forEach((enemy) => { enemy.hp = 0; });
+      if (i % 400 === 200 && game.currentStateName === 'Dungeon' && state.doorsOpen && !state.paused && !state.cinematic && state.doors.length) Object.assign(state.player, { x: state.doors[0].x, y: state.doors[0].y });
+      return null;
+    } }) };
+  },
+  touch: (seed) => {
+    PhoneSizes.use();
+    TouchMode.on = true;
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    if (random() < 0.3) game.changeState('BossRoom', { player });
+    const { touch } = game.input;
+    const fingers = new Map();
+    const spot = () => {
+      const layout = game.touchLayout();
+      const menu = layout.mode === 'menu' || layout.mode === 'map';
+      const targets = menu ? TouchTargets.list.map(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 })) : layout.buttons;
+      if (targets.length && random() < 0.7) return { x: pick(random, targets).x, y: pick(random, targets).y };
+      return random() < 0.5 ? { x: 60 + random() * 400, y: 300 + random() * 380 } : { x: random() * CONFIG.canvas.width, y: random() * CONFIG.canvas.height };
+    };
+    const fingersMove = (i) => {
+      if (i === 0) return null;
+      TouchMode.on = true;
+      if (random() < 0.12 && fingers.size < 4) {
+        const id = i;
+        const at = spot();
+        fingers.set(id, at);
+        touch.start(id, at, at);
+      }
+      for (const [id, at] of [...fingers]) {
+        if (random() < 0.1) {
+          Object.assign(at, { x: at.x + (random() - 0.5) * 220, y: at.y + (random() - 0.5) * 220 });
+          touch.move(id, { ...at }, { ...at });
+        }
+        if (random() < 0.08) {
+          fingers.delete(id);
+          touch.end(id);
+        }
+      }
+      if (random() < 0.0008) touch.clear();
+      return null;
+    };
+    return { setup, go: () => play(setup, { ticks: 3600, bot: { quiet: true }, each: fingersMove }) };
+  },
+  extremes: (seed) => {
+    const setup = begin(seed);
+    const { game, random } = setup;
+    if (random() < 0.4) game.changeState('BossRoom', { player: setup.player });
+    return { setup, go: () => play(setup, { ticks: 2400, immortal: 0, each: () => {
+      const state = game.currentState;
+      const { player } = state;
+      if (!player?.alive || !state.enemies || state.paused || state.dying || state.cinematic || random() > 0.03) return null;
+      const foe = pick(random, state.enemies.filter((enemy) => enemy.alive));
+      const amount = pick(random, [0, 1e-9, 0.4, 1, 1e15, Number.MAX_SAFE_INTEGER]);
+      const acts = [
+        () => { player.hp = 1; },
+        () => { player.hp = 1e-6; },
+        () => { player.dashCharges = 0; },
+        () => foe && Object.assign(foe, { hp: 1 }),
+        () => foe && DamageSystem.deal(player, foe, { clock: game.clock, flat: amount, world: state }),
+        () => foe && random() < 0.15 && DamageSystem.deal(foe, player, { clock: game.clock, flat: amount, world: state }),
+        () => state.enemies.forEach((enemy) => { if (enemy !== state.boss) enemy.hp = Math.min(enemy.hp, 1); }),
+        () => { if (player.ultimate) Object.assign(player.ultimate, { charge: 1, readyAt: -Infinity }); game.input.pressed.push({ code: 'KeyQ', time: game.clock }, { code: 'KeyE', time: game.clock }, { code: 'Mouse2', time: game.clock }, { code: 'Space', time: game.clock }); },
+        () => foe && Object.assign(player, { x: foe.x, y: foe.y }),
+        () => { const wall = pick(random, state.map.obstacles.length ? state.map.obstacles : [{ x: 0, y: 0, width: 1, height: 1 }]); Object.assign(player, { x: wall.x + wall.width / 2, y: wall.y + wall.height / 2 }); },
+        () => { player.path.length && player.setPath([...player.path], Math.floor(random() * 5)); },
+        () => { if (random() < 0.2) player.hp = 0; },
+      ];
+      pick(random, acts)();
+      return null;
+    } }) };
+  },
+  saves: (seed) => {
+    const setup = begin(seed);
+    const { game, random } = setup;
+    return { setup, go: () => {
+      for (let i = 0; i < 40; i++) game.update();
+      if (random() < 0.3) game.changeState('BossRoom', { player: setup.player });
+      game.saveRun();
+      const text = storage.get(KEY);
+      for (let round = 0; round < 40; round++) {
+        const data = JSON.parse(text);
+        const count = 1 + Math.floor(random() * 4);
+        for (let i = 0; i < count; i++) mutate(random, data);
+        const broken = random() < 0.05 ? text.slice(0, Math.floor(random() * text.length)) : JSON.stringify(data);
+        storage.set(KEY, broken);
+        setup.save = broken;
+        game.exitRun(false);
+        for (const name of ['SlotSelect', 'Menu']) {
+          game.changeState(name, { mode: 'load' });
+          game.update();
+          game.render();
+        }
+        if (!game.continueRun(1)) continue;
+        for (let i = 0; i < 50; i++) {
+          setup.tick = i;
+          game.update();
+          if (i % 25 === 0) game.render();
+          const problem = inspect(game);
+          if (problem) return problem;
+        }
+        if (game.run?.player?.alive && !game.saveRun()) return 'a repaired save cannot be saved';
+        if (game.run) {
+          if (game.currentState.openCharacterScreen && !game.currentState.cinematic) {
+            game.currentState.openCharacterScreen();
+            const book = game.currentState.characterScreen;
+            for (let tab = 0; tab < book.tabs.length; tab++) {
+              book.selectTab(tab);
+              game.update();
+              game.render();
+            }
+          }
+        }
+      }
+      return null;
+    } };
+  },
+  menus: (seed) => {
+    const setup = begin(seed);
+    const { game, random } = setup;
+    if (random() < 0.7) game.exitRun(true);
+    return { setup, go: () => {
+      const bot = new Bot(game, random, { aims: 0 });
+      setup.bot = bot;
+      let same = 0;
+      let last = '';
+      for (let i = 0; i < 4000; i++) {
+        setup.tick = i;
+        if (i % 3 === 0) {
+          bot.aim();
+          bot.press(random() < 0.85 ? 'Mouse0' : pick(random, ['Escape', 'Enter', 'Space', 'ArrowRight', 'ArrowLeft', 'KeyE']));
+        } else bot.letGo('Mouse0');
+        if (random() < 0.05) game.input.wheel += (random() - 0.5) * 900;
+        if (random() < 0.03) game.input.typed?.push(pick(random, ['a', 'Backspace', ' ', 'Z']));
+        game.update();
+        if (i % 6 === 0) game.render();
+        const problem = inspect(game);
+        if (problem) return problem;
+        same = game.currentStateName === last ? same + 1 : 0;
+        last = game.currentStateName;
+        if (same > 1200 && ['Map', 'End', 'Tutorial'].includes(last)) game.exitRun(false);
+      }
+      return null;
+    } };
+  },
+  lessons: (seed) => {
+    const setup = begin(seed);
+    const { game, random } = setup;
+    const lesson = pick(random, TUTORIAL_LESSONS);
+    const classId = pick(random, CLASSES).id;
+    setup.about = `${lesson.id} ${classId}`;
+    if (random() < 0.5) game.startLessonFromRun({ lessonId: lesson.id, classId: game.run.classId });
+    else { game.exitRun(false); game.changeState('Tutorial', { lessonId: lesson.id, classId }); }
+    return { setup, go: () => play(setup, { ticks: 3000, reloads: 0 }) };
+  },
+};
