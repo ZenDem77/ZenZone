@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TOTEM_BREAK } from '../data/items.js';
 import { newRun } from './helpers/headless.mjs';
 import { CLASSES } from '../data/classes.js';
 import { STATUS_EFFECTS } from '../data/statusEffects.js';
@@ -33,6 +34,8 @@ const CASES = {
   oneHeart: ['wildheart', ({ player, clock }) => player.ultimate.empower(clock)],
   unbroken: ['kensei', ({ state, player, clock }) => player.passive.onDefense(clock, state)],
   eyeOfTheStorm: ['stormlord', ({ player, clock }) => player.ultimate.empower(clock)],
+  totem: ['astralHunter', ({ player }) => player.inventory.add('totem', 1)],
+  totemRest: ['astralHunter', ({ player, clock }) => { player.inventory.add('totem', 1); player.totem.readyAt = clock + TOTEM_BREAK.rest; }],
   stun: ['astralHunter', ({ player, clock }) => Object.assign(player, { staggeredUntil: clock + 1, staggerDuration: 1 })],
   chilled: ['astralHunter', ({ state }) => { state.groundSpeed = () => 0.6; }],
   wading: ['astralHunter', ({ state }) => { state.water.inWater = () => true; }],
@@ -52,7 +55,7 @@ test('every status effect shows only while it is active, with its numbers filled
     for (const simple of [false, true]) assert.doesNotMatch(TutorialText.pick(status.text, simple, status.values), /[{}]|NaN|undefined/, id);
     if (status.remaining === undefined) continue;
     assert.ok(Math.abs(status.remaining - status.duration) < 1e-6, id);
-    assert.deepEqual(StatusSystem.collect(player, state, clock + status.duration), [], `${id} after`);
+    assert.deepEqual(StatusSystem.collect(player, state, clock + status.duration).map((entry) => entry.id), id === 'totemRest' ? ['totem'] : [], `${id} after`);
   }
 });
 

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { StoryProgress } from '../systems/StoryProgress.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { newRun, press, run } from './helpers/headless.mjs';
@@ -47,6 +48,7 @@ const usedNames = () => {
   Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
   Object.values(ZEN_VOICES).flat().forEach((name) => names.add(name));
   for (const base of ['enemySlash', 'enemyShot']) Object.values(ATTACK_SUFFIX).forEach((suffix) => names.add(base + suffix));
+  StoryProgress.chapters.forEach((id, index) => names.add(`chapter${index + 1}`));
   ['heavyHit', 'hit', 'redCue', 'goldCue', 'redStun', 'goldStun', 'hurt', 'uiFail', 'uiPress'].forEach((name) => names.add(name));
   return names;
 };

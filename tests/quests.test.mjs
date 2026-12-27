@@ -284,7 +284,7 @@ test('the Quests page tracks a quest and gives one up only after a second click'
   const tab = new QuestsTab({ id: 'quests', label: 'Quests' });
   const rect = { x: 700, y: 60, width: 462, height: 532 };
   const click = (index, name) => {
-    const button = tab.buttons(rect, log.active[index], index, log, false)[name];
+    const button = tab.buttons(rect, log.active[index], log, false)[name];
     tab.update({ mouse: { x: button.x + 5, y: button.y + 5 }, wasPressed: (code) => (code === 'Mouse0' ? 0 : null) }, rect, { state });
   };
   click(0, 'track');

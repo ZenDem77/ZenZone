@@ -14,6 +14,7 @@ import { TalkCard } from '../ui/TalkCard.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
 import { QUEST_VIEW } from '../data/quests.js';
 import { QuestRenderer } from '../render/QuestRenderer.js';
+import { TotemGuard } from '../systems/TotemGuard.js';
 import { TitleEffect } from '../systems/TitleEffect.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
 import { QuestPanel } from '../ui/QuestPanel.js';
@@ -56,6 +57,8 @@ import { QUESTS } from '../data/quests.js';
 import { SONG_RULES } from '../data/song.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
 import { StorySpots } from '../systems/StorySpots.js';
+import { ChapterCard } from '../ui/ChapterCard.js';
+import { STORY_HINTS } from '../data/storyQuest.js';
 import { PageNote } from '../ui/PageNote.js';
 import { Subtitle } from '../ui/Subtitle.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
@@ -77,6 +80,9 @@ export class MapState extends CombatState {
     this.areaNotice = new NoticeBanner(CONFIG.worldMap.notice);
     this.subtitle = new Subtitle((name, options) => this.sound(name, options));
     this.pageNote = new PageNote();
+    this.chapterCard = new ChapterCard();
+    this.arriving = 0;
+    this.doorHinted = false;
     this.spots = new StorySpots(this);
     this.worldReady = false;
     this.autosaves = true;
@@ -290,6 +296,16 @@ export class MapState extends CombatState {
 
   say(who, entry) {
     this.subtitle.say(who, entry, this.game.tutorialProgress.simpleMode);
+  }
+
+  get holdsTitles() {
+    return this.chapterCard.quest !== null;
+  }
+
+  openChapter(quest) {
+    this.areaNotice.clear();
+    this.chapterCard.show(quest);
+    this.sound(`chapter${StoryProgress.chapters.indexOf(quest.id) + 1}`);
   }
 
   showPage(index) {
@@ -516,6 +532,7 @@ export class MapState extends CombatState {
     if (!this.paused) {
       if (!this.cinematic) this.subtitle.update(realDt);
       if (!this.cinematic) this.pageNote.update(realDt);
+      if (!this.cinematic) this.chapterCard.update(realDt);
       this.wildlife?.update(realDt, this);
       this.weather?.update(realDt);
     }
@@ -527,6 +544,7 @@ export class MapState extends CombatState {
     if (this.cinematic) return;
     this.subtitle.render(ctx);
     this.pageNote.render(ctx, this.game.tutorialProgress.simpleMode);
+    this.chapterCard.render(ctx, this.game.tutorialProgress.simpleMode);
   }
 
   renderSkyLife(ctx) {
@@ -560,6 +578,9 @@ export class MapState extends CombatState {
     this.quests?.reset();
     this.subtitle.clear();
     this.pageNote.clear();
+    this.chapterCard.clear();
+    this.arriving = 0;
+    this.doorHinted = false;
     this.errand = null;
     this.settlements?.reset(this.game.run.quests);
     this.campfire = null;
@@ -591,6 +612,7 @@ export class MapState extends CombatState {
     this.titleCard.clear();
     this.player.title ??= new TitleEffect(this.player, this.game.run.titles);
     this.player.title.refresh();
+    this.player.totem ??= new TotemGuard(this.player);
     this.followScroll();
     this.player.levelCap = settings.levelCap;
     this.player.difficulty = this.game.run.difficulty;
@@ -701,12 +723,32 @@ export class MapState extends CombatState {
     else this.playMemories(dt);
   }
 
+  hintAtStory(dt) {
+    const { run } = this.game;
+    const { arrive, door } = STORY_HINTS;
+    if (!StoryProgress.begun(run) && !run.story.told.includes(arrive.id) && !this.isFighting() && !this.areaNotice.text) {
+      this.arriving += dt;
+      if (this.arriving >= arrive.wait && run.story.tell(arrive.id)) {
+        this.announce(arrive.text, '');
+        this.sound('storyCall');
+      }
+    }
+    const gap = GateSystem.distance(this.entrance, this.player);
+    if (gap > door.away) this.doorHinted = false;
+    if (gap > door.near || this.doorHinted || this.areaNotice.text) return;
+    this.doorHinted = true;
+    if (run.story.ended || BondSystem.trueEndingReady(run)) return;
+    this.announce(StoryProgress.petals(run) < StoryProgress.chapters.length ? door.missing : door.whole, '');
+    this.sound('doorHush');
+  }
+
   updateArea(dt) {
     this.whistle.update(dt, this);
     this.campfire?.update(dt, this);
     if (this.campfire?.gone) this.campfire = null;
     this.updateStory(dt);
     if (this.storyScene || this.game.currentState !== this) return;
+    if (this.quests) this.hintAtStory(dt);
     this.spots.update();
     this.spawner.update(dt, this.player, this.enemies);
     this.updateBiome();
@@ -773,7 +815,7 @@ export class MapState extends CombatState {
     if (!this.quests || !quest) return;
     const target = this.quests.target(quest, this);
     const distance = target ? Math.hypot(target.x - this.player.x, target.y - this.player.y) : null;
-    QuestPanel.render(ctx, quest, distance, this.game.tutorialProgress.simpleMode);
+    QuestPanel.render(ctx, quest, distance, this.game.tutorialProgress.simpleMode, StoryProgress.petals(this.game.run));
   }
 
   guideTarget(name, context) {
@@ -831,6 +873,7 @@ export class MapState extends CombatState {
     const { margin } = CONFIG.landscape.camp;
     const seen = ({ x, y }) => x > view.left - margin && x < view.right + margin && y > view.top - margin && y < view.bottom + margin;
     this.settlements.settlements.flatMap(({ fires }) => fires).filter(seen).forEach((fire) => CampRenderer.fire(ctx, fire, time, true));
+    QuestRenderer.ground(ctx, this, time);
     this.settlements.residents.filter(seen).sort((a, b) => a.y - b.y).forEach((resident) => ResidentRenderer.render(ctx, resident));
   }
 

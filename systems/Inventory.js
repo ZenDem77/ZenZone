@@ -15,6 +15,10 @@ export class Inventory {
     return item ? item.stackLimit - this.count(id) : 0;
   }
 
+  static isLimited({ type }) {
+    return type === 'usable' || type === 'totem';
+  }
+
   add(id, amount = 1) {
     const added = Math.max(0, Math.min(amount, this.space(id)));
     if (added > 0) this.stacks[id] = this.count(id) + added;

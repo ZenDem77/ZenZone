@@ -242,7 +242,7 @@ export class SkillIcon {
   renderPips(ctx, radius, pips) {
     const { size, gap, offset, filled, empty } = this.settings.pips;
     const total = pips.count * size + (pips.count - 1) * gap;
-    const y = -radius - offset;
+    const y = -radius - offset - (pips.gap ?? 0);
     ctx.save();
     for (let i = 0; i < pips.count; i++) {
       ctx.beginPath();

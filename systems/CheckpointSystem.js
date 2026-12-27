@@ -1,6 +1,4 @@
 import { CONFIG } from '../data/config.js';
-import { TOTEM } from '../data/items.js';
-import { Inventory } from './Inventory.js';
 
 export class CheckpointSystem {
   static rule(difficulty) {
@@ -51,10 +49,6 @@ export class CheckpointSystem {
     return { levels: player.level - level, toLevel: level, floor: CheckpointSystem.floorLevel(player) };
   }
 
-  static totemHolds(player) {
-    return player.inventory.count(TOTEM.id) > 0 && CheckpointSystem.reviveLevel(player) < player.level;
-  }
-
   static snapshot(player) {
     return { level: player.level, levelProgress: player.levelProgress, inventory: player.inventory.serialize() };
   }
@@ -70,12 +64,6 @@ export class CheckpointSystem {
 
   static reviveState(player) {
     if (CheckpointSystem.keepsEverything(player.difficulty)) return CheckpointSystem.snapshot(player);
-    if (CheckpointSystem.totemHolds(player)) {
-      const state = CheckpointSystem.snapshot(player);
-      const inventory = new Inventory(state.inventory);
-      inventory.remove(TOTEM.id);
-      return { ...state, inventory: inventory.serialize() };
-    }
     const level = CheckpointSystem.reviveLevel(player);
     return { level, levelProgress: level < player.level ? 0 : player.levelProgress, inventory: player.inventory.serialize() };
   }

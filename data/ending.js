@@ -15,8 +15,6 @@ export const REMATCH_SCENES = [
 export const ENDING_TEXT = {
   watch: { standard: 'Watch the ending', simple: 'Watch the ending' },
   loading: { standard: 'Remembering the way out', simple: 'Loading the ending' },
-  hintEbba: { standard: 'Someone in the snow still remembers a sound.', simple: 'Find the grandmother in the snow town.' },
-  hintYsolde: { standard: 'Ysolde’s book is missing a page.', simple: 'Finish Ysolde’s story quests.' },
   won: { standard: '{bossName} let you go. Two walked out.', simple: 'You and Snow walked out together!' },
 };
 

@@ -14,24 +14,21 @@ const assertCentered = ({ x, y, width: wide, height: tall }) => {
 test('every end screen sits in the middle with its buttons inside the panel', () => {
   for (const difficulty of [1, 2, 3]) {
     const { game, player } = onMap(difficulty);
-    for (const totemLevel of [null, 12]) {
-      for (const params of [{ result: 'loss' }, { result: 'win' }, { result: 'win', crystalGained: true }]) {
-        game.run.totemLevel = totemLevel;
-        game.changeState('End', { player, ...params });
-        const state = game.currentState;
-        const check = () => {
-          const { panel, buttons } = state;
-          assertCentered(panel);
-          assert.ok(buttons.every(({ button }) => button.y > panel.y && button.y + button.height < panel.y + panel.height));
-          game.render();
-        };
+    for (const params of [{ result: 'loss' }, { result: 'win' }, { result: 'win', crystalGained: true }]) {
+      game.changeState('End', { player, ...params });
+      const state = game.currentState;
+      const check = () => {
+        const { panel, buttons } = state;
+        assertCentered(panel);
+        assert.ok(buttons.every(({ button }) => button.y > panel.y && button.y + button.height < panel.y + panel.height));
+        game.render();
+      };
+      check();
+      if (params.result === 'win' && difficulty < 3) {
+        state.showWarning();
         check();
-        if (params.result === 'win' && difficulty < 3) {
-          state.showWarning();
-          check();
-          state.hideWarning();
-          check();
-        }
+        state.hideWarning();
+        check();
       }
     }
   }

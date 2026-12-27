@@ -14,6 +14,7 @@ export const KATANA_RECORDINGS = {
   katanaHitIce: record(0.34, 0.7, clip('slice', 0.8, { rate: 1.3 }), clip('tinkle', 0.5, { rate: 1.5 })),
   katanaHitWood: record(0.36, 0.7, clip('slice', 0.9, { rate: 1.1 }), clip('woodKnock', 0.7, { rate: 1.1 })),
   moonHit: record(0.46, 0.8, clip('slash', 0.8, { rate: 0.9 }), clip('body', 0.8, { rate: 0.85 })),
+  moonPhase3: record(0.42, 0.9, clip('bladeRing', 0.8, { rate: 1.5 })),
   moonLost: record(0.42, 0.9, clip('iceCrack', 0.8, { rate: 0.8 }), clip('tinkle', 0.5, { rate: 1.1, start: 0.05 })),
   moonPush: record(0.26, 0.9, clip('katanaThumb', 1, { rate: 0.85 })),
   moonPush1: record(0.3, 0.9, clip('katanaThumb', 1, { rate: 0.9 })),

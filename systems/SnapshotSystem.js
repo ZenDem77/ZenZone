@@ -38,6 +38,7 @@ export class SnapshotSystem {
       buffs: Object.fromEntries(BUFF_SOURCES.map((source) => [source, player[source]?.saveBuff(clock) ?? null])),
       ...(player.beasts ? { beasts: player.beasts.save(clock) } : {}),
       ...(player.moon ? { moon: player.moon.points } : {}),
+      totemRest: SnapshotSystem.remaining(player.totem?.readyAt, clock),
       healLeft: SnapshotSystem.remaining(player.healSkill.endsAt, clock),
       sinceCombat: Number.isFinite(player.lastCombatAt) ? clock - player.lastCombatAt : null,
     };
@@ -62,6 +63,7 @@ export class SnapshotSystem {
     }
     player.beasts?.restore(data.beasts, clock);
     player.moon?.set(number(data.moon));
+    if (player.totem) player.totem.readyAt = clock + number(data.totemRest);
     player.healSkill.endsAt = clock + number(data.healLeft);
     player.lastCombatAt = SnapshotSystem.isNumber(data.sinceCombat) ? clock - number(data.sinceCombat) : -Infinity;
   }
@@ -140,6 +142,7 @@ export class SnapshotSystem {
       y: boss.y,
       hp: boss.hp,
       ...ElementSystem.save(boss),
+      ...(boss.totemSpent ? { totemSpent: true } : {}),
       lastAttackKey: boss.lastAttackKey,
       normalsSinceRed: boss.normalsSinceRed,
       redsSinceGold: boss.redsSinceGold,
@@ -155,6 +158,7 @@ export class SnapshotSystem {
     }
     if (isNumber(data.hp)) boss.hp = Math.min(boss.maxHp, Math.max(1, data.hp));
     ElementSystem.load(boss, data.element);
+    boss.totemSpent = data.totemSpent === true;
     boss.lastAttackKey = typeof data.lastAttackKey === 'string' ? data.lastAttackKey : null;
     boss.normalsSinceRed = Number.isInteger(data.normalsSinceRed) ? data.normalsSinceRed : 0;
     boss.redsSinceGold = Number.isInteger(data.redsSinceGold) ? data.redsSinceGold : 0;

@@ -120,6 +120,9 @@ export const WHISTLE = {
 };
 
 export const ITEM_TEXT = {
+  limit: { standard: 'Carry up to {limit}', simple: 'Carry up to {limit}' },
+  full: { standard: 'Full {count}/{limit}', simple: 'Full {count}/{limit}' },
+  last: { standard: '{itemName} {count}/{limit}', simple: '{itemName} {count}/{limit}' },
   use: { standard: 'Use', simple: 'Use' },
   replace: { standard: 'Replace it?', simple: 'Move it?' },
   replaceNote: { standard: 'Your old waystone will crumble.', simple: 'The old one goes away.' },

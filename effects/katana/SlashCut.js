@@ -127,13 +127,13 @@ export class SlashCut {
   }
 
   renderUnder(ctx) {
-    const { smear, life, thick, ink, glow } = this.shape;
+    const { smear, life, thick, ink, glow, lit = false } = this.shape;
     if (this.age >= life || this.drawn <= 0) return;
     const left = Math.min(1, 1 - this.age / life);
     const depth = thick * this.opened;
     this.place(ctx, () => {
       ctx.globalAlpha = glow * left * this.strength;
-      ctx.fillStyle = SLASH_COLORS.violet;
+      ctx.fillStyle = lit ? SLASH_COLORS.silver : SLASH_COLORS.violet;
       this.ribbon(ctx, this.torn(0), 1, (t) => -9 * this.bulge(t), (t) => depth * 1.5 * this.bulge(t));
       ctx.fillStyle = SLASH_COLORS.ink;
       this.renderInk(ctx, depth, ink * left ** 0.6);

@@ -6,6 +6,13 @@ export const MOON = {
   losses: { red: 2, gold: 6 },
   dodgeGap: 0.25,
   colors: { light: '#fbf9ff', body: '#e2dbfa', shade: '#b6abdf', dark: '#1a1532', rim: '#d9d0f8', glow: '#b9a8ff', ink: '#120e24' },
+  light: {
+    dimmed: 0.35,
+    pool: { radius: 96, opacity: 0.34, rate: 6, beat: 3.1 },
+    sweep: { from: 26, reach: 200, duration: 0.4, fade: 0.25, line: 3.5, band: 70, opacity: 0.8 },
+    blade: { base: 1.9, pulse: 0.35, beat: 3.1 },
+    slash: { thick: 1.6, glow: 3.2, life: 1.2, dust: 8 },
+  },
   gauge: {
     radius: 11.5,
     place: { angle: -90, distance: 50, clear: 40 },

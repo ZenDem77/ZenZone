@@ -1,11 +1,15 @@
-import { QUEST_PANEL } from '../data/quests.js';
+import { QUEST_PANEL, QUESTS } from '../data/quests.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
 import { QuestText } from '../quests/QuestText.js';
+import { StoryFlower } from '../render/StoryFlower.js';
 import { TextFit } from './TextFit.js';
 
 export class QuestPanel {
-  static render(ctx, quest, distance, simple) {
-    const { x, y, width, height, padding, radius, background, opacity, edge, edgeWidth, title, body, bodyTop, bodyHeight, distance: small, text, muted, metersPerPixel } = QUEST_PANEL;
+  static render(ctx, quest, distance, simple, petals = 0) {
+    const { x, y, width, height, padding, radius, opacity, edgeWidth, title, body, bodyTop, bodyHeight, distance: small, text, metersPerPixel, story } = QUEST_PANEL;
+    const chapter = Boolean(QUESTS[quest.id].story);
+    const { background, edge, muted } = chapter ? story : QUEST_PANEL;
+    const { flower } = story;
     const inner = width - padding * 2;
     ctx.save();
     ctx.beginPath();
@@ -20,9 +24,10 @@ export class QuestPanel {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = muted;
-    TextFit.fillLine(ctx, QuestText.format(QUEST_STORIES[quest.id].name, quest, simple), x + padding, y + padding - 1, inner, title, { bold: true });
+    TextFit.fillLine(ctx, QuestText.format(QUEST_STORIES[quest.id].name, quest, simple), x + padding, y + padding - 1, inner - (chapter ? flower.right : 0), title, { bold: true });
     ctx.fillStyle = text;
     TextFit.fillBlock(ctx, QuestText.goal(quest, simple), x + padding, y + bodyTop, inner, bodyHeight, body);
+    if (chapter) StoryFlower.render(ctx, x + width - flower.right, y + flower.top, flower.radius, { petals, ready: quest.done });
     if (distance !== null) {
       ctx.fillStyle = muted;
       ctx.textBaseline = 'alphabetic';

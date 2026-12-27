@@ -14,7 +14,7 @@ export const LOADING_TIPS = [
   { standard: 'Enemies can’t follow you into a kingdom or village.', simple: 'Run to a town to be safe.', from: 3 },
   { standard: 'Birds take off when something moves nearby.', simple: 'Birds fly away when you come close.', from: 2 },
   { standard: 'Enemies can’t dodge a heavy attack they don’t see coming. Strike before they notice you.', simple: 'Use a heavy attack before they see you. They can’t dodge it.', from: 1 },
-  { standard: 'Dungeon enemies give {dungeonExpPct}% more exp. Look for a gate on the map.', simple: 'Find a dungeon gate on the map.', from: 2 },
+  { standard: 'The chest of a dungeon boss is full of exp. Look for a gate on the map.', simple: 'Find a dungeon gate on the map.', from: 2 },
   { standard: 'Get behind a Shieldbearer, or break its shield with a heavy attack.', simple: 'Hit the shield enemy from behind.', from: 2 },
   { standard: 'A Bomber’s blast hurts other enemies too. Lead it into them.', simple: 'Make the bomb enemy blow up near others.', from: 2 },
   { standard: 'A Mender heals everyone around it. Deal with it first.', simple: 'Beat the healer first.', from: 2 },

@@ -82,6 +82,10 @@ export class ClassSkill {
     return null;
   }
 
+  extraUses() {
+    return null;
+  }
+
   saveBuff() {
     return null;
   }

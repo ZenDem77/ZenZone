@@ -4,6 +4,7 @@ import { CHIME_TEXT } from '../data/pathHints.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { SETTLEMENT_TEXT } from '../data/settlements.js';
 import { QuestText } from '../quests/QuestText.js';
+import { STORY_QUEST_TEXT } from '../data/storyQuest.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
 import { ITEM_TEXT } from '../data/usableItems.js';
 import { WORLD_MAP_TEXT } from '../data/worldmap.js';
@@ -297,7 +298,8 @@ export class WorldMap {
       ...(this.view.map.landscape ? [['waypoint', this.text(WORLD_MAP_TEXT.waypoint.label), { unlocked: true }], ['camp', this.text(WORLD_MAP_TEXT.camp.label), {}]] : []),
       ...(this.markers.some(({ type }) => type === 'settlement') ? [['settlement', this.text(SETTLEMENT_TEXT.legend), {}]] : []),
       ...(this.markers.some(({ type }) => type === 'gate') ? [['gate', this.text(DUNGEON_TEXT.gate.legend), {}]] : []),
-      ...(this.markers.some(({ type }) => type === 'quest') ? [['quest', this.text(QUEST_TEXT.mapLegend), {}]] : []),
+      ...(this.markers.some(({ type, story }) => type === 'quest' && !story) ? [['quest', this.text(QUEST_TEXT.mapLegend), {}]] : []),
+      ...(this.markers.some(({ story, type }) => story && type === 'quest') ? [['quest', this.text(STORY_QUEST_TEXT.legend), { story: true }]] : []),
       ...(this.markers.some(({ type }) => type === 'chime') ? [['chime', this.text(CHIME_TEXT.name), {}]] : []),
       ...(this.markers.some(({ type }) => type === 'waystone') ? [['waystone', this.text(ITEM_TEXT.waystone.name), {}]] : []),
       ['pin', this.text(WORLD_MAP_TEXT.pin.name), {}],

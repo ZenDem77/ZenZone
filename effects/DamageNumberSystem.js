@@ -5,6 +5,7 @@ export class DamageNumberSystem {
   constructor(camera) {
     this.camera = camera;
     this.numbers = [];
+    this.cuts = null;
   }
 
   get settings() {
@@ -22,6 +23,25 @@ export class DamageNumberSystem {
     return styles[attackType === 'normal' ? 'playerHit' : attackType] ?? styles.playerHit;
   }
 
+  inCuts(cuts, strike) {
+    this.cuts = cuts;
+    const result = strike();
+    this.cuts = null;
+    return result;
+  }
+
+  addCuts({ target, amount, style, size, y }) {
+    const { split, minimum } = this.settings;
+    const { count, share } = this.cuts;
+    const small = Math.max(minimum, Math.round(amount * share));
+    for (let index = 0; index < count; index++) {
+      const side = index - (count - 1) / 2;
+      const x = target.x + side * split.spread;
+      this.numbers.push(new DamageNumber({ target, x, y: y + Math.abs(side) * split.arch, value: small, style, size: style.size * split.size, drift: side * 4, wait: index * split.gap }));
+    }
+    this.numbers.push(new DamageNumber({ target, x: target.x, y: y - split.lift, value: Math.max(minimum, Math.round(amount) - small * count), style, size, drift: 0, wait: (count - 1) * split.gap + split.pause }));
+  }
+
   spawn({ attacker, target, amount, attackType, player }) {
     const settings = this.settings;
     const style = this.styleFor(attacker, target, attackType, player);
@@ -34,15 +54,8 @@ export class DamageNumberSystem {
     const x = target.x + (Math.random() * 2 - 1) * settings.spawnJitter;
     const y = target.y - target.radius - settings.spawnOffset - level * settings.stackSpacing;
     if (!this.isOnScreen(x, y, size)) return;
-    this.numbers.push(new DamageNumber({
-      target,
-      x,
-      y,
-      value,
-      style,
-      size,
-      drift: (Math.random() * 2 - 1) * settings.drift,
-    }));
+    if (this.cuts && attacker === player) this.addCuts({ target, amount, style, size, y });
+    else this.numbers.push(new DamageNumber({ target, x, y, value, style, size, drift: (Math.random() * 2 - 1) * settings.drift }));
     if (this.numbers.length > settings.maxActive) this.numbers.splice(0, this.numbers.length - settings.maxActive);
   }
 

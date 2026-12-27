@@ -20,7 +20,7 @@ const spawnerAt = (playerLevel) => {
   spawner.playerLevel = playerLevel;
   return spawner;
 };
-const plain = (tierId, level) => StatSystem.enemyStats(tierId, level, 3);
+const plain = (tierId, level) => StatSystem.enemyStats(tierId, level);
 const strength = (tierId, level) => {
   const stats = StatSystem.enemyStats(tierId, level, CHALLENGER);
   return { hp: stats.hp / plain(tierId, level).hp, damage: stats.damage / plain(tierId, level).damage };

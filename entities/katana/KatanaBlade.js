@@ -91,7 +91,7 @@ export class KatanaBlade {
     ctx.strokeStyle = settings.colors.glow;
     for (const [width, opacity] of [[18, 0.12], [11, 0.2], [6.5, 0.34]]) {
       ctx.globalAlpha = opacity * light;
-      ctx.lineWidth = width;
+      ctx.lineWidth = width * Math.max(1, light);
       ctx.beginPath();
       line.forEach(({ x, y }, index) => (index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
       ctx.stroke();

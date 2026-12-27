@@ -1,7 +1,7 @@
 import { CONFIG } from '../data/config.js';
 
 export class DamageNumber {
-  constructor({ target, x, y, value, style, size, drift }) {
+  constructor({ target, x, y, value, style, size, drift, wait = 0 }) {
     this.target = target;
     this.x = x;
     this.y = y;
@@ -9,7 +9,7 @@ export class DamageNumber {
     this.style = style;
     this.size = size;
     this.drift = drift;
-    this.age = 0;
+    this.age = -wait;
   }
 
   get settings() {
@@ -42,6 +42,7 @@ export class DamageNumber {
   }
 
   render(ctx) {
+    if (this.age < 0) return;
     const { lifetime, rise, outlineWidth, outlineColor } = this.settings;
     const progress = Math.min(1, this.age / lifetime);
     const eased = 1 - (1 - progress) ** 2;

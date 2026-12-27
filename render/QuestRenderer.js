@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { QUESTS, QUEST_VIEW } from '../data/quests.js';
 import { QUEST_STORIES, QUEST_TEXT } from '../data/questText.js';
+import { StoryProgress } from '../systems/StoryProgress.js';
+import { StoryFlower } from './StoryFlower.js';
 import { QuestText } from '../quests/QuestText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { WalkerRenderer } from './WalkerRenderer.js';
@@ -88,18 +90,28 @@ export class QuestRenderer {
     if (!world.talk.active) QuestRenderer.marks(ctx, world);
   }
 
+  static ground(ctx, world, time) {
+    for (const resident of world.settlements.nearby(world.player)) {
+      const state = world.quests.storyMark(resident);
+      if (state && state !== 'waiting' && world.isOnScreen(resident)) StoryFlower.ground(ctx, resident, state, time);
+    }
+  }
+
   static marks(ctx, world) {
     const { mark } = QUEST_VIEW;
+    const petals = StoryProgress.petals(world.game.run);
     const { time } = world.map.visuals;
     const labelled = world.hovered ?? world.settlements.listener;
     for (const resident of world.settlements.nearby(world.player)) {
-      const kind = world.quests.markFor(resident);
       if (!world.isOnScreen(resident)) continue;
+      const chapter = world.quests.storyMark(resident);
+      const kind = chapter ?? world.quests.markFor(resident);
       QuestRenderer.greeting(ctx, world, resident, resident === labelled, kind !== null);
       if (!kind) continue;
       const above = resident === labelled && world.player.y >= resident.y;
       const y = resident.y - (above ? mark.aboveLabel : resident.radius + mark.lift) + Math.sin(time * mark.rate) * mark.bob;
-      QuestRenderer.mark(ctx, kind, resident.x, y);
+      if (chapter) StoryFlower.mark(ctx, chapter, resident.x, y, petals, time);
+      else QuestRenderer.mark(ctx, kind, resident.x, y);
     }
   }
 
@@ -123,7 +135,7 @@ export class QuestRenderer {
   }
 
   static mark(ctx, kind, x, y) {
-    const { gold, goldInk, idle, mark, story } = QUEST_VIEW;
+    const { gold, goldInk, idle, mark } = QUEST_VIEW;
     const { questReady } = CONFIG.worldMap.icons;
     const half = mark.size * 0.62;
     ctx.save();
@@ -131,7 +143,7 @@ export class QuestRenderer {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = goldInk;
     ctx.lineWidth = 3;
-    ctx.fillStyle = { offer: gold, story, ready: questReady, waiting: idle }[kind];
+    ctx.fillStyle = { offer: gold, ready: questReady, waiting: idle }[kind];
     ctx.beginPath();
     [[0, -half * 1.15], [half * 0.9, -half * 0.1], [0, half * 1.15], [-half * 0.9, -half * 0.1]].forEach(([px, py]) => ctx.lineTo(px, py));
     ctx.closePath();
@@ -141,7 +153,7 @@ export class QuestRenderer {
     ctx.font = `bold ${mark.size * 0.72}px ${CONFIG.theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText({ offer: '!', story: '!', ready: '?', waiting: '…' }[kind], 0, -1);
+    ctx.fillText({ offer: '!', ready: '?', waiting: '…' }[kind], 0, -1);
     ctx.restore();
   }
 }

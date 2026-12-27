@@ -33,6 +33,7 @@ export class Player {
     this.ultimateGlyph = null;
     this.look = null;
     this.blessings = null;
+    this.totem = null;
     this.title = null;
     this.sheltered = false;
     this.inventory = new Inventory();

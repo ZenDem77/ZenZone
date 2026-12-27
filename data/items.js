@@ -84,8 +84,22 @@ export const TOTEM = {
   exp: 0,
   stackLimit: 3,
   permanent: true,
-  lines: ['If you fall, one breaks and', 'you lose no level. Carry up to 3.'],
+  lines: ['A deadly hit breaks one instead,', 'and you stand back up at 30% HP.'],
   hint: 'Works by itself',
+};
+
+export const TOTEM_BREAK = {
+  share: 0.3,
+  guard: 2,
+  rest: 180,
+  reach: 220,
+  knockback: { distance: 130, duration: 0.3, easePower: 3 },
+  color: '#8fe0b4',
+  ring: { startRadius: 24, endRadius: 230, duration: 0.55, lineWidth: 10 },
+  sparks: { count: 22, duration: 0.6, speed: 420, size: 7 },
+  shake: { magnitude: 9, duration: 0.3, decay: true },
+  stop: 0.14,
+  view: { duration: 1.25, crackFor: 0.3, lift: 108, radius: 22, fall: 260, spread: 46, spin: 1.3, shiver: 2.4, glow: 74, crack: [[0.1, -1.5], [-0.25, -0.75], [0.2, -0.25], [-0.2, 0.3], [0.22, 0.8], [0, 1.5]] },
 };
 
 export const STORY_BLOSSOM = {

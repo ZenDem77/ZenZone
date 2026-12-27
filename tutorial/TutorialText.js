@@ -6,10 +6,10 @@ import { ELEMENTS } from '../data/mage/elements.js';
 import { MAGE_HEAVY } from '../data/mage/combat.js';
 import { TUTORIAL_DEFEND, TUTORIAL_HEAVY } from '../data/tutorial.js';
 import { BOSS_BREAK } from '../data/dungeonBosses.js';
-import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES } from '../data/dungeons.js';
+import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 import { ZEN_SKILLS } from '../data/zenSkills.js';
 import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
-import { TOTEM, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
+import { TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
 import { RichText } from './RichText.js';
 
@@ -142,8 +142,13 @@ export class TutorialText {
       breakTime: BOSS_BREAK.collapse,
       breakBonusPct: percent(BOSS_BREAK.vulnerable),
       restHealPct: percent(DUNGEON_RULES.restHeal),
+      storyGateLevel: DUNGEON_RANKS[STORY_GATE.rank].levels[0],
+      gateGrace: DUNGEON_RULES.lowGate.grace,
       gateMinutes: Math.round(GATE_RULES.respawn / 60),
       totemLimit: TOTEM.stackLimit,
+      totemSharePct: percent(TOTEM_BREAK.share),
+      totemGuard: TOTEM_BREAK.guard,
+      totemRestMinutes: Math.round(TOTEM_BREAK.rest / 60),
       maxQuests: QUEST_RULES.maxActive,
       gateDwell: GATE_RULES.dwell.time,
       rankList: Object.keys(DUNGEON_RANKS).join(', '),

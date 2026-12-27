@@ -48,7 +48,8 @@ export const STORY_TALKS = {
     done: [{ who: 'ysolde', face: 'calm', text: both('You’ve met them, then. … Look. The key is turning by itself.', 'You know them now. Look! The key is turning.') }],
   },
   echoes: {
-    offer: [{ who: 'ysolde', face: 'wary', text: both('The first gate is open again, near our walls. Four echoes wait in it. Matt. Qyrie. Terence. Frank. Let them rest.', 'The first gate is open! Four echoes are inside. Please help them rest.') }],
+    offer: [{ who: 'ysolde', face: 'wary', text: both('The first gate is open again, near our walls. Four echoes wait in it. Matt. Qyrie. Terence. Frank. Let them rest.', 'The first gate is open! Four echoes are inside. Please help them rest.') },
+      { who: 'ysolde', face: 'wary', text: both('Don’t hurry. Everyone who came back from it was level {storyGateLevel} or higher.', 'It is hard. Be level {storyGateLevel} or higher first.') }],
     early: [{ who: 'ysolde', face: 'calm', text: both('They’re quiet now, all four. … But the fifth name still won’t show. There’s more to that night.', 'The four can rest now. But I still can’t read the last name.') }],
     done: [
       { who: 'ysolde', face: 'calm', text: both('The ink came back. The fifth name is {bossName}.', 'I can read the last name. It is {bossName}.') },

@@ -21,6 +21,7 @@ export class ItemDrop {
     this.magnetized = false;
     this.collected = false;
     this.landed = false;
+    this.refused = false;
   }
 
   get settings() {

@@ -1,7 +1,22 @@
+import { FRIENDS, SONG_NOTES } from './song.js';
 const BELL = { kind: 'bell', ratio: 3.5, index: 1.2, attack: 0.003, decay: 1.2, peak: 0.08 };
 const SOFT = { pitch: 0.05, gain: 0.15 };
+const MELODY = FRIENDS.map((id) => SONG_NOTES[id]);
+const chapter = (count, unanswered = false) => ({
+  priority: true,
+  reverb: 0.85,
+  noises: [{ filter: 'bandpass', from: 900, to: 3200, q: 0.7, attack: 0.5, decay: 0.6, peak: 0.035 }],
+  tones: [{ type: 'triangle', from: 87.31, attack: 0.5, decay: unanswered ? 3.4 : 2.4, peak: 0.1 }, { type: 'triangle', from: 130.81, attack: 0.7, decay: unanswered ? 3.1 : 2.2, peak: 0.05 }],
+  runs: [{ notes: MELODY.slice(0, count), gap: 0.36, start: 0.9, voice: { ...BELL, decay: 1.6, peak: 0.09 }, lastDecay: 1.9 }],
+});
 
 export const STORY_SOUNDS = {
+  storyCall: { priority: true, reverb: 0.9, bells: [{ ...BELL, from: MELODY[0], decay: 2.4, peak: 0.07 }], tones: [{ type: 'triangle', from: 174.61, attack: 0.4, decay: 1.6, peak: 0.05 }] },
+  chapter1: chapter(1),
+  chapter2: chapter(2),
+  chapter3: chapter(3),
+  chapter4: chapter(4),
+  chapter5: chapter(4, true),
   friendWord: { gap: 0.05, vary: SOFT, reverb: 0.3, tones: [{ type: 'triangle', from: 220, to: 247, attack: 0.02, decay: 0.12, peak: 0.075 }, { from: 440, to: 494, attack: 0.02, decay: 0.09, peak: 0.02 }] },
   pageNote: { priority: true, reverb: 0.3, noises: [{ filter: 'bandpass', from: 2600, to: 1300, q: 0.7, attack: 0.03, decay: 0.22, peak: 0.08 }, { filter: 'highpass', from: 4200, start: 0.16, attack: 0.02, decay: 0.1, peak: 0.04 }] },
   flowerLaid: { priority: true, reverb: 0.7, noises: [{ filter: 'bandpass', from: 1500, to: 800, q: 0.8, attack: 0.04, decay: 0.25, peak: 0.05 }], bells: [{ ...BELL, from: 1046.5, start: 0.08, peak: 0.045 }] },

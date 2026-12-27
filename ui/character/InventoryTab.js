@@ -6,6 +6,7 @@ import { ITEM_TEXT } from '../../data/usableItems.js';
 import { ItemUseSystem } from '../../systems/ItemUseSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { UiSounds } from '../UiSounds.js';
+import { Inventory } from '../../systems/Inventory.js';
 import { CharacterTab } from './CharacterTab.js';
 
 export class InventoryTab extends CharacterTab {
@@ -51,6 +52,10 @@ export class InventoryTab extends CharacterTab {
 
   pick(entry, state) {
     return TutorialText.pick(entry, state.game.tutorialProgress.simpleMode);
+  }
+
+  limitText({ stackLimit }, state) {
+    return TutorialText.pick(ITEM_TEXT.limit, state.game.tutorialProgress.simpleMode, { limit: stackLimit });
   }
 
   press(item, state) {
@@ -149,6 +154,7 @@ export class InventoryTab extends CharacterTab {
     this.card(ctx, panel.x, panel.y, panel.width, panel.height);
     ItemIcon.draw(ctx, item, panel.x + use.icon, panel.y + panel.height / 2, CONFIG.itemDrops.size[item.kind] * this.layout.iconScale);
     this.text(ctx, item.name, left, panel.y + use.padding + 11, { bold: true, color: ink });
+    this.text(ctx, this.limitText(item, state), left + this.measure(item.name, text.body) + 10, panel.y + use.padding + 11, { size: text.small, color: text.muted });
     item.lines.forEach((line, index) => this.text(ctx, line, left, panel.y + use.padding + 11 + use.line * (index + 1), { size: text.small }));
     const note = reason ?? (this.asking ? ITEM_TEXT.replaceNote : null);
     if (note) this.text(ctx, this.pick(note, state), left, panel.y + use.padding + 11 + use.line * 3, { size: text.small, bold: true, color: text.accent });
@@ -168,7 +174,7 @@ export class InventoryTab extends CharacterTab {
     const chosen = this.selected(entries);
     if (chosen) this.renderUse(ctx, rect, chosen, state, mouse);
     const hovered = entries.find((entry) => entry.item.id === this.hoveredId && entry !== chosen);
-    if (hovered) this.renderTooltip(ctx, hovered, mouse, rect);
+    if (hovered) this.renderTooltip(ctx, hovered, mouse, rect, state);
   }
 
   renderGrid(ctx, grid, entries) {
@@ -198,7 +204,7 @@ export class InventoryTab extends CharacterTab {
   }
 
   renderSlot(ctx, slot, index, entry) {
-    const { sketch, countSize, iconScale, washOpacity } = this.layout;
+    const { sketch, countSize, countOutline, iconScale, washOpacity } = this.layout;
     const { text } = this.settings;
     const random = new SeededRandom(CONFIG.characterScreen.book.bookSeed + index * 31);
     const hovered = entry && [this.hoveredId, this.selectedId].includes(entry.item.id);
@@ -220,7 +226,17 @@ export class InventoryTab extends CharacterTab {
     ctx.restore();
     if (!entry) return;
     ItemIcon.draw(ctx, entry.item, slot.x + slot.size / 2, slot.y + slot.size / 2 - 2, CONFIG.itemDrops.size[entry.item.kind] * iconScale);
-    this.text(ctx, `${entry.count}`, slot.x + slot.size - 6, slot.y + slot.size - 6, { size: countSize, bold: true, align: 'right' });
+    const limited = Inventory.isLimited(entry.item);
+    const full = limited && entry.count >= entry.item.stackLimit;
+    const amount = limited ? `${entry.count}/${entry.item.stackLimit}` : `${entry.count}`;
+    ctx.font = `bold ${countSize}px ${this.font}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = countOutline.color;
+    ctx.lineWidth = countOutline.width;
+    ctx.strokeText(amount, slot.x + slot.size - 6, slot.y + slot.size - 6);
+    this.text(ctx, amount, slot.x + slot.size - 6, slot.y + slot.size - 6, { size: countSize, bold: true, align: 'right', color: full ? text.accent : text.color });
     if (entry.item.type === 'material') this.text(ctx, `D${entry.item.difficulty}`, slot.x + 6, slot.y + 15, { size: countSize, color: text.muted });
   }
 
@@ -238,7 +254,7 @@ export class InventoryTab extends CharacterTab {
     ctx.stroke();
   }
 
-  renderTooltip(ctx, { item, count }, mouse, rect) {
+  renderTooltip(ctx, { item, count }, mouse, rect, state) {
     const { text } = this.settings;
     const { tooltipWidth, tooltipPadding, tooltipOffset, tooltipFirstLine, tooltipLineHeight, tooltipHint } = this.layout;
     const ink = RARITIES[item.rarity].ink;
@@ -248,7 +264,8 @@ export class InventoryTab extends CharacterTab {
     this.tooltipBox(ctx, x, y, tooltipWidth, height, ink);
     this.text(ctx, item.name, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine, { bold: true, color: ink });
     if (item.type !== 'material') {
-      [RARITIES[item.rarity].name, ...item.lines, item.hint].forEach((line, index, lines) => {
+      const rarity = Inventory.isLimited(item) ? `${RARITIES[item.rarity].name} · ${this.limitText(item, state)}` : RARITIES[item.rarity].name;
+      [rarity, ...item.lines, item.hint].forEach((line, index, lines) => {
         const color = index === 0 ? text.muted : index === lines.length - 1 ? text.accent : text.color;
         this.text(ctx, line, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * (index + 1), { size: text.small, color });
       });

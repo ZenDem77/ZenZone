@@ -103,9 +103,10 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 - An enemy that avoids the heavy attack keeps its stacks and, when soaked, its slow.
 - Stacks, the slow of soaks, the fire wall and the whirlpool are part of the saved moment. They end when the player falls, changes area or path, or lays the weapon down (§9.4).
 
-**Ronin:** a fast katana fighter with low HP. Good timing fills a small moon, and one draw spends it on everything nearby. It rewards skill more than any other class: measured against one enemy, it deals about 86% of a normal class's damage when played badly, 109% when played decently and 129% when mastered; against five it is 94%, 116% and 138%. The full design is in docs/specs/ronin.md. Numbers are in data/katana/, code in entities/KatanaPlayer.js, entities/katana/ and effects/katana/.
+**Ronin:** a fast katana fighter with low HP. Good timing fills a small moon, and one draw spends it on everything nearby. It rewards skill more than any other class: measured against one enemy, a Blademaster with all minors deals about 93% of a normal class's damage when played badly, 115% when played decently and 138% when mastered; against five it is 96%, 118% and 140%. A mastered Kensei reaches 139% and 130% (`node tools/balance.mjs levels`). The full design is in docs/specs/ronin.md. Numbers are in data/katana/, code in entities/KatanaPlayer.js, entities/katana/ and effects/katana/.
 
 - **The moon (entities/katana/Moon.js)** holds 6 points: a crescent at 2, a half moon at 4, a full moon at 6. It hangs beside the player, not in the HUD. It never fades with time, is part of the saved moment and empties on death.
+- **A full moon is noticed without looking at it (MOON.light in data/katana/moon.js, effects/katana/MoonLight.js):** when it fills, a pale ring sweeps 200 px over the ground in 0.4s, below the enemies, and a faint pool of light stays under the Ronin. While it is full the blade glows, every cut is wider and brighter (the reach is the same) and rings a quiet bell. The light drops to 35% while a red or gold warning shows. There is no text, flash or slow motion.
 
   | Event | Moon |
   |---|---|
@@ -122,13 +123,13 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 
   | Moon spent | Charge | Damage | Reach | Recovery |
   |---|---|---|---|---|
-  | None | 0.5s | ×0.6, counts as a normal hit | 150 px, 120° | 0.35s |
-  | Crescent | 0.5s | ×1.85 | 180 px, 180° | 0.35s |
-  | Half | 0.75s | ×2.75 | 250 px, 200° | 0.4s |
-  | Full | 1s | ×5.3 | 340 px, 240° | 0.5s |
+  | None | 0.35s | ×0.6, counts as a normal hit | 150 px, 120° | 0.35s |
+  | Crescent | 0.35s | ×1.85 | 180 px, 180° | 0.35s |
+  | Half | 0.6s | ×2.75 | 250 px, 200° | 0.4s |
+  | Full | 0.85s | ×4.5 | 340 px, 240° | 0.5s |
 
 - **Parry and perfect parry (Space):** §6.2.
-- **Several enemies:** cuts and Moon Draw hit the enemy closest to the aim line fully and every other one for 45%. Flicker and the ultimate hit everyone equally.
+- **Several enemies:** cuts and Moon Draw hit the enemy closest to the aim line fully, Flicker the one closest to the cursor, and every other one for 45%. The ultimate hits everyone equally.
 - **Three senses (level 20, together with Unbroken; numbers in data/katana/senses.js).** None of them raises a stat:
   - **Zanshin (entities/passives/Zanshin.js):** 0.25s before an enemy starts its attack, a glint in the attack's color crosses its face, a thread of light runs there from the sheath and the guard clicks. Normal attacks glint faintly in white, and **a feint shows no glint**. It reads one enemy at a time: the first to decide, or the one aimed at when two decide within 0.12s. For this, enemies decide earlier (ai/Foresight.js). Bosses do so inside their pauses and keep their pace; between the quick moves of a combo the glint comes as early as the pause allows. The sensed normal enemy starts 0.25s later and keeps moving meanwhile. The warning itself and the timing of a parry stay the same. It works on Zen's normal attacks and combos, not on skills or ultimates.
   - **Unseen (entities/passives/Unseen.js):** enemies other than bosses never notice the player until he strikes. The enemy he hits and everyone within 300 px of it join the fight, and forget him once they have walked home. It works in dungeons too. Quest enemies that attack in waves or attack someone else, and the Legend a whistle calls, still come for him.
@@ -173,7 +174,7 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Warden | Beastbound | Trade Places: the player and the bear swap; the bear slams the old spot for ×2.5 within 140 px with a 0.5s stun; 0.25s invincible | 12s |
 | Ember Mage | Pyromancer | Wildfire: a wall of fire across the cursor (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
 | Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the cursor (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
-| Duelist | Blademaster | Flicker: blinks up to 260 px toward the cursor and cuts everyone in a 120 px wide lane for ×2; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and makes it ready again at once. The game clock stands still while it plays (its mini ultimate, §12) | 14s |
+| Duelist | Blademaster | Flicker: blinks up to 260 px toward the cursor and cuts everyone in a 120 px wide lane, the enemy aimed at for ×2.2 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and gives 2 extra uses within 3s, each for half damage (`chain` in data/katana/paths.js). Another slip adds no uses or time. The cooldown starts after the second extra use, or when the 3s end; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.2 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
 
 - Trade Places always moves the player at least 200 px, unless a rock is in the way: with the bear too close, they slide on past it.
 - **Cast:** E holds the fight still for 0.42s (skillCast in data/config.js), then the skill fires. Keys pressed meanwhile still count. See §12 for the animation.
@@ -195,7 +196,7 @@ Each class has two paths, except the Ronin, who has one. A path has three major 
 | Warden | Swipe every 1.2s → 1.05s | Slam radius 120 → 150 px | Trade Places cooldown 12s → 10s | Trade Places stun 0.5s → 0.9s |
 | Ember Mage | Fire spreads to 2 → 3 enemies | Lightning jumps 220 → 300 px | Wildfire 320 → 420 px long | Wall explosion ×2 → ×2.6 |
 | Tide Mage | Shatter radius 110 → 140 px | Full freeze 1.5s → 2s | Undertow cooldown 16s → 13s | Undertow radius 170 → 210 px |
-| Duelist | Unbroken +3% → +4% each | Full Moon Draw ×5.3 → ×6 | Flicker range 260 → 330 px | Flicker ×2 → ×2.5 |
+| Duelist | Unbroken +3% → +4% each | Full Moon Draw ×4.5 → ×5 | Flicker range 260 → 330 px | Flicker ×2.2 → ×2.8 |
 
 **Penta Crystal:** every Legend, on any difficulty, has a 20% chance to drop one, and the 7th Legend in a row without one always does (about 4 Legends each on average, so about 16 for all four minor upgrades). Extra crystals pay for switching paths. It never vanishes; one left on the ground is collected when the player dies or enters the boss room. Crystals and the count toward the guarantee survive death.
 
@@ -410,7 +411,8 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - Hexa Crystals are kept in the same inventory (up to 3), are never used for leveling, and are spent on class upgrades (§4.1).
 - Penta Crystals (up to 99) drop from Legends and rank S dungeon bosses, are never used for leveling, and are spent on minor upgrades (§4.1).
 - Octa Crystals come from rank A dungeon bosses, are never used for leveling, and are spent on the final class (§4.1).
-- Totems (up to 3) come from some quests (§10.3) and are never used for leveling. When a fall would cost a level, one breaks instead: the player keeps the level and its progress. At a checkpoint, or on Casual, nothing would be lost, so none breaks. The end screen and the Level page say so.
+- Totems (up to 3) come from some quests (§10.3) and are never used for leveling. A deadly hit breaks one instead (TOTEM_BREAK in data/items.js, systems/TotemGuard.js): the player keeps 30% HP, nothing hurts them for 2s, and enemies within 220 px are pushed 130 px away (bosses aren’t). It works everywhere: once per boss fight, and once every 3 minutes elsewhere; both are saved. Second Dawn and Last One Standing go first, so no Totem is wasted. The Totem cracks above the player for 0.3s, then splits in green light (effects/TotemBreak.js). A status icon shows whether one is ready. A fall still costs the level.
+- **Limits:** items with a limit (§10.5, and Totems) show it as 5/5 in the inventory, gold when full, and “Carry up to 5” in their description. Walking up to one that doesn’t fit shows “Full 5/5” above it with a soft knock, once per approach. The last one that fits says “Campfire Kit 5/5”.
 - **Dungeon exp:** enemies in a dungeon give 1.2× the exp of the same enemy at the same level outside (DUNGEON_RULES.expBonus). Chests are worth a set number of dungeon Legends and add roughly half as much again, like camp chests.
 
 ## 9. Enemies
@@ -463,7 +465,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 | Detection range (px) | 250 | 350 | 450 | Whole room |
 | Exp given, before the difficulty multiplier (×2 / ×4 / ×1.5) | 10 (+10% per level) | 35 (+10% per level) | 150 (+10% per level) | — |
 
-Attack multipliers are normal ×1, red ×1.5, and gold ×3. Enemy and Zen HP, damage and defense are not fixed numbers: StatSystem derives them at runtime from the hit targets above (ENEMY_STAT_TARGETS in data/enemies.js), measured against a reference player of the enemy's level (statGrowth.reference in data/config.js: ×1.025 damage, ×1.025 HP and ×1 defense, without penetration, so a new class never changes the enemies), so every fight keeps the same pace at every level and difficulty. Enemy damage is ×0.7 on Casual (difficultyEnemyDamageMultiplier). Casual also scales the HP and damage of map enemies (enemyStatScale): Common ×0.5, Elite ×0.5 and Legend ×0.8, on top of the ×0.7 damage. On Challenger, enemy levels follow the player from entry to the cap (levelRanges, levelFloors and levelLeads on the Challenger entry of difficulty.levels): Commons from 4 levels below the player up to the player's level, Elites from 1 below to 3 above, Legends from the player's level to 2 above, never past level 50. Challenger also has a soft start (softStart): enemies are weaker at level 20 and grow evenly to full strength at level 45, by the enemy's own level. At level 20, Commons and Elites have ×0.7 HP and ×0.55 damage, Legends ×0.75 and ×0.5, and dungeon enemies and dungeon bosses ×0.75 and ×0.6. Zen is not part of it. Enemies in older saves keep their level unless it is above these limits; then they come down to the limit. Apex uses its own ranges with floors and ceilings that follow the player's level (levelRanges, levelFloors and levelCeilings on the Apex entry of difficulty.levels in data/config.js): Commons 40–60, never more than 10 levels below the player, up to a ceiling of 80; Elites 60–80, never below the player's level, up to a ceiling of 90; Legends 80–100, never below the player's level, up to the level cap. Once a floor passes the top of a range, the enemy spawns exactly at the floor, and it stops rising at the ceiling: at player level 90 Commons are 80, Elites 90 and Legends 90–100; at 100 they are 80, 90 and 100. Until the player reaches level 65 (the easing setting), new enemies come from the low end of the same ranges: Commons at most 3 levels above the player, Elites 60–65, both with ×0.85 HP and damage. Legends do not change. The player's level is read when each enemy spawns, so enemies already on the map keep their level. The roaming legend stays at 99. Zen's stats come from level 18 on Casual, 45 on Challenger and 90 on Apex. He has ×0.8 HP and damage on Casual (on top of the ×0.7) and ×0.85 HP and damage on Challenger (enemyStatScale.boss). On Apex he has ×0.9 HP and ×0.8 damage and fights as level 105 (§9.3).
+Attack multipliers are normal ×1, red ×1.5, and gold ×3. Enemy and Zen HP, damage and defense are not fixed numbers: StatSystem derives them at runtime from the hit targets above (ENEMY_STAT_TARGETS in data/enemies.js), measured against a reference player of the enemy's level (statGrowth.reference in data/config.js: ×1.025 damage, ×1.025 HP and ×1 defense, without penetration, so a new class never changes the enemies), so every fight keeps the same pace at every level and difficulty. Enemy damage is ×0.7 on Casual (difficultyEnemyDamageMultiplier). Casual also scales the HP and damage of map enemies (enemyStatScale): Common ×0.5, Elite ×0.5 and Legend ×0.8, on top of the ×0.7 damage. On Challenger, enemy levels follow the player from entry to the cap (levelRanges, levelFloors and levelLeads on the Challenger entry of difficulty.levels): Commons from 4 levels below the player up to the player's level, Elites from 1 below to 3 above, Legends from the player's level to 2 above, never past level 50. Challenger also has a soft start (softStart): enemies are weaker at level 20 and grow evenly to full strength at level 45, by the enemy's own level. At level 20, Commons and Elites have ×0.7 HP and ×0.55 damage, Legends ×0.75 and ×0.5, and dungeon enemies and dungeon bosses ×0.75 and ×0.6. Zen is not part of it. Enemies in older saves keep their level unless it is above these limits; then they come down to the limit. Apex uses its own ranges with floors and ceilings that follow the player's level (levelRanges, levelFloors and levelCeilings on the Apex entry of difficulty.levels in data/config.js): Commons 40–60, never more than 10 levels below the player, up to a ceiling of 80; Elites 60–80, never below the player's level, up to a ceiling of 90; Legends 80–100, never below the player's level, up to the level cap. Once a floor passes the top of a range, the enemy spawns exactly at the floor, and it stops rising at the ceiling: at player level 90 Commons are 80, Elites 90 and Legends 90–100; at 100 they are 80, 90 and 100. Until the player reaches level 65 (the easing setting), new enemies come from the low end of the same ranges: Commons at most 3 levels above the player, Elites 60–65, both with ×0.85 HP and damage. Legends do not change. The player's level is read when each enemy spawns, so enemies already on the map keep their level. The roaming legend stays at 99. Zen's stats come from level 18 on Casual, 45 on Challenger and 90 on Apex. He has ×0.8 HP and damage on Casual (on top of the ×0.7) and ×0.85 HP and damage on Challenger (enemyStatScale.boss). On Apex he has ×0.9 HP and ×0.8 damage and fights as level 105 (§9.3). Dungeon bosses on Apex have ×1.2 HP and ×0.5 damage, and Qyrie’s copies ×0.5 damage (enemyStatScale), so their fights are long but forgiving.
 
 ### 9.2 Dungeon enemies
 
@@ -494,7 +496,7 @@ Spawnlings give no exp.
 - **Ranks:** C has one phase and slower attacks; B is the full fight; A is faster and uses its signature sooner; S is the fastest and joins the signature with other attacks (Qyrie makes two copies).
 - **Brain (ai/BossBrain.js):** plans combos of 1 to 4 attacks followed by a 1.25s opening, scaled by rank. It picks by distance, corners and pillars, never repeats a combo twice in a row, and pauses after a heavy hit on the player. Zen uses this brain on Challenger, and a sharper version of it on Apex (§9.3).
 - **Habits (ai/BossHabits.js):** it notices dashing too early, staying far away, and healing or charging often. This only changes which combo comes next; every attack keeps its warning.
-- **Length:** tuned for 60 to 90s. Zen stays the longest and hardest fight.
+- **Length:** tuned for 60 to 90s on Challenger, and about a fifth longer on Apex. Zen stays the hardest fight.
 
 ### 9.3 Boss: Zen
 
@@ -567,7 +569,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 
 ### 9.4 The true ending
 
-- **When:** on Apex, with Snow named by Ebba and the whole story played, up to The Night Before (§10.3). A sooner win counts fully, plays the normal defeat, and the end screen hints at what is missing.
+- **When:** on Apex, with Snow named by Ebba and the whole story played, up to The Night Before (§10.3). A sooner win counts fully, plays the normal defeat, and the end screen shows the story flower with its lit petals and the actual next step.
 - **The last fight (cinematics/MercyWait.js, MERCY in data/storyScenes.js):** the same fight, but it is not won with a final blow. Zen's HP stops at 1%. He drops his guard, his attacks vanish, the HUD fades and only wind is left. “Go on.”
   - Nothing can hurt the player now, and the game waits as long as they like. After 5s it shows “F: Put it down”.
   - Attacking doesn't work: Snow flies in between and the hero lowers the weapon.
@@ -614,18 +616,19 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 
 ### 10.1 Dungeons
 
-- **Gates:** Challenger has one gate at a time (rank C, or also B from player level 28; the from setting), Apex three (B, A or S, always at least one A). They open at random free spots, 1300 px apart, and are marked on the minimap edge and the world map in their rank's color. Standing in a gate for 0.8s enters it. (GATE_RULES in data/dungeons.js, world/GateBoard.js, systems/GateSystem.js)
+- **Gates:** Challenger has one gate at a time (rank C, or also B from player level 28; the from setting), Apex five (B, A or S, always at least one A, and S only from player level 70; the from setting). They open at random free spots, 1300 px apart, and are marked on the minimap edge and the world map in their rank's color. Standing in a gate for 0.8s enters it. (GATE_RULES in data/dungeons.js, world/GateBoard.js, systems/GateSystem.js)
 - **Kept readable:** gates never open behind trees, crystals or huts (GATE_RULES.scenery).
 - **Matt first:** every Challenger gate leads to Matt. Until his keepsake is found there is always a gate: if none is open, one opens within about a second.
-- **After a clear** the gate closes for good, and a new one opens somewhere else 240s of play later, inside or outside a dungeon.
+- **After a clear** the gate closes for good, and only then does its 240s countdown start. It runs on play time, inside or outside a dungeon, and a new gate opens somewhere else when it ends. Each closed gate has its own countdown.
 
 | Rank | Rooms before the boss | Level | Boss chest |
 |---|---|---|---|
 | C | 4 | Player's level, 20 to 45 | 2 Legends of exp |
-| B | 4 | Player's level +4, 30 to 60 | 2.5 Legends |
-| A | 5 | Player's level +6, 60 to 90 | 3 Legends, 1 Octa Crystal |
-| S | 6 | Player's level +10, 80 to 100 | 4 Legends, 1 Penta Crystal |
+| B | 4 | Player's level +1, 30 to 60 | 2.5 Legends |
+| A | 5 | Player's level +3, 50 to 90 | 3 Legends, 1 Octa Crystal |
+| S | 6 | Player's level +5, 75 to 100 | 4 Legends, 1 Penta Crystal |
 
+- **Exp:** dungeon enemies and chests give ×1.2 exp on Challenger. Apex keeps 40% of that (dungeonExpShare in difficulty.levels), so ×0.48. A gate more than 5 levels below the player gives 4% less for each further level, down to 20% (DUNGEON_RULES.lowGate). Crystals and items are not reduced.
 - A gate's level follows the player until the first enemy inside falls, and never passes the level cap.
 - **Rooms** are 1440 × 900 px, planned from the gate's seed (world/DungeonPlan.js), so a dungeon is the same every visit. The first room is a fight, the middle one a Legend fight, and the last before the boss a choice between a spring and a Legend fight. The others offer two doors, whose icons show what is behind them.
 
@@ -681,10 +684,16 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 - **Defend:** raiders drain the banner by 3.5% per second each while they stand at it without fighting. If it falls, or the player goes more than 1500 px away, the raid resets and can be tried again.
 - **Quest enemies** match the player's level, appear when the player comes near, never respawn, and are not stored in the saved moment. The quest remembers which ones fell, so they come back without them.
 - **Dying** keeps quests and trust; a raid under way starts over. Quests, trust, waiting times and counts are saved with the run (world/QuestLog.js); older saves start with an empty log.
-- **Quests page** in the character book: goal, reward, Track, Give up (second click confirms) and trust in each place.
+- **Quests page** in the character book: the story section on top, then a card per quest with goal, reward, Track and Give up (second click confirms), and trust in each place side by side.
 - **Files:** one class per type in quests/, run by systems/QuestSystem.js; render/QuestRenderer.js, ui/QuestPanel.js, ui/character/QuestsTab.js.
 
-**The story, "Five Walked In":** five one-time quests in order, then three moments without a quest. The quests are marked with a violet **!** and offered before the resident's usual quest. They have no twists. The Quests page always says where the story goes next.
+**The story, "Five Walked In":** five one-time quests in order, then three moments without a quest. They are offered before the resident's usual quest. They have no twists. The Quests page always says where the story goes next.
+
+- **The flower (data/storyQuest.js, render/StoryFlower.js):** the story’s own mark, with five petals, one lit per finished chapter. It replaces the diamond above the giver: bright with a **!** when a chapter is offered, dim while waiting, gold in the middle when the reward is ready. It turns slowly, drops a petal now and then, and lights the ground around the giver. The same flower marks the next step on the minimap and the world map, and the quest panel turns violet for a chapter.
+- **Chapter card (ui/ChapterCard.js):** accepting a chapter darkens the edges for 4.6s without stopping the game, shows its number, name and goal, and lights its petal. Title cards wait until it is gone.
+- **Story section (ui/character/StorySection.js):** a night page with the flower, the chapter, its goal and one line of the story, and a row of five chapters. Later ones show ???. Before the first chapter it says to earn trust in Evermoor (0 of 2). With 3 quests carried it says to finish one first.
+- **Hints:** arriving on Apex says once that someone in Evermoor is asking about five names. Coming within 420 px of Zen’s entrance before the story is done says the flower is missing petals; the player can still go in. Ysolde names the level her gate starts at (75). No text ever says there is a true ending. The steps come from StoryProgress.step.
+- **Naming Snow:** talking to Ebba at home after The Last Witness, once Snow is found. The story section shows it as its own step.
 
 | Step | Giver | Quest |
 |---|---|---|
@@ -801,7 +810,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 
 - Difficulty starts at 1 and increases by 1 when the player defeats the boss and chooses to continue, up to difficulty 3 for now.
 - Higher difficulty raises enemy levels and stats (on Challenger and Apex, enemy levels also follow the player's level; see §9.1), switches drops to that difficulty's more valuable materials, and raises the level cap (20, 50, 100).
-- The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger and Apex a fall costs 1 level (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 48, then 47, and never below 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. A Totem prevents the level loss (§8). Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
+- The end screen shows victory or defeat, playtime, and difficulty level. Revive restarts from the last checkpoint at the map center with a fresh map, keeping the difficulty and the playtime. A checkpoint snapshot records the checkpoint level reached (with the level progress and inventory at that moment). Checkpoints depend on the difficulty (the checkpointRules setting). Casual: the snapshot is taken at death, so the player revives exactly as they died and keeps everything. Challenger: checkpoints are at levels 3, 5, 8 and 10 of every 10 levels, up to the cap of 50 (3, 5, 8, 10, 13, 15, 18, 20 … 48, 50). Apex: every 5th level up to the cap of 100 (5, 10, 15 … 100). On Challenger and Apex a fall costs 1 level (deathLevelLoss), but never below the highest checkpoint reached on that difficulty, however many times the player falls: on Challenger, dying at 37 with checkpoint 35 revives at 36, a second fall at 35, and later falls stay at 35; dying at 38 (a checkpoint) revives at 38. On Apex, dying at 49 revives at 48, then 47, and never below 45. Materials are always kept, lost levels are not refunded, and level progress is lost when a level is lost. Continuing into a new difficulty takes an entry snapshot, so the player never revives below the level they entered with. The Level page shows the next checkpoint and what is at risk.
 - **Hexa Crystal:** the first victory on each difficulty adds a line to the Victory screen saying a Hexa Crystal was gained (§4.1).
 - **Layout:** the panel grows with its rows and buttons and always sits in the middle of the screen.
 - **Defeat timing:** the death is recorded when HP reaches 0, so closing the game during the animation still counts it. The End Screen opens 1s (deathEffects.player.endDelay) after the soul has risen, with the defeat sound.
@@ -951,6 +960,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Ronin:** thin steel and silence. 52 sounds and a charging hum (data/katana/sounds.js), layered with 28 clips of a real blade (assets/audio/ronin/, data/katana/recordings.js).
   - **Cuts and hits:** several takes for every cut, and a clean slice that sounds different on bodies, armor, stone, wood and ice (material in data/enemies.js).
   - **Moon:** soft glass, one note higher for each phase. Charging is a click of the thumb per phase while the surroundings get quieter.
+  - **Full moon:** a real blade rings in front of the chime, and every cut made while it is full carries a quiet bell.
   - **Moon Draw:** steel leaves the sheath, nothing for a moment, then the cut opens with bass that grows with the phase.
   - **Parry:** the Swordsman's parry first, then the slice.
   - **Perfect parry:** the same hit, the world is muffled, one pure ring, then the cut.
@@ -984,6 +994,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **The song (data/song.js, systems/Song.js, systems/MusicSystem.js):** Snow's laugh has five notes, C, A, B♭, G and F, one for each friend and the last for Zen. Played slowly on a synthesized piano, music box and strings, they are the game's only music.
   - It plays near someone with a story chapter, at the campfires, in story talks, memories and the ending, and never in fights.
   - A friend's note joins once the player has met them. The fifth note is missing until Zen laughs. After that the song is complete.
+- **Chapters:** each chapter card plays one more note of the friends’ song. The fifth repeats the four notes over a longer chord, because Zen’s note belongs to the true ending. A Totem breaks with two dry cracks, then a low swell with glass and a choir.
 - **Story scenes:** data/storySounds.js, layered over the wind, snow, ice and rockfall recordings the endings already use.
 - **Living map:** wind with occasional birds (only while no enemy is fighting) and leaf gusts in the meadow; a low drone and distant chimes in the boss room. Water laps near ponds, the boss entrance hums and whispers within 640 px, and Legends and Zen give off a low pulse when near. Footsteps differ on grass, in the arena and in water, plants sometimes rustle, and pinwheels tinkle when passed. Water sounds are described under "Water look and feel" in section 12.
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
@@ -1488,6 +1499,7 @@ data/
   itemSounds.js
   keepsakes.js
   storyScenes.js
+  storyQuest.js
   usableItems.js
   zenFaces.js
   zenLines.js
@@ -1616,6 +1628,7 @@ effects/
   SpeedLinesEffect.js
   StunIndicator.js
   StunStarBurst.js
+  TotemBreak.js
   VignetteEffect.js
   WaterDroplet.js
   WorldPortal.js
@@ -1642,6 +1655,7 @@ effects/
     MoonChargeVisual.js
     MoonCut.js
     MoonGhost.js
+    MoonLight.js
     PageDrift.js
     Petal.js
     PetalDrift.js
@@ -1783,6 +1797,7 @@ quests/
   QuestKind.js
   QuestSites.js
   QuestText.js
+  StoryText.js
   RescueQuest.js
   FountainRace.js
   StillWater.js
@@ -1861,6 +1876,7 @@ render/
   FriendRenderer.js
   LaidWeapon.js
   StorySpotRenderer.js
+  StoryFlower.js
   WalkerRenderer.js
   CampLeftovers.js
   MoonShape.js
@@ -1901,6 +1917,7 @@ systems/
   GateSystem.js
   QuestSystem.js
   TitleEffect.js
+  TotemGuard.js
   SettlementSystem.js
   WandererSystem.js
   WildlifeSystem.js
@@ -1988,6 +2005,7 @@ ui/
   BossPanel.js
   LoadingScreen.js
   QuestPanel.js
+  ChapterCard.js
   TitleCard.js
   MapIcons.js
   SurgeRing.js
@@ -2049,6 +2067,7 @@ ui/
     LevelUpAnimation.js
     PathText.js
     QuestsTab.js
+    StorySection.js
     TitlesTab.js
     SkillsTab.js
     StatsTab.js

@@ -112,10 +112,12 @@ export const KATANA_SOUNDS = {
   moonDust: { vary: { pitch: 0.004, gain: 0.1 }, voices: 2, reverb: 0.3, bells: [{ from: NOTE.A6, ...GLASS, decay: 0.3, peak: 0.05 }], noises: [{ filter: 'highpass', from: 8200, attack: 0.004, decay: 0.05, peak: 0.02 }] },
   moonPhase1: { reverb: 0.5, bells: [{ from: NOTE.D5, ...GLASS, decay: 0.9, peak: 0.11 }, { from: NOTE.D6, ...GLASS, start: 0.02, decay: 0.5, peak: 0.035 }] },
   moonPhase2: { reverb: 0.5, bells: [{ from: NOTE.A5, ...GLASS, decay: 1, peak: 0.11 }, { from: NOTE.D5, ...GLASS, decay: 0.8, peak: 0.05 }, { from: NOTE.A6, ...GLASS, start: 0.02, decay: 0.5, peak: 0.03 }] },
+  moonBell: { vary: { pitch: 0.003, gain: 0.12 }, voices: 2, reverb: 0.4, bells: [{ from: NOTE.D6, ...GLASS, start: 0.03, decay: 0.55, peak: 0.032 }, { from: NOTE.A6, ...GLASS, start: 0.035, decay: 0.3, peak: 0.012 }] },
   moonPhase3: {
     priority: true,
     reverb: 0.65,
-    bells: [{ from: NOTE.D6, ...GLASS, decay: 1.5, peak: 0.11 }, { from: NOTE.A5, ...GLASS, start: 0.015, decay: 1.2, peak: 0.06 }, { from: NOTE.D5, ...GLASS, start: 0.03, decay: 1.1, peak: 0.06 }],
+    noises: [edge(0.12, 0, 0.05)],
+    bells: [{ from: NOTE.A6, ...STEEL, index: 1.1, decay: 0.55, peak: 0.075 }, { from: NOTE.D6, ...GLASS, decay: 1.5, peak: 0.11 }, { from: NOTE.A5, ...GLASS, start: 0.015, decay: 1.2, peak: 0.06 }, { from: NOTE.D5, ...GLASS, start: 0.03, decay: 1.1, peak: 0.06 }],
     runs: [{ notes: [NOTE.A6, NOTE.D7, NOTE.A6, NOTE.D7], gap: 0.11, start: 0.16, jitter: 0.15, voice: { ...GLASS, kind: 'bell', decay: 0.5, peak: 0.022 } }],
     choirs: [{ notes: [NOTE.D4, NOTE.A4], vowel: OOH, attack: 0.18, hold: 0.1, decay: 0.8, peak: 0.12 }],
   },

@@ -1,12 +1,15 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
+import { StoryText } from '../quests/StoryText.js';
+import { StoryFlower } from '../render/StoryFlower.js';
+import { StoryProgress } from '../systems/StoryProgress.js';
+import { TextFit } from '../ui/TextFit.js';
 import { ENDING_TEXT } from '../data/ending.js';
 import { APEX_WARNING, PAUSE_TEXT } from '../data/menuText.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
-import { CLASS_CRYSTAL, TOTEM } from '../data/items.js';
+import { CLASS_CRYSTAL } from '../data/items.js';
 import { ItemIcon } from '../ui/ItemIcon.js';
-import { UiSounds } from '../ui/UiSounds.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { Button } from '../ui/Button.js';
 import { PathHint } from '../systems/PathHint.js';
@@ -23,7 +26,6 @@ export class EndState extends State {
     this.player = null;
     this.fadesIn = false;
     this.crystalGained = false;
-    this.totemLevel = null;
     this.buttons = [];
     this.rows = [];
     this.panel = null;
@@ -38,19 +40,20 @@ export class EndState extends State {
     this.crystalGained = params.crystalGained ?? false;
     this.trueEnding = params.trueEnding ?? false;
     this.confirming = false;
-    this.totemLevel = this.result === 'loss' ? this.game.run.totemLevel : null;
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
     this.age = 0;
     this.game.guide.dismissTryIt();
-    if (this.totemLevel) UiSounds.emit('totemBreak');
     if (this.result === 'loss') this.game.guide.request('death');
   }
 
   get hint() {
+    return this.game.leavesUnsaved ? PAUSE_TEXT.unsaved : null;
+  }
+
+  get storyStep() {
     const { run } = this.game;
-    if (this.game.leavesUnsaved) return PAUSE_TEXT.unsaved;
     if (this.result !== 'win' || run.difficulty < run.maxDifficulty || run.story.ended || BondSystem.trueEndingReady(run)) return null;
-    return run.companion.named ? ENDING_TEXT.hintYsolde : ENDING_TEXT.hintEbba;
+    return StoryProgress.step(run);
   }
 
   pick(entry) {
@@ -187,7 +190,7 @@ export class EndState extends State {
 
   resultRows() {
     const { theme, endScreen } = CONFIG;
-    const { title, message, hint, divider, details, crystal, totem } = endScreen;
+    const { title, message, hint, divider, details, crystal, story } = endScreen;
     const { run } = this.game;
     const won = this.result === 'win';
     const rows = [
@@ -195,11 +198,28 @@ export class EndState extends State {
       this.textRow(message, () => this.message, theme.textMuted),
     ];
     if (this.hint) rows.push(this.textRow(hint, () => this.pick(this.hint), theme.accent));
+    if (this.storyStep) rows.push({ row: story.row, draw: (ctx, y) => this.renderStory(ctx, y, story) });
     rows.push({ row: divider.row, draw: (ctx, y) => ThemePanel.divider(ctx, CONFIG.canvas.width / 2, y, endScreen.panel.width / 2) });
     if (won && this.crystalGained) rows.push(this.gainRow(CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, crystal));
-    if (this.totemLevel) rows.push(this.gainRow(TOTEM, `Your ${TOTEM.name} broke in your place. You stay at level ${this.totemLevel}.`, totem));
     rows.push(this.textRow(details, () => `Playtime ${run.formattedPlaytime}`), this.textRow(details, () => `Difficulty: ${run.difficultyName}`));
     return rows;
+  }
+
+  renderStory(ctx, y, { size, width, radius, gap }) {
+    const step = this.storyStep;
+    if (!step) return;
+    const text = StoryText.goal(step, this.game.tutorialProgress.simpleMode);
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = CONFIG.theme.accent;
+    const block = TextFit.fitBlock(ctx, text, width, size * 3, size);
+    ctx.font = TextFit.font(block.size);
+    const wide = Math.max(...block.lines.map((line) => ctx.measureText(line).width));
+    const left = (CONFIG.canvas.width - wide + gap) / 2;
+    block.lines.forEach((line, index) => ctx.fillText(line, left, y + (index - (block.lines.length - 1) / 2) * block.lineHeight));
+    StoryFlower.render(ctx, left - gap, y, radius, { petals: StoryProgress.petals(this.game.run) });
+    ctx.restore();
   }
 
   gainRow(item, text, settings) {
