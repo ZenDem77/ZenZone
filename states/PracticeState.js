@@ -30,6 +30,10 @@ export class PracticeState extends CombatState {
     return this.options.speed;
   }
 
+  get comesClose() {
+    return false;
+  }
+
   loseFocus() {}
 
   saveProgress() {}

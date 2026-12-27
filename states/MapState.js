@@ -312,7 +312,11 @@ export class MapState extends CombatState {
   }
 
   get holdsTitles() {
-    return this.chapterCard.quest !== null;
+    return this.chapterCard.quest !== null || super.holdsTitles;
+  }
+
+  get placeNotice() {
+    return this.areaNotice;
   }
 
   openChapter(quest) {

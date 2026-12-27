@@ -7,6 +7,37 @@ import { LevelPlanner } from './LevelPlanner.js';
 import { SnapshotSystem } from './SnapshotSystem.js';
 
 export class SaveSystem {
+  static tab = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+  static openKey(slot) {
+    return `${CONFIG.save.openKeyPrefix}${slot}`;
+  }
+
+  static claim(slot) {
+    try {
+      localStorage.setItem(SaveSystem.openKey(slot), SaveSystem.tab);
+    } catch {
+      SaveSystem.release(slot);
+    }
+  }
+
+  static release(slot) {
+    try {
+      localStorage.removeItem(SaveSystem.openKey(slot));
+    } catch {
+      return;
+    }
+  }
+
+  static holds(slot) {
+    try {
+      const holder = localStorage.getItem(SaveSystem.openKey(slot));
+      return holder === null || holder === SaveSystem.tab;
+    } catch {
+      return true;
+    }
+  }
+
   static slotKey(slot) {
     return `${CONFIG.save.slotKeyPrefix}${slot}`;
   }
@@ -56,6 +87,7 @@ export class SaveSystem {
   static rename(slot, name) {
     const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
     if (!stored || typeof stored !== 'object') return false;
+    SaveSystem.claim(slot);
     return SaveSystem.write(slot, { ...stored, name: SaveSystem.cleanName(name) });
   }
 
@@ -88,18 +120,18 @@ export class SaveSystem {
 
   static saveGuide(slot, guide) {
     const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
-    if (!stored || typeof stored !== 'object') return false;
+    if (!stored || typeof stored !== 'object' || !SaveSystem.holds(slot)) return false;
     return SaveSystem.write(slot, { ...stored, guide });
   }
 
   static saveScroll(slot, scroll) {
     const stored = SaveSystem.parse(SaveSystem.slotKey(slot));
-    if (!stored || typeof stored !== 'object') return false;
+    if (!stored || typeof stored !== 'object' || !SaveSystem.holds(slot)) return false;
     return SaveSystem.write(slot, { ...stored, scroll });
   }
 
   static saveRevive(run) {
-    if (!run?.player || !run.slot) return false;
+    if (!run?.player || !run.slot || !SaveSystem.holds(run.slot)) return false;
     const state = CheckpointSystem.reviveState(run.player);
     SaveSystem.writeCheckpoint(run.slot, run.difficulty, CheckpointSystem.checkpointAfterDeath(run.player, state));
     return SaveSystem.write(run.slot, {
@@ -111,7 +143,7 @@ export class SaveSystem {
   }
 
   static save(run, snapshot = null) {
-    if (!run?.player || !run.slot) return false;
+    if (!run?.player || !run.slot || !SaveSystem.holds(run.slot)) return false;
     SaveSystem.writeCheckpoint(run.slot, run.difficulty, run.player.checkpoint);
     const record = SaveSystem.serialize(run);
     return SaveSystem.write(run.slot, snapshot ? { ...record, snapshot } : record);
@@ -266,6 +298,7 @@ export class SaveSystem {
     const save = SaveSystem.load(slot) && SaveSystem.parse(SaveSystem.slotKey(slot));
     const checkpoints = CONFIG.difficulty.levels.map((_, index) => SaveSystem.parse(SaveSystem.checkpointKey(slot, index + 1)));
     const kept = [{ slot, deletedAt, save, checkpoints }, ...SaveSystem.deletedSaves()].slice(0, CONFIG.save.deletedLimit);
+    SaveSystem.claim(slot);
     try {
       SaveSystem.clearSlot(slot);
       if (save) localStorage.setItem(CONFIG.save.deletedKey, JSON.stringify(kept));

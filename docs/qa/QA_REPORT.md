@@ -1,0 +1,218 @@
+# ZenZone QA report
+
+- **Tested:** branch `v1.0.5` at `0a3ede7`, plus the fixes listed here, the closer phone camera and the bigger skill buttons (not committed)
+- **Date:** 2026-12-28
+- **Machine:** Windows 11, Ryzen 5 5600, 34 GB RAM, Node 24, Chrome 159, Edge 159
+- **How to continue:** see "Run it again" at the end; add new issues with the next free ID
+
+## Result
+
+No critical or high issue was found. Six issues are fixed and three are open, none of them above low severity.
+
+The final round ran again after QA-05 was fixed and phones got a closer camera and bigger skill buttons.
+
+| | Count |
+|---|---|
+| Executed (final round) | 1,879 |
+| Passed | 1,869 |
+| Failed | 10 |
+| Blocked, not executed | 6 |
+| **Pass rate (passed / executed)** | **99.5%** |
+
+| Severity | Found | Fixed | Open |
+|---|---|---|---|
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | 2 | 2 | 0 |
+| Low | 6 | 4 | 2 |
+| Informational | 1 | 0 | 1 |
+
+The 10 failures are the phone screens in QA-06. Blocked tests are not counted as passed.
+
+## What ran in the final round
+
+| Check | Executed | Passed | Failed |
+|---|---|---|---|
+| Project rules (1,033 files) | 1 | 1 | 0 |
+| Automated tests | 1,013 | 1,013 | 0 |
+| Random bot runs after the last fix, nine kinds | 268 | 268 | 0 |
+| Real keys, mouse and touch in Chrome, Edge and emulated phones | 81 | 81 | 0 |
+| Release build, offline play, download page, blocked storage | 12 | 12 | 0 |
+| Full storage and two tabs | 8 | 8 | 0 |
+| Reachable ground on all three maps | 3 | 3 | 0 |
+| Overlapping or cut text (456 screens, 13,917 texts) | 456 | 456 | 0 |
+| Phone size of texts and buttons (37 screens at 1280x720) | 37 | 27 | 10 |
+
+One live check and one release check failed while three browser programs ran at once, because they wait a fixed time. Alone, all 81 and all 12 passed, the release check three times in a row.
+
+**All bot runs of the session:** 2,514. Two found real bugs (QA-01 and QA-04). 21 more failed because of mistakes in the test bot, described under "False alarms".
+
+## Issues
+
+### QA-01: A damaged save with a reserved word as a name crashes the game
+- **Category:** save integrity. **Severity:** Low. **Status:** fixed and verified
+- **System:** gates, quests, enemy activities, items
+- **Steps:** in the saved data, change a gate's `rank` or `theme`, a quest, an activity or an item ID to a word every JavaScript object knows, such as `constructor` or `__proto__`. Continue the save.
+- **Expected:** the broken entry is dropped, like any other unknown name.
+- **Actual:** the game crashed on loading or on every map update.
+- **Cause:** names were looked up directly in the data, so built-in names counted as known.
+- **Files:** `world/GateBoard.js`, `world/QuestLog.js`, `systems/CampSystem.js`, `data/items.js`
+- **Evidence:** `node tools/qa/hunt.mjs --only=315 --plans=saves` failed before the fix
+- **Fix:** only the data's own names count.
+- **Test:** `tests/robust.test.mjs`; fails without the fix. Normal play cannot cause this.
+
+### QA-02: The "New title" card covers the notice above it
+- **Category:** interface. **Severity:** Medium. **Status:** fixed and verified
+- **System:** notices on the map and in dungeons
+- **Steps:** on a phone, earn a title while a notice such as "A dungeon gate has opened" is showing. On a computer it also happened with the long save-update notice.
+- **Expected:** both can be read.
+- **Actual:** the card starts at 178 px, but the notice ends at 194 px, or at 227 px with two lines.
+- **Cause:** the card did not wait for notices.
+- **Files:** `states/CombatState.js`, `states/MapState.js`, `states/DungeonState.js`
+- **Evidence:** [before](evidence/QA-02-before.png), [after: notice first](evidence/QA-02-after-notice.png), [after: then the title](evidence/QA-02-after-title.png)
+- **Fix:** the card waits until the notice is gone. On a computer it does not wait for place names, which never touch it.
+- **Test:** two tests in `tests/phoneSizes.test.mjs`; both fail without the fix.
+
+### QA-03: The browser logs an error when a touch is cancelled
+- **Category:** touch input. **Severity:** Low. **Status:** fixed and verified
+- **System:** touch controls
+- **Steps:** hold the stick on a phone while the system interrupts the touch, for example with a gesture.
+- **Expected:** no error.
+- **Actual:** "Ignored attempt to cancel a touchcancel event" in the console. Play was not affected.
+- **Cause:** the game tried to stop an event that cannot be stopped.
+- **File:** `systems/TouchControls.js`
+- **Evidence:** console output of `tools/qa/live.mjs`, three times in the first run, none in the last
+- **Fix:** it only stops events that allow it.
+- **Test:** `tests/touch.test.mjs`; fails without the fix.
+
+### QA-04: Zen or dungeon enemies can load outside the room from a damaged save
+- **Category:** save integrity, collision. **Severity:** Low. **Status:** fixed and verified
+- **System:** resuming a fight
+- **Steps:** save in Zen's room, change the boss `y` in the saved data to `1000000000000`, and continue. The same works for enemies in a dungeon room.
+- **Expected:** they stand inside the room.
+- **Actual:** they stood unreachably far away, so the fight could not be won.
+- **Cause:** any number was accepted as a position. The open map already corrected this.
+- **Files:** `states/BossRoomState.js`, `states/DungeonState.js`
+- **Evidence:** bot run `saves 5098` reported "boss outside the map" before the fix
+- **Fix:** both are moved back inside after loading.
+- **Tests:** one each in `tests/robust.test.mjs` and `tests/dungeon.test.mjs`; both fail without the fix. Normal play cannot cause this.
+
+### QA-05: A second tab overwrites newer progress
+- **Category:** save integrity. **Severity:** Medium. **Status:** fixed and verified
+- **System:** saving
+- **Steps:** open the game in two tabs and continue the same save in both. Play to level 40 in one. Let the other, still at level 7, save by itself.
+- **Expected:** newer progress is never lost silently.
+- **Actual:** the save holds level 7.
+- **Cause:** each tab writes its own state and never checks whether the save changed.
+- **Files:** `systems/SaveSystem.js`, `Game.js`, `ui/OtherTab.js`
+- **Evidence:** `node tools/qa/storage.mjs` keeps the newer level after the fix; [the new window](evidence/QA-05-after.png)
+- **Fix:** the tab that opened the save last owns it. The older one stops, shows "This save is open in another tab" and can no longer write to it. Play here loads the newest save and stops the other tab.
+- **Tests:** four in `tests/saves.test.mjs`, one by finger in `tests/touchScreens.test.mjs`, and the check above in Chrome.
+
+### QA-06: 19 items are smaller than the phone size rules
+- **Category:** phone interface. **Severity:** Low. **Status:** open
+- **System:** ten screens. The rule is 60 px for buttons and 19.4 px for texts.
+- **Steps:** run the phone size check listed at the end.
+- **Expected:** nothing below the limits.
+- **Actual:**
+
+| Screen | Too small |
+|---|---|
+| Settings | 2 buttons, 48x48 |
+| Class Select | "Titan Warden", 16.6 px |
+| Class page | 8 path points, 32x32 and 32x14 |
+| Titles | 1 row, 825x47 |
+| Companion | 1 row, 543x21 |
+| Reaper skills, notes and combos | "Bandage Notes" tile, 18 px (one on each screen) |
+| Blessings | "New", 18.2 px |
+| Glossary | 2 links, 39x28 and 41x28 |
+
+- **Cause:** these parts were not enlarged with the other phone sizes.
+- **File:** `data/phoneSizes.js` and each screen's own drawing code
+- **Evidence:** output of the phone size check
+- **Suggested fix:** start with the class page points, the companion row and the glossary links, which are the hardest to tap.
+- **Test:** the size check itself; not fixed.
+
+### QA-07: The first pause after loading freezes briefly
+- **Category:** performance. **Severity:** Low. **Status:** open
+- **System:** pause menu
+- **Steps:** load a save and press Escape.
+- **Expected:** no visible hitch.
+- **Actual:** one frame of 128 ms after normal loading, and up to about 0.2 s when the loading screen is skipped. Every later pause took 6 ms. Two presses inside the freeze count as one.
+- **Probable cause:** the pause menu is drawn for the first time. Not traced further.
+- **File:** `ui/` pause menu, opened from `states/CombatState.js`
+- **Evidence:** frame times, and a log of 22 key presses giving 21 pause changes the first time and 22 of 22 in every later round
+- **Suggested fix:** draw the pause menu once during loading.
+- **Test:** reproduced; not fixed.
+
+### QA-08: Very large crowds are slow on weak devices
+- **Category:** performance. **Severity:** Informational. **Status:** open
+- **Steps:** put 150 enemies on the screen with the processor slowed to a quarter. Normal play does not reach this.
+- **Expected:** 60 frames per second.
+- **Actual:** 31 frames per second, with 1% of frames at 306 ms or more. With 60 enemies it is 87.
+- **Probable cause:** drawing and updating every enemy each frame.
+- **Evidence:** `node tools/qa/speed.mjs 1,4`
+- **Suggested fix:** none until a real phone shows a problem.
+
+### QA-09: The phone notice and title could overlap in dungeons
+- **Category:** interface. **Severity:** Low. **Status:** fixed and verified together with QA-02
+- **Steps:** on a phone, earn a title while a dungeon room banner is showing.
+- **Expected:** both can be read.
+- **Actual:** same cause as QA-02, with the dungeon's own banner.
+- **File:** `states/DungeonState.js`
+- **Evidence:** found by reading the code while fixing QA-02, then confirmed by the test; not photographed
+- **Test:** `tests/phoneSizes.test.mjs`; fails without the fix.
+
+## Findings by area
+
+- **Collision and maps:** no closed pockets on any map. All 45, 93 and 229 checked places can be reached, and none of 12,000 random drops stayed inside rock. Only QA-04 touched positions.
+- **Speed (Chrome, 180 Hz):** 148 to 180 frames per second at normal speed, with up to 150 enemies. Slowed to a quarter: calm 164, 20 enemies 157, 60 enemies 87, Zen 180.
+- **Memory:** no leak found. Repeating the same fight 78 to 174 times changed memory by -0.035 to +0.027 MB per fight, and listeners stayed the same.
+- **Interface:** no overlapping or cut text in either wording, on a computer or phone size, other than QA-02 and QA-09.
+- **Saving:** reloads, damaged data, blocked storage and full storage are handled. With full storage the last good save is kept, and saving works again once there is room.
+- **Compatibility:** Chrome and Edge passed, at sizes from 640x360 to 3440x1440. Phones and a tablet were emulated only.
+
+## False alarms
+
+- **Ronin outside Zen's room:** the bot had moved the player during the Flicker scene. 240 normal uses at walls and corners all ended inside.
+- **20 failures in the `extremes` runs:** the bot did not handle the end screen.
+- **Lost Escape presses:** explained by the first-pause freeze in QA-07. The live test now pauses once before pressing quickly.
+
+## Not executed (blocked)
+
+| Test | Why | How to do it by hand |
+|---|---|---|
+| Firefox | not installed | Start a new game, fight, pause, reload, continue. Use one 3D ultimate. Look for errors in the console (F12). |
+| Real Android phone | no device | Install from the link and play 15 minutes with thumbs only. Lock the screen mid-fight and come back. Check that small buttons are easy to hit. |
+| iPhone and Safari | no device | Add to Home Screen, then the same as Android. Check that sound starts after the first tap. |
+| Speed on a real phone's graphics chip | emulation cannot measure it | Use every kind of 3D ultimate and watch for stutter and heat. |
+| Fullscreen | refused by a browser without a window | Settings: turn it on and off, and leave it with Escape during a fight. The game must pause. |
+| How sounds feel | needs ears | Fight with several enemies, use an ultimate, and listen for harsh, missing or too loud sounds. |
+
+## Remaining risks
+
+- Real phones are the largest gap: touch comfort, speed and Safari are all untested.
+- Bots check rules such as "nothing is stuck or outside". They cannot judge difficulty, clarity or fun.
+
+## Overall assessment
+
+The game is stable on Chrome and Edge. Play on one Android phone and one iPhone before a wide release.
+
+## Run it again
+
+| Command | What it does |
+|---|---|
+| `node tools/check.mjs` | rules and all tests |
+| `node tools/qa/suite.mjs` | all tests in parallel, faster (159 s) |
+| `node tools/qa/hunt.mjs --seconds=50 --seed=1` | random bots; use a new seed each time |
+| `node tools/qa/replay.mjs <plan> <seed>` | replays one bot run |
+| `node tools/qa/live.mjs <folder>` | real input in Chrome, Edge and emulated phones |
+| `node tools/qa/storage.mjs` | full storage, two tabs, fullscreen |
+| `node tools/qa/offline.mjs` | release build, offline play, download page |
+| `node tools/qa/terrain.mjs` | reachable ground on every map |
+| `node tools/shot.mjs tools/qa/texts.mjs <folder>` | overlapping and cut text; add `--phone=1560x720x90` for phones |
+| `node tools/qa/leaks.mjs 50 fight:0` | memory |
+| `node tools/qa/speed.mjs 1,4` | speed, normal and slowed |
+| `LIST=9 node tools/shot.mjs tools/scenes/phone.mjs <folder> --phone=1280x720x0` | phone sizes |
+
+Bot seeds only replay the same way while the bot and the game stay unchanged.

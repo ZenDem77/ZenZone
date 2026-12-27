@@ -279,3 +279,24 @@ test('the stick stays where the thumb landed, however far it is dragged', () => 
   touch.move(1, { x: 190, y: 500 });
   assert.ok(touch.stick.x < 0);
 });
+
+test('a touch the browser takes away is let go without trying to stop it', () => {
+  const { game, touch, player } = arena();
+  const listeners = {};
+  const body = { addEventListener: (name, listener) => { listeners[name] = listener; } };
+  const canvas = { ownerDocument: { body }, addEventListener: body.addEventListener };
+  touch.bind(canvas);
+  touch.input.pointOf = (x, y) => ({ x, y });
+  const send = (name, x, cancelable) => {
+    const event = { target: canvas, cancelable, stopped: false, changedTouches: [{ identifier: 1, clientX: x, clientY: 500 }], preventDefault: () => { event.stopped = true; } };
+    listeners[name](event);
+    return event;
+  };
+  assert.equal(send('touchstart', 220, true).stopped, true);
+  send('touchmove', 290, true);
+  run(game, 0.2);
+  assert.equal(send('touchcancel', 290, false).stopped, false);
+  const { x } = player;
+  run(game, 0.2);
+  assert.equal(player.x, x);
+});

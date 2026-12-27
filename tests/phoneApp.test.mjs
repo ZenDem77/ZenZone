@@ -106,9 +106,8 @@ test('buttons keep clear of the notch and the game plays at full width', () => {
   assert.equal(state.camera.viewWidth, 1560);
   state.touchButtons();
   assert.ok(state.helpButton.x + state.helpButton.width <= 1480);
-  const view = { viewX: 0, viewY: 0 };
-  assert.equal(ClearSpot.covered({ x: 780, y: 30 }, { width: 10, height: 10 }, view), true);
-  assert.equal(ClearSpot.covered({ x: 1450, y: 600 }, { width: 10, height: 10 }, view), true);
+  assert.equal(ClearSpot.covered({ x: 780, y: 30 }, { width: 10, height: 10 }, null), true);
+  assert.equal(ClearSpot.covered({ x: 1450, y: 600 }, { width: 10, height: 10 }, null), true);
   run(game, 0.2);
   game.render();
 });

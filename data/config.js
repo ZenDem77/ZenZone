@@ -1353,6 +1353,7 @@ export const CONFIG = {
     legacyKey: 'zenzone.save',
     slotCount: 6,
     nameLength: 24,
+    openKeyPrefix: 'zenzone.open.',
     deletedKey: 'zenzone.deleted',
     deletedLimit: 3,
     settingsKey: 'zenzone.settings',
@@ -1793,6 +1794,15 @@ export const CONFIG = {
       detail: { y: 136, size: 16 },
       note: { y: 176, size: 15 },
       button: { height: 50, hold: 290, keep: 250, fontSize: 18 },
+    },
+    otherTab: {
+      width: 640,
+      height: 250,
+      padding: 34,
+      title: { y: 54, size: 28 },
+      note: { y: 100, size: 17 },
+      choice: { y: 128, size: 17 },
+      button: { height: 50, play: 290, menu: 250, fontSize: 19 },
     },
     deletedPanel: {
       width: 720,

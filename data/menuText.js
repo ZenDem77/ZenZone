@@ -63,6 +63,14 @@ export const SAVE_TEXT = {
   restore: { standard: 'Restore', simple: 'Bring back' },
 };
 
+export const OTHER_TAB_TEXT = {
+  title: { standard: 'This save is open in another tab', simple: 'This save is open in another tab' },
+  note: { standard: 'The game stopped here, so your newest progress stays safe.', simple: 'The game stopped here to keep your save safe.' },
+  choice: { standard: 'Play here loads the newest save and stops the other tab.', simple: 'Play here stops the other tab.' },
+  play: { standard: 'Play here', simple: 'Play here' },
+  menu: { standard: 'Main menu', simple: 'Main menu' },
+};
+
 export const NAME_TEXT = {
   newTitle: { standard: 'Name your journey', simple: 'Name your game' },
   renameTitle: { standard: 'Rename this journey', simple: 'Change the name' },

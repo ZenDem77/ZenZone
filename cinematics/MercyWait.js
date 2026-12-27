@@ -167,7 +167,7 @@ export class MercyWait {
     companion.puppet = { mood: 'scene', x: player.x + 34, y: player.y - COMPANION.follow.lift, look: boss, face: 'open', ease: 4 };
     const share = Easing.inOut(Easing.clamp01(this.layAge / ease));
     const middle = { x: (player.x + boss.x) / 2, y: (player.y + boss.y) / 2 };
-    camera.frame(player.x + (middle.x - player.x) * share, player.y + (middle.y - player.y) * share, 1 + (zoom - 1) * share);
+    camera.frame(player.x + (middle.x - player.x) * share, player.y + (middle.y - player.y) * share, camera.restZoom + (zoom - camera.restZoom) * share);
     this.finished = this.layAge >= duration;
   }
 

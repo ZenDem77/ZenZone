@@ -277,6 +277,22 @@ test('a save inside a dungeon returns to the same room, enemies and blessings', 
   if (hurt) assert.ok(Math.abs(back.enemies[0].hp / back.enemies[0].maxHp - 0.5) < 0.1);
 });
 
+test('enemies saved far outside a dungeon room return inside it', () => {
+  const { game } = inside();
+  game.saveRun();
+  const key = `${slotKeyPrefix}1`;
+  const data = JSON.parse(storage.get(key));
+  assert.ok(data.snapshot.dungeon.enemies.length > 0);
+  data.snapshot.dungeon.enemies.forEach((enemy) => Object.assign(enemy, { x: 1e12, y: -1e12 }));
+  storage.set(key, JSON.stringify(data));
+  game.exitRun(false);
+  assert.equal(game.continueRun(1), true);
+  assert.equal(game.currentStateName, 'Dungeon');
+  const { enemies, map } = game.currentState;
+  assert.ok(enemies.length > 0);
+  enemies.forEach(({ x, y, radius }) => assert.equal(map.blocksEntity({ x, y, radius: radius - 1 }), false));
+});
+
 test('broken gate data in a save is dropped', () => {
   const board = new GateBoard({ area: 'x', open: [null, { id: 1 }, { id: 2, rank: 'Z' }, { id: 3, rank: 'A', theme: 'frost', x: 1, y: 2, seed: 4, level: 70, progress: { floor: 99 } }], waiting: ['a', 5] });
   assert.equal(board.open.length, 1);

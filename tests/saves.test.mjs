@@ -83,3 +83,75 @@ test('a save whose stored checkpoint is older than its level is repaired on load
   assert.equal(game.continueRun(1), true);
   assert.deepEqual(CheckpointSystem.atRisk(game.run.player), { levels: 0, toLevel: 95, floor: 95 });
 });
+
+const openElsewhere = (slot = 1) => storage.set(SaveSystem.openKey(slot), 'another tab');
+
+test('a save opened in another tab is never overwritten by the older tab', () => {
+  const game = newRun();
+  game.run.player.level = 7;
+  assert.equal(game.saveRun(), true);
+  const newer = JSON.parse(storage.get(SaveSystem.slotKey(1)));
+  newer.level = 9;
+  storage.set(SaveSystem.slotKey(1), JSON.stringify(newer));
+  const before = [...storage].filter(([key]) => key.startsWith(CONFIG.save.slotKeyPrefix));
+  openElsewhere();
+  assert.equal(game.saveRun(), false);
+  assert.equal(SaveSystem.saveRevive(game.run), false);
+  assert.equal(SaveSystem.saveGuide(1, {}), false);
+  assert.equal(SaveSystem.saveScroll(1, {}), false);
+  assert.deepEqual([...storage].filter(([key]) => key.startsWith(CONFIG.save.slotKeyPrefix)), before);
+  assert.equal(game.saveFailed, false);
+});
+
+const tapOn = (game, button) => {
+  const { x, y, width, height } = game.otherTab.big.toScreen(button);
+  Object.assign(game.input.mouse, { x: x + width / 2, y: y + height / 2 });
+  game.input.pressed.push({ code: 'Mouse0', time: game.clock });
+  game.update();
+};
+
+test('the older tab stops with a message, and Play here takes the newest save back', () => {
+  const game = newRun();
+  game.saveRun();
+  const newer = JSON.parse(storage.get(SaveSystem.slotKey(1)));
+  newer.level = 9;
+  storage.set(SaveSystem.slotKey(1), JSON.stringify(newer));
+  openElsewhere();
+  game.checkTab();
+  assert.equal(game.otherTab.active, true);
+  const { clock } = game;
+  for (let i = 0; i < 60; i++) game.update();
+  assert.equal(game.clock, clock);
+  game.render();
+  tapOn(game, game.otherTab.playButton);
+  assert.equal(game.otherTab.active, false);
+  assert.equal(game.run.player.level, 9);
+  assert.equal(SaveSystem.holds(1), true);
+  assert.equal(game.saveRun(), true);
+});
+
+test('Main menu leaves without saving, also from a lesson opened during the run', () => {
+  const game = newRun();
+  game.saveRun();
+  const stored = storage.get(SaveSystem.slotKey(1));
+  game.startLessonFromRun({});
+  openElsewhere();
+  game.checkTab();
+  tapOn(game, game.otherTab.menuButton);
+  assert.equal(game.currentStateName, 'Menu');
+  assert.equal(game.run, null);
+  assert.equal(game.suspended, null);
+  assert.equal(storage.get(SaveSystem.slotKey(1)), stored);
+});
+
+test('a save deleted in another tab does not come back', () => {
+  const game = newRun();
+  game.saveRun();
+  SaveSystem.deleteSlot(1, 1);
+  openElsewhere();
+  game.checkTab();
+  assert.equal(storage.has(SaveSystem.slotKey(1)), false);
+  tapOn(game, game.otherTab.playButton);
+  assert.equal(game.currentStateName, 'Menu');
+  assert.equal(storage.has(SaveSystem.slotKey(1)), false);
+});

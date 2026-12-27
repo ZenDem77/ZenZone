@@ -1,6 +1,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
+import { bossRoom } from './helpers/bossRoom.mjs';
 import { CONFIG } from '../data/config.js';
 import { CLASS_SELECT_TEXT } from '../data/menuText.js';
 import { PHONE_SIZES } from '../data/phoneSizes.js';
@@ -95,4 +96,46 @@ test('the door memory and the class cards name no key on a phone', () => {
   TouchMode.on = true;
   const said = [TutorialText.pick(CLASS_SELECT_TEXT.defense, false, { skill: 'Parry' }), TutorialText.pick(STORY_PROMPTS.walk, false)];
   said.forEach((text) => assert.doesNotMatch(text, KEYBOARD_WORDS));
+});
+
+test('a new title waits until the notice above it is gone', () => {
+  phone();
+  const game = newRun();
+  const state = game.currentState;
+  state.areaNotice.show('A dungeon gate has opened');
+  state.awardTitle('wanderer');
+  run(game, 1);
+  assert.equal(state.titleCard.age, 0);
+  run(game, CONFIG.worldMap.notice.duration + 0.5);
+  assert.equal(state.areaNotice.text, null);
+  assert.ok(state.titleCard.age > 0);
+});
+
+test('a new title waits for the save notice on a computer too, but not for a place name', () => {
+  const game = newRun();
+  const state = game.currentState;
+  state.notice.show(CONFIG.save.updateNotice.text);
+  state.awardTitle('wanderer');
+  run(game, 1);
+  assert.equal(state.titleCard.age, 0);
+  state.notice.clear();
+  state.areaNotice.show('Whispering Meadow');
+  run(game, 0.5);
+  assert.ok(state.titleCard.age > 0);
+});
+
+test('a new title waits for the dungeon banner on a phone', () => {
+  phone();
+  const { game, state } = bossRoom('frank');
+  game.run.player.guard(game.clock, Infinity);
+  state.notice.clear();
+  state.titleCard.clear();
+  state.banner.show('Room 3 of 5');
+  state.awardTitle('wanderer');
+  run(game, 0.5);
+  assert.equal(state.banner.text, 'Room 3 of 5');
+  assert.equal(state.titleCard.age, 0);
+  for (let i = 0; i < 40 && state.banner.text; i++) run(game, 0.5);
+  run(game, 0.5);
+  assert.ok(state.titleCard.age > 0);
 });

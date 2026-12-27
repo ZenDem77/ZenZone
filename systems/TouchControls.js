@@ -25,7 +25,7 @@ export class TouchControls {
     const { body } = canvas.ownerDocument ?? {};
     const each = (event, action) => {
       if (![canvas, body].includes(event.target)) return;
-      event.preventDefault();
+      if (event.cancelable) event.preventDefault();
       for (const { identifier, clientX, clientY } of event.changedTouches) action(identifier, this.input.pointOf(clientX, clientY), { x: clientX, y: clientY });
     };
     const target = body ?? canvas;
