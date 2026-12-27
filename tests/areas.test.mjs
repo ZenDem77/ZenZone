@@ -88,14 +88,15 @@ test('an old save inside the boss room stays in the boss room', () => {
   assert.ok(player.x < map.width && player.y < map.height);
 });
 
-test('far idle enemies think rarely, near and fighting ones always do', () => {
+test('idle enemies think less often the farther they are, and fighting ones always do', () => {
   const game = onDifficulty(3);
   const state = game.currentState;
-  const [far, near1, fighting] = state.enemies;
-  state.enemies = [far, near1, fighting];
+  const [far, resting, near1, fighting] = state.enemies;
+  state.enemies = [far, resting, near1, fighting];
   const { x, y } = state.player;
   Object.assign(far, { x: x + AI_LOD.activeRange + 500, y, state: 'idle', hp: far.maxHp * 0.5 });
-  Object.assign(near1, { x: x + AI_LOD.activeRange - 100, y, state: 'idle' });
+  Object.assign(resting, { x: x + AI_LOD.activeRange - 100, y, state: 'idle' });
+  Object.assign(near1, { x: x + AI_LOD.fullRange - 100, y, state: 'idle' });
   Object.assign(fighting, { x: x + AI_LOD.activeRange + 500, y: y + 300, state: 'returning' });
   const calls = new Map(state.enemies.map((enemy) => [enemy, 0]));
   for (const enemy of state.enemies) {
@@ -105,6 +106,7 @@ test('far idle enemies think rarely, near and fighting ones always do', () => {
   const before = far.hp;
   for (let i = 0; i < 60; i++) state.updateEnemies(1 / 60, game.clock);
   assert.ok(calls.get(far) <= 2);
+  assert.equal(calls.get(resting), 60 / AI_LOD.restEvery);
   assert.equal(calls.get(near1), 60);
   assert.equal(calls.get(fighting), 60);
   assert.ok(far.hp > before);

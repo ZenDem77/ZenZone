@@ -40,9 +40,10 @@ export const SUMMON_FINALS = {
       name: 'The Great Hunt',
       kind: 'Offense, summon',
       text: {
-        standard: 'A stampede of wolves runs {length}px toward the cursor for x{multiplier} damage. Your pack is then full and bites {hastePct}% faster for {duration}s.',
+        standard: 'A stampede of wolves runs {length}px toward your target for x{multiplier} damage. Your pack is then full and bites {hastePct}% faster for {duration}s.',
         simple: 'A huge pack of wolves runs over everyone. Then your beasts bite faster.',
       },
+      aimed: true,
       chargeHits: 57,
       cooldown: 30,
       multiplier: 10,
@@ -79,7 +80,7 @@ export const SUMMON_FINALS = {
       name: 'Falling Mountain',
       kind: 'Offense, summon',
       text: {
-        standard: 'A giant paw hits the cursor for x{multiplier} damage within {radius}px. For {duration}s your bear deals {strongerPct}% more damage and reaches {widerPct}% farther.',
+        standard: 'A giant paw hits your target for x{multiplier} damage within {radius}px. For {duration}s your bear deals {strongerPct}% more damage and reaches {widerPct}% farther.',
         simple: 'Your bear becomes huge and smashes the ground. It stays big for a while.',
       },
       chargeHits: 50,
@@ -88,6 +89,7 @@ export const SUMMON_FINALS = {
       radius: 340,
       castRange: 350,
       castLeast: 215,
+      aimed: true,
       stronger: 0.3,
       wider: 0.5,
       duration: 8,

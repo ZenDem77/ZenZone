@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { TouchMode } from '../systems/TouchMode.js';
 import assert from 'node:assert/strict';
 import { press, run } from './helpers/headless.mjs';
 import { apexRoom, finish, stageRoom } from './helpers/worldEnd.mjs';
@@ -64,6 +65,20 @@ const fall = (visit, { parried = false } = {}) => {
   }
   until(game, () => scene.landed, 30);
 };
+
+test('on a phone a tap anywhere parries the world, even in the corner that skips other scenes', async () => {
+  for (const point of [{ x: 640, y: 300 }, { x: 1260, y: 710 }]) {
+    const visit = await open();
+    const { game, scene, state } = visit;
+    reach(visit, scene.beats.decide - parry.window + 0.05);
+    assert.equal(state.touchMode, 'parry');
+    game.input.touch.start(1, point);
+    game.input.touch.end(1);
+    until(game, () => scene.landed, 30);
+    TouchMode.on = false;
+    assert.equal(scene.parried, true);
+  }
+});
 
 test('only Zen on Apex has an ultimate, and only he needs its stage', async () => {
   for (const difficulty of [1, 2]) {

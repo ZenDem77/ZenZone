@@ -1,3 +1,5 @@
+import { TOUCH } from '../data/touch.js';
+
 const TAU = Math.PI * 2;
 
 export class TargetLock {
@@ -28,7 +30,7 @@ export class TargetLock {
   }
 
   update(player, point, world, clock) {
-    const { leave } = this.settings;
+    const leave = this.settings.leave + player.extraReach;
     if (this.target && (!TargetLock.canTake(this.target) || !world.enemies.includes(this.target) || TargetLock.gap(player, this.target) > leave)) this.target = null;
     const pointed = this.pointedOut(player, point, world, clock);
     if (pointed) this.take(pointed);
@@ -44,6 +46,13 @@ export class TargetLock {
       if (world.map.blocksCircle({ x: player.x + (enemy.x - player.x) * share, y: player.y + (enemy.y - player.y) * share, radius })) return false;
     }
     return true;
+  }
+
+  pick(player, point, world) {
+    const leave = this.settings.leave + player.extraReach;
+    const off = (enemy) => Math.hypot(enemy.x - point.x, enemy.y - point.y) - enemy.radius;
+    const near = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && off(enemy) <= TOUCH.pickSlack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0];
+    if (near) this.take(near);
   }
 
   leaveHidden(player, world, clock) {
@@ -85,7 +94,8 @@ export class TargetLock {
   }
 
   pointedOut(player, point, world, clock) {
-    const { point: slack, pointFor, leave } = this.settings;
+    const { point: slack, pointFor } = this.settings;
+    const leave = this.settings.leave + player.extraReach;
     if (!point) {
       this.pointed = null;
       return null;
@@ -100,7 +110,8 @@ export class TargetLock {
   }
 
   choose(player, world) {
-    const { take, fighting, sight } = this.settings;
+    const { fighting, sight } = this.settings;
+    const take = this.settings.take + player.extraReach;
     const near = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && TargetLock.gap(player, enemy) <= take);
     const cost = (enemy) => TargetLock.gap(player, enemy) - (enemy.fearless ? take : 0) - (['windup', 'chasing', 'recovery', 'staggered', 'busy'].includes(enemy.state) ? fighting : 0) + (sight && !TargetLock.sees(player, enemy, world, sight) ? sight.hidden : 0);
     return near.reduce((best, enemy) => (best === null || cost(enemy) < cost(best) ? enemy : best), null);

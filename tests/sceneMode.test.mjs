@@ -13,6 +13,7 @@ import { ClassSystem } from '../systems/ClassSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { SceneMode } from '../systems/SceneMode.js';
 import { LoadingScreen } from '../ui/LoadingScreen.js';
+import { change, pauseSettings } from './helpers/settings.mjs';
 
 const [{ paths: [branch] }] = CLASSES;
 const withGl = async (action) => {
@@ -55,7 +56,9 @@ const cast = ({ game, state, player }) => {
 };
 const switchInPause = ({ game, state }) => {
   state.pause();
-  click(game, state.pauseMenu.comfortControl.sceneButton);
+  const panel = pauseSettings(game);
+  change(game, panel, 'cinematics');
+  click(game, panel.doneButton);
   assert.equal(state.paused, true);
   click(game, state.pauseMenu.resumeButton);
   assert.equal(state.paused, false);

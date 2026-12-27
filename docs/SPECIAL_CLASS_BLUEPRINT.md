@@ -2,7 +2,7 @@
 
 How to make a class of the Ronin's kind: one path, one focus, a high skill ceiling, and a look, sound and guide of its own. The next one should be equally special and play nothing like the ones before it.
 
-Read `docs/CLASS_BLUEPRINT.md` first. Everything there still applies (files, saves, texts, tests, phone version). This file only says what a special class adds or changes. The Ronin is the example throughout; its full design is in `docs/specs/ronin.md`. The Reaper is the second one, in `docs/specs/reaper.md`.
+Read `docs/CLASS_BLUEPRINT.md` first. Everything there still applies (files, saves, texts, tests, phone version). The special focus and its hidden guide must work with fingers only, too. This file only says what a special class adds or changes. The Ronin is the example throughout; its full design is in `docs/specs/ronin.md`. The Reaper is the second one, in `docs/specs/reaper.md`.
 
 Parts marked **(proposed)** are suggestions the user has not decided on yet.
 

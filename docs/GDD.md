@@ -46,7 +46,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Dungeon | A chain of rooms behind a gate, on Challenger and Apex (§10.1) |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character book are blocked. In a tutorial lesson HP refills instead. |
 | End Screen | Shows victory or defeat, playtime, and difficulty; after a win offers Stay, Continue to the next difficulty (with a warning screen), Fight Zen again, or End, after a loss offers Revive or Main Menu |
-| Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty, playtime, volume, music, comfort settings (screen shake and flashes), the companion, Fullscreen and Cinematics (§12), with Resume, Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
+| Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty and playtime, with Resume, Settings (§12), Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
 | Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu or from the ? button and pause menu during a run (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
 | Training Yard | Practice room of the Moon Scroll and the Bandage Notes (§12.3), for one chapter at a time. Esc returns to the page and to the same moment of the run |
@@ -185,7 +185,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 
 - **Several enemies:** the target takes full damage, others 40%, and 35% from Drink.
 - **Target lock (§6.5):** he turns to the marked enemy by himself, with a step of up to 40 px to stay in reach. For him the brackets also show full blood.
-- **Temper (entities/reaper/Temper.js, data/reaper/temper.js):** each finished combo in a row widens his grin and makes him shake, but he laughs out loud only in Agony Divine. After a combo dropped halfway he swears at the player in a line above him, at most one every 12s and never over another speaker. The pause menu has a **Strong language** switch for this class only; off uses milder lines.
+- **Temper (entities/reaper/Temper.js, data/reaper/temper.js):** each finished combo in a row widens his grin and makes him shake, but he laughs out loud only in Agony Divine. After a combo dropped halfway he swears at the player in a line above him, at most one every 12s and never over another speaker. Settings has a **Strong language** switch for this class only, during a run; off uses milder lines.
 - **Senses (data/reaper/senses.js):**
   - **Scent (level 20):** wounded enemies cannot heal, not even through a Mender. They leave a dark trail and stay marked at the edge of the screen.
   - **Dread (level 50):** enemies that notice him tremble, stare and step back instead of attacking. Only the ones he hits fight back, until they have walked home. Bosses, Zen, quest enemies that come in waves or attack someone else, and the Legend a whistle calls are not afraid.
@@ -225,12 +225,12 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 | --- | --- | --- | --- |
 | Knight | Paladin | Aegis: a shield absorbs 20% of max HP for 5s; when it breaks or ends it bursts for ×1.5 within 150 px | 20s |
 | Barbarian | Berserker | Earthsplitter: an 80 px wide crack runs 300 px ahead at 1500 px/s, stopping at rocks; ×2.5 damage and a 0.7s stun | 14s |
-| Marksman | Deadeye | Starfall: arrows rain on a 140 px circle at the cursor (up to 400 px away) for 3s; ×3 damage in 6 ticks and a 40% move slow | 16s |
+| Marksman | Deadeye | Starfall: arrows rain on a 140 px circle at the target (up to 400 px away) for 3s; ×3 damage in 6 ticks and a 40% move slow | 16s |
 | Windrunner | Tempest | Gale Step: blinks 250 px in the move direction, stopping at rocks, refills both dashes, 0.25s invincible; for 4s, +25% move speed, normal arrows pierce one extra enemy for 60% damage and charging a heavy does not slow the player | 12s |
-| Houndmaster | Pack Alpha | Rush: calls 2 hounds, then every beast leaps at the cursor (up to 400 px away); ×1 plus ×0.3 for each beast, within 130 px | 14s |
+| Houndmaster | Pack Alpha | Rush: calls 2 hounds, then every beast leaps at the target (up to 400 px away); ×1 plus ×0.3 for each beast, within 130 px | 14s |
 | Warden | Beastbound | Trade Places: the player and the bear swap; the bear slams the old spot for ×2.5 within 140 px with a 0.5s stun; 0.25s invincible | 12s |
-| Ember Mage | Pyromancer | Wildfire: a wall of fire across the cursor (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
-| Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the cursor (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
+| Ember Mage | Pyromancer | Wildfire: a wall of fire across the target (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
+| Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the target (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
 | Duelist | Blademaster | Flicker: blinks up to 260 px toward the marked enemy (the cursor when none is marked) and cuts everyone in a 120 px wide lane, the enemy aimed at for ×2.2 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and gives 2 extra uses within 3s, each for half damage (`chain` in data/katana/paths.js). Another slip adds no uses or time. The cooldown starts after the second extra use, or when the 3s end; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.2 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
 | Laughing Reaper | Crimson Psycho | No new skill, because E came at level 20. A full Drink ends in a burst for ×0.9 on everyone in its area, and Encore, Dread and Not Done Yet are added (§4) | None: E costs blood instead |
 
@@ -261,18 +261,18 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 
 **Looks:** the Swordsman, Archer, Summoner and Mage start as a plain colored circle with a simple weapon; only the Ronin and the Reaper are dressed from level 1. Every major upgrade changes the body color, headgear, cape or scarves, weapon, swing colors and dash ghosts (data/classLooks.js, data/summonLooks.js and data/mage/looks.js, drawn by render/ClassLook.js and render/ShapePainter.js; the Ronin's are in data/katana/looks.js, drawn by entities/katana/KatanaFigure.js). Final classes add wings, crowns or auras. Size, reach and hit areas never change. The Class page previews the chosen class, and save slots show it.
 
-**Ultimates** come with the final class and are used with Q. Each has a 3D scene, with the 2D one as a backup (§12, Ultimate scene). Damage and rules do not depend on which one plays. The 3D one lasts longer because of its slow motion, at most twice as long as the 2D one.
+**Ultimates** come with the final class and are used with Q. Each has a 3D scene, with the 2D one as a backup (§12, Ultimate scene). Damage and rules do not depend on which one plays. The target is the marked enemy, or the cursor while Q is held on a class that shoots (§6.5). The 3D one lasts longer because of its slow motion, at most twice as long as the 2D one.
 
 | From | Final class | Ultimate | Area | Extra effect |
 | --- | --- | --- | --- | --- |
-| Paladin | Dawnbringer | Last Dawn: a sword of light falls | 330 px around the cursor, up to 350 px away | Shield of 30% max HP for 8s |
+| Paladin | Dawnbringer | Last Dawn: a sword of light falls | 330 px around the target, up to 350 px away | Shield of 30% max HP for 8s |
 | Berserker | Warbringer | World Splitter: a leaping slam that splits the screen | 360 px around the player | 2s stun |
 | Deadeye | Astral Hunter | Zero Star: one huge piercing arrow | 1100 × 150 px line | Survivors take 20% more damage for 8s |
-| Tempest | Stormlord | Eye of the Storm: crossing wind cuts | 360 px around the cursor, up to 350 px away | Pulls enemies together; +35% move speed for 8s |
+| Tempest | Stormlord | Eye of the Storm: crossing wind cuts | 360 px around the target, up to 350 px away | Pulls enemies together; +35% move speed for 8s |
 | Pack Alpha | Wild Sovereign | The Great Hunt: a stampede of wolves | 900 × 260 px lane | The pack is full and bites 40% faster for 8s |
-| Beastbound | Titan Warden | Falling Mountain: a giant paw comes down | 340 px around the cursor, 215 to 350 px away | The bear stays giant for 8s: +30% damage, +50% reach |
+| Beastbound | Titan Warden | Falling Mountain: a giant paw comes down | 340 px around the target, 215 to 350 px away | The bear stays giant for 8s: +30% damage, +50% reach |
 | Beastbound | Wildheart | One Heart: the bear leaps into the player and both strike | 340 px around the player | The two are one for 8s: bolts become claw waves for ×1.5 every 0.75s that pierce |
-| Pyromancer | Cataclyst | Cinderfall: a burning meteor wrapped in lightning | 340 px around the cursor, 215 to 350 px away | Survivors hold 3 burns for 6s, and lightning does not use them up |
+| Pyromancer | Cataclyst | Cinderfall: a burning meteor wrapped in lightning | 340 px around the target, 215 to 350 px away | Survivors hold 3 burns for 6s, and lightning does not use them up |
 | Cryomancer | Winterborn | Stillwater: a giant wave freezes solid as it crashes, then shatters | 760 × 340 px lane | Survivors are frozen for 1.5s, also right after a thaw |
 | Blademaster | Kensei | Moonless Night: one draw in the dark, and every cut opens at once | 420 px around the player | The moon is full afterwards |
 | Crimson Psycho | Death | Agony Divine: he turns the scythe on himself | Himself; needs an enemy within 700 px | No damage. For 12s he takes 70% less damage, deals 20% more, bleeds 2% of max HP per second into spilled blood, and every attack is larger |
@@ -422,22 +422,31 @@ Every red and gold attack follows one timeline, measured on the game clock rathe
 
 ### 6.5 Target lock
 
-The Swordsman, the Ronin, the Reaper and the Archer turn to a marked enemy by themselves (systems/TargetLock.js, numbers in data/targetLock.js, switched on by targetLock in a class's entry).
+Every class turns to a marked enemy by itself, for easier aiming and for phones (systems/TargetLock.js, numbers in data/targetLock.js, switched on by targetLock in a class's entry). Player texts call it "your target", so it is never confused with the Mage's marks.
 
-- **Who is marked:** the enemy the player is fighting, then a boss, then the nearest, within 340 px. Four bone-white brackets show it.
-- **How long:** until it dies or is over 420 px away. Pointing at another enemy for 0.12s switches.
-- **What follows it:** attacks, heavy attacks, E skills and ultimates. With nobody marked they go toward the cursor.
-- **What does not:** dashes go the way the player moves, or toward the cursor when standing still.
-- The Summoner and the Mage still aim with the cursor; they get the Archer's rules next.
+- **Who is marked:** the enemy the player is fighting, then a boss, then the nearest within reach. Four bone-white brackets show it.
+- **How long:** until it dies or gets too far away. Pointing at another enemy for 0.12s switches.
+- **With nobody marked:** everything goes toward the cursor.
+- **Never aimed:** dashes, Gale Step and Trade Places go the way the player moves, or toward the cursor when standing still.
 
-**The Archer (SHOOTER_LOCK in data/targetLock.js, entities/SkillAim.js, tests/shooterAim.test.mjs)**
+| Class | Marks within | Lets go at |
+| --- | --- | --- |
+| Swordsman, Ronin, Reaper | 340 px | 420 px |
+| Archer | 335 px | 365 px |
+| Mage | 288 px | 318 px |
+| Summoner | 238 px | 268 px |
 
-- **Reach:** marks an enemy within 335 px and lets go at 365 px, because his arrows fly 300 px from the bow.
-- **Normal arrows:** fly at the marked enemy, aimed up to 50 px ahead when it walks. They never follow it, so it can still dodge.
-- **Heavy arrow:** goes toward the cursor while it charges, to line up a shot through a group. Charging never switches the mark.
-- **Starfall, Zero Star and Eye of the Storm (aimed in their data):** a quick press aims at the marked enemy. Holding the key for 0.2s aims with the cursor and shows the area, and letting go uses the skill. A dash, a stun, a pause or leaving the window drops it without using it.
-- **Gale Step:** needs no aim and works the moment the key goes down.
+**Close-range classes:** attacks, heavy attacks, E skills and ultimates all go to the marked enemy.
+
+**Classes that shoot (entities/SkillAim.js, tests/shooterAim.test.mjs):**
+
+- **Reach:** matches how far the normal shot flies, and grows with it: claw waves of One Heart, and bolts while a boss holds the player.
+- **Normal shots:** fly at the marked enemy, aimed up to 50 px ahead when it walks. They never follow it, so it can still dodge.
+- **Heavy attacks:** go to the cursor while they charge. Charging never switches the mark.
+- **Aimed skills and ultimates (aimed in their data):** Starfall, Rush, Wildfire, Undertow, Zero Star, Eye of the Storm, The Great Hunt, Falling Mountain, Cinderfall and Stillwater. A quick press aims at the marked enemy. Holding the key for 0.2s aims with the cursor and shows the area, and letting go uses the skill. A dash, a stun, a pause or leaving the window drops it without using it.
+- **Other skills:** Gale Step, Trade Places and One Heart work the moment the key goes down.
 - **Walls:** enemies in sight are marked first. A marked enemy behind a wall for 0.6s loses the mark to one in sight, unless the cursor is on it.
+- **Beasts:** keep attacking the last enemy a bolt hit (§4), so they follow the mark from the next bolt on.
 
 ## 7. Stats and Damage
 
@@ -873,7 +882,7 @@ Data, texts and chances are in data/usableItems.js; systems/ItemUseSystem.js dec
 A small spirit who follows the player: Zen’s lost laughter. She is “???” until Ebba names her on Apex.
 
 - **Finding her:** a cracked charm chimes near the start of the first map (data/companion.js). Zen’s entrance stays quiet on Casual until she is found. Touching it plays her chime, hints at something small chiming on the map, and marks the spot on the minimap and the world map for good. On later difficulties the charm drifts to the player at the entrance instead, so older saves meet her too, with credit for waypoints, quests and Zen wins.
-- **She never fights:** no damage, healing or targeting, and her own random numbers, so fights run the same with or without her. She fades to 35% behind the player in combat. The Companion button in the pause menu and Settings hides her; her help stays.
+- **She never fights:** no damage, healing or targeting, and her own random numbers, so fights run the same with or without her. She fades to 35% behind the player in combat. The Show companion switch in Settings hides her; her help stays.
 - **Behavior (ai/CompanionBrain.js):** explores nearby things, naps after 6s of standing still, hides from Legends, trembles at gates and Zen’s entrance until the story is finished, droops at 30% HP, hops after a good defense, rests at campfires, is sad near dungeon bosses, and stays with the player when they fall.
 - **Bond (systems/BondSystem.js):** never drops. New waypoint, camp or corner Legend 1, dungeon or quest 2, keepsake 3, Zen 8 once per difficulty.
 
@@ -948,9 +957,9 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
 - **Tutorial hub: Tutorial in the menu opens a hub of 14 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry, evade or blink, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving, what comes later). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the ? button that opens them. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The book in the materials lesson shows only the pages about the practice hero (Stats, Level, Skills, Class and Inventory). The menu's lessons offer the Swordsman, the Archer, the Summoner and the Mage. During a Ronin run the list has 13 lessons in plain wording, without the one about class skills (without in data/tutorial.js, tutorial/LessonList.js). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
 - **Simple Mode: a toggle in the hub that switches every lesson and glossary text to a short, plain version in larger type (26 px instead of 18 px). The choice is saved with tutorial progress.**
-- **Glossary: an open book with the terms on the left page and the chosen one on the right, 69 game terms in data/glossary.js, each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in violet and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character book, choosing a target level, the six stats, and what a fall can cost.**
+- **Glossary: an open book with the terms on the left page and the chosen one on the right, 70 game terms in data/glossary.js, each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in violet and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character book, choosing a target level, the six stats, and what a fall can cost.**
 - **Minimap:** a circular minimap in the top left (200 px across, 16 px from the edges), shown on the map only and hidden in the boss room. It shows a circle of world space twice the camera width across (2560 px), centered on the player and not rotating. Its background is the same painted picture as the world map, so grass, water, paths, trees and rocks keep the area's colors. On top: the player as a white arrow with a view cone, enemies as violet dots that grow with their tier, waypoints, camps, the boss entrance and the pin. The entrance and the pin stay at the rim when they are far away. The frame is dark violet with a pale inner ring and brightens on hover, with an "M Map" hint below. It is drawn in screen space, so camera zoom and shake do not affect it.
-- **Reach indicator:** a dashed aim line for the Archer, the Summoner and the Mage (260 px). The Summoner's starts at the bell and ends where the bolt ends, 210 px on. The Archer's (2 px, 8 px on and 8 px off, white at 35% opacity) runs from the bow tip, 26 px from the player's center, toward the mouse, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
+- **Reach indicator:** a dashed aim line for the Archer, the Summoner and the Mage (260 px). The Summoner's starts at the bell and ends where the bolt ends, 210 px on. The Archer's (2 px, 8 px on and 8 px off, white at 35% opacity) runs from the bow tip, 26 px from the player's center, toward where the shot will go, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
 - **Boss intro:** on entering the boss room, a 7.4s cinematic plays on real time (bossIntro in data/config.js). The 80 px black bars are in place from the start and the HUD is hidden. 0.05–0.5s: the picture fades in at 1.5x zoom while a round violet portal (60 px radius, effects/WorldPortal.js) spins open at the bottom of the room, with spiral arms, a rippling bright rim, a ring of runes and sparks pulled into its center. 0.45–0.85s: the player rises out of its center, growing and turning in its light, then steps forward to the entry spot by 1.25s. 1.3–1.6s: the portal collapses behind the player with a 5 px shake and leaves a faint sealed rune circle on the ground. 1.75–2.85s: the camera glides to the boss spot with ease-in-out while the room dims to 70% brightness from 2.3s and a dark vignette fades in. 2.05s: thunder rumbles. 2.4s: light is drawn in toward the boss spot. 2.6s: lightning strikes it, flares, throws sparks and strikes again along the same path, leaving a thin bright crack in the air. 3.15–3.55s: it rips open into a jagged dimensional rift (256 px tall, 160 px wide) with a dark starry void inside, cracks in space around it, flying fragments and a 5 px shake; smaller bolts keep jumping from its edges. 3.5–4.4s: two glowing eyes open in the dark and Zen comes closer inside the rift, a black shape growing from 0.3x to 0.62x. 4.38–4.7s: he leaps out to full size with overshoot; at 4.5s a second strike lights him up and the scene holds still for 0.08s, a ring grows from 40 px to 300 px over 0.4s, the screen flashes white at 30% for 0.2s and the camera shakes 8 px for 0.2s. Violet energy fades from his body by 5.0s and small bolts crawl over him, while the camera pushes in from 1.5x to 1.62x. The rift stays open behind him and closes at 6.25–6.65s, leaving a thin scar of light that shrinks away over 0.45s. Every shake in the rift scenes lasts 0.2–0.3s and fades. Lightning flashes the whole screen at most twice in any second, at 22% opacity. 4.8s: the name card (cinematics/BossNameCard.js, nameCard in data/config.js) tears open below him: a horizontal rift, 500 px wide and about 90 px tall, with the same dark void and glowing edges. ZEN slams into it from 2x to 1x over 0.18s in jagged 54 px letters drawn as shapes, white fading to violet, with a glow and flying fragments. At 5.2s a crack splits the letters and shifts the halves apart while small bolts run along the tear. ONLY ONE WALKS OUT then spreads out from its middle on the lower black bar, between two thin spikes of light. From 6.4s to 6.7s the tear snaps shut on the name. 6.7–7.4s: the camera zooms back to 1.0x, the bars retract from 6.8s, and the HUD and boss HP bar fade in from 7.0s. At 7.4s the battle starts. Press Enter to skip shows (14 px, 60% opacity) from 0.5s until 6.7s; skipping fades to black over 0.3s, cuts to the final framing with the player on the entry spot, and fades back in over 0.3s, and the 1.0s grace period still applies. A save made during the intro stores the entry spot. The boss room lesson plays the same intro.
 - **Ultimate scene:** 3.45s on real time in 2D and 5.03s in 3D (8s for Moonless Night, which has a scene of its own, below), and like the E cast it cannot be skipped or shortened (ultimate in data/config.js; cinematics/ultimates/). 0–0.25s: the world freezes and dims and the camera closes in. 0.25–1.1s: a close-up of the character with moving light behind and the ultimate's name. 1.1–2.05s: 13 animated impact frames in one hue, pale paper and deep ink: the character as line art with converging spikes, then the class's mark growing until it fills the screen, then glowing beams on near-black. 2.05–2.9s: slashes in the world while enemies stay frozen. 2.9s: the finisher, where all damage lands. The color returns over the last 0.55s. Each class has its own mark and finisher: a falling sword, a jagged crack that splits the screen, a star that shrinks to a point and becomes one line, crossing cuts, a stampede of wolves, a paw as wide as the screen, claws torn through everything, a meteor that lands in a ring of fire, a wave that freezes and shatters, and cuts that all open at once when the blade clicks home. No second holds more than 3 full-screen flashes (tested).
   - **Two versions:** the 2D version above is unchanged and is the backup. The 3D version (cinematics/ultimates/solid/, data/ultimates/) follows the same beats and the same 13 impact frames, plus a slow motion before the finisher. The times below are scene time, which runs slower than real time only during the slow motion. The 3D version may never last more than twice as long as the 2D one (slow.most in data/ultimates/solid.js, tested), except Moonless Night.
@@ -1102,10 +1111,13 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Loot:** drops pop out and land; Shard, Crystal and Core pickups sound richer by rarity, and quick pickups in a row climb in pitch.
 - **Position:** world sounds pan left and right and fade with distance from the player, silent beyond 1,000 px.
 - **Mixing:** three buses (game, interface, ambience) and a small one for sounds inside a lowered scene (stage) feed the master volume, then a soft limiter that only acts on loud peaks. At most 4 copies of one sound and 26 synthesized sounds play at once; cues and other important sounds always play. Ambience drops to 35% while paused, and audio sleeps while the tab is hidden.
-- **Volume:** a master volume (5 steps) and mute, in the pause menu and the menu's Settings (click the bars or speaker, or press M, −, =). Every sound and loop follows it. Music has its own row under it, 70% at first. Both settings are saved separately from game saves. Audio starts on the first click or key press.
-- **Comfort:** two buttons in the pause menu and the menu's Settings. Shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Flashes switches between Full and Reduced, which dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
-- **Fullscreen:** a button beside Companion in the pause menu and the menu's Settings. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the button, and the choice is not saved, because a browser only allows fullscreen after a click. Built in systems/Fullscreen.js.
-- **Cinematics (Big scenes in Simple Mode):** a button in the pause menu and the menu's Settings that picks 3D (the default) or 2D for the scenes that have both: the class ultimates, Zen's ultimate and Morning. Damage and rules never depend on it, though Zen's 3D ultimate lasts longer than his 2D one.
+- **Settings:** one page for the main menu and the pause menu (ui/settings/SettingsPanel.js), with the tabs Sound, Graphics and Game. The rows of each tab are in data/settingsMenu.js, and what each row changes is in ui/settings/SettingsDesk.js. On or off is a switch, one of several is a row of choices, and an amount is a slider. A new setting gets a row here, never a button in the pause menu. Every change is saved at once, apart from game saves.
+- **Switch buttons:** on or off buttons outside Settings show the same switch (ui/SwitchButton.js): Simple Mode in the tutorial, and Auto dummy and Timing in lessons.
+- **Graphics quality:** Auto (the default), High, Medium or Low. Auto measures the game, picks what this device can run and remembers it for next time; the row shows its pick. High, Medium and Low stay as chosen. What each level leaves out is in §16, Speed.
+- **Volume:** a master volume (5 steps) and mute, in Settings (slide the bar, press the speaker, or press M, −, = there or in the pause menu). Every sound and loop follows it. Music has its own row under it, 70% at first. Audio starts on the first click or key press.
+- **Comfort:** two rows in Settings. Screen shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Softer flashes dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
+- **Fullscreen:** a switch in Settings. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the switch, and the choice is not saved, because a browser only allows fullscreen after a click. Built in systems/Fullscreen.js.
+- **Cinematics (Big scenes in Simple Mode):** a switch in Settings that picks 3D (the default) or 2D for the scenes that have both: the class ultimates, Zen's ultimate and Morning. Damage and rules never depend on it, though Zen's 3D ultimate lasts longer than his 2D one.
   - **When it changes:** after leaving the pause menu, a short loading screen builds what the new choice needs. A scene that is already playing finishes first.
   - **Devices that can't run 3D:** the 2D versions play by themselves. A notice says so once, the first time it matters, and the button always shows the reason: no 3D on this device, too slow, or it stopped working. Switching to 2D and back tries 3D again.
   - The choice and the device's state live in systems/SceneMode.js, the texts in data/sceneText.js. It is saved with the other settings.
@@ -1581,6 +1593,7 @@ data/
   menuText.js
   saveTabs.js
   sceneText.js
+  settingsMenu.js
   quests.js
   questText.js
   residents.js
@@ -1620,6 +1633,9 @@ data/
   ultimateText.js
   targetLock.js
   titles.js
+  touch.js
+  touchWords.js
+  smooth.js
   tutorial.js
   zen.js
   zenSkills.js
@@ -1880,6 +1896,7 @@ entities/
   Projectile.js
   RangedPlayer.js
   SkillAim.js
+  TouchAim.js
   ReaperPlayer.js
   Resident.js
   Staff.js
@@ -2149,6 +2166,13 @@ systems/
   EffectsSystem.js
   FootstepSystem.js
   InputSystem.js
+  MenuFingers.js
+  PlayInput.js
+  TouchControls.js
+  TouchKeyboard.js
+  TouchMode.js
+  TouchTargets.js
+  TouchZoom.js
   Inventory.js
   PathHint.js
   LevelPlanner.js
@@ -2156,6 +2180,7 @@ systems/
   PathfindingSystem.js
   SaveSystem.js
   SceneMode.js
+  Smoothness.js
   SnapshotSystem.js
   SoundLibrary.js
   ClipBank.js
@@ -2202,6 +2227,7 @@ tutorial/
   TimingOverlay.js
   TutorialHub.js
   TutorialProgress.js
+  TouchWords.js
   TutorialText.js
 ui/
   saves/
@@ -2212,6 +2238,12 @@ ui/
     SaveLabel.js
     SavePreview.js
     SealRenderer.js
+  settings/
+    Choice.js
+    SettingsDesk.js
+    SettingsPanel.js
+    Slider.js
+    Switch.js
   BossPanel.js
   LoadingScreen.js
   QuestPanel.js
@@ -2230,7 +2262,6 @@ ui/
   CharacterButton.js
   ClassCard.js
   ClearSpot.js
-  ComfortControl.js
   CueRing.js
   GlyphRenderer.js
   InventoryDebugView.js
@@ -2242,6 +2273,7 @@ ui/
   NamePrompt.js
   NoticeBanner.js
   OutlinedText.js
+  PauseButton.js
   PauseMenu.js
   PlaqueRenderer.js
   PortalDive.js
@@ -2249,7 +2281,6 @@ ui/
   ReachIndicator.js
   RisingText.js
   SaveSlotCard.js
-  SettingsPanel.js
   ShieldOutline.js
   SkillCluster.js
   SkillIcon.js
@@ -2257,15 +2288,16 @@ ui/
   TextFit.js
   ThemePanel.js
   UiSounds.js
-  VolumeControl.js
   WorldMeter.js
   ZenNote.js
-  MusicControl.js
   PageNote.js
   Subtitle.js
+  SwitchButton.js
   CardPager.js
   ScrollGlow.js
   TimingBar.js
+  TouchHud.js
+  TurnPhone.js
   character/
     BookRenderer.js
     CharacterPortrait.js
@@ -2370,19 +2402,29 @@ The original order the game was built in. All of it is done; later work is liste
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
 
-## 16. Phone Version (planned)
+## 16. Phone Version
 
 Approved by the user on December 25, 2026, and started on December 26, 2026. It is the same game for computers, Android and iPhone, played from the Vercel link or installed from it; no app stores. Every new feature must follow the rules below.
 
 **Parts**
 
 1. Installable app, offline play and safe updates (§13, Saving and hosting): built, waiting for the user's test.
-2. Touch controls and automatic aiming: not built.
-3. Every screen readable and usable by finger: not built.
-4. Speed on real phones: not built.
+2. Touch controls in play and automatic aiming: built on December 27, 2026, waiting for the user's test on a real phone.
+3. Every screen usable by finger: menus, the book, the world map, saves and typing a name. Built on December 28, 2026, waiting for the user's test on a real phone.
+4. Every text in touch words: lessons, the first-run guide, glossary, skill cards, Moon Scroll and Bandage Notes. Built on December 28, 2026, waiting for the same test.
+5. Speed: built on December 28, 2026. Measured only in a slowed-down browser on a computer, not on a real phone yet.
 
 **Rules for new features**
 
+Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson, tool in the game), must work on a phone before it counts as done. A feature that only works with a mouse or keyboard is not finished.
+
+- Everything can be done with taps, a held finger, a drag or the stick. Anything new that is pressed during play gets a touch button through touchButtons() of its state, and anything that can be left, skipped or closed has something to tap.
+- Code in play reads input.play, never the mouse directly, so the attack button and a tap on the screen stay apart. A new skill that is aimed works when tapped and when dragged.
+- Every text that names a key or the mouse also needs touch words. data/touchWords.js swaps the common ones by itself; a text that needs its own wording gets a touch entry with standard and simple beside the normal ones. node tools/check.mjs reports any data text that still names a key on a phone.
+- Everything in a menu that can be tapped registers its area with TouchTargets while it is drawn. Buttons do it by themselves. A window that covers the screen clears the list first.
+- A layout that is too small for fingers gets a touch block beside its normal numbers in the data file, read through TouchMode.fit().
+- New decoration that costs time to draw looks at Smoothness.look and is reduced or left out at the lower levels. Attack warnings, enemies, items and anything else the player must see are never reduced.
+- Tests cover the touch way too (tests/touch.test.mjs), and the screenshots are checked at phone size, where 1280 × 720 is shown at about half size.
 - Keep the skill icon layout (§12, skill display). It copies the touch controls of Zenless Zone Zero on purpose, so the icons can become the touch buttons.
 - Buttons stay big enough for a finger, and text stays readable on a small screen.
 - Nothing may work only by hovering, by right-clicking or with a second mouse button. Information shown on hover also needs a way to open it with a tap.
@@ -2397,31 +2439,57 @@ Approved by the user on December 25, 2026, and started on December 26, 2026. It 
 - **Movement stick:** appears where the left thumb lands, only on the left side of the screen, opposite the skills on the right.
 - **Portrait:** a screen asks to turn the phone, because an iPhone cannot be locked to landscape.
 - **Saves:** computer and phone saves stay separate; no transfer code.
-- **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most; the icons on the right as buttons.
+- **Icons on the right:** they are the buttons, 1.35 times bigger on a phone and without key names.
+- **Proposed, not decided:** a tap on an area ultimate picks the spot near that enemy that hits the most.
 
 **How it works today**
 
-- There is no touch input, and tapping the skill icons does not use them.
-- The Summoner and the Mage aim everything at the mouse. The other classes have a target lock that picks and keeps an enemy, and the Archer's skills already know a quick press from a hold (§6.5).
+- The first touch switches the game to touch controls, and moving a mouse switches back (systems/TouchMode.js). Phones start with them. systems/TouchControls.js turns fingers into the same presses the keys make, and ui/TouchHud.js draws the stick and the drag.
+- **Stick:** starts anywhere on the left half and follows the thumb. It walks in any direction at full speed.
+- **Drag:** pulling a finger from the attack, E or Q button aims by hand, farther for a longer drag. Moving back to the middle of the button aims by itself again.
+- **Heavy attack without a drag:** goes at the target for every class. With no target it goes where the player last walked.
+- **Tap an enemy:** makes it the target. Tapping the ground never attacks.
+- **Hand button:** appears when F would do something: talk, sit down, or put the weapon down.
+- **Pause button:** beside the book and help buttons, which are bigger on a phone. In a lesson it leaves the lesson, as Esc does.
+- **Scenes:** a tap in the bottom right corner skips. Against World's End a tap anywhere parries. In memories the stick walks and a tap acts.
+- **Upright phone:** the game pauses, goes silent and asks to turn the phone.
+- **Menus:** a tap counts when the finger lifts, and lands on the nearest button within 30 px. A swipe up or down scrolls, and a swipe sideways turns the page.
+- **Zoom:** two fingers enlarge any menu page up to 3 times, drawn sharper while enlarged. On the world map they zoom the map, and one finger moves it.
+- **Typing a name:** a tap on the field opens the phone's keyboard.
+- **Bigger layouts:** the pause menu and settings use bigger buttons, switches and sliders on a phone. A tap anywhere on a switch's row flips it.
+- **Lessons:** key pictures show the button's name instead, and the real button glows.
+- **Speed:** systems/Smoothness.js counts frames during play. Below 48 per second for 2.5 seconds it lowers the effects by one level; the levels are in data/smooth.js. It works on computers too. This is the Auto choice of Graphics quality (§12); High, Medium and Low hold one level.
+  - **Medium:** no cloud shadows, floating leaves or water glitter, half the rain, snow and grass, 60% of the sparks, and a minimap that is redrawn 15 times per second.
+  - **Low:** a quarter of the grass, a third of the rain, snow and sparks, a minimap redrawn 10 times per second, and a picture at 75% size.
+  - After 60 smooth seconds it tries one level higher, once. If the lowest level does not help by at least 10%, such as on a phone that limits itself to 30 frames, all effects come back.
+- **Less work at every quality level**, the way open world games do it:
+  - Enemies within 850 px of the player think at the full rate. Up to 1200 px they take turns, a quarter of them each update, and beyond that they think twice per second. The skipped time is added, so their timers stay right (AI_LOD in data/enemies.js, systems/AiLodSystem.js).
+  - On the map, calm enemies and ground items outside the view are not drawn. An attacking enemy is always drawn.
+  - Items that lie close together join into one, checked 4 times per second.
+  - At most 240 sparks exist at once; the oldest go first.
+  - The minimap and the map's ground are painted once and reused.
+- The game never draws the same picture twice on screens faster than 60 per second, which saves battery.
+- 3D scenes that run too slowly switch to 2D by themselves (§12.1, Cinematics).
+- Every class has a target lock that picks and keeps an enemy in the order above (§6.5). On a phone, dragging replaces the mouse.
 - An ultimate locks in every enemy inside its area when Q is pressed and hits them all equally, with no priority. With nobody in the area it does not fire and keeps its charge.
 
-| Ultimate | Area | Aiming away from the enemies |
+| Ultimate | Area | A quick press with the cursor away from the enemies |
 | --- | --- | --- |
 | World Splitter | 360 px around the player | Still hits, because aim does not matter |
-| Last Dawn | 330 px around the cursor, up to 350 px away | Hits only if the cursor is close to the player |
-| Eye of the Storm | 360 px around the cursor, up to 350 px away | Hits only if the cursor is close to the player |
-| Zero Star | 1100 × 150 px line toward the cursor | Misses |
-| The Great Hunt | 900 × 260 px lane toward the cursor | Misses |
-| Falling Mountain | 340 px around the cursor, 215 to 350 px away | Hits only if the cursor is close to them |
-| Cinderfall | 340 px around the cursor, 215 to 350 px away | Hits only if the cursor is close to them |
-| Stillwater | 760 × 340 px lane toward the cursor | Misses |
+| Last Dawn | 330 px around the marked enemy, up to 350 px away | Hits the marked enemy; with nobody marked it follows the cursor |
+| Eye of the Storm | 360 px around the marked enemy, up to 350 px away | Hits the marked enemy; with nobody marked it follows the cursor |
+| Zero Star | 1100 × 150 px line toward the marked enemy | Hits the marked enemy; with nobody marked it follows the cursor |
+| The Great Hunt | 900 × 260 px lane toward the marked enemy | Hits the marked enemy; with nobody marked it follows the cursor |
+| Falling Mountain | 340 px around the marked enemy, 215 to 350 px away | Hits the marked enemy; with nobody marked it follows the cursor |
+| Cinderfall | 340 px around the marked enemy, 215 to 350 px away | Hits the marked enemy; with nobody marked it follows the cursor |
+| Stillwater | 760 × 340 px lane toward the marked enemy | Hits the marked enemy; with nobody marked it follows the cursor |
 | One Heart | 340 px around the player | Still hits, because aim does not matter |
 | Moonless Night | 420 px around the player | Still hits, because aim does not matter |
 | Agony Divine | Himself, with an enemy within 700 px | Still works, because aim does not matter |
 
-- **Summoner:** a tap on Call or Rush picks its spot with the same order. Trade Places needs no aim.
-- **Mage:** a tap on the heavy attack, Wildfire or Undertow picks its spot with the same order. Blink needs no aim.
-- **Reaper:** already aims by himself with his target lock, in the order above. Tapping an enemy would switch it. Hook, Drink and Agony Divine need no aim.
-- **Ronin:** a tap on the heavy attack charges to the highest phase the moon allows and aims by itself; holding chooses the phase and dragging aims. Flicker goes toward the chosen enemy. The Moon Scroll already works with taps only.
+- **Summoner:** a quick press on Rush already picks its spot with the same order; Call lands on the target when tapped or held without a drag. Trade Places needs no aim.
+- **Mage:** a quick press on Wildfire or Undertow already picks its spot with the same order; the heavy attack lands on the target when held without a drag. Blink needs no aim.
+- **Reaper:** already aims by himself with his target lock, in the order above. Tapping an enemy switches it. Hook, Drink and Agony Divine need no aim.
+- **Ronin:** holding the attack button chooses the phase, as on a computer, and dragging aims. Proposed, not built: a tap that charges to the highest phase the moon allows by itself. Flicker goes toward the chosen enemy. The Moon Scroll already works with taps only.
 
-**Where to build it:** `aim()` in `entities/ultimates/Ultimate.js` and `aimPoint` and `aimAngle` in `entities/Player.js` decide where everything goes, so choosing a target there covers every skill.
+**Where to build it:** `aim()` in `entities/ultimates/Ultimate.js` and `aimPoint` and `aimAngle` in `entities/Player.js` decide where everything goes. entities/TouchAim.js gives them the point a finger aims at.

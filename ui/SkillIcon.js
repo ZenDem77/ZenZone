@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { GlyphRenderer } from './GlyphRenderer.js';
 
 export class SkillIcon {
@@ -40,13 +41,13 @@ export class SkillIcon {
     return scale;
   }
 
-  render(ctx, cornerX, cornerY, glyph, state) {
+  render(ctx, place, glyph, state) {
     const settings = this.settings;
-    const { offsetX, offsetY, size, key } = this.layout;
+    const { size, key } = this.layout;
     const radius = size / 2;
     ctx.save();
-    ctx.translate(cornerX + offsetX, cornerY + offsetY);
-    const scale = this.scale();
+    ctx.translate(place.x, place.y);
+    const scale = this.scale() * place.scale;
     ctx.scale(scale, scale);
     if (state.stunned) ctx.globalAlpha = settings.stunned.opacity;
     this.renderBackground(ctx, radius);
@@ -60,7 +61,7 @@ export class SkillIcon {
     if (state.ring) this.renderRing(ctx, radius, state.ring);
     if (state.pips) this.renderPips(ctx, radius, state.pips);
     if (state.locked) ctx.globalAlpha *= settings.locked.keyOpacity;
-    this.renderKey(ctx, radius, key);
+    if (!TouchMode.on) this.renderKey(ctx, radius, key);
     ctx.restore();
   }
 

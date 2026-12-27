@@ -32,10 +32,9 @@ export class SkillAim {
       return null;
     }
     if (input.isDown(this.key)) {
-      if (!this.byHand && clock - this.startedAt >= this.settings.holdTime) {
-        this.byHand = true;
-        world.sound('skillAim');
-      }
+      const byHand = input.hand ? input.hand.dragging : this.byHand || clock - this.startedAt >= this.settings.holdTime;
+      if (byHand && !this.byHand) world.sound('skillAim');
+      this.byHand = byHand;
       return null;
     }
     this.cast = this.skill;
@@ -43,19 +42,19 @@ export class SkillAim {
     return this.cast;
   }
 
-  render(ctx, player) {
+  render(ctx, player, world) {
     if (!this.active || !this.byHand) return;
     const { fill, line, opacity } = this.settings.preview;
-    const shape = this.skill.aimShape();
+    const shape = this.skill.aimShape(world);
     ctx.save();
     ctx.fillStyle = player.accent;
     ctx.strokeStyle = player.accent;
     ctx.lineWidth = line;
     ctx.beginPath();
     if (shape.length) {
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.aimAngle);
-      ctx.rect(0, -shape.width / 2, shape.length, shape.width);
+      ctx.translate(shape.x ?? player.x, shape.y ?? player.y);
+      ctx.rotate(player.aimAngle + (shape.across ? Math.PI / 2 : 0));
+      ctx.rect(shape.across ? -shape.length / 2 : 0, -shape.width / 2, shape.length, shape.width);
     } else {
       ctx.arc(shape.x, shape.y, shape.radius, 0, Math.PI * 2);
     }

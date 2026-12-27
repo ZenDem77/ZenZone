@@ -5,6 +5,8 @@ import { ParchmentRenderer } from './ParchmentRenderer.js';
 import { GuideTarget } from './GuideTarget.js';
 import { GuideEasing } from './GuideEasing.js';
 import { Spotlight } from './Spotlight.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class GuideCard {
   constructor() {
@@ -13,7 +15,7 @@ export class GuideCard {
   }
 
   get settings() {
-    return CONFIG.guide.card;
+    return TouchMode.fit(CONFIG.guide.card);
   }
 
   get book() {
@@ -224,6 +226,7 @@ export class GuideCard {
     const { x, y } = this.position();
     const { width, height } = layout;
     const motion = this.transform();
+    if (this.interactive) TouchTargets.clear();
     ctx.save();
     ctx.globalAlpha = motion.alpha;
     ctx.translate(x + width / 2 + motion.dx, y + height / 2 + motion.rise + motion.dy);

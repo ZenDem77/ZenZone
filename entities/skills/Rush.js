@@ -12,13 +12,15 @@ export class Rush extends ClassSkill {
     this.charge = null;
   }
 
+  aimShape(world) {
+    const { castRange, radius } = this.settings;
+    return { ...this.player.castPoint(castRange, world), radius };
+  }
+
   activate(clock, world) {
     const { player, settings } = this;
-    const { beasts, aimAngle, aimPoint } = player;
-    const direction = { x: Math.cos(aimAngle), y: Math.sin(aimAngle) };
-    const wanted = Math.min(settings.castRange, Math.hypot(aimPoint.x - player.x, aimPoint.y - player.y));
-    const distance = player.freeDistance(direction, wanted, world);
-    const point = { x: player.x + direction.x * distance, y: player.y + direction.y * distance };
+    const { beasts, aimAngle } = player;
+    const point = player.castPoint(settings.castRange, world);
     for (let index = 0; index < settings.hounds; index++) {
       const spot = beasts.spotBeside(world, BEASTS.hound.radius, aimAngle + (index % 2 ? 1 : -1) * (1.2 + index * 0.4));
       beasts.call('hound', { ...spot, angle: aimAngle, endsAt: clock + BEASTS.hound.life });

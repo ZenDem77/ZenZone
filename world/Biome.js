@@ -6,6 +6,7 @@ export class Biome {
     Object.assign(this, { id, name, x, y, radiusX, radiusY, seed });
     this.settings = BIOMES[id];
     this.look = MapLook.create(id);
+    this.seen = null;
   }
 
   get size() {
@@ -35,7 +36,15 @@ export class Biome {
     return Math.min(1, Math.max(0, this.depth(point) / BIOME_SHAPE.blend + 0.5));
   }
 
-  cover({ left, top, right, bottom }) {
+  cover(view) {
+    const { left, top, right, bottom } = view;
+    const { seen } = this;
+    if (seen?.left === left && seen.top === top && seen.right === right && seen.bottom === bottom) return seen.cover;
+    this.seen = { left, top, right, bottom, cover: this.measureCover(view) };
+    return this.seen.cover;
+  }
+
+  measureCover({ left, top, right, bottom }) {
     const { probes, blend } = BIOME_SHAPE;
     const margin = blend / 2 + Math.max(right - left, bottom - top) / (probes - 1);
     let least = Infinity;

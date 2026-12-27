@@ -2,9 +2,13 @@ import { COMBO_PAGE } from '../../data/reaper/comboList.js';
 import { ComboTotals } from '../../scroll/ComboTotals.js';
 import { BloodSign } from '../../scroll/BloodSign.js';
 import { ScrollText } from '../../scroll/ScrollText.js';
+import { REAPER_GLYPHS } from '../../data/reaper/glyphs.js';
+import { TouchMode } from '../../systems/TouchMode.js';
+import { GlyphRenderer } from '../GlyphRenderer.js';
 import { TextFit } from '../TextFit.js';
 
 const { keys: KEYS } = COMBO_PAGE;
+const SKILL_GLYPH = REAPER_GLYPHS.wound;
 const HELD = { hold1: 1, hold2: 2, hold3: 3 };
 
 export class ComboPage {
@@ -89,6 +93,7 @@ export class ComboPage {
   static key(ctx, key, family) {
     if (key === 'skill') ComboPage.cap(ctx, family);
     else if (key === 'dodge') ComboPage.dodge(ctx);
+    else if (TouchMode.on) ComboPage.attack(ctx, HELD[key] ?? 0);
     else ComboPage.mouse(ctx, HELD[key] ?? 0);
   }
 
@@ -103,7 +108,22 @@ export class ComboPage {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = TextFit.font(size * 0.72, { bold: true, family });
-    ctx.fillText('E', size / 2, size * 0.54);
+    if (!TouchMode.on) {
+      ctx.fillText('E', size / 2, size * 0.54);
+      return;
+    }
+    ctx.translate(size / 2, size / 2);
+    GlyphRenderer.draw(ctx, SKILL_GLYPH, size * 0.4, { color: ink, lineWidth: KEYS.line });
+  }
+
+  static attack(ctx, drops) {
+    const { size } = KEYS;
+    const wide = size * 0.72;
+    ctx.save();
+    ctx.translate(wide / 2, size / 2);
+    GlyphRenderer.draw(ctx, REAPER_GLYPHS.attack, size * 0.5, { color: KEYS.ink, lineWidth: KEYS.line });
+    ctx.restore();
+    ComboPage.drops(ctx, drops, wide);
   }
 
   static mouse(ctx, drops) {
@@ -127,6 +147,11 @@ export class ComboPage {
     ctx.moveTo(wide / 2, 0);
     ctx.lineTo(wide / 2, size * 0.45);
     ctx.stroke();
+    ComboPage.drops(ctx, drops, wide);
+  }
+
+  static drops(ctx, drops, wide) {
+    const { size } = KEYS;
     for (let index = 0; index < drops; index++) {
       ctx.save();
       ctx.translate(wide + size * (0.4 + index * 0.62), size * 0.55);

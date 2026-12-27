@@ -48,5 +48,5 @@ test('messages from one save never show up in another', () => {
 });
 
 test('the pause menu sits in the middle', () => {
-  assertCentered(new PauseMenu().panel);
+  assertCentered(new PauseMenu(onMap().game).panel);
 });

@@ -6,7 +6,7 @@ export const REAPER_CHAPTERS = [
     opens: 'swings',
     title: { standard: 'Swings', simple: 'Swings' },
     pages: [
-      { scene: 'swings', text: { standard: 'Two swings, then a third that goes all the way around. Your scythe turns to the marked enemy by itself.', simple: 'Attack three times. The third swing hits all around you.' } },
+      { scene: 'swings', text: { standard: 'Two swings, then a third that goes all the way around. Your scythe turns to your target by itself.', simple: 'Attack three times. The third swing hits all around you.' } },
       { scene: 'swingDash', text: { standard: 'Wait longer than {restart}s and you start over. Dash or block in between and you get {grace}s to go on.', simple: 'Do not wait too long. Dashing is fine, you can go on after it.' } },
     ],
     goal: { event: 'swings', count: 5, text: { standard: 'Land the third swing {count} times', simple: 'Hit with swing three, {count} times' } },
@@ -29,7 +29,7 @@ export const REAPER_CHAPTERS = [
     opens: 'full',
     title: { standard: 'Drink', simple: 'Drink' },
     pages: [
-      { scene: 'drinkCharge', bar: 'charge', text: { standard: 'Hold attack, then let go. You vanish and cut the marked enemy from every side.', simple: 'Hold attack, then let go. You vanish and cut many times.' } },
+      { scene: 'drinkCharge', bar: 'charge', text: { standard: 'Hold attack, then let go. You vanish and cut your target from every side.', simple: 'Hold attack, then let go. You vanish and cut many times.' } },
       { scene: 'drinkHalf', text: { standard: 'The three steps give {lowHits}, {halfHits} and {fullHits} cuts, and each reaches farther. Hold for the last one: it hits by far the hardest.', simple: 'Fill it up and hold until the end. The biggest one hits by far the hardest.' } },
       { scene: 'drinkHeal', bar: 'blood', text: { standard: 'Drink gives back the HP it uses up. Hit a wounded enemy with it and you heal {healPct}% more.', simple: 'You get your HP back. Wounded enemies give you a bit more.' } },
     ],
@@ -85,7 +85,7 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'paybackDodge', text: { standard: 'After a perfect dodge you need no swings. Press E twice within {grace}s and the wound is open.', simple: 'Dodge just in time, then press E twice. You do not have to attack first.' } },
       { scene: 'paybackHook', text: { standard: 'A hook opens the same door.', simple: 'It also works after a hook.' } },
-      { scene: 'counterStep', text: { standard: 'In the middle of a combo, a perfect dodge or a hook counts as a step. You need one E less.', simple: 'Dodge or hook in the middle of a combo, and you press E one time less.' } },
+      { scene: 'counterStep', text: { standard: 'In the middle of a combo, a perfect dodge or a hook counts as a step. You need one E less.', simple: 'Dodge or hook in the middle of a combo, and you press E one time less.', touch: { standard: 'In the middle of a combo, a perfect dodge or a hook counts as a step. You need one press of the skill button less.', simple: 'Dodge or hook in the middle of a combo, and you press the skill button one time less.' } } },
       { scene: 'comboSlip', text: { standard: 'A red hit costs you one step of your combo, a gold hit two. Go on from there.', simple: 'Red hits take one step from your combo. Gold hits take two.' } },
     ],
     goal: { event: 'payback', count: 3, text: { standard: 'Wound an enemy {count} times right after a dodge or a hook', simple: 'Dodge or hook, then press E twice, {count} times' } },
@@ -154,7 +154,7 @@ export const REAPER_NOTES_TEXT = {
   name: { standard: 'Bandage Notes', simple: 'Bandage Notes' },
   practice: { standard: 'Training yard', simple: 'Practice' },
   fighting: { standard: 'Not while fighting', simple: 'Not while fighting' },
-  leave: { standard: 'Esc: back to the notes', simple: 'Esc: go back' },
+  leave: { standard: 'Esc: back to the notes', simple: 'Esc: go back', touch: { standard: 'Pause button: back to the notes', simple: 'Pause: go back' } },
 };
 
 export const REAPER_TIMING_TEXT = {

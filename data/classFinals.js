@@ -52,7 +52,7 @@ export const CLASS_FINALS = {
       name: 'Last Dawn',
       kind: 'Offense, defense',
       text: {
-        standard: 'A sword of light falls on the cursor for x{multiplier} damage within {radius}px. You gain a shield worth {shieldSharePct}% of your max HP for {duration}s.',
+        standard: 'A sword of light falls on your target for x{multiplier} damage within {radius}px. You gain a shield worth {shieldSharePct}% of your max HP for {duration}s.',
         simple: 'A giant sword falls on enemies. You get a big shield.',
       },
       chargeHits: 41.5,
@@ -133,8 +133,8 @@ export const CLASS_FINALS = {
       name: 'Zero Star',
       kind: 'Offense, debuff',
       text: {
-        standard: 'Fire one huge arrow {length}px ahead that pierces everything for x{multiplier} damage. Survivors take {vulnerablePct}% more damage for {duration}s. Hold the key to aim.',
-        simple: 'Fire a giant arrow through everyone. Enemies it hits get hurt more. Hold the key to aim.',
+        standard: 'Fire one huge arrow {length}px ahead that pierces everything for x{multiplier} damage. Survivors take {vulnerablePct}% more damage for {duration}s.',
+        simple: 'Fire a giant arrow through everyone. Enemies it hits get hurt more.',
       },
       chargeHits: 52,
       cooldown: 30,
@@ -173,8 +173,8 @@ export const CLASS_FINALS = {
       name: 'Eye of the Storm',
       kind: 'Control, buff',
       text: {
-        standard: 'Wind drags enemies within {radius}px of the marked enemy together, then cuts them for x{multiplier} damage. You move {speedBonusPct}% faster for {duration}s. Hold the key to aim.',
-        simple: 'Wind pulls enemies together and cuts them. Then you run faster. Hold the key to aim.',
+        standard: 'Wind drags enemies within {radius}px of your target together, then cuts them for x{multiplier} damage. You move {speedBonusPct}% faster for {duration}s.',
+        simple: 'Wind pulls enemies together and cuts them. Then you run faster.',
       },
       aimed: true,
       chargeHits: 56.5,

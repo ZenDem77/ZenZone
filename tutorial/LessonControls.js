@@ -1,12 +1,13 @@
 import { CONFIG } from '../data/config.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { Button } from '../ui/Button.js';
 import { TutorialText } from './TutorialText.js';
 
 export class LessonControls {
   constructor() {
-    const { width, height } = CONFIG.tutorial.controls;
-    const make = (sound) => new Button({ x: 0, y: 0, width, height, label: '', fontSize: 15, quiet: true, sound });
+    const { width, height, fontSize } = LessonControls.settings;
+    const make = (sound) => new Button({ x: 0, y: 0, width, height, label: '', fontSize, quiet: true, sound });
     this.back = make('uiBack');
     this.skip = make();
     this.next = make(null);
@@ -14,16 +15,19 @@ export class LessonControls {
     this.replay = make();
   }
 
+  static get settings() {
+    return TouchMode.fit(CONFIG.tutorial.controls);
+  }
+
   get buttons() {
     return [this.back, this.skip, this.next, this.replay];
   }
 
   place(centerX, y) {
-    const { width, gap } = CONFIG.tutorial.controls;
+    const { width, height, gap, fontSize } = LessonControls.settings;
     const total = this.buttons.length * width + (this.buttons.length - 1) * gap;
     this.buttons.forEach((button, index) => {
-      button.x = centerX - total / 2 + index * (width + gap);
-      button.y = y;
+      Object.assign(button, { x: centerX - total / 2 + index * (width + gap), y, width, height, fontSize });
     });
   }
 

@@ -80,7 +80,7 @@ export class PracticeRoom {
     if (!dummy) return;
     dummy.hp = dummy.maxHp;
     if (['returning', 'idle', 'chasing'].includes(dummy.state)) this.returnHome(dummy, dt);
-    const manual = options.dummyMode === 'manual' && input.wasPressed(this.settings.manualKey);
+    const manual = options.dummyMode === 'manual' && (options.takeStrike?.() || input.wasPressed(this.settings.manualKey));
     const auto = options.dummyMode === 'auto' && clock >= this.nextAutoAttackAt && this.isHome(dummy);
     if (!this.attack || !armed || (!manual && !auto)) return;
     if (!dummy.forceAttack(world, this.nextAttackType(), this.attack.style)) return;

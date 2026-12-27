@@ -4,6 +4,7 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 const GROUPS = {
   easy: Object.keys(TITLES).filter((id) => TITLES[id].easy),
@@ -77,6 +78,7 @@ export class TitlesTab extends CharacterTab {
     const count = TutorialText.pick(TITLE_TEXT.count, simpleMode, { worn: run.titles.worn.length, limit: TITLE_LIMIT, count: run.titles.earned.length, max: Object.keys(TITLES).length });
     this.heading(ctx, rect, this.label, count);
     this.groupButtons(rect, simpleMode).forEach(({ button }) => button.render(ctx, mouse));
+    this.ids.forEach((id, index) => TouchTargets.add(this.rowRect(rect, index)));
     this.ids.forEach((id, index) => this.renderRow(ctx, this.rowRect(rect, index), id, run, simpleMode));
   }
 

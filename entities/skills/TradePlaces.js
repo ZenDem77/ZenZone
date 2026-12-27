@@ -20,7 +20,7 @@ export class TradePlaces extends ClassSkill {
 
   slide(moveDirection, world) {
     const { player, settings } = this;
-    const direction = player.chooseDashDirection(moveDirection, player.aimPoint);
+    const direction = player.chooseDashDirection(moveDirection, player.cursor);
     player.move(direction, player.freeDistance(direction, settings.distance, world));
   }
 

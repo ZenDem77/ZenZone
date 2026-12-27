@@ -1,12 +1,27 @@
 import { CONFIG } from '../data/config.js';
+import { TOUCH } from '../data/touch.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { SkillIcon } from './SkillIcon.js';
 
 export class SkillCluster {
-  constructor(width, height) {
-    this.cornerX = width;
-    this.cornerY = height;
+  constructor() {
     this.icons = Object.fromEntries(Object.keys(CONFIG.skillCluster.icons).map((slot) => [slot, new SkillIcon(slot)]));
     this.wasCharging = false;
+  }
+
+  static place(slot) {
+    const { width, height } = CONFIG.canvas;
+    const { offsetX, offsetY, size } = CONFIG.skillCluster.icons[slot];
+    const scale = TouchMode.on ? TOUCH.cluster : 1;
+    return { x: width + offsetX * scale, y: height + offsetY * scale, radius: (size / 2) * scale, scale };
+  }
+
+  static keyName(slot) {
+    return TouchMode.on ? TOUCH.keys[slot] : CONFIG.skillCluster.icons[slot].key;
+  }
+
+  buttons(player) {
+    return this.slots(player).map(([slot]) => ({ slot, ...SkillCluster.place(slot), code: slot === 'attack' ? TOUCH.attack : CONFIG.skillCluster.icons[slot].input, drags: ['attack', 'skill', 'ultimate'].includes(slot) }));
   }
 
   notePresses(input, player) {
@@ -83,6 +98,6 @@ export class SkillCluster {
       ultimate: { stunned, locked: player.ultimate ? !player.ultimate.isReady(clock) : false, charge: this.ultimateCharge(player), cooldown: this.skillCooldown(player.ultimate, clock) },
       heal: { stunned, cooldown: this.healCooldown(player, clock) },
     };
-    for (const [slot, icon] of this.slots(player)) icon.render(ctx, this.cornerX, this.cornerY, this.glyph(slot, player), states[slot]);
+    for (const [slot, icon] of this.slots(player)) icon.render(ctx, SkillCluster.place(slot), this.glyph(slot, player), states[slot]);
   }
 }

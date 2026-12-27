@@ -15,3 +15,12 @@ export const SHOOTER_LOCK = {
   sight: { step: 24, radius: 8, hidden: 1000, hiddenFor: 0.6 },
   aim: { holdTime: 0.2, preview: { fill: 0.12, line: 3, opacity: 0.85 } },
 };
+
+export const SUMMONER_LOCK = { ...SHOOTER_LOCK, take: 238, leave: 268 };
+
+export const MAGE_LOCK = { ...SHOOTER_LOCK, take: 288, leave: 318 };
+
+export const AIM_TEXT = {
+  explain: { standard: 'Hold the key to aim.', simple: 'Hold the key to aim.' },
+  card: { standard: 'Hold to aim', simple: 'Hold to aim' },
+};

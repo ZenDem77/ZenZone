@@ -1,3 +1,5 @@
+import { CONFIG } from '../data/config.js';
+import { RectIndex } from './RectIndex.js';
 import { MapLook } from '../render/MapLook.js';
 import { MapImage } from '../render/MapImage.js';
 import { MapRenderer } from '../render/MapRenderer.js';
@@ -12,6 +14,8 @@ export class GameMap {
     this.width = width;
     this.height = height;
     this.obstacles = obstacles;
+    this.indexed = null;
+    this.index = null;
     this.ponds = [];
     this.renderer = null;
     this.mapImage = null;
@@ -38,8 +42,30 @@ export class GameMap {
     return Math.max(0, Math.min(along(x, this.width, Math.cos(angle)), along(y, this.height, Math.sin(angle))));
   }
 
+  obstaclesNear({ x, y, radius }) {
+    const { cell, reach } = CONFIG.obstacleIndex;
+    if (!(radius < reach)) return this.obstacles;
+    if (this.indexed !== this.obstacles) {
+      this.indexed = this.obstacles;
+      this.index = new RectIndex(this.obstacles, cell, reach);
+    }
+    return this.index.near({ x, y });
+  }
+
+  pushOutOfObstacles(entity) {
+    const { x, y } = entity;
+    const slack = CONFIG.obstacleIndex.reach - entity.radius;
+    for (const obstacle of this.obstaclesNear(entity)) {
+      this.pushOutOfRect(entity, obstacle);
+      if (Math.hypot(entity.x - x, entity.y - y) < slack) continue;
+      Object.assign(entity, { x, y });
+      this.obstacles.forEach((rect) => this.pushOutOfRect(entity, rect));
+      return;
+    }
+  }
+
   resolveCircle(entity) {
-    for (const obstacle of this.obstacles) this.pushOutOfRect(entity, obstacle);
+    this.pushOutOfObstacles(entity);
     if (entity.outsider) this.sanctuaries.forEach((zone) => this.pushOutOfRect(entity, zone));
     entity.x = Math.min(Math.max(entity.x, entity.radius), this.width - entity.radius);
     entity.y = Math.min(Math.max(entity.y, entity.radius), this.height - entity.radius);
@@ -51,7 +77,7 @@ export class GameMap {
 
   blocksCircle(circle) {
     const outside = circle.x < 0 || circle.y < 0 || circle.x > this.width || circle.y > this.height;
-    return outside || this.obstacles.some((rect) => {
+    return outside || this.obstaclesNear(circle).some((rect) => {
       const closestX = Math.min(Math.max(circle.x, rect.x), rect.x + rect.width);
       const closestY = Math.min(Math.max(circle.y, rect.y), rect.y + rect.height);
       return Math.hypot(circle.x - closestX, circle.y - closestY) < circle.radius;
@@ -65,6 +91,8 @@ export class GameMap {
   }
 
   pushOutOfRect(entity, rect) {
+    const { x, y, radius } = entity;
+    if (x + radius <= rect.x || y + radius <= rect.y || x - radius >= rect.x + rect.width || y - radius >= rect.y + rect.height) return;
     const closestX = Math.min(Math.max(entity.x, rect.x), rect.x + rect.width);
     const closestY = Math.min(Math.max(entity.y, rect.y), rect.y + rect.height);
     const dx = entity.x - closestX;

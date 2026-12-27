@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { SMOOTH } from '../data/smooth.js';
+import { Smoothness } from './Smoothness.js';
 import { ShockwaveEffect } from '../effects/ShockwaveEffect.js';
 import { SparkEffect } from '../effects/SparkEffect.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
@@ -13,6 +15,15 @@ export class EffectsSystem {
     this.gusts = [];
   }
 
+  static share(count) {
+    return Math.max(1, Math.round(count * Smoothness.look.sparks));
+  }
+
+  static trim(effects) {
+    let extra = effects.filter((effect) => effect instanceof SparkEffect).length - SMOOTH.mostSparks;
+    return extra <= 0 ? effects : effects.filter((effect) => !(effect instanceof SparkEffect) || extra-- <= 0);
+  }
+
   clear() {
     this.worldEffects = [];
     this.screenEffects = [];
@@ -23,8 +34,9 @@ export class EffectsSystem {
   burst(x, y, color) {
     const { sparks } = CONFIG.feel;
     this.worldEffects.push(new ShockwaveEffect(x, y, color));
-    for (let i = 0; i < sparks.count; i++) {
-      const angle = (i / sparks.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+    const count = EffectsSystem.share(sparks.count);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
       this.worldEffects.push(new SparkEffect(x, y, angle, color));
     }
     this.screenEffects.push(new ScreenFlashEffect());
@@ -51,8 +63,9 @@ export class EffectsSystem {
   }
 
   sparks(x, y, color, settings) {
-    for (let i = 0; i < settings.count; i++) {
-      const angle = (i / settings.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+    const count = EffectsSystem.share(settings.count);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
       this.worldEffects.push(new SparkEffect(x, y, angle, color, settings));
     }
   }
@@ -71,8 +84,9 @@ export class EffectsSystem {
 
   fanSparks(x, y, angle, color, settings, list = this.worldEffects) {
     const fan = (settings.fanDegrees * Math.PI) / 180;
-    for (let i = 0; i < settings.count; i++) {
-      const offset = settings.count === 1 ? 0 : (i / (settings.count - 1) - 0.5) * fan;
+    const count = EffectsSystem.share(settings.count);
+    for (let i = 0; i < count; i++) {
+      const offset = count === 1 ? 0 : (i / (count - 1) - 0.5) * fan;
       list.push(new SparkEffect(x, y, angle + offset, color, settings));
     }
   }
@@ -97,8 +111,9 @@ export class EffectsSystem {
 
   dodgeBurst(x, y, color) {
     const settings = CONFIG.feel.dodgeBurst;
-    for (let i = 0; i < settings.count; i++) {
-      const angle = (i / settings.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+    const count = EffectsSystem.share(settings.count);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
       this.worldEffects.push(new SparkEffect(x, y, angle, color, settings));
     }
   }
@@ -108,7 +123,7 @@ export class EffectsSystem {
     this.screenEffects.forEach((effect) => effect.update(realDt));
     this.gusts.forEach((gust) => { gust.left -= realDt; });
     this.gusts = this.gusts.filter(({ left }) => left > 0);
-    this.worldEffects = this.worldEffects.filter((effect) => effect.alive);
+    this.worldEffects = EffectsSystem.trim(this.worldEffects.filter((effect) => effect.alive));
     this.screenEffects = this.screenEffects.filter((effect) => effect.alive);
   }
 

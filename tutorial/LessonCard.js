@@ -4,6 +4,7 @@ import { TUTORIAL_UI } from '../data/tutorial.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { TextFit } from '../ui/TextFit.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class LessonCard {
   constructor(lesson, x, y, order) {
@@ -50,6 +51,7 @@ export class LessonCard {
     const { theme } = CONFIG;
     const { progress, eased } = this.appear(time);
     if (progress <= 0) return;
+    if (this.available) TouchTargets.add({ x: this.x, y: this.y, ...card });
     const scale = 1 + (hover.scale - 1) * this.hover;
     const centerX = this.x + card.width / 2;
     const centerY = this.y + card.height / 2 + slideIn.distance * (1 - eased);

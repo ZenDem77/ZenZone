@@ -12,6 +12,7 @@ import { ClassSystem } from '../systems/ClassSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { TargetLock } from '../systems/TargetLock.js';
+import { TouchAim } from './TouchAim.js';
 import { SkillAim } from './SkillAim.js';
 import { Inventory } from '../systems/Inventory.js';
 import { DustPuff } from '../effects/DustPuff.js';
@@ -42,9 +43,12 @@ export class Player {
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;
+    this.cursor = { x, y };
     this.aimPoint = { x, y };
     this.lock = classDef.targetLock ? new TargetLock(classDef.targetLock) : null;
     this.skillAim = classDef.targetLock?.aim ? new SkillAim(classDef.targetLock.aim) : null;
+    this.touchAim = new TouchAim();
+    this.hand = null;
     this.heavy = new HeavyCharge(classDef.heavy);
     this.heavyVisual = new HeavyChargeVisual(classDef.heavy);
     this.heavyRelease = null;
@@ -338,7 +342,10 @@ export class Player {
     this.feedback = { text, color, startsAt, until: startsAt + CONFIG.feedback.textDuration };
   }
 
-  update(dt, clock, input, aimPoint, world) {
+  update(dt, clock, input, pointer, world) {
+    this.hand = input.hand ?? null;
+    const aimPoint = this.hand ? this.touchAim.point(this, this.hand) : pointer;
+    this.cursor = { x: aimPoint.x, y: aimPoint.y };
     this.updateLock(clock, aimPoint, world);
     this.refreshDash(clock);
     this.expireDefend(dt, clock, world);
@@ -369,14 +376,19 @@ export class Player {
 
   updateLock(clock, aimPoint, world) {
     if (this.sheltered) this.lock?.reset();
-    else this.lock?.update(this, this.handAiming ? null : aimPoint, world, clock);
+    else this.lock?.update(this, this.hand || this.handAiming ? null : aimPoint, world, clock);
   }
 
   get handAiming() {
+    if (this.hand) return (this.heavy.charging && this.hand.dragging) || Boolean(this.skillAim?.handAiming);
     return Boolean(this.skillAim) && (this.heavy.charging || this.skillAim.handAiming);
   }
 
   shotTime() {
+    return 0;
+  }
+
+  get extraReach() {
     return 0;
   }
 
@@ -583,6 +595,7 @@ export class Player {
   updateWeapon() {}
 
   readMoveDirection(input) {
+    if (input.stick) return input.stick;
     const x = (input.isDown('KeyD') ? 1 : 0) - (input.isDown('KeyA') ? 1 : 0);
     const y = (input.isDown('KeyS') ? 1 : 0) - (input.isDown('KeyW') ? 1 : 0);
     return this.normalize(x, y);
@@ -962,10 +975,10 @@ export class Player {
   }
 
 
-  renderHeavyPreview(ctx) {
+  renderHeavyPreview(ctx, clock, world) {
     if (this.sheltered) return;
     this.lock?.render(ctx);
-    this.skillAim?.render(ctx, this);
+    this.skillAim?.render(ctx, this, world);
   }
 
   renderBeasts() {}

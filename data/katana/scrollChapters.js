@@ -123,7 +123,7 @@ export const SCROLL_CHAPTERS = [
     opens: 'blademaster',
     title: { standard: 'Flicker', simple: 'Flicker' },
     pages: [
-      { scene: 'flicker', text: { standard: 'Press E to blink up to {flickerReach}px toward the marked enemy, or the cursor when none is marked. The marked enemy is cut for x{flickerCut}, others for less, and a hit gives two drops of light.', simple: 'Press E to jump through enemies and cut them. A hit gives your moon two drops.' } },
+      { scene: 'flicker', text: { standard: 'Press E to blink up to {flickerReach}px toward your target, or the cursor when you have none. Your target is cut for x{flickerCut}, others for less, and a hit gives two drops of light.', simple: 'Press E to jump through enemies and cut them. A hit gives your moon two drops.' } },
       { scene: 'flickerSlip', bar: 'slip', text: { standard: 'Slip through a red or gold hit with it, and for {flickerWindow}s Flicker can be used {flickerUses} more times, each for {flickerExtraPct}% damage.', simple: 'Jump away from red or gold with E, and you can use E {flickerUses} more times. Those hits are weaker.' } },
     ],
     goal: { event: 'slip', count: 3, text: { standard: 'Slip through {count} hits with Flicker', simple: 'Dodge {count} hits with E' } },

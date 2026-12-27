@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Smoothness } from '../systems/Smoothness.js';
 import { RectIndex } from '../world/RectIndex.js';
 import { SpatialGrid } from './SpatialGrid.js';
 import { PoissonDiskSampler } from './PoissonDiskSampler.js';
@@ -123,8 +124,9 @@ export class GrassField {
     const tones = [palette.grassLight, palette.grassDark, palette.tealShadow];
     const toRadians = Math.PI / 180;
     const wave = { x: Math.cos(grass.waveAngle), y: Math.sin(grass.waveAngle) };
-    return this.spacedPoints(random.fork(1), count, grass.maxHeight).map((point) => ({
+    return this.spacedPoints(random.fork(1), count, grass.maxHeight).map((point, index) => ({
       ...point,
+      rank: (index * GOLDEN_SHARE) % 1,
       color: random.int(0, tones.length - 1),
       phase: ((point.x * wave.x + point.y * wave.y) / grass.waveLength) * Math.PI * 2,
       blades: [-1, 0, 1].map((side) => ({
@@ -240,7 +242,8 @@ export class GrassField {
   renderTufts(ctx, view, time, actors, patch) {
     const { grass, palette } = patch.look;
     const tones = [palette.grassLight, palette.grassDark, palette.tealShadow];
-    const visible = patch.tufts.query(view, grass.maxHeight);
+    const { grass: share } = Smoothness.look;
+    const visible = patch.tufts.query(view, grass.maxHeight).filter(({ rank }) => rank < share);
     if (!visible.length) return;
     const reach = grass.bend.reach;
     const nearby = actors.filter((actor) =>

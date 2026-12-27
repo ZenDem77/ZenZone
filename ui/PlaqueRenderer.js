@@ -16,7 +16,7 @@ export class PlaqueRenderer {
     ctx.closePath();
   }
 
-  static render(ctx, { x, y, width, height }, { fill, trim, ink, lit, enabled }) {
+  static render(ctx, { x, y, width, height }, { fill, trim, ink, lit, enabled, gems = true }) {
     const { cut, inset, outline, trimWidth, sheen, gem, gemInset, gemFrom, glow, idleTrim } = CONFIG.menus.plaque;
     const corner = Math.min(cut, height * 0.2);
     ctx.save();
@@ -42,7 +42,7 @@ export class PlaqueRenderer {
     ctx.lineWidth = trimWidth;
     PlaqueRenderer.trace(ctx, x + inset, y + inset, width - inset * 2, height - inset * 2, corner);
     ctx.stroke();
-    if (height >= gemFrom && width > height * 2) {
+    if (gems && height >= gemFrom && width > height * 2) {
       ctx.fillStyle = trim;
       for (const side of [x + gemInset, x + width - gemInset]) ThemePanel.gem(ctx, side, y + height / 2, gem);
     }

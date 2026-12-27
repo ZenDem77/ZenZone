@@ -11,6 +11,7 @@ import { ZEN_SKILLS } from '../data/zenSkills.js';
 import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
+import { TouchWords } from './TouchWords.js';
 import { RichText } from './RichText.js';
 
 export class TutorialText {
@@ -42,6 +43,7 @@ export class TutorialText {
       ...TutorialText.heavyValues(classDef),
       ...TutorialText.tierValues(),
       ...TutorialText.worldValues(classDef),
+      ...TouchWords.keys(),
       ...extra,
     };
   }
@@ -184,9 +186,9 @@ export class TutorialText {
 
   static pickRich(entry, simple, values = {}) {
     if (!entry) return '';
-    const own = entry[values.wording] ?? entry;
+    const own = TouchWords.of(entry[values.wording] ?? entry);
     const text = simple ? own.simple ?? own.standard : own.standard;
-    return TutorialText.format(text, values);
+    return TouchWords.say(TutorialText.format(text, values));
   }
 
   static size(simple) {

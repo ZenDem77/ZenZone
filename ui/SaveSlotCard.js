@@ -14,6 +14,7 @@ import { SealRenderer } from './saves/SealRenderer.js';
 import { TextFit } from './TextFit.js';
 import { ThemePanel } from './ThemePanel.js';
 import { UiSounds } from './UiSounds.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class SaveSlotCard {
   constructor(slot, x, y, width, height) {
@@ -43,6 +44,7 @@ export class SaveSlotCard {
 
   render(ctx, mouse, { simple, now }) {
     const { seeds, lift } = this.settings;
+    TouchTargets.add(this);
     if (this.contains(mouse)) UiSounds.hover(`slot-${this.slot}`);
     ctx.save();
     ctx.translate(this.x, this.y - lift * this.hover);

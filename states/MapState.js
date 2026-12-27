@@ -35,6 +35,7 @@ import { DUNGEON_THEMES, DUNGEON_VIEW, GATE_RULES } from '../data/dungeons.js';
 import { GateRenderer } from '../render/GateRenderer.js';
 import { GateSystem } from '../systems/GateSystem.js';
 import { WORLD_MAP_TEXT } from '../data/worldmap.js';
+import { TouchWords } from '../tutorial/TouchWords.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { WaypointRenderer } from '../render/WaypointRenderer.js';
 import { Minimap } from '../ui/Minimap.js';
@@ -121,9 +122,13 @@ export class MapState extends CombatState {
     return this.map.landscape ?? { waypoints: [], camps: [] };
   }
 
+  waypointMarkers() {
+    const { discoveries } = this.game.run;
+    return this.landmarks.waypoints.map((waypoint) => ({ ...waypoint, type: 'waypoint', unlocked: discoveries.has('waypoints', this.area.id, waypoint.id) }));
+  }
+
   mapMarkers() {
     const { discoveries } = this.game.run;
-    const waypoints = this.landmarks.waypoints.map((waypoint) => ({ ...waypoint, type: 'waypoint', unlocked: discoveries.has('waypoints', this.area.id, waypoint.id) }));
     const camps = (this.camps?.camps ?? [])
       .filter((camp) => discoveries.has('camps', this.area.id, camp.id))
       .map(({ id, x, y, status, settings }) => ({ type: 'camp', id, x, y, status, name: settings.name }));
@@ -131,7 +136,7 @@ export class MapState extends CombatState {
     const settlements = (this.settlements?.settlements ?? []).map(({ id, mark, name, kind }) => ({ type: 'settlement', id, ...mark, name, kind, known: discoveries.has('settlements', this.area.id, id), ...this.townNews(id) }));
     const { waystone } = this;
     const own = waystone ? [{ type: 'waystone', id: WAYSTONE.id, x: waystone.x, y: waystone.y, name: TutorialText.pick(ITEM_TEXT.waystone.name, this.game.tutorialProgress.simpleMode) }] : [];
-    return [...settlements, ...camps, ...waypoints, ...own, ...gates, ...(this.quests?.markers(this) ?? []), ...this.spots.markers(), ...this.chimes(), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
+    return [...settlements, ...camps, ...this.waypointMarkers(), ...own, ...gates, ...(this.quests?.markers(this) ?? []), ...this.spots.markers(), ...this.chimes(), { type: 'entrance', id: 'entrance', x: this.entrance.x, y: this.entrance.y }];
   }
 
   chimes() {
@@ -221,6 +226,14 @@ export class MapState extends CombatState {
   get hovered() {
     if (!this.settlements?.current) return null;
     return this.settlements.residentAt(this.camera.screenToWorld(this.game.input.mouse), this.player);
+  }
+
+  get touchMode() {
+    return this.worldMap.active ? 'map' : super.touchMode;
+  }
+
+  get touchAction() {
+    return Boolean(this.settlements?.current && this.settlements.listener) || (this.spots.near !== null && !this.isFighting());
   }
 
   wantsToTalk(input) {
@@ -523,8 +536,7 @@ export class MapState extends CombatState {
   }
 
   announce(entry, name, values = {}) {
-    const mapKey = CONFIG.worldMap.key.replace('Key', '');
-    this.areaNotice.show(TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, { ...TutorialText.values(), name, mapKey, ...values }));
+    this.areaNotice.show(TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, { ...TutorialText.values(), name, ...values }));
   }
 
   updateRealtime(realDt) {
@@ -549,8 +561,12 @@ export class MapState extends CombatState {
 
   renderSkyLife(ctx) {
     this.wildlife?.renderSky(ctx, this.camera.visibleBounds());
-    this.mapMarkers().filter((marker) => marker.type === 'waypoint' && this.isOnScreen(marker)).forEach((marker) => WaypointRenderer.render(ctx, marker, this.map.visuals.time));
+    this.waypointMarkers().filter((marker) => this.isOnScreen(marker)).forEach((marker) => WaypointRenderer.render(ctx, marker, this.map.visuals.time));
     this.weatherView?.render(ctx, this.camera.visibleBounds(), this.cueFocus.amount);
+  }
+
+  enemiesInView(enemies, { left, top, right, bottom }) {
+    return enemies.filter(({ x, y, viewMargin }) => x > left - viewMargin && x < right + viewMargin && y > top - viewMargin && y < bottom + viewMargin);
   }
 
   nearEnemies() {
@@ -600,7 +616,7 @@ export class MapState extends CombatState {
       if (params.saveData) SaveSystem.applyToPlayer(params.saveData, this.player);
       ClassSystem.claimCrystals(this.game.run, this.player);
       if (params.saveData?.updateNotice) {
-        this.notice.show(CONFIG.save.updateNotice.text);
+        this.notice.show(TouchWords.say(CONFIG.save.updateNotice.text));
         SaveSystem.acknowledgeNotice(this.game.run.slot);
       }
       if (params.atEntrance && !params.snapshot) {
@@ -798,14 +814,14 @@ export class MapState extends CombatState {
   }
 
   renderHud(ctx) {
-    this.minimap.render(ctx, {
+    this.minimap.render(ctx, () => ({
       player: this.player,
       enemies: this.enemies,
       map: this.map,
       markers: this.mapMarkers(),
       pin: this.pin,
       mouse: this.game.input.mouse,
-    });
+    }));
     this.renderQuestPanel(ctx);
   }
 

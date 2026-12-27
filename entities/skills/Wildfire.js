@@ -14,10 +14,14 @@ export class Wildfire extends ClassSkill {
     this.wall = null;
   }
 
+  aimShape(world) {
+    const { castRange, length, thickness } = this.settings;
+    return { ...this.player.castPoint(castRange, world), length, width: thickness, across: true };
+  }
+
   activate(clock, world) {
     const { player, settings } = this;
-    const distance = Math.min(settings.castRange, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y));
-    const { x, y } = player.pointAhead(distance, world);
+    const { x, y } = player.castPoint(settings.castRange, world);
     const angle = player.aimAngle + Math.PI / 2;
     const [far, near] = [1, -1].map((side) => this.reach({ x, y }, angle, side, world));
     this.raise({ x, y, angle, near: -near, far }, clock, settings.duration);

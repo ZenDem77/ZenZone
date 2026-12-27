@@ -1,6 +1,7 @@
 import { MAGE_ATTACK, MAGE_BLINK, MAGE_COLOR, MAGE_HEAVY, MAGE_STATS } from './combat.js';
 import { MAGE_GLYPHS } from './glyphs.js';
 import { MAGE_PATHS } from './paths.js';
+import { MAGE_LOCK } from '../targetLock.js';
 import { MagePlayer } from '../../entities/mage/MagePlayer.js';
 
 export const MAGE_CLASS = {
@@ -23,6 +24,7 @@ export const MAGE_CLASS = {
   attack: MAGE_ATTACK,
   skill: MAGE_BLINK,
   heavy: MAGE_HEAVY,
+  targetLock: MAGE_LOCK,
   skillGlyphs: MAGE_GLYPHS,
   paths: MAGE_PATHS,
   entity: MagePlayer,

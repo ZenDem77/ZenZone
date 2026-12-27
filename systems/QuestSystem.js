@@ -187,7 +187,11 @@ export class QuestSystem {
     const resident = step.quest ? null : world.settlements.residents.find(({ id }) => id === step.at);
     if (!resident) return [];
     const { simpleMode } = world.game.tutorialProgress;
-    const note = { name: StoryText.title(step, simpleMode), label: StoryText.label(step, simpleMode), text: StoryText.goal(step, simpleMode) };
+    const note = {
+      get name() { return StoryText.title(step, simpleMode); },
+      get label() { return StoryText.label(step, simpleMode); },
+      get text() { return StoryText.goal(step, simpleMode); },
+    };
     return [{ type: 'quest', id: 'story', x: resident.x, y: resident.y, ready: false, tracked: this.log.tracked === null, story: true, petals, note }];
   }
 

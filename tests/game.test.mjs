@@ -368,6 +368,7 @@ test('a drawing error costs one frame instead of stopping the game', () => {
   globalThis.requestAnimationFrame = () => { asked++; };
   try {
     game.render = () => { throw new Error('broken drawing'); };
+    game.updatedSinceRender = true;
     assert.throws(() => game.frame(1000), /broken drawing/);
     assert.equal(asked, 1);
     delete game.render;

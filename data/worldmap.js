@@ -1,7 +1,7 @@
 export const WORLD_MAP_TEXT = {
   hint: {
     standard: 'Drag to move  ·  Scroll to zoom  ·  Click a mark for details  ·  Click empty ground to pin it  ·  {mapKey} or Esc to close',
-    simple: 'Drag to move. Scroll to zoom. {mapKey} closes.',
+    simple: 'Drag to move. Scroll to zoom. {mapKey} closes.', touch: { standard: 'Drag to move  ·  Pinch to zoom  ·  Tap a mark for details  ·  Tap empty ground to pin it', simple: 'Drag to move. Pinch to zoom.' },
   },
   legend: { standard: 'Legend', simple: 'Marks' },
   travel: { standard: 'Travel', simple: 'Go' },

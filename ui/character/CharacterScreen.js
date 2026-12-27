@@ -8,6 +8,7 @@ import { CharacterPortrait } from './CharacterPortrait.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
 import { CloseButton } from './CloseButton.js';
 import { UiSounds } from '../UiSounds.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 export class CharacterScreen {
   static lastId = null;
@@ -209,6 +210,7 @@ export class CharacterScreen {
     if (!this.active) return;
     const settings = this.settings;
     const opacity = this.progress();
+    TouchTargets.clear();
     ctx.save();
     ctx.globalAlpha = opacity * settings.dim;
     ctx.fillStyle = settings.dimColor;
@@ -255,6 +257,7 @@ export class CharacterScreen {
     this.tabs.forEach((tab, index) => {
       const ribbon = this.ribbonRect(index);
       const tail = ribbon.x + ribbon.width;
+      if (!behind) TouchTargets.add(ribbon);
       ctx.save();
       if (behind) {
         ctx.fillStyle = ribbons.shadow;

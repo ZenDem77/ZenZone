@@ -20,11 +20,6 @@ export class Comfort {
     Comfort.reduceFlashes = reduceFlashes;
   }
 
-  static cycleShake() {
-    const { shakeLevels } = CONFIG.comfort;
-    Comfort.shake = shakeLevels[(shakeLevels.indexOf(Comfort.shake) + 1) % shakeLevels.length];
-  }
-
   static toggleFlashes() {
     Comfort.reduceFlashes = !Comfort.reduceFlashes;
   }

@@ -1,5 +1,7 @@
 import { CONFIG } from '../../data/config.js';
 import { PARRY_PROMPT, ZEN_ULTIMATE, ZEN_ULTIMATE_TEXT } from '../../data/zenUltimate.js';
+import { TOUCH } from '../../data/touch.js';
+import { TouchMode } from '../../systems/TouchMode.js';
 import { KeyCap } from '../../tutorial/KeyCap.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { RisingText } from '../../ui/RisingText.js';
@@ -58,7 +60,7 @@ export class ParryPrompt {
     ctx.globalAlpha = Track.smooth(time, from, from + fade);
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    KeyCap.render(ctx, 0, 0, CONFIG.skillCluster.icons.defend.key, { pending: open, time, flashing: open });
+    KeyCap.render(ctx, 0, 0, TouchMode.on ? TOUCH.anywhere : CONFIG.skillCluster.icons.defend.key, { pending: open, time, flashing: open });
     ctx.restore();
   }
 

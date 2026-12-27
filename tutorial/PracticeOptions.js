@@ -1,25 +1,52 @@
 import { CONFIG } from '../data/config.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
+import { TOUCH_TEXT } from '../data/touch.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { Button } from '../ui/Button.js';
+import { SwitchButton } from '../ui/SwitchButton.js';
 import { TutorialText } from './TutorialText.js';
 
 export class PracticeOptions {
   constructor() {
-    const { x, y, width, height, gap } = CONFIG.tutorial.options;
-    const make = (index) => new Button({ x, y: y + index * (height + gap), width, height, label: '', fontSize: 15, quiet: true, sound: 'uiToggle' });
-    this.dummyButton = make(0);
-    this.speedButton = make(1);
-    this.timingButton = make(2);
-    this.resetButton = make(3);
+    const make = () => new Button({ x: 0, y: 0, width: 0, height: 0, label: '', quiet: true, sound: 'uiToggle' });
+    const makeSwitch = () => new SwitchButton({ x: 0, y: 0, width: 0, height: 0, label: '' });
+    this.dummyButton = makeSwitch();
+    this.speedButton = make();
+    this.timingButton = makeSwitch();
+    this.resetButton = make();
     this.resetButton.sound = 'uiPress';
-    this.simpleButton = make(4);
+    this.simpleButton = makeSwitch();
+    this.strikeButton = make();
+    this.strikeButton.sound = 'uiPress';
+    this.striking = false;
     this.dummyMode = 'auto';
     this.speedIndex = 0;
     this.timing = false;
+    this.place();
+  }
+
+  place() {
+    const { x, y, width, height, gap, fontSize, strike } = TouchMode.fit(CONFIG.tutorial.options);
+    this.column.forEach((button, index) => Object.assign(button, { x, y: y + index * (height + gap), width, height, fontSize }));
+    Object.assign(this.strikeButton, { x: strike.x, y, width, height, fontSize });
+  }
+
+  get column() {
+    return [this.dummyButton, this.speedButton, this.timingButton, this.resetButton, this.simpleButton];
+  }
+
+  get asksToStrike() {
+    return TouchMode.on && this.dummyMode === 'manual';
   }
 
   get buttons() {
-    return [this.dummyButton, this.speedButton, this.timingButton, this.resetButton, this.simpleButton];
+    return this.asksToStrike ? [...this.column, this.strikeButton] : this.column;
+  }
+
+  takeStrike() {
+    const { striking } = this;
+    this.striking = false;
+    return striking;
   }
 
   get speed() {
@@ -31,6 +58,11 @@ export class PracticeOptions {
   }
 
   handleInput(input) {
+    this.place();
+    if (this.asksToStrike && this.strikeButton.isClicked(input)) {
+      this.striking = true;
+      return 'strike';
+    }
     if (this.dummyButton.isClicked(input)) {
       this.dummyMode = this.dummyMode === 'auto' ? 'manual' : 'auto';
       return 'dummy';
@@ -51,9 +83,14 @@ export class PracticeOptions {
   render(ctx, mouse, simple) {
     this.dummyButton.label = TutorialText.pick(this.dummyMode === 'auto' ? TUTORIAL_UI.dummyAuto : TUTORIAL_UI.dummyManual, simple);
     this.speedButton.label = TutorialText.pick(TUTORIAL_UI.speed, simple, { speed: this.speed.toFixed(1) });
-    this.timingButton.label = TutorialText.pick(this.timing ? TUTORIAL_UI.timingOn : TUTORIAL_UI.timingOff, simple);
+    this.timingButton.label = TutorialText.pick(TUTORIAL_UI.timing, simple);
+    Object.assign(this.dummyButton, { on: this.dummyMode === 'auto' });
+    Object.assign(this.timingButton, { on: this.timing });
+    Object.assign(this.simpleButton, { on: simple });
     this.resetButton.label = TutorialText.pick(TUTORIAL_UI.resetRoom, simple);
-    this.simpleButton.label = `${TutorialText.pick(TUTORIAL_UI.simpleMode, simple)}: ${simple ? 'On' : 'Off'}`;
+    this.simpleButton.label = TutorialText.pick(TUTORIAL_UI.simpleMode, simple);
+    this.strikeButton.label = TutorialText.pick(TOUCH_TEXT.strike, simple);
+    this.place();
     this.buttons.forEach((button) => button.render(ctx, mouse));
   }
 }

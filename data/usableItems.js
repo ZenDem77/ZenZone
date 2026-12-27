@@ -142,7 +142,7 @@ export const ITEM_TEXT = {
   waystone: {
     name: { standard: 'Your waystone', simple: 'Your waystone' },
     text: { standard: 'You set this down. You can travel here once, then it crumbles.', simple: 'You can go here one time.' },
-    set: { standard: 'Your waystone stands here. Travel back to it once from the map ({mapKey}).', simple: 'Waystone placed! Press {mapKey} to come back.' },
+    set: { standard: 'Your waystone stands here. Travel back to it once from the map ({mapKey}).', simple: 'Waystone placed! Press {mapKey} to come back.', touch: { standard: 'Your waystone stands here. Tap the minimap to travel back to it once.', simple: 'Waystone placed! Tap the small map to come back.' } },
     crumbled: { standard: 'Your waystone crumbles behind you.', simple: 'The waystone is gone now.' },
   },
   campfire: {
@@ -153,5 +153,5 @@ export const ITEM_TEXT = {
     called: { standard: 'Something far away answers. It’s coming for you.', simple: 'A Legend is coming!' },
     gone: { standard: 'The Legend lost your trail and turned back.', simple: 'The Legend went away.' },
   },
-  toss: { standard: 'Toss a Fate Coin ({tossKey}) · {count} left', simple: 'New cards ({tossKey}) · {count} left' },
+  toss: { standard: 'Toss a Fate Coin ({tossKey}) · {count} left', simple: 'New cards ({tossKey}) · {count} left', touch: { standard: 'Toss a Fate Coin · {count} left', simple: 'New cards · {count} left' } },
 };

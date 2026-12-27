@@ -8,6 +8,7 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 import { TextFit } from './TextFit.js';
 import { ThemePanel } from './ThemePanel.js';
 import { UiSounds } from './UiSounds.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class ClassCard {
   constructor(classDef, x, y, width, height) {
@@ -47,6 +48,7 @@ export class ClassCard {
 
   render(ctx, mouse, simple) {
     const { art, lift } = this.settings;
+    TouchTargets.add(this);
     if (this.contains(mouse)) UiSounds.hover(`class-${this.classDef.id}`);
     ctx.save();
     ctx.translate(this.x, this.y - lift * this.hover);

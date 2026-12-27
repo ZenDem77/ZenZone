@@ -66,7 +66,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | Name and effect of the Space skill, and what the heavy attack does, in lessons and the guide | `TUTORIAL_DEFEND` and `TUTORIAL_HEAVY` in `data/tutorial.js` |
 | What enemies may sidestep and what the aim line shows | `heavyShape` and `shotReach` in the player class |
 | Turning to a marked enemy by itself (close-range classes) | `targetLock: TARGET_LOCK` in the class entry (`data/targetLock.js`); call `super.renderHeavyPreview` so the mark is drawn |
-| Turning to a marked enemy by itself (ranged classes) | `targetLock: SHOOTER_LOCK` in the class entry, `shotTime` in the entity, and `aimed: true` on every skill and ultimate that is aimed |
+| Turning to a marked enemy by itself (ranged classes) | a lock of its own in `data/targetLock.js` with the reach of its normal shot, `shotTime` in the entity (`CasterPlayer` has it), and `aimed: true` plus `aimShape` on every skill and ultimate that is aimed. Texts say "your target", never "the marked enemy" |
 | Skill cards in the book | `data/skillCards.js` |
 
 The class id is saved in save files, so it can never change later. Old saves must keep loading.
@@ -196,7 +196,13 @@ Search for `melee`, `ranged`, `summon`, `mage`, `katana`, `.sword`, `.bow`, `.st
 
 ## 9. Phone version
 
-Follow GDD §16. Every new skill and ultimate must work with one tap that aims by itself, and never need hovering or a second mouse button.
+A class is not done until it plays well on a phone. Follow "Rules for new features" in GDD §16:
+
+- Every skill, heavy attack and ultimate works with one tap or hold that aims by itself, and with a drag that aims by hand. Never need hovering, the wheel or a second mouse button.
+- Input during play comes from `input.play`, and any extra button goes into `touchButtons()`.
+- Texts, lessons and hidden guides have touch words beside the key names. `node tools/check.mjs` finds any that still name a key.
+- Anything tappable in a menu registers with `TouchTargets`, and decoration that is costly to draw follows `Smoothness.look`.
+- `tests/touch.test.mjs` loops over `CLASSES` for attack, heavy attack and drag; add a test for anything the class does differently.
 
 ## 10. Order of work
 

@@ -7,6 +7,7 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
 import { TextFit } from '../TextFit.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 export class CharacterPortrait {
   constructor() {
@@ -257,6 +258,7 @@ export class CharacterPortrait {
     const { simpleMode } = game.tutorialProgress;
     Array.from({ length: TITLE_LIMIT }, (_, index) => worn[index]).forEach((title, index) => {
       const { x, y } = this.slotCenter(page, index);
+      TouchTargets.circle(x, y, slots.radius);
       ctx.save();
       ctx.strokeStyle = this.text.color;
       ctx.lineWidth = slots.lineWidth;

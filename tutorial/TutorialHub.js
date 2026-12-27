@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
 import { TUTORIAL_GROUPS, TUTORIAL_BASICS, TUTORIAL_UI } from '../data/tutorial.js';
 import { Button } from '../ui/Button.js';
+import { SwitchButton } from '../ui/SwitchButton.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { LessonCard } from './LessonCard.js';
@@ -25,7 +26,7 @@ export class TutorialHub {
     const { buttons, toggle } = CONFIG.tutorial.hub;
     const toggleY = buttons.y + (buttons.height - toggle.height) / 2;
     this.closeButton = new Button({ x: 0, y: buttons.y, width: buttons.width, height: buttons.height, label: '', fontSize: 20, quiet: true, sound: null });
-    this.simpleButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18, quiet: true, sound: 'uiToggle' });
+    this.simpleButton = new SwitchButton({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18 });
     this.classButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18, quiet: true, sound: 'uiToggle' });
     this.glossaryButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize: 18, quiet: true, sound: 'uiOpen' });
     this.placeButtons();
@@ -142,7 +143,8 @@ export class TutorialHub {
     }
     this.closeButton.label = TutorialText.pick(onGlossary ? TUTORIAL_UI.back : this.closeLabel, simple);
     this.glossaryButton.label = TutorialText.pick(TUTORIAL_UI.glossary, simple);
-    this.simpleButton.label = `${TutorialText.pick(TUTORIAL_UI.simpleMode, simple)}: ${simple ? 'On' : 'Off'}`;
+    this.simpleButton.label = TutorialText.pick(TUTORIAL_UI.simpleMode, simple);
+    this.simpleButton.on = simple;
     this.classButton.label = `${TutorialText.pick(TUTORIAL_UI.classLabel, simple)}: ${getClass(this.classId).name}`;
     this.buttons.forEach((button) => button.render(ctx, mouse));
     ctx.restore();

@@ -8,6 +8,9 @@ import { ItemIcon } from '../ItemIcon.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { LevelUpAnimation } from './LevelUpAnimation.js';
+import { TOUCH, TOUCH_TEXT } from '../../data/touch.js';
+import { TouchMode } from '../../systems/TouchMode.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 export class LevelTab extends CharacterTab {
   constructor(definition) {
@@ -20,7 +23,7 @@ export class LevelTab extends CharacterTab {
   }
 
   get levelSettings() {
-    return this.settings.level;
+    return TouchMode.fit(this.settings.level);
   }
 
   onOpen({ player }) {
@@ -93,8 +96,8 @@ export class LevelTab extends CharacterTab {
       chips: { x: rect.x, y: chipsY, width: rect.width, columns: chips.columns },
       statsTitleY,
       stats: { x: rect.x, y: statsY, width: rect.width, columnWidth: (rect.width - columnGap) / 2 },
-      button: { x: rect.x, y: buttonY, width: levelUpButton.width, height: button.height },
-      riskY: buttonY + button.height + 24,
+      button: { x: rect.x, y: buttonY, width: levelUpButton.width, height: levelUpButton.height ?? button.height },
+      riskY: buttonY + (levelUpButton.height ?? button.height) + 24,
     };
   }
 
@@ -130,7 +133,13 @@ export class LevelTab extends CharacterTab {
       max: small(selector.size * 2 + selector.valueWidth + selector.gap * 3, selector.maxWidth, 'Max', open && this.target < reachable),
       levelUp: this.button({ ...layout.button, label, enabled: open, sound: null }),
     };
+    if (TouchMode.on && open) this.buttons.putBack = this.putBackButton(rect, layout);
     return open;
+  }
+
+  putBackButton(rect, layout) {
+    const { width, height, lift, fontSize } = TOUCH.putBack;
+    return this.button({ x: rect.x + rect.width - width, y: layout.chipsTitleY - lift, width, height, fontSize, label: TOUCH_TEXT.putBack, enabled: (this.selection[this.lastChip] ?? 0) > 0, sound: null });
   }
 
   update(input, rect, { player, state }, realDt) {
@@ -143,7 +152,8 @@ export class LevelTab extends CharacterTab {
     const open = this.buildButtons(rect, layout, player, lock);
     const entries = this.chipEntries(player);
     this.hoveredChip = entries.length > 0 ? this.chipAt(input.mouse, layout.chips, entries) : null;
-    const wheel = input.takeWheel();
+    const turned = input.takeWheel();
+    const wheel = TouchMode.on ? 0 : turned;
     if (this.hoveredChip) UiSounds.hover(`chip-${this.hoveredChip}`);
     const enter = input.wasPressed(this.levelSettings.levelUpButton.enterKey) !== null;
     if (!open) {
@@ -152,10 +162,12 @@ export class LevelTab extends CharacterTab {
     }
     const reachable = LevelPlanner.highestReachable(player);
     if (wheel !== 0) this.scrollTarget(player, reachable, wheel);
-    if (this.buttons.minus.isClicked(input)) this.setTarget(player, this.target - 1);
+    if (this.buttons.putBack?.isClicked(input)) UiSounds.result(this.removeMaterial(player, this.lastChip), 'removeMaterial');
+    else if (this.buttons.minus.isClicked(input)) this.setTarget(player, this.target - 1);
     else if (this.buttons.plus.isClicked(input)) this.setTarget(player, this.target + 1);
     else if (this.buttons.max.isClicked(input)) this.setTarget(player, reachable);
     else if (this.hoveredChip && input.wasPressed('Mouse0')) {
+      this.lastChip = this.hoveredChip;
       UiSounds.result(this.addMaterial(player, this.hoveredChip), 'useMaterial');
     } else if (this.hoveredChip && input.wasPressed('Mouse2')) {
       UiSounds.result(this.removeMaterial(player, this.hoveredChip), 'removeMaterial');
@@ -284,6 +296,7 @@ export class LevelTab extends CharacterTab {
     const { text, card } = this.settings;
     const { chips } = this.levelSettings;
     this.text(ctx, 'Materials to spend', layout.chips.x, layout.chipsTitleY, { size: text.heading, bold: true });
+    this.buttons.putBack?.render(ctx, TOUCH.away);
     const entries = this.chipEntries(player);
     if (entries.length === 0) {
       this.text(ctx, chips.emptyText, layout.chips.x, layout.chips.y + 24, { size: text.small, color: text.muted });
@@ -291,6 +304,7 @@ export class LevelTab extends CharacterTab {
     }
     entries.forEach(({ item, count }, index) => {
       const chip = this.chipRect(layout.chips, index);
+      TouchTargets.add(chip);
       const used = this.selection[item.id] ?? 0;
       this.card(ctx, chip.x, chip.y, chip.width, chip.height);
       if (used > 0 || this.hoveredChip === item.id) {
@@ -383,7 +397,7 @@ export class LevelTab extends CharacterTab {
     this.tooltipBox(ctx, x, y, width, height, RARITIES[item.rarity].ink);
     this.text(ctx, `${item.name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine, { bold: true, color: RARITIES[item.rarity].ink });
     this.text(ctx, `${item.exp} exp each · ${player.inventory.count(item.id)} held`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight, { size: text.small });
-    this.text(ctx, 'Click to add one, right-click to remove one', x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small, color: text.muted });
+    this.text(ctx, TouchMode.on ? TOUCH_TEXT.material : 'Click to add one, right-click to remove one', x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small, color: text.muted });
   }
 
   renderBar(ctx, bar, fraction, label) {

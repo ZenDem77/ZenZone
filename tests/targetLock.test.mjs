@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
+import { CLASSES } from '../data/classes.js';
 import { TARGET_LOCK } from '../data/targetLock.js';
 
 const arena = (classId) => {
@@ -61,12 +62,14 @@ for (const classId of ['melee', 'katana', 'scythe']) {
   });
 }
 
-test('the Summoner and the Mage keep aiming at the cursor', () => {
-  for (const classId of ['summon', 'mage']) {
-    const { game, player, foe } = arena(classId);
-    foe(100);
+test('every class marks an enemy by itself, and only close-range classes send their heavy at it', () => {
+  for (const { id, targetLock } of CLASSES) {
+    const { game, player, foe } = arena(id);
+    const enemy = foe(150);
     run(game, 0.05);
-    assert.equal(player.lock, null);
-    assert.ok(Math.abs(player.aimAngle - Math.PI / 2) < 0.2);
+    assert.equal(player.lock.target, enemy, id);
+    assert.ok(Math.abs(player.aimAngle) < 0.05, id);
+    assert.equal(Boolean(player.skillAim), ['ranged', 'summon', 'mage'].includes(id));
+    assert.ok(targetLock);
   }
 });

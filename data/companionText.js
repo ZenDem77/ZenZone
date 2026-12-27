@@ -6,9 +6,6 @@ export const COMPANION_TEXT = {
   absentNote: { standard: 'Something small is chiming not far from where you arrived.', simple: 'Look for a soft light near your start.' },
   met: { standard: 'Something small decided to follow you.', simple: 'You have a new friend!' },
   named: { standard: 'Her name is Snow.', simple: 'Her name is Snow!' },
-  hide: { standard: 'Companion: {state}', simple: 'Companion: {state}' },
-  shown: { standard: 'Shown', simple: 'Shown' },
-  hidden: { standard: 'Hidden', simple: 'Hidden' },
   rankUp: { standard: '{friend} trusts you more: {bond}.', simple: '{friend} likes you more: {bond}!' },
   ranks: {
     stranger: { standard: 'Stranger', simple: 'New friend' },

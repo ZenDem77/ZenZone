@@ -74,7 +74,7 @@ export class Ultimate {
 
   aim(world) {
     const { player } = this;
-    const { x = player.x, y = player.y } = this.aimShape();
+    const { x = player.x, y = player.y } = this.aimShape(world);
     this.angle = player.aimAngle;
     this.origin = { x: player.x, y: player.y };
     this.center = { x, y };

@@ -217,6 +217,11 @@ export class Enemy {
     return this.alive ? this.tier.light : null;
   }
 
+  get viewMargin() {
+    const { calm, margin } = CONFIG.enemyView.offScreen;
+    return calm.includes(this.state) && this.time >= this.slashShownUntil ? this.radius + margin : Infinity;
+  }
+
   get outsider() {
     return true;
   }

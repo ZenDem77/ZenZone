@@ -13,6 +13,8 @@ import { CompanionRenderer } from '../render/CompanionRenderer.js';
 import { Song } from '../systems/Song.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { RESIDENT_RULES } from '../data/settlements.js';
 import { UiSounds } from '../ui/UiSounds.js';
 import { State } from './State.js';
 
@@ -69,6 +71,14 @@ export class MemoryState extends State {
     this.paused = true;
   }
 
+  get touchMode() {
+    return this.paused ? 'menu' : 'walk';
+  }
+
+  get touchTaps() {
+    return this.paused ? [] : [RESIDENT_RULES.key];
+  }
+
   loseFocus() {
     if (!this.paused) this.pause();
   }
@@ -76,7 +86,8 @@ export class MemoryState extends State {
   updatePaused() {
     const { input } = this.game;
     const skipped = input.wasPressed(CONFIG.bossIntro.skip.key);
-    if (!skipped && !input.wasPressed('Escape')) return;
+    const tapped = TouchMode.on && input.wasPressed('Mouse0');
+    if (!skipped && !tapped && !input.wasPressed('Escape')) return;
     UiSounds.emit('uiClose');
     this.paused = false;
     if (skipped) this.playing.skip();

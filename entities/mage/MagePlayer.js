@@ -46,10 +46,9 @@ export class MagePlayer extends CasterPlayer {
 
   attack(clock, world) {
     const element = this.elements.rules;
-    const { bolt } = this.attackConfig;
     this.book.strike(clock);
     world.sound(element.bolt.sound);
-    world.projectiles.push(new ElementBolt({ ...this.boltSpawn(), angle: this.aimAngle, owner: this, element, settings: this.captor ? { ...bolt, range: bolt.heldRange } : bolt }));
+    world.projectiles.push(new ElementBolt({ ...this.boltSpawn(), angle: this.aimAngle, owner: this, element, settings: this.shot }));
   }
 
   onBoltHit(target, world) {

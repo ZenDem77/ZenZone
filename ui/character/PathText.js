@@ -1,3 +1,4 @@
+import { AIM_TEXT } from '../../data/targetLock.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 
@@ -28,5 +29,10 @@ export class PathText {
 
   static describe(ability, classDef, simple = false) {
     return TutorialText.pick(ability.text, simple, PathText.values(ability, classDef));
+  }
+
+  static explain(ability, classDef, simple = false) {
+    const text = PathText.describe(ability, classDef, simple);
+    return ability.aimed ? `${text} ${TutorialText.pick(AIM_TEXT.explain, simple)}` : text;
   }
 }

@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun } from './helpers/headless.mjs';
-import { CONFIG } from '../data/config.js';
 import { Fullscreen } from '../systems/Fullscreen.js';
-import { ComfortControl } from '../ui/ComfortControl.js';
+import { SettingsPanel } from '../ui/settings/SettingsPanel.js';
 
 const browser = (allows = true) => {
   let changed = null;
@@ -49,15 +48,10 @@ test('a refused request leaves the game as it was', async () => {
   assert.equal(Fullscreen.chosen, false);
 });
 
-test('the button shows only where fullscreen exists, and never overlaps another', () => {
+test('the switch shows only where fullscreen exists', () => {
   browser();
-  const { buttons, fullscreenButton } = new ComfortControl(CONFIG.canvas.width / 2, 100);
-  assert.ok(fullscreenButton);
-  buttons.forEach((one, index) => buttons.slice(index + 1).forEach((other) => {
-    assert.ok(one.x + one.width <= other.x || other.x + other.width <= one.x || one.y + one.height <= other.y || other.y + other.height <= one.y);
-  }));
+  const { desk } = new SettingsPanel(newRun('melee'));
+  assert.ok(desk.rows('graphics').includes('fullscreen'));
   document.fullscreenEnabled = false;
-  const plain = new ComfortControl(CONFIG.canvas.width / 2, 100);
-  assert.ok(plain.fullscreenButton === null);
-  assert.equal(plain.companionButton.width, plain.sceneButton.width);
+  assert.ok(!desk.rows('graphics').includes('fullscreen'));
 });

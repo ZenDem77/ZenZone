@@ -1,0 +1,275 @@
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { newRun, run } from './helpers/headless.mjs';
+import { CONFIG } from '../data/config.js';
+import { SETTINGS_TABS } from '../data/settingsMenu.js';
+import { TOUCH } from '../data/touch.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
+import { SettingsPanel } from '../ui/settings/SettingsPanel.js';
+
+const TICK = 1 / 60;
+afterEach(() => {
+  TouchMode.on = false;
+  TouchTargets.clear();
+});
+
+const start = (classId = 'melee') => {
+  const game = newRun(classId);
+  TouchMode.on = true;
+  const { touch } = game.input;
+  const show = (seconds = TICK * 2) => {
+    run(game, seconds);
+    game.render();
+  };
+  const tap = ({ x, y, width = 0, height = 0 }) => {
+    const point = { x: x + width / 2, y: y + height / 2 };
+    touch.start(1, point);
+    show();
+    touch.end(1);
+    show();
+  };
+  const swipe = (from, to) => {
+    touch.start(1, from);
+    for (let step = 1; step <= 10; step++) {
+      touch.move(1, { x: from.x + ((to.x - from.x) * step) / 10, y: from.y + ((to.y - from.y) * step) / 10 });
+      run(game, TICK);
+    }
+    touch.end(1);
+    show();
+  };
+  return { game, touch, show, tap, swipe, state: game.currentState };
+};
+
+test('a menu button works when the finger lifts, not when it lands', () => {
+  const { game, touch, show } = start();
+  game.changeState('Menu');
+  show(1);
+  const { x, y } = game.currentState.entry('newGame').button;
+  touch.start(1, { x: x + 40, y: y + 20 });
+  show();
+  assert.equal(game.currentStateName, 'Menu');
+  touch.end(1);
+  show();
+  assert.equal(game.currentStateName, 'ClassSelect');
+});
+
+test('a tap just beside a button still presses it, and a far one does nothing', () => {
+  const { game, show, tap } = start();
+  game.changeState('Menu');
+  show(1);
+  const { x, y } = game.currentState.entry('newGame').button;
+  tap({ x: x - TOUCH.snap.reach - 20, y: y + 20 });
+  assert.equal(game.currentStateName, 'Menu');
+  tap({ x: x - TOUCH.snap.reach + 8, y: y + 20 });
+  assert.equal(game.currentStateName, 'ClassSelect');
+});
+
+test('sliding a finger over a button does not press it, and turns the class cards', () => {
+  const { game, show, swipe } = start();
+  game.changeState('ClassSelect');
+  show();
+  const { pager } = game.currentState;
+  swipe({ x: 900, y: 400 }, { x: 500, y: 410 });
+  assert.equal(game.currentStateName, 'ClassSelect');
+  assert.equal(pager.first, 1);
+  swipe({ x: 500, y: 400 }, { x: 900, y: 410 });
+  assert.equal(pager.first, 0);
+});
+
+test('two fingers zoom a page in and out, and changing the screen resets it', () => {
+  const { game, touch, show } = start();
+  game.changeState('ClassSelect');
+  show();
+  touch.start(1, { x: 500, y: 300 }, { x: 500, y: 300 });
+  touch.start(2, { x: 600, y: 300 }, { x: 600, y: 300 });
+  touch.move(1, { x: 400, y: 300 }, { x: 400, y: 300 });
+  touch.move(2, { x: 700, y: 300 }, { x: 700, y: 300 });
+  show();
+  assert.ok(game.touchZoom.scale > 2, `${game.touchZoom.scale}`);
+  assert.equal(game.sharpness, TOUCH.zoom.sharpness);
+  touch.end(1);
+  touch.end(2);
+  show();
+  assert.equal(game.currentStateName, 'ClassSelect');
+  game.changeState('Menu');
+  show();
+  assert.equal(game.touchZoom.scale, 1);
+  assert.equal(game.sharpness, 1);
+});
+
+test('the pause menu and settings are finger-sized, and the volume follows a sliding finger', () => {
+  const { game, touch, show, state } = start('scythe');
+  state.pause();
+  show();
+  const phone = 360 / CONFIG.canvas.height;
+  const sized = () => {
+    for (const { width, height } of TouchTargets.list) assert.ok((Math.min(width, height) + TOUCH.snap.reach) * phone >= 38, `${width}x${height}`);
+  };
+  sized();
+  const { pauseMenu } = state;
+  for (const { x, y, width, height } of pauseMenu.buttons) {
+    assert.ok(x > pauseMenu.panel.x && x + width < pauseMenu.panel.x + pauseMenu.panel.width && y + height < pauseMenu.panel.y + pauseMenu.panel.height);
+  }
+  const panel = pauseMenu.settingsPanel;
+  for (const { id } of SETTINGS_TABS) {
+    panel.open(id);
+    show();
+    sized();
+  }
+  panel.open('sound');
+  show();
+  const control = panel.controls.volume;
+  const { y } = control.pointFor(0);
+  touch.start(1, control.pointFor(0.2));
+  show();
+  const quiet = game.audio.effectiveVolume;
+  touch.move(1, { x: control.pointFor(0.8).x, y: y + 200 });
+  show();
+  assert.ok(game.audio.effectiveVolume > quiet);
+  touch.end(1);
+  show();
+});
+
+test('the settings page changes its layout when a finger replaces the mouse', () => {
+  const { game } = start();
+  TouchMode.on = false;
+  const panel = new SettingsPanel(game);
+  const { width } = panel.doneButton;
+  TouchMode.on = true;
+  panel.open();
+  panel.update(game.input);
+  assert.ok(panel.doneButton.width > width);
+});
+
+test('materials can be added and taken back with taps', () => {
+  const { game, show, tap, state } = start();
+  game.run.player.inventory.add('shard1', 12);
+  state.openCharacterScreen();
+  show(1);
+  const book = state.characterScreen;
+  book.selectTab(book.indexOf('level'));
+  show();
+  const tab = book.activeTab;
+  const used = () => tab.selection.shard1 ?? 0;
+  const before = used();
+  const layout = tab.layout(book.contentRect, game.run.player);
+  tap(tab.chipRect(layout.chips, 0));
+  assert.equal(used(), before + 1);
+  tap(tab.buttons.putBack);
+  assert.ok(used() <= before);
+});
+
+test('the glossary is split into pages of big words that taps and swipes turn', () => {
+  const { game, show, tap, swipe } = start();
+  game.startTutorial();
+  show(1);
+  const { hub } = game.currentState;
+  tap(hub.glossaryButton);
+  const { glossary } = hub;
+  assert.ok(glossary.sheets > 1);
+  assert.ok(glossary.chips.every(({ height }) => height >= 36));
+  swipe({ x: 500, y: 300 }, { x: 250, y: 300 });
+  assert.equal(glossary.sheet, 1);
+  const wanted = glossary.chips[4];
+  tap(wanted);
+  assert.equal(glossary.selectedId, wanted.entry.id);
+  assert.equal(glossary.sheet, 1);
+  TouchMode.on = false;
+  assert.equal(glossary.sheets, 1);
+});
+
+test('tapping the name opens the phone keyboard and what is typed arrives once', () => {
+  const { game, show, tap } = start();
+  const made = [];
+  const { createElement } = document;
+  document.body = { append() {} };
+  document.createElement = (name) => {
+    if (name !== 'input') return createElement(name);
+    const heard = {};
+    const field = { style: {}, value: '', addEventListener: (type, action) => { heard[type] = action; }, focus() { field.focused = true; }, blur() { field.focused = false; heard.blur(); }, setSelectionRange() {}, heard };
+    made.push(field);
+    return field;
+  };
+  try {
+    game.changeState('NameJourney', { classId: 'melee', slot: 2 });
+    show(1);
+    const target = TouchTargets.list.find(({ keyboard }) => keyboard);
+    tap(target);
+    const [field] = made;
+    assert.equal(field.focused, true);
+    assert.ok(game.touchZoom.active);
+    field.value = 'Dawn';
+    field.heard.input();
+    show();
+    assert.equal(game.currentState.textEntry.value, 'Dawn');
+    tap({ x: 60, y: 690 });
+    assert.equal(field.focused, false);
+    assert.equal(game.touchZoom.active, false);
+  } finally {
+    document.createElement = createElement;
+    delete document.body;
+  }
+});
+
+test('the world map pans with one finger and zooms with two', () => {
+  const { game, touch, show, state } = start();
+  state.openMap();
+  show(0.5);
+  const map = state.worldMap;
+  assert.equal(game.touchLayout().mode, 'map');
+  const { zoom } = map;
+  touch.start(1, { x: 500, y: 300 }, { x: 500, y: 300 });
+  touch.start(2, { x: 700, y: 300 }, { x: 700, y: 300 });
+  for (let step = 1; step <= 10; step++) {
+    touch.move(1, { x: 500 - step * 20, y: 300 }, { x: 500 - step * 20, y: 300 });
+    touch.move(2, { x: 700 + step * 20, y: 300 }, { x: 700 + step * 20, y: 300 });
+    show();
+  }
+  touch.end(1);
+  touch.end(2);
+  show();
+  assert.ok(map.zoom > zoom);
+  assert.equal(map.view.pin(), null);
+  const { x } = map.center;
+  touch.start(3, { x: 700, y: 300 });
+  for (let step = 1; step <= 10; step++) {
+    touch.move(3, { x: 700 - step * 20, y: 300 });
+    show();
+  }
+  touch.end(3);
+  show();
+  assert.ok(map.center.x > x);
+  assert.equal(game.touchZoom.scale, 1);
+});
+
+test('a lesson can be walked, struck by hand and left with fingers', () => {
+  const { game, touch, show, tap } = start();
+  game.changeState('Tutorial', { lessonId: 'moving', classId: 'melee', returnTo: 'menu' });
+  show(1);
+  const state = game.currentState;
+  assert.equal(state.stepIndex, 0);
+  touch.start(1, { x: 200, y: 520 });
+  touch.move(1, { x: 260, y: 520 });
+  show();
+  touch.end(1);
+  assert.equal(state.tracker.done, true);
+  const { options } = state;
+  tap(options.dummyButton);
+  assert.equal(options.dummyMode, 'manual');
+  assert.ok(options.buttons.includes(options.strikeButton));
+  tap(state.pauseButton);
+  show();
+  assert.notEqual(game.currentStateName, 'Tutorial');
+});
+
+test('the lesson about levels shows the book button', () => {
+  const { game, show, tap } = start();
+  game.changeState('Tutorial', { lessonId: 'levels', classId: 'melee', returnTo: 'menu' });
+  show(1);
+  const state = game.currentState;
+  state.restartStepWithRoom(2);
+  show(0.5);
+  tap(state.characterButton);
+  assert.equal(state.characterScreen.active, true);
+});

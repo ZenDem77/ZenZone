@@ -280,7 +280,7 @@ export const ENEMY_PROFILES = {
   },
 };
 
-export const AI_LOD = { activeRange: 1200, farInterval: 0.5 };
+export const AI_LOD = { fullRange: 850, restEvery: 4, activeRange: 1200, farEvery: 30 };
 
 export const ENEMY_SPAWNS = {
   counts: { common: 25, elite: 12 },

@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
-import { SHOOTER_LOCK } from '../data/targetLock.js';
+import { MAGE_LOCK, SHOOTER_LOCK, SUMMONER_LOCK } from '../data/targetLock.js';
+import { CLASSES } from '../data/classes.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
 
 const TICK = 1 / 60;
-const arena = (path = [], rank = 0) => {
-  const game = newRun('ranged');
+const arena = (path = [], rank = 0, classId = 'ranged') => {
+  const game = newRun(classId);
   const state = game.currentState;
   Object.assign(state, { enemies: [], camps: null });
   state.spawner.update = () => {};
@@ -192,4 +194,89 @@ test('an enemy behind a wall is only marked when nobody else is in sight', () =>
   const open = setup.foe(-280);
   run(game, SHOOTER_LOCK.sight.hiddenFor + 0.2);
   assert.equal(player.lock.target, open);
+});
+
+const SHOOTERS = CLASSES.filter(({ targetLock }) => targetLock.aim);
+const BUILDS = SHOOTERS.flatMap(({ id, paths }) => paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3).map((path) => [id, path])));
+
+test('bolts reach an enemy at the edge of the lock, and beyond it the aim stays on the cursor', () => {
+  for (const [classId, lock] of [['summon', SUMMONER_LOCK], ['mage', MAGE_LOCK]]) {
+    const setup = arena([], 0, classId);
+    const { game, player } = setup;
+    const enemy = setup.foe(0);
+    enemy.x = player.x + lock.leave + enemy.radius + 20;
+    run(game, 0.05);
+    assert.equal(player.lock.target, null);
+    assert.ok(down90(player.aimAngle));
+    enemy.x = player.x + lock.take + enemy.radius - 1;
+    run(game, 0.05);
+    assert.equal(player.lock.target, enemy);
+    click(setup);
+    run(game, 1);
+    assert.ok(enemy.hp < enemy.maxHp, classId);
+  }
+});
+
+test('longer shots mark enemies farther away', () => {
+  const setup = arena([], 0, 'mage');
+  const { game, player } = setup;
+  const enemy = setup.foe(420);
+  run(game, 0.05);
+  assert.equal(player.lock.target, null);
+  player.captor = { grips: false };
+  run(game, 0.05);
+  assert.equal(player.lock.target, enemy);
+});
+
+test('the heavy attack of every shooter lands at the cursor', () => {
+  for (const [classId, path] of BUILDS) {
+    const setup = arena(path, 4, classId);
+    const { game, player } = setup;
+    setup.foe(150);
+    run(game, 0.05);
+    game.input.mouse.buttons.add('Mouse0');
+    game.input.pressed.push({ code: 'Mouse0', time: game.clock });
+    run(game, 0.6);
+    game.input.mouse.buttons.delete('Mouse0');
+    run(game, TICK);
+    assert.ok(Math.abs(player.heavyRelease.angle - Math.PI / 2) < 0.1, path.join());
+  }
+});
+
+test('every aimed skill and ultimate goes to the marked enemy on a quick press and to the cursor when held', () => {
+  for (const [classId, path] of BUILDS) {
+    for (const [slot, key] of [['pathSkill', 'KeyE'], ['ultimate', 'KeyQ']]) {
+      for (const held of [false, true]) {
+        const setup = arena(path, 4, classId);
+        const { game, player, state } = setup;
+        const skill = player[slot];
+        assert.equal(Boolean(skill.settings.aimed), Boolean(skill.settings.castRange || skill.settings.length), skill.settings.name);
+        if (!skill.settings.aimed) continue;
+        setup.foe(180);
+        player.ultimate.charge = 1;
+        run(game, 0.05);
+        setup.down(key);
+        run(game, held ? 0.4 : 0.05);
+        assert.equal(player.skillAim.byHand, held);
+        game.render();
+        const shape = skill.aimShape(state);
+        const at = shape.length && !shape.across ? { x: Math.cos(player.aimAngle), y: Math.sin(player.aimAngle) } : { x: shape.x - player.x, y: shape.y - player.y };
+        assert.ok(held ? at.y > Math.abs(at.x) * 5 : at.x > Math.abs(at.y) * 5, `${skill.settings.name} ${held}`);
+        setup.up(key);
+        run(game, TICK);
+        assert.equal(slot === 'ultimate' ? Boolean(state.ultimateScene) || held : Boolean(skill.pending), true, skill.settings.name);
+      }
+    }
+  }
+});
+
+test('a blink without a direction key goes toward the cursor, not into the marked enemy', () => {
+  const setup = arena(['windrunner', 'tempest'], 4);
+  const { game, player } = setup;
+  const from = { x: player.x, y: player.y };
+  setup.foe(300);
+  run(game, 0.05);
+  setup.down('KeyE');
+  run(game, 0.5);
+  assert.ok(player.y - from.y > 100 && Math.abs(player.x - from.x) < 40);
 });

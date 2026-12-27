@@ -158,6 +158,10 @@ export class AudioSystem {
     return { volume: this.volume, muted: this.muted, musicVolume: this.music.level };
   }
 
+  get step() {
+    return CONFIG.audio.volumeStep;
+  }
+
   get effectiveVolume() {
     return this.muted ? 0 : this.volume;
   }

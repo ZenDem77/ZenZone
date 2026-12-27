@@ -7,11 +7,15 @@ import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { Button } from '../ui/Button.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class GlossaryPage {
   constructor(progress) {
     this.progress = progress;
     this.selectedId = GLOSSARY_TERMS[0].id;
+    this.sheet = 0;
     this.boxes = [];
     this.book = new BookRenderer();
     this.refresh();
@@ -19,18 +23,55 @@ export class GlossaryPage {
 
   refresh() {
     this.terms = GLOSSARY_TERMS.filter(({ id, locked }) => !locked || this.progress.words.has(id));
-    this.chips = this.terms.map((entry, index) => ({ entry, ...this.chipRect(index) }));
+    this.sheet = 0;
   }
 
   get settings() {
-    return CONFIG.tutorial.glossaryPage;
+    return TouchMode.fit(CONFIG.tutorial.glossaryPage);
+  }
+
+  get perSheet() {
+    const { rows, columns } = this.settings;
+    return rows ? rows * columns : this.terms.length;
+  }
+
+  get sheets() {
+    return Math.ceil(this.terms.length / this.perSheet);
+  }
+
+  get chips() {
+    const from = Math.min(this.sheet, this.sheets - 1) * this.perSheet;
+    return this.terms.slice(from, from + this.perSheet).map((entry, index) => ({ entry, ...this.chipRect(index) }));
+  }
+
+  turners() {
+    if (this.sheets === 1) return [];
+    const { left } = this.book.pages;
+    const { margin, turner } = this.settings;
+    const { width, height, bottom, fontSize } = turner;
+    const y = left.y + left.height - bottom - height;
+    return [[-1, left.x + margin, '<'], [1, left.x + left.width - margin - width, '>']].map(([step, x, label]) => {
+      const to = this.sheet + step;
+      return { to, button: new Button({ x, y, width, height, label, fontSize, enabled: to >= 0 && to < this.sheets, quiet: true, sound: 'pageTurn' }) };
+    });
+  }
+
+  turnTo(sheet) {
+    this.sheet = Math.min(this.sheets - 1, Math.max(0, sheet));
+  }
+
+  swipe(input) {
+    const step = Number(Boolean(input.wasPressed('ArrowRight'))) - Number(Boolean(input.wasPressed('ArrowLeft')));
+    const before = this.sheet;
+    if (step !== 0) this.turnTo(before + step);
+    if (this.sheet !== before) UiSounds.emit('pageTurn');
   }
 
   chipRect(index) {
     const { top, margin, columns, columnGap, chipHeight, chipGap } = this.settings;
     const { left } = this.book.pages;
     const width = (left.width - margin * 2 - columnGap * (columns - 1)) / columns;
-    const rows = Math.ceil(this.terms.length / columns);
+    const rows = this.settings.rows ?? Math.ceil(this.terms.length / columns);
     return { x: left.x + margin + Math.floor(index / rows) * (width + columnGap), y: left.y + top + (index % rows) * (chipHeight + chipGap), width, height: chipHeight };
   }
 
@@ -45,11 +86,18 @@ export class GlossaryPage {
   select(termId) {
     if (!this.terms.some((entry) => entry.id === termId)) return;
     this.selectedId = termId;
+    this.turnTo(Math.floor(this.terms.findIndex(({ id }) => id === termId) / this.perSheet));
     UiSounds.emit('pageTurn');
   }
 
   handleInput(input) {
+    this.swipe(input);
     if (!input.wasPressed('Mouse0')) return;
+    const turner = this.turners().find(({ button }) => button.isClicked(input));
+    if (turner) {
+      this.turnTo(turner.to);
+      return;
+    }
     const chip = this.chipAt(input.mouse);
     if (chip) this.select(chip.entry.id);
     const link = RichText.termAt(this.boxes, input.mouse);
@@ -70,15 +118,30 @@ export class GlossaryPage {
     ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossaryTitle, simple), centerX, left.y + titleY);
     ThemePanel.divider(ctx, centerX, left.y + dividerY, left.width - margin * 2);
     const hovered = this.chipAt(mouse);
-    this.chips.forEach((chip) => this.renderChip(ctx, chip, chip === hovered, simple, values));
+    this.chips.forEach((chip) => this.renderChip(ctx, chip, chip.entry === hovered?.entry, simple, values));
+    this.renderTurners(ctx, mouse);
     this.renderDefinition(ctx, simple, values);
     ctx.restore();
+  }
+
+  renderTurners(ctx, mouse) {
+    const turners = this.turners();
+    if (turners.length === 0) return;
+    const { left } = this.book.pages;
+    const { turner, titleSize } = this.settings;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = CONFIG.theme.text;
+    ctx.font = `bold ${titleSize * 0.75}px ${CONFIG.theme.font}`;
+    ctx.fillText(`${this.sheet + 1} / ${this.sheets}`, left.x + left.width / 2, turners[0].button.y + turner.height / 2);
+    turners.forEach(({ button }) => button.render(ctx, mouse));
   }
 
   renderChip(ctx, { entry, x, y, width, height }, hovered, simple, values) {
     const { theme } = CONFIG;
     const { selected, chipSize, chipPadding, wash } = this.settings;
     const chosen = entry.id === this.selectedId;
+    TouchTargets.add({ x, y, width, height });
     if (hovered) UiSounds.hover(`term-${entry.id}`);
     if (chosen || hovered) {
       ctx.save();
