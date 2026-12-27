@@ -60,7 +60,7 @@ test('a Blademaster sees Flicker in 3D, with the same length, damage and moon as
   near(finish(setup, () => { covered += scene.covers ? 1 : 0; }), 1.7, 'length', 0.035);
   assert.ok(covered / 60 > 1.3, 'most of it is 3D');
   assert.equal(game.clock, clock);
-  near(lost(setup, enemy), 2.5, 'damage', 1e-6);
+  near(lost(setup, enemy), 2.8, 'damage', 1e-6);
   assert.equal(moon.points, MOON.gains.flicker);
 }));
 
@@ -126,7 +126,7 @@ test('when the 3D breaks in the middle, Flicker goes on in 2D and still hits onc
   const scene = start(setup);
   near(finish(setup, (_, frame) => { if (frame === 40) harm(scene); }), 1.7, 'length', 0.035);
   assert.equal(scene.view, null);
-  near(lost(setup, enemy), 2.5, 'damage', 1e-6);
+  near(lost(setup, enemy), 2.8, 'damage', 1e-6);
   assert.equal(game.ultimates.picture, null);
   wait(setup, FLICKER_SCENE.again + 0.1);
   assert.equal(start(setup).view, null);

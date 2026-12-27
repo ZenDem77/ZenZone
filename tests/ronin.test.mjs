@@ -48,7 +48,7 @@ test('everyone but the main target takes less from cuts and Moon Draw', () => {
   near(lost(setup, enemies[0]), CUT);
   near(lost(setup, enemies[1]), CUT * 0.45);
   hold(setup);
-  wait(setup, 1.02);
+  wait(setup, 0.87);
   release(setup);
   near(lost(setup, enemies[0]), CUT + FULL);
   near(lost(setup, enemies[1]), (CUT + FULL) * 0.45);
@@ -56,7 +56,7 @@ test('everyone but the main target takes less from cuts and Moon Draw', () => {
 });
 
 test('Moon Draw spends exactly the phase the charge reached and reaches farther with every phase', () => {
-  const cases = [[0, 0.52, NONE, 0], [2, 0.52, CRESCENT, 0], [3, 0.52, CRESCENT, 1], [4, 0.52, CRESCENT, 2], [4, 0.77, HALF, 0], [6, 0.52, CRESCENT, 4], [6, 0.77, HALF, 2], [6, 1.02, FULL, 0]];
+  const cases = [[0, 0.37, NONE, 0], [2, 0.37, CRESCENT, 0], [3, 0.37, CRESCENT, 1], [4, 0.37, CRESCENT, 2], [4, 0.62, HALF, 0], [6, 0.37, CRESCENT, 4], [6, 0.62, HALF, 2], [6, 0.87, FULL, 0]];
   for (const [moon, held, multiplier, left] of cases) {
     const setup = arena([], { moon });
     const enemy = foe(setup, 120);
@@ -259,15 +259,17 @@ test('Unbroken grows with perfect defenses, a red hit takes one, a gold hit thre
   near(improved.player.passive.damageDealt(), 1.04);
 });
 
-test('Flicker crosses toward the cursor, cuts everyone in its lane fully and slips through one attack', () => {
+test('Flicker crosses toward the cursor, cuts the main target fully and others for less, and slips through one attack', () => {
   const setup = arena(BLADEMASTER);
   const { player, game, state } = setup;
+  aim(setup, 100);
   const inside = [foe(setup, 100), foe(setup, 200, 50)];
   const outside = foe(setup, 100, 130);
   const from = player.x;
   flicker(setup);
-  near(player.x - from, 260, 'distance', 0.02);
-  inside.forEach((enemy) => near(lost(setup, enemy), 2));
+  assert.ok(player.x > inside[0].x && player.x - from <= 260);
+  near(lost(setup, inside[0]), 2.2);
+  near(lost(setup, inside[1]), 2.2 * 0.45);
   assert.equal(lost(setup, outside), 0);
   assert.ok(player.pathSkill.cooldownRemaining(game.clock) > 13);
   strike(setup, inside[0], 'red');
@@ -277,7 +279,18 @@ test('Flicker crosses toward the cursor, cuts everyone in its lane fully and sli
   flicker(setup);
   wait(setup, 0.6);
   strike(setup, inside[0], 'red');
-  assert.ok(!player.pathSkill.isReady(game.clock), 'the window is over');
+  assert.equal(player.pathSkill.extraUses(game.clock).left, 1, 'a hit after the window changes nothing');
+});
+
+test('Flicker hits the enemy closest to the cursor fully, wherever he lands', () => {
+  [[90, 0], [230, 1]].forEach(([reach, aimed]) => {
+    const setup = arena(BLADEMASTER);
+    aim(setup, reach);
+    const enemies = [foe(setup, 90, 20), foe(setup, 230, -20)];
+    flicker(setup);
+    near(lost(setup, enemies[aimed]), 2.2);
+    if (aimed) near(lost(setup, enemies[0]), 2.2 * 0.45);
+  });
 });
 
 test('Flicker aimed at an enemy lands behind them, never inside, and keeps to its range', () => {
@@ -287,7 +300,7 @@ test('Flicker aimed at an enemy lands behind them, never inside, and keeps to it
     const enemies = spots.map((x) => foe(setup, x));
     const from = setup.player.x;
     flicker(setup);
-    enemies.forEach((enemy) => near(lost(setup, enemy), 2));
+    near(Math.max(...enemies.map((enemy) => lost(setup, enemy))), 2.2);
     return { went: setup.player.x - from, room: enemies[0].radius + setup.player.radius };
   };
   const one = crossed(140, 140);
@@ -332,12 +345,12 @@ test('Bright Moon raises only a full draw, and every minor changes its number', 
   const setup = arena(DUELIST, { minors: 2, moon: 6 });
   const enemy = foe(setup, 100);
   hold(setup);
-  wait(setup, 1.02);
+  wait(setup, 0.87);
   release(setup);
-  near(lost(setup, enemy), 6);
+  near(lost(setup, enemy), 5);
   const { player } = arena(KENSEI, { minors: 4 });
   assert.equal(player.pathSkill.settings.distance, 330);
-  assert.equal(player.pathSkill.settings.multiplier, 2.5);
+  assert.equal(player.pathSkill.settings.multiplier, 2.8);
   assert.equal(player.passive.settings.share, 0.04);
   assert.equal(total(player.heavy.settings.phases.map(({ multiplier }) => multiplier)), total(KATANA_HEAVY.phases.map(({ multiplier }) => multiplier)));
 });

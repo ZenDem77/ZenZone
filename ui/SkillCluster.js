@@ -46,6 +46,13 @@ export class SkillCluster {
     return { remaining: skill.cooldownRemaining(clock), progress: skill.cooldownProgress(clock) };
   }
 
+  extraUses(skill, clock) {
+    const extra = skill?.extraUses(clock);
+    if (!extra) return {};
+    const { count, left, share } = extra;
+    return { pips: { count, filled: left, gap: CONFIG.skillCluster.heavy.ring.gap }, ring: { ready: true, color: skill.settings.color, progress: share } };
+  }
+
   ultimateCharge({ ultimate }) {
     return ultimate ? { fraction: ultimate.charge, full: ultimate.charged, color: ultimate.settings.colors.deep } : null;
   }
@@ -72,7 +79,7 @@ export class SkillCluster {
       attack: { stunned, charge, ring: this.heavyRing(player, clock) },
       dash: { stunned, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },
       defend: { stunned, stance: CONFIG.defend.stanceLockEnabled && player.inStance(clock) },
-      skill: { stunned, cooldown: this.skillCooldown(player.pathSkill, clock) },
+      skill: { stunned, cooldown: this.skillCooldown(player.pathSkill, clock), ...this.extraUses(player.pathSkill, clock) },
       ultimate: { stunned, locked: player.ultimate ? !player.ultimate.isReady(clock) : false, charge: this.ultimateCharge(player), cooldown: this.skillCooldown(player.ultimate, clock) },
       heal: { stunned, cooldown: this.healCooldown(player, clock) },
     };

@@ -13,7 +13,8 @@ export class DamageSystem {
     const kept = Math.max(leaves, target.leastHp ?? 0);
     const softened = kept > 0 ? Math.min(taken, Math.max(0, target.hp - kept)) : taken;
     const spared = target.blessings?.survive(softened, clock, world) ?? softened;
-    const amount = target.title?.survive(spared, clock, world) ?? spared;
+    const stood = target.title?.survive(spared, clock, world) ?? spared;
+    const amount = target.totem?.survive(stood, clock, world) ?? stood;
     if (flat === null && attackType !== 'ultimate') attacker?.ultimate?.gain(full / DamageSystem.calculate(attacker, target, 'normal'), target, clock);
     const calm = CALM.includes(target.state);
     target.takeDamage(amount, clock, attacker);

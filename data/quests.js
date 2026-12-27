@@ -49,7 +49,6 @@ export const QUEST_VIEW = {
   gold: '#ffd35c',
   goldInk: '#3b2508',
   idle: '#c9c3da',
-  story: '#c8b2ff',
   greet: { reach: 260, size: 9, color: '#ff8fae', lift: 34, beside: 32 },
   mark: { lift: 48, aboveLabel: 122, size: 26, bob: 3, rate: 2.4 },
   name: { lift: 62, size: 15 },
@@ -82,12 +81,13 @@ export const QUEST_PANEL = {
   text: '#ffffff',
   muted: '#ffe6a3',
   metersPerPixel: 0.05,
+  story: { background: '#221845', edge: '#c9b6ff', muted: '#d9ccff', flower: { right: 20, top: 20, radius: 10 } },
 };
 
 export const QUEST_PAGE = {
-  card: { height: 112, gap: 8, padding: 12, title: 17, small: 13, lineHeight: 16, trackedWidth: 2.5 },
-  button: { width: 84, height: 28, gap: 8, fontSize: 13 },
-  trust: { height: 122, row: 27, title: 17, bar: { left: 130, width: 200, height: 9 } },
+  card: { height: 80, gap: 6, padding: 10, title: 16, goal: 41, small: 13, lineHeight: 15, trackedWidth: 2.5 },
+  button: { width: 76, height: 24, gap: 6, fontSize: 12 },
+  trust: { height: 56, title: 16, row: 33, gap: 16, bar: { top: 41, height: 8 } },
 };
 
 export const QUESTS = {

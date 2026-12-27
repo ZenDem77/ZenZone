@@ -32,7 +32,6 @@ export class Run {
     this.story = new StoryLog();
     this.keepsakes = [];
     this.waystone = null;
-    this.totemLevel = null;
   }
 
   static restore(data, slot) {

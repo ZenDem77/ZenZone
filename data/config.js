@@ -1107,6 +1107,7 @@ export const CONFIG = {
     minimum: 1,
     maxSizeBonus: 0.5,
     killMultiplier: 1.25,
+    split: { gap: 0.045, pause: 0.09, size: 0.66, spread: 35, arch: 9, lift: 32 },
     outlineWidth: 2,
     outlineColor: '#2b2b2b',
     styles: {
@@ -1475,6 +1476,7 @@ export const CONFIG = {
     shadowOpacity: 0.25,
     bob: { height: 2, rate: 3 },
     countLabel: { size: 11, offset: 12, outlineWidth: 3 },
+    full: { near: 90, away: 200, callout: { size: 15, color: '#ffe08a', outlineWidth: 3, offset: -58, pop: { scale: 1.35, duration: 0.12 }, drift: -10, lifetime: 1.4, fadeStart: 1 } },
   },
   inventoryDebug: false,
   inventoryDebugView: { x: 16, y: 240, size: 13, lineHeight: 18 },
@@ -1590,7 +1592,7 @@ export const CONFIG = {
       button: { width: 300, height: 30 },
     },
     skills: { compactFrom: 6, glyphRadius: 26, glyphScale: 0.62, glyphLineWidth: 2.2, ringWidth: 1.5, ringDash: [4, 3], lineHeight: 17, ruleOpacity: 0.3 },
-    inventory: { slotSize: 64, slotGap: 8, footer: 28, scrollStep: 40, scrollbarWidth: 5, countSize: 12, iconScale: 1.7, washOpacity: 0.2, sketch: { width: 1.4, hoverWidth: 2.4, opacity: 0.75, emptyOpacity: 0.3, jitter: 1.6, passes: 2 }, tooltipWidth: 250, tooltipPadding: 12, tooltipOffset: 16, tooltipFirstLine: 14, tooltipLineHeight: 20, spendHint: 'Materials are spent from the Level page.', emptyText: 'Your satchel is empty. Defeat enemies and walk over their drops.', tooltipHint: 'Spend it from the Level page', use: { height: 84, gap: 10, padding: 14, icon: 34, textX: 62, buttonWidth: 124, line: 17 } },
+    inventory: { slotSize: 64, slotGap: 8, footer: 28, scrollStep: 40, scrollbarWidth: 5, countSize: 12, countOutline: { color: '#f3e6c4', width: 3 }, iconScale: 1.7, washOpacity: 0.2, sketch: { width: 1.4, hoverWidth: 2.4, opacity: 0.75, emptyOpacity: 0.3, jitter: 1.6, passes: 2 }, tooltipWidth: 250, tooltipPadding: 12, tooltipOffset: 16, tooltipFirstLine: 14, tooltipLineHeight: 20, spendHint: 'Materials are spent from the Level page.', emptyText: 'Your satchel is empty. Defeat enemies and walk over their drops.', tooltipHint: 'Spend it from the Level page', use: { height: 84, gap: 10, padding: 14, icon: 34, textX: 62, buttonWidth: 124, line: 17 } },
   },
   hud: {
     zones: [
@@ -1952,8 +1954,16 @@ export const CONFIG = {
         levelCap: 100,
         enemyScale: 5,
         expMultiplier: 1.5,
+        dungeonExpShare: 0.4,
         maxLevelLoss: 0.7,
-        enemyStatScale: { boss: { hp: 0.9, damage: 0.8 } },
+        enemyStatScale: {
+          boss: { hp: 0.9, damage: 0.8 },
+          matt: { hp: 1.2, damage: 0.5 },
+          qyrie: { hp: 1.2, damage: 0.5 },
+          moonTwin: { hp: 1, damage: 0.5 },
+          terence: { hp: 1.2, damage: 0.5 },
+          frank: { hp: 1.2, damage: 0.5 },
+        },
         zen: { level: 105 },
         levelRanges: { common: [40, 60], elite: [60, 80], legend: [80, 100] },
         levelFloors: { common: -10, elite: 0, legend: 0 },
@@ -2266,7 +2276,7 @@ export const CONFIG = {
     divider: { row: 28 },
     details: { row: 30, size: 20 },
     crystal: { row: 34, size: 18, color: '#5233a8', iconGap: 20, iconSize: 9 },
-    totem: { row: 34, size: 18, color: '#2f8a5c', iconGap: 20, iconSize: 10 },
+    story: { row: 62, size: 17, width: 640, radius: 20, gap: 34 },
     button: { width: 340, height: 54, spacing: 66, gap: 18 },
     warning: {
       title: { row: 84, size: 48 },

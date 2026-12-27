@@ -436,3 +436,10 @@ Measured in the finished game, as a share of the other classes' damage:
 | Kensei, five enemies | 102% | 120% | 147% |
 
 The bots cannot measure Unseen, Zanshin or the second petal. If charging feels too safe, one petal per charge is the first thing to try.
+
+## 20. Third round: agreed and built on 2026-12-27
+
+- **Full moon cues:** a ring over the ground, a pool of light, a glowing blade, brighter cuts, a sword ring and a quiet bell on each cut.
+- **Flicker:** ×2.2 (Clean Cut ×2.8), cooldown 10s, shown as five small cuts and one big one. Slipping through a red or gold hit gives 2 extra uses within 3s; another slip adds nothing. Every use keeps its +2 moon.
+- **Balance:** a mastered Ronin now measures 178% against one enemy at Blademaster with all minors (137% before), above the 120 to 130% agreed in §1. Reined in the same day, see below.
+- **Fourth round, agreed and built on 2026-12-27:** Moon Draw charges in 0.35 / 0.35 / 0.6 / 0.85s; a full one deals ×4.5 (×5 with Bright Moon). Flicker recovers in 14s, extra uses deal half damage, and enemies other than the one closest to the cursor take 45%. A mastered Blademaster with all minors now measures 138% against one enemy and 140% against five, a Kensei 139% and 130%.

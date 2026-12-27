@@ -106,6 +106,12 @@ export class DuelBot {
   useSkill() {
     const { player, skill } = this;
     if (!this.waited('skill', Boolean(player.pathSkill?.isReady(this.clock)), skill.skillDelay)) return false;
+    const extra = player.pathSkill.extraUses(this.clock);
+    if (extra) {
+      if (player.heavy.holding || (player.moon.full && extra.share * 3 > 1.4 * extra.left)) return false;
+      this.press('KeyE');
+      return true;
+    }
     const saved = skill.slips && player.classDef.id === 'katana' && (this.attack !== null || this.nextAttackAt - this.clock < 3);
     if (player.heavy.holding || saved) return false;
     this.press('KeyE');

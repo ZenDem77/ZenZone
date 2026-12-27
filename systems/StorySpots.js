@@ -71,7 +71,7 @@ export class StorySpots {
     if (!night) return [];
     const { simpleMode } = world.game.tutorialProgress;
     const pick = (entry) => TutorialText.pick(entry, simpleMode, TutorialText.values());
-    return [{ type: 'quest', id: 'night', x: night.x, y: night.y, ready: false, tracked: true, note: { name: pick(STORY_SPOTS.night), label: '', text: pick(STORY_POINTERS.night) } }];
+    return [{ type: 'quest', id: 'night', x: night.x, y: night.y, ready: false, tracked: true, story: true, petals: StoryProgress.petals(world.game.run), note: { name: pick(STORY_SPOTS.night), label: '', text: pick(STORY_POINTERS.night) } }];
   }
 
   render(ctx, time) {

@@ -446,8 +446,8 @@ export const GLOSSARY_TERMS = [
     id: 'totem',
     term: { standard: 'Totem', simple: 'Totem' },
     definition: {
-      standard: 'A reward from some [[quest]] givers in {apexName}. If you fall and would lose a [[level]], one Totem breaks instead and you keep your level and progress. It does not break at a [[checkpoint]], where you lose nothing anyway. You can carry {totemLimit}.',
-      simple: 'If you fall, it breaks and you keep your level. You can carry {totemLimit}.',
+      standard: 'A reward from some [[quest]] givers in {apexName}. A deadly hit breaks one instead of you: you keep {totemSharePct}% HP, nothing hurts you for {totemGuard}s and enemies nearby are pushed away. It works once per boss fight, and every {totemRestMinutes} minutes elsewhere. Falling still costs a [[level]]. You can carry {totemLimit}.',
+      simple: 'A deadly hit breaks it, and you stay alive. You can carry {totemLimit}.',
     },
   },
   {
@@ -494,7 +494,7 @@ export const GLOSSARY_TERMS = [
     id: 'dungeon gate',
     term: { standard: 'Dungeon gate', simple: 'Dungeon gate' },
     definition: {
-      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp. You can leave any time and keep your cleared rooms, but falling resets them. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
+      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp on {challengerName} and less on {apexName}, and a gate more than {gateGrace} levels below you gives even less. You can leave any time and keep your cleared rooms, but falling resets them. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
       simple: 'Stand in it to enter a dungeon. Beat the boss to close it. A new one opens later.',
     },
   },

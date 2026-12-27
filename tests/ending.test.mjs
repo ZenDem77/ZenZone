@@ -85,11 +85,11 @@ test('the half HP line plays once on Apex and never on other difficulties', () =
 test('the true ending needs Apex, the name and the finished story', () => {
   const cases = [
     { difficulty: 3, named: true, story: true, ending: true },
-    { difficulty: 3, named: false, story: true, hint: ENDING_TEXT.hintEbba },
-    { difficulty: 3, named: true, story: false, hint: ENDING_TEXT.hintYsolde },
-    { difficulty: 2, named: true, story: true, hint: null },
+    { difficulty: 3, named: false, story: true, step: 'pages' },
+    { difficulty: 3, named: true, story: false, step: 'pages' },
+    { difficulty: 2, named: true, story: true },
   ];
-  for (const { difficulty, named, story, ending = false, hint = null } of cases) {
+  for (const { difficulty, named, story, ending = false, step = null } of cases) {
     const visit = zenRoom(difficulty);
     const { game, state } = visit;
     readyForEnding(game, { named, story });
@@ -103,7 +103,7 @@ test('the true ending needs Apex, the name and the finished story', () => {
     assert.equal(game.run.story.ended, ending);
     assert.equal(game.run.keepsakes.includes('zen'), ending);
     assert.ok(until(game, () => game.currentStateName === 'End', 100));
-    assert.equal(game.currentState.hint, hint);
+    assert.equal(game.currentState.storyStep?.id ?? null, step);
     game.render();
   }
 });

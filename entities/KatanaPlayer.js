@@ -4,6 +4,7 @@ import { MOON } from '../data/katana/moon.js';
 import { KATANA_SLASHES, LINE_CUTS } from '../data/katana/slashes.js';
 import { KatanaArt } from '../effects/katana/KatanaArt.js';
 import { MoonChargeVisual } from '../effects/katana/MoonChargeVisual.js';
+import { MoonLight } from '../effects/katana/MoonLight.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { MoonShape } from '../render/MoonShape.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
@@ -21,6 +22,7 @@ export class KatanaPlayer extends Player {
     this.moon = new Moon();
     this.heavy = new MoonCharge(classDef.heavy, this.moon);
     this.heavyVisual = new MoonChargeVisual();
+    this.moonLight = new MoonLight();
     this.body = new KatanaBody(this);
     this.combo = { next: 0, until: -Infinity };
     this.queuedAt = -Infinity;
@@ -72,6 +74,10 @@ export class KatanaPlayer extends Player {
 
   fillMoon() {
     if (this.moon.gain(MOON.points).gained > 0) this.body.gauge.pop(MOON.phases.length - 1);
+  }
+
+  ringMoon(world) {
+    if (this.moon.full) world.sound('moonBell');
   }
 
   gainMoon(amount, clock, world) {
@@ -137,6 +143,7 @@ export class KatanaPlayer extends Player {
     const angle = this.aimAngle;
     this.body.play(cut.move, clock, angle);
     world.sound(cut.sound);
+    this.ringMoon(world);
     this.startStep(clock, angle);
     this.planSlash(cut, angle, clock, world);
     this.strikes.push({ at: clock + cut.hit, run: (now) => this.landCut(cut, angle, now, world) });
@@ -167,8 +174,7 @@ export class KatanaPlayer extends Player {
     return targets.reduce((best, enemy) => (best === null || off(enemy) < off(best) ? enemy : best), null);
   }
 
-  slice(targets, { attackType, multiplier, angle, mark = 0, line: fixed = null, heavy = false, late = false, others = this.attackConfig.others }, clock, world) {
-    const main = this.mainTarget(targets, angle);
+  slice(targets, { attackType, multiplier, angle, mark = 0, line: fixed = null, heavy = false, late = false, others = this.attackConfig.others, main = this.mainTarget(targets, angle) }, clock, world) {
     return targets.filter((enemy) => {
       const share = enemy === main ? 1 : others;
       const direction = CombatSystem.directionBetween(this, enemy);
@@ -218,6 +224,7 @@ export class KatanaPlayer extends Player {
     this.body.play(lunge.move, clock, angle);
     this.guard(clock, lunge.invincibility);
     world.sound(lunge.sound);
+    this.ringMoon(world);
     const from = { x: this.x, y: this.y };
     this.startForcedMove(clock, direction, { distance, duration: lunge.travel, easePower: 2.4 }, { heavyDash: true, streak: from });
     KatanaArt.rush(this, from, { x: from.x + direction.x * distance, y: from.y + direction.y * distance }, lunge.ghosts, world);
@@ -383,6 +390,7 @@ export class KatanaPlayer extends Player {
     this.lungeUntil = -Infinity;
     this.combo = { next: 0, until: -Infinity };
     this.body.reset();
+    this.moonLight.reset();
     this.zanshin?.reset();
     this.petal?.reset();
   }
@@ -410,6 +418,7 @@ export class KatanaPlayer extends Player {
 
   updateRealtime(realDt, clock, world) {
     super.updateRealtime(realDt, clock, world);
+    this.moonLight.update(realDt, this);
     this.body.live(realDt, clock, world.map?.wind, Boolean(this.pathSkill?.pending || world.ultimateScene?.stagesPlayer));
     const heard = this.body.sheathed(clock);
     if (heard) world.sound(heard);
@@ -422,6 +431,7 @@ export class KatanaPlayer extends Player {
   }
 
   renderHeavyPreview(ctx, clock, world) {
+    this.moonLight.renderGround(ctx, this, world.cueFocus?.amount);
     this.heavyVisual.renderGround(ctx, this, clock, world);
   }
 

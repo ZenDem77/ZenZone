@@ -20,7 +20,6 @@ import { TutorialHubState } from './states/TutorialHubState.js';
 import { YardState } from './states/YardState.js';
 import { TutorialProgress } from './tutorial/TutorialProgress.js';
 import { Run } from './world/Run.js';
-import { CheckpointSystem } from './systems/CheckpointSystem.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { StatSystem } from './systems/StatSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
@@ -259,7 +258,6 @@ export class Game {
     if (!this.run?.player) return;
     this.stampRun();
     this.currentState.drops?.collectPermanent(this.run.player);
-    this.run.totemLevel = CheckpointSystem.totemHolds(this.run.player) ? this.run.player.level : null;
     SaveSystem.saveRevive(this.run);
     this.run.player = null;
   }

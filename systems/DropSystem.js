@@ -1,9 +1,12 @@
 import { CONFIG } from '../data/config.js';
 import { getItem, materialsFor, UPGRADE_CRYSTAL } from '../data/items.js';
 import { PICKUP_COMBO } from '../data/sounds.js';
-import { ITEM_DROPS } from '../data/usableItems.js';
+import { ITEM_DROPS, ITEM_TEXT } from '../data/usableItems.js';
 import { BondSystem } from './BondSystem.js';
+import { CalloutText } from '../effects/CalloutText.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
+import { Inventory } from './Inventory.js';
 
 export class DropSystem {
   constructor() {
@@ -143,6 +146,21 @@ export class DropSystem {
     return item.permanent ? Infinity : item.exp;
   }
 
+  static tell(target, entry, { name, stackLimit }, world) {
+    const text = TutorialText.pick(entry, world.game.tutorialProgress?.simpleMode, { itemName: name, count: stackLimit, limit: stackLimit });
+    world.effects.add(new CalloutText(target, text, CONFIG.itemDrops.full.callout));
+  }
+
+  refuse(drop, player, world) {
+    const { near, away } = CONFIG.itemDrops.full;
+    const gap = Math.hypot(player.x - drop.x, player.y - drop.y);
+    if (gap > away) drop.refused = false;
+    if (gap > near || drop.refused) return;
+    drop.refused = true;
+    DropSystem.tell(drop, ITEM_TEXT.full, drop.item, world);
+    world.sound('itemFull', { at: drop });
+  }
+
   collect(dt, player, world) {
     const { pickupPadding } = CONFIG.itemDrops;
     const range = BondSystem.pickupRange(world.game.run);
@@ -152,6 +170,7 @@ export class DropSystem {
       const hasSpace = player.inventory.space(drop.item.id) > 0;
       if (!hasSpace) {
         drop.magnetized = false;
+        this.refuse(drop, player, world);
         continue;
       }
       if (Math.hypot(player.x - drop.x, player.y - drop.y) <= range) drop.magnetized = true;
@@ -160,6 +179,7 @@ export class DropSystem {
       if (Math.hypot(player.x - drop.x, player.y - drop.y) > player.radius + pickupPadding) continue;
       const added = player.inventory.add(drop.item.id, drop.count);
       if (added > 0 && (!best || DropSystem.worth(drop.item) > DropSystem.worth(best))) best = drop.item;
+      if (added > 0 && Inventory.isLimited(drop.item) && player.inventory.space(drop.item.id) === 0) DropSystem.tell(player, ITEM_TEXT.last, drop.item, world);
       drop.count -= added;
       player.counters.pickups += added;
       if (drop.count <= 0) drop.collected = true;

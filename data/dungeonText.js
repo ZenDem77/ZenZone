@@ -6,7 +6,7 @@ export const DUNGEON_TEXT = {
     label: { standard: 'Level {level} · {rooms} rooms and a boss', simple: 'Level {level}' },
     enter: { standard: 'Stand inside to enter', simple: 'Stand here to go in' },
     map: {
-      standard: 'A dungeon. Its enemies give {dungeonExpPct}% more exp. The gate closes for good once you beat its boss, and another opens {gateMinutes} minutes later.',
+      standard: 'A dungeon. Gates far below your level give less exp. The gate closes for good once you beat its boss, and another opens {gateMinutes} minutes later.',
       simple: 'A dungeon. Beat its boss for a big chest.',
     },
     legend: { standard: 'Dungeon gate', simple: 'Dungeon' },

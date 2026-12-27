@@ -5,6 +5,7 @@ import { BLESSINGS } from '../data/blessings.js';
 import { CONFIG } from '../data/config.js';
 import { DUNGEON_RANKS, DUNGEON_ROOM, DUNGEON_RULES, DUNGEON_THEMES, ENEMY_COSTS, GATE_RULES } from '../data/dungeons.js';
 import { DUNGEON_TIERS } from '../data/enemies.js';
+import { StatSystem } from '../systems/StatSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
@@ -83,12 +84,62 @@ test('gates open from Challenger on, with a rank A gate always on Apex', () => {
   assert.ok(['C', 'B'].includes(challenger[0].rank));
   const game = onDifficulty(3);
   const { open } = game.run.gates;
-  assert.equal(open.length, 3);
+  assert.equal(open.length, 5);
   assert.ok(open.some((gate) => gate.rank === 'A'));
   open.forEach((gate) => {
     assert.equal(game.currentState.map.blocksCircle({ ...gate, radius: GATE_RULES.radius }), false);
     open.filter((other) => other !== gate).forEach((other) => assert.ok(Math.hypot(gate.x - other.x, gate.y - other.y) >= GATE_RULES.gateDistance));
   });
+});
+
+test('dungeon bosses on Apex have half the damage and 20% more HP, and other bosses keep theirs', () => {
+  for (const id of ['matt', 'qyrie', 'terence', 'frank']) {
+    assert.deepEqual(StatSystem.enemyScale(id, 80, 3), { hp: 1.2, damage: 0.5 });
+    assert.deepEqual(StatSystem.enemyScale(id, 50, 2), { hp: 1, damage: 1 });
+  }
+  assert.deepEqual(StatSystem.enemyScale('moonTwin', 80, 3), { hp: 1, damage: 0.5 });
+});
+
+test('Apex gates stay close to the player, and rank S waits for level 70', () => {
+  const rules = GATE_RULES.difficulties[3];
+  const ranks = (level) => new Set(Array.from({ length: 300 }, () => GateSystem.pickRank({ open: [{ rank: 'A' }] }, rules, level)));
+  assert.deepEqual([...ranks(69)].sort(), ['A', 'B']);
+  assert.deepEqual([...ranks(70)].sort(), ['A', 'B', 'S']);
+  assert.equal(GateBoard.levelFor('B', 50, 100), 51);
+  assert.equal(GateBoard.levelFor('A', 50, 100), 53);
+  assert.equal(GateBoard.levelFor('S', 70, 100), 75);
+});
+
+test('dungeon exp is cut on Apex, and again for gates far below the player', () => {
+  const { grace, perLevel, least } = DUNGEON_RULES.lowGate;
+  assert.equal(DungeonSpawner.gateShare(60, 50), 1);
+  assert.equal(DungeonSpawner.gateShare(60, 60 + grace), 1);
+  assert.ok(Math.abs(DungeonSpawner.gateShare(60, 70 + grace) - (1 - perLevel * 10)) < 1e-9);
+  assert.equal(DungeonSpawner.gateShare(60, 100), least);
+  const { state, player, gate } = inside('B');
+  gate.level = 60;
+  player.level = 60;
+  state.loadRoom();
+  const chest = state.chestExp();
+  const [enemy] = state.enemies;
+  assert.ok(Math.abs(enemy.exp - StatSystem.killExp(enemy.tier, enemy.level, state.game.run.settings) * DUNGEON_RULES.expBonus * 0.4) < 1e-6);
+  player.level = 100;
+  state.loadRoom();
+  assert.ok(Math.abs(state.enemies[0].exp / enemy.exp - least) < 1e-9);
+  assert.ok(Math.abs(state.chestExp() / chest - least) < 1e-9);
+});
+
+test('each cleared gate starts its own countdown, and an open gate starts none', () => {
+  const board = new GateBoard();
+  board.enterArea('moonreach', 3);
+  const { slots } = GATE_RULES.difficulties[3];
+  const gates = Array.from({ length: slots }, (_, index) => board.add({ rank: 'A', theme: 'violet', x: index, y: 0, seed: 1, level: 60 }));
+  board.tick(GATE_RULES.respawn * 2);
+  assert.deepEqual(board.waiting, []);
+  board.clear(gates[0].id);
+  board.tick(100);
+  board.clear(gates[1].id);
+  assert.deepEqual(board.waiting, [GATE_RULES.respawn - 100, GATE_RULES.respawn]);
 });
 
 test('gates never open behind scenery, and their text is drawn on top of it', (t) => {
@@ -141,10 +192,10 @@ test('every plan can be finished and only uses enemies of its rank', () => {
   }
 });
 
-test('dungeon enemies give 1.2x the exp of the same enemy outside', () => {
-  const game = onDifficulty(3);
-  const enemy = DungeonSpawner.create('elite', { x: 0, y: 0 }, 80, game.run);
-  const outside = game.states.Map.spawner.createEnemy('elite', { x: 0, y: 0 }, 80);
+test('dungeon enemies give 1.2x the exp of the same enemy outside on Challenger', () => {
+  const game = onDifficulty(2, 50);
+  const enemy = DungeonSpawner.create('elite', { x: 0, y: 0 }, 50, game.run);
+  const outside = game.states.Map.spawner.createEnemy('elite', { x: 0, y: 0 }, 50);
   assert.ok(Math.abs(enemy.exp / outside.exp - DUNGEON_RULES.expBonus) < 0.02);
 });
 
@@ -181,11 +232,11 @@ for (const [rank, crystal] of [['A', 'octaCrystal'], ['S', 'pentaCrystal'], ['B'
     assert.equal(game.currentStateName, 'Map');
     assert.equal(game.run.gates.find(gate.id), null);
     for (const id of Object.keys(before)) assert.equal(player.inventory.count(id) - before[id], id === crystal ? 1 : 0, id);
-    assert.equal(game.run.gates.open.length, 2);
+    assert.equal(game.run.gates.open.length, GATE_RULES.difficulties[3].slots - 1);
     game.run.gates.tick(GATE_RULES.respawn);
     game.currentState.enemies = [];
     run(game, 1.5);
-    assert.equal(game.run.gates.open.length, 3);
+    assert.equal(game.run.gates.open.length, GATE_RULES.difficulties[3].slots);
   });
 }
 

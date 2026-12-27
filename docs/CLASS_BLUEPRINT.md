@@ -2,6 +2,8 @@
 
 Everything a new class needs, taken from the Swordsman, the Archer, the Summoner, the Mage and the Ronin. The user brings the ideas; this file covers the rest. When the user says "new class", ask the questions in §1, then build all of §3 to §8 without being asked for each part.
 
+**Special classes** (one path, one focus, high skill, a secret and a guide of their own, like the Ronin) also follow `docs/SPECIAL_CLASS_BLUEPRINT.md`. If the user asks for a "special class", use the questions there instead of §1.
+
 `CLAUDE.md` rules always apply. Current numbers are in the data files and `docs/GDD.md`; if they differ from this file, the game is right and this file must be updated.
 
 ## 1. What to ask the user
@@ -46,7 +48,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 - An ultimate deals ×10 a normal hit, all at once on the huge hit, and has one extra effect (shield, stun, weakness, pull and so on). It hits everyone in its area, does nothing without a target, and pauses the game clock.
 - Stuns, slows and weakness count half on Zen, and nothing can pull him.
 - An upgrade never changes the player's size, reach or hit area unless its text says so.
-- **A class that rewards skill** needs its own damage targets from the user, measured with `node tools/balance.mjs levels`. If it hits very large areas, give enemies other than the main target less damage (the Ronin: 50%), or groups break the balance.
+- **A class that rewards skill** needs its own damage targets from the user, measured with `node tools/balance.mjs levels`. If it hits very large areas, give enemies other than the main target less damage (the Ronin: 45%), or groups break the balance.
 
 ## 3. The base class
 

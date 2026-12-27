@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { KATANA_BODY } from '../../data/katana/figure.js';
+import { MOON } from '../../data/katana/moon.js';
 import { KATANA_SENSES } from '../../data/katana/senses.js';
 import { KatanaFigure } from './KatanaFigure.js';
 import { KatanaPose } from './KatanaPose.js';
@@ -182,7 +183,10 @@ export class KatanaBody {
 
   get light() {
     const age = (this.time - this.lightAt) / KATANA_BODY.shine;
-    return age >= 0 && age < 1 ? (1 - age) ** 2 : 0;
+    const flare = age >= 0 && age < 1 ? (1 - age) ** 2 : 0;
+    if (!this.player.moon.full) return flare;
+    const { base, pulse, beat } = MOON.light.blade;
+    return Math.max(flare, base + pulse * Math.sin(this.time * beat));
   }
 
   render(ctx, clock, { flash = null, showsMoon = true, unarmed = false } = {}) {

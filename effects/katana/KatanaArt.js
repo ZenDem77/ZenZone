@@ -1,6 +1,7 @@
 import { CONFIG } from '../../data/config.js';
 import { KATANA_PARRY } from '../../data/katana/combat.js';
 import { FLICKER_SCENE } from '../../data/katana/flicker.js';
+import { MOON } from '../../data/katana/moon.js';
 import { BODY_CUT, GUST, KATANA_SLASHES, LINE_CUTS, SLASH_COLORS } from '../../data/katana/slashes.js';
 import { LineCut } from './LineCut.js';
 import { BodySplit } from './BodySplit.js';
@@ -16,8 +17,15 @@ export class KatanaArt {
     return 1 + Math.floor(Math.random() * SEEDS);
   }
 
-  static slash(player, move, angle, reach, world) {
+  static slashShape(move, lit) {
     const shape = KATANA_SLASHES[move];
+    if (!lit) return shape;
+    const { thick, glow, life, dust } = MOON.light.slash;
+    return { ...shape, lit, thick: shape.thick * thick, glow: shape.glow * glow, life: shape.life * life, dust: shape.dust + dust };
+  }
+
+  static slash(player, move, angle, reach, world) {
+    const shape = KatanaArt.slashShape(move, player.moon.full);
     world.effects.add(new SlashCut({ x: player.x, y: player.y, angle, reach, shape, anchor: player, seed: KatanaArt.seed() }));
     const half = Math.abs(shape.sweep[1] - shape.sweep[0]) * (Math.PI / 360);
     KatanaArt.sweepGround(player, angle, reach, half, world);

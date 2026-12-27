@@ -15,6 +15,8 @@ import { QuestText } from '../quests/QuestText.js';
 import { FountainRace } from '../quests/FountainRace.js';
 import { StillWater } from '../quests/StillWater.js';
 import { TrialQuest } from '../quests/TrialQuest.js';
+import { StoryProgress } from './StoryProgress.js';
+import { StoryText } from '../quests/StoryText.js';
 import { STORY_TALKS } from '../data/storyText.js';
 import { FEATS } from '../data/titles.js';
 import { RescueQuest } from '../quests/RescueQuest.js';
@@ -87,8 +89,11 @@ export class QuestSystem {
     const { twist, once } = QUESTS[id];
     const quest = this.log.accept(id, twist ?? (!once && Math.random() < QUEST_RULES.twistChance));
     this.kindOf(quest).begin(quest, world, resident);
-    this.announce(quest, QUEST_TEXT.accepted, world, { goal: QuestText.goal(quest, world.game.tutorialProgress.simpleMode) });
-    world.sound('questAccept');
+    if (QUESTS[id].story) world.openChapter(quest);
+    else {
+      this.announce(quest, QUEST_TEXT.accepted, world, { goal: QuestText.goal(quest, world.game.tutorialProgress.simpleMode) });
+      world.sound('questAccept');
+    }
     world.game.saveRun();
   }
 
@@ -159,7 +164,8 @@ export class QuestSystem {
 
   markers(world) {
     const spots = this.log.active.flatMap((quest) => (quest.done ? [this.giver(quest, world)] : this.kindOf(quest).targets(quest, world)).map((at) => ({ quest, at }))).filter(({ at }) => at);
-    return spots.map(({ quest, at }) => {
+    const petals = StoryProgress.petals(this.run);
+    const marks = spots.map(({ quest, at }) => {
       const beside = at.rank ? QUEST_VIEW.gateOffset : 0;
       return {
         type: 'quest',
@@ -169,8 +175,31 @@ export class QuestSystem {
         ready: quest.done,
         tracked: this.log.tracked === quest.id,
         quest,
+        story: Boolean(QUESTS[quest.id].story),
+        petals,
       };
     });
+    return [...marks, ...this.storyMarkers(world, petals)];
+  }
+
+  storyMarkers(world, petals) {
+    const step = StoryProgress.step(this.run);
+    const resident = step.quest ? null : world.settlements.residents.find(({ id }) => id === step.at);
+    if (!resident) return [];
+    const { simpleMode } = world.game.tutorialProgress;
+    const note = { name: StoryText.title(step, simpleMode), label: StoryText.label(step, simpleMode), text: StoryText.goal(step, simpleMode) };
+    return [{ type: 'quest', id: 'story', x: resident.x, y: resident.y, ready: false, tracked: this.log.tracked === null, story: true, petals, note }];
+  }
+
+  storyMark(resident) {
+    const active = this.log.activeFrom(resident.id);
+    if (active && QUESTS[active.id].story) return active.done ? 'ready' : 'waiting';
+    const step = StoryProgress.step(this.run);
+    if (step.at !== resident.id || step.quest) return null;
+    if (step.chapter === null) return 'ready';
+    if (active) return null;
+    if (step.offered) return 'offer';
+    return this.markFor(resident) ? null : 'waiting';
   }
 
   markFor(resident) {

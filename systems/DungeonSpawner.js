@@ -17,16 +17,22 @@ import { StatSystem } from './StatSystem.js';
 const TYPES = { shieldbearer: Shieldbearer, bomber: Bomber, mender: Mender, burrower: Burrower, splitter: Splitter, summoner: Summoner, matt: Matt, qyrie: Qyrie, moonTwin: MoonTwin, terence: Terence, frank: Frank };
 
 export class DungeonSpawner {
-  static create(kind, point, level, run) {
+  static create(kind, point, level, run, share = 1) {
     const tier = { ...(DUNGEON_TIERS[kind] ?? ENEMY_TIERS[kind]), detectionRange: Infinity };
     const behavior = { ...ENEMY_BEHAVIOR, alertDuration: 0, ...DUNGEON_BEHAVIORS[kind] };
     const enemy = new (TYPES[kind] ?? Enemy)(kind, StatSystem.enemyTier(kind, tier, level, run.difficulty), level, point.x, point.y, behavior);
-    enemy.exp = DungeonSpawner.expFor(kind, level, run);
+    enemy.exp = DungeonSpawner.expFor(kind, level, run, share);
     enemy.state = 'chasing';
     return enemy;
   }
 
-  static expFor(kind, level, run) {
-    return StatSystem.killExp(DUNGEON_TIERS[kind] ?? ENEMY_TIERS[kind], level, run.settings) * DUNGEON_RULES.expBonus;
+  static expFor(kind, level, run, share = 1) {
+    const { dungeonExpShare = 1 } = run.settings;
+    return StatSystem.killExp(DUNGEON_TIERS[kind] ?? ENEMY_TIERS[kind], level, run.settings) * DUNGEON_RULES.expBonus * dungeonExpShare * share;
+  }
+
+  static gateShare(gateLevel, playerLevel) {
+    const { grace, perLevel, least } = DUNGEON_RULES.lowGate;
+    return Math.max(least, 1 - perLevel * Math.max(0, playerLevel - gateLevel - grace));
   }
 }

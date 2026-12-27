@@ -14,7 +14,26 @@ const WAVES = [-0.4, 0.2, 0.8].map((y) => ({ type: 'line', points: [[-0.85, y], 
 const SHIELDED = { standard: 'Absorbs {shield} more damage.', simple: 'A shield takes damage for you.' };
 const FASTER = { standard: 'You move {speedBonusPct}% faster.', simple: 'You run faster.' };
 
+const TOTEM_FACE = [
+  { type: 'line', points: [[-0.6, -0.85], [0.6, -0.85], [0.6, 0.85], [-0.6, 0.85], [-0.6, -0.85]] },
+  { type: 'circle', cx: -0.25, cy: -0.25, r: 0.13, fill: true },
+  { type: 'circle', cx: 0.25, cy: -0.25, r: 0.13, fill: true },
+  { type: 'line', points: [[-0.3, 0.35], [0.3, 0.35]] },
+];
+
 export const STATUS_EFFECTS = {
+  totem: {
+    kind: 'buff',
+    glyph: TOTEM_FACE,
+    name: { standard: 'Totem', simple: 'Totem' },
+    text: { standard: 'A deadly hit breaks one Totem instead, and you keep {totemSharePct}% HP. You carry {count}.', simple: 'A Totem will save you one time.' },
+  },
+  totemRest: {
+    kind: 'debuff',
+    glyph: TOTEM_FACE,
+    name: { standard: 'Totem resting', simple: 'Totem resting' },
+    text: { standard: 'Your next Totem can’t save you yet, except in a boss fight.', simple: 'Your next Totem is not ready yet.' },
+  },
   heal: {
     kind: 'buff',
     glyph: PLUS,

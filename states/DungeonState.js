@@ -195,7 +195,7 @@ export class DungeonState extends CombatState {
     this.enemies = this.room.enemies.flatMap((spot, index) => {
       if (fallen.includes(index) || this.progress.cleared) return [];
       const level = Math.min(run.settings.levelCap, this.gate.level + (this.room.type === 'boss' ? DUNGEON_RULES.bossLevelBonus : 0));
-      const enemy = DungeonSpawner.create(spot.kind, spot, level, run);
+      const enemy = DungeonSpawner.create(spot.kind, spot, level, run, this.expShare);
       enemy.setRank?.(this.gate.rank);
       if (this.room.type === 'echo') this.soften(enemy);
       enemy.spawnIndex = index;
@@ -235,6 +235,7 @@ export class DungeonState extends CombatState {
     const { isNumber } = SnapshotSystem;
     if (!data || !isNumber(data.x) || !isNumber(data.y) || !isNumber(data.hp)) return;
     Object.assign(enemy, { x: data.x, y: data.y, hp: Math.min(enemy.maxHp, Math.max(1, data.hp)) });
+    enemy.totemSpent = data.totemSpent === true;
     ElementSystem.load(enemy, data.element);
   }
 
@@ -246,14 +247,14 @@ export class DungeonState extends CombatState {
       map: this.game.states.Map.snapshotWorld(),
       dungeon: {
         gateId: this.gate.id,
-        enemies: this.enemies.filter((enemy) => enemy.alive && enemy.spawnIndex !== undefined).map((enemy) => ({ index: enemy.spawnIndex, x: enemy.x, y: enemy.y, hp: enemy.hp, ...ElementSystem.save(enemy) })),
+        enemies: this.enemies.filter((enemy) => enemy.alive && enemy.spawnIndex !== undefined).map((enemy) => ({ index: enemy.spawnIndex, x: enemy.x, y: enemy.y, hp: enemy.hp, ...(enemy.totemSpent ? { totemSpent: true } : {}), ...ElementSystem.save(enemy) })),
         drops: this.drops.drops.filter((drop) => drop.alive).map(SnapshotSystem.captureDrop),
       },
     };
   }
 
   spawnTwin(owner, spot) {
-    const twin = DungeonSpawner.create('moonTwin', spot, owner.level, this.game.run);
+    const twin = DungeonSpawner.create('moonTwin', spot, owner.level, this.game.run, this.expShare);
     twin.owner = owner;
     twin.faceToward(this.player);
     this.enemies.push(twin);
@@ -266,7 +267,7 @@ export class DungeonState extends CombatState {
     const from = Math.random() * Math.PI * 2;
     for (let index = 0; index < count; index++) {
       const angle = from + (index / count) * Math.PI * 2;
-      const minion = DungeonSpawner.create(kind, owner, owner.level, run);
+      const minion = DungeonSpawner.create(kind, owner, owner.level, run, this.expShare);
       minion.owner = owner;
       minion.x += Math.cos(angle) * owner.radius;
       minion.y += Math.sin(angle) * owner.radius;
@@ -384,9 +385,13 @@ export class DungeonState extends CombatState {
     this.game.saveRun();
   }
 
+  get expShare() {
+    return DungeonSpawner.gateShare(this.gate.level, this.player.level);
+  }
+
   chestExp() {
     const worth = this.room.type === 'boss' ? this.rank.chestLegends : DUNGEON_RULES.treasureLegends;
-    return worth * DungeonSpawner.expFor('legend', this.gate.level, this.game.run);
+    return worth * DungeonSpawner.expFor('legend', this.gate.level, this.game.run, this.expShare);
   }
 
   openChest(point) {

@@ -712,6 +712,10 @@ export class CombatState extends State {
     return input.wasPressed(CONFIG.characterScreen.key) !== null || (this.showsHelpButton && this.characterButton.isClicked(input));
   }
 
+  get holdsTitles() {
+    return false;
+  }
+
   openCharacterScreen() {
     const { input } = this.game;
     this.paused = true;
@@ -800,7 +804,7 @@ export class CombatState extends State {
     this.skillCast?.update(realDt);
     if (this.skillCast?.finished) this.skillCast = null;
     this.healthBar.update(realDt);
-    this.titleCard.update(realDt);
+    if (!this.holdsTitles) this.titleCard.update(realDt);
     this.shieldOutline.update(realDt, this.player.shieldTotal());
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
@@ -1131,7 +1135,7 @@ export class CombatState extends State {
     this.notice.render(ctx);
     this.renderHud(ctx);
     this.renderOverlay(ctx, clock);
-    this.titleCard.render(ctx, this.game.tutorialProgress.simpleMode);
+    if (!this.holdsTitles) this.titleCard.render(ctx, this.game.tutorialProgress.simpleMode);
     this.statusBar.renderTooltip(ctx, statuses, this.game.input.mouse, this.game.tutorialProgress.simpleMode);
   }
 

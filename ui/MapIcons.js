@@ -1,5 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { DUNGEON_RANKS } from '../data/dungeons.js';
+import { STORY_FLOWER } from '../data/storyQuest.js';
+import { StoryFlower } from '../render/StoryFlower.js';
 
 const TAU = Math.PI * 2;
 
@@ -107,7 +109,11 @@ export class MapIcons {
     MapIcons.fillShape(ctx, roof, [[-1.2, 0], [0, -1.15], [1.2, 0]]);
   }
 
-  static quest(ctx, { ready = false, tracked = true }) {
+  static quest(ctx, { ready = false, tracked = true, story = false, petals = 0 }) {
+    if (story) {
+      StoryFlower.render(ctx, 0, 0, STORY_FLOWER.map, { petals, ready });
+      return;
+    }
     const { quest, questReady, questIdle, gateInk } = MapIcons.colors;
     MapIcons.fillShape(ctx, ready ? questReady : tracked ? quest : questIdle, [[0, -1.35], [1.05, -0.2], [0, 1.35], [-1.05, -0.2]]);
     ctx.fillStyle = gateInk;
