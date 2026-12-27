@@ -21,7 +21,7 @@ export class ComboSign {
   step(steps) {
     if (this.ending) this.marks = [];
     this.ending = null;
-    this.marks = steps.map((kind, index) => (this.marks[index]?.kind === kind ? this.marks[index] : { kind, at: this.time }));
+    this.marks = steps.map((kind, index) => (this.marks[index]?.kind === kind && !this.marks[index].broken ? this.marks[index] : { kind, at: this.time }));
   }
 
   say(text, { count = 0, big = false, gray = false, spot = null } = {}) {
@@ -38,6 +38,11 @@ export class ComboSign {
     this.say(COMBO_SIGN.names.dropped, { gray: true });
   }
 
+  slip(steps) {
+    if (this.ending) return;
+    this.marks.forEach((mark, index) => { if (index >= steps.length) mark.broken ??= this.time; });
+  }
+
   fade() {
     if (this.marks.length > 0 && !this.ending) this.ending = { at: this.time, broken: false };
   }
@@ -52,6 +57,7 @@ export class ComboSign {
       this.marks = [];
       this.ending = null;
     }
+    this.marks = this.marks.filter(({ broken }) => broken === undefined || this.time - broken <= MARK.broken);
     if (this.wordAge > NAME.enter + NAME.hold + NAME.leave) this.word = null;
     const { offsets, follow } = PLACE;
     if (!ComboSign.isClear(player, this.choice, enemies)) this.choice = offsets.find((offset) => ComboSign.isClear(player, offset, enemies)) ?? offsets[0];
@@ -79,16 +85,17 @@ export class ComboSign {
 
   renderMarks(ctx) {
     const { ending } = this;
-    const gone = ending ? this.time - ending.at : 0;
-    const left = ending ? Math.max(0, 1 - gone / (ending.broken ? MARK.broken : MARK.rest)) : 1;
     const lift = this.word ? (this.offset < 0 ? -28 : 28) : 0;
-    this.marks.forEach(({ kind, at }, index) => {
+    this.marks.forEach(({ kind, at, broken: slipped }, index) => {
+      const broken = ending?.broken || slipped !== undefined;
+      const gone = this.time - (slipped ?? ending?.at ?? this.time);
+      const left = Math.max(0, 1 - gone / (broken ? MARK.broken : MARK.rest));
       const popped = Math.min(1, (this.time - at) / MARK.pop);
       const size = MARK.size * (1 + MARK.grow * (1 - popped));
       ctx.save();
       ctx.globalAlpha = left;
       ctx.translate((index - (this.marks.length - 1) / 2) * MARK.gap, lift);
-      if (!ending?.broken) ComboSign.mark(ctx, kind, size);
+      if (!broken) ComboSign.mark(ctx, kind, size);
       else for (const side of [-1, 1]) {
         ctx.save();
         ctx.translate(side * gone * 26, gone * gone * MARK.fall);
@@ -110,6 +117,18 @@ export class ComboSign {
   static mark(ctx, kind, size) {
     if (kind === 'cut') {
       BloodSign.drop(ctx, size, 1);
+      return;
+    }
+    if (kind === 'counter') {
+      ctx.beginPath();
+      for (const [x, y] of [[0, -0.95], [0.7, 0], [0, 0.95], [-0.7, 0]]) ctx.lineTo(size * x, size * y);
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = COLORS.dark;
+      ctx.fillStyle = COLORS.bone;
+      ctx.stroke();
+      ctx.fill();
       return;
     }
     ctx.lineCap = 'round';

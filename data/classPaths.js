@@ -246,7 +246,7 @@ export const CLASS_PATHS = {
           name: 'Starfall',
           kind: 'Offense, control',
           text: {
-            standard: 'Rain arrows on the cursor for {duration}s, dealing x{totalMultiplier} damage in total and slowing enemies inside by {slowPct}%.',
+            standard: 'Rain arrows on your target for {duration}s, dealing x{totalMultiplier} damage in total and slowing enemies inside by {slowPct}%.',
             simple: 'Arrows rain on one spot. Enemies inside get slow.',
           },
           cooldown: 16,
@@ -256,6 +256,7 @@ export const CLASS_PATHS = {
           slow: 0.4,
           slowLinger: 0.25,
           radius: 140,
+          aimed: true,
           castRange: 400,
           color: '#b6ff8f',
           core: '#ffffff',

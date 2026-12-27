@@ -48,8 +48,8 @@ export const KATANA_PATHS = [
         name: 'Flicker',
         kind: 'Mobility, offense',
         text: {
-          standard: 'Blink up to {distance}px toward the cursor and cut everyone in between for x{multiplier}.',
-          simple: 'Jump to the cursor and cut everyone in between.',
+          standard: 'Blink up to {distance}px toward your target and cut everyone in between for x{multiplier}.',
+          simple: 'Jump to your target and cut everyone in between.',
         },
         cooldown: 14,
         chain: { uses: 2, window: 3, damage: 0.5 },

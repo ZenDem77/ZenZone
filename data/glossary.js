@@ -123,7 +123,7 @@ export const GLOSSARY_TERMS = [
     id: 'heavy attack',
     term: { standard: 'Heavy attack', simple: 'Big hit' },
     definition: {
-      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow that can [[pierce]], the Summoner calls a [[beast]] to the cursor, the Mage sets off every [[mark]] there, the Ronin makes one wide cut, and the Reaper swings with all his weight. Its [[cooldown]] is {heavyCooldown}s at most.',
+      standard: 'Hold left mouse to [[charge]], then let go. The Swordsman dashes forward and swings, the Archer fires a huge arrow at the cursor that can [[pierce]], the Summoner calls a [[beast]] to the cursor, the Mage sets off every [[mark]] there, the Ronin makes one wide cut, and the Reaper swings with all his weight. Its [[cooldown]] is {heavyCooldown}s at most.',
       simple: 'Hold the left button. Let go for a big hit.',
     },
   },
@@ -225,6 +225,14 @@ export const GLOSSARY_TERMS = [
     definition: {
       standard: 'Exp already put into your current [[level]]. When a level-up spends more exp than it needs, the rest is kept here and counts toward the next level. The bar on the Level page shows it against the cost of the next level.',
       simple: 'Extra exp is kept for your next level.',
+    },
+  },
+  {
+    id: 'target',
+    term: { standard: 'Target', simple: 'Target' },
+    definition: {
+      standard: 'The enemy with brackets around it. Attacks and skills aim at it by themselves. It is the one you are fighting, then a boss, then the nearest. Point at another enemy to switch. With no target, you aim with the mouse. Some skills can be aimed by hand: hold the key, then let go.',
+      simple: 'The enemy with brackets around it. Your attacks go to it. Point at another enemy to switch.',
     },
   },
   {

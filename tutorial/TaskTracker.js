@@ -39,7 +39,7 @@ export class TaskTracker {
     this.startCounters ??= { defends: player.counters.defends, skills: player.counters.skills, ultimates: player.counters.ultimates, surges: room.dummy?.surgesBroken ?? 0, dodges: { ...player.counters.dodges } };
     this.lastStaggerAt ??= player.staggerStartedAt;
     const handlers = {
-      press: () => this.task.codes.some((code) => input.wasPressed(code)) && this.count++,
+      press: () => this.task.codes.some((code) => input.wasPressed(code) || (input.stick && input.isDown(code))) && this.count++,
       rings: () => this.updateRings(room, player),
       hits: () => this.updateHits(room.dummy),
       heavyFull: () => player.heavy.charging && player.heavy.isFull(clock) && this.count++,

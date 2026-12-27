@@ -9,7 +9,7 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { Button } from '../ui/Button.js';
 import { SaveLabel } from '../ui/saves/SaveLabel.js';
-import { SettingsPanel } from '../ui/SettingsPanel.js';
+import { SettingsPanel } from '../ui/settings/SettingsPanel.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 
 export class MenuState extends State {

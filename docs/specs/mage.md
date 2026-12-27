@@ -174,7 +174,7 @@ The heavy attack lesson, the first-run guide, lesson 9 and the glossary explain 
 
 ## 11. Phone version
 
-Follows GDD §16. A tap on the heavy attack, Wildfire, Undertow or either ultimate aims at the enemy you are fighting, then a boss, then the nearest. Hold and drag aims by hand. Blink needs no aim.
+Built in part on 2026-12-27 (GDD §6.5): bolts, E and Q aim by themselves, the heavy attack still goes to the cursor. Follows GDD §16. A tap on the heavy attack, Wildfire, Undertow or either ultimate aims at the enemy you are fighting, then a boss, then the nearest. Hold and drag aims by hand. Blink needs no aim.
 
 ## 12. Order of work
 

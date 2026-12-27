@@ -5,7 +5,7 @@ Single-player web game built with HTML5 Canvas and vanilla JavaScript (ES module
 ## Read first
 Read these before doing anything else in a new chat, so the user never has to repeat them:
 1. `docs/CLASS_BLUEPRINT.md`: everything a class needs (skills, looks, 2D and 3D ultimates, slow motion, sounds, texts, tests) and the only questions to ask. When the user describes a new class, ask those, then build the rest from the blueprint. Update it when the way classes work changes
-2. `docs/GDD.md` §16: the approved plan for a phone version. It is not built yet, but every new feature must follow its rules
+2. `docs/GDD.md` §16: the phone version, which parts are built, and the rules every new feature must follow
 
 ## Run and check
 - Play: open `index.html` through a local server (VS Code Live Server); it doesn't work from `file://`
@@ -17,6 +17,12 @@ Read these before doing anything else in a new chat, so the user never has to re
 - Work comes as specs, often split into parts: do one part, explain it briefly, tell me how to test it, then wait for my approval before the next
 - After a step works, update the `docs/GDD.md` sections named in the request: edit the Markdown in place so its rules and numbers match the game, and list new files in §13
 - Keep explanations short
+
+## Phone and touch
+- Everything we add or change must work on a phone with fingers only, and is not done until it does: follow "Rules for new features" in GDD §16
+- No action may need a key, a hover, a right-click or the mouse wheel; buttons must be finger-sized and texts readable at phone size
+- Texts that name a key or the mouse also need touch words
+- Add a touch test in `tests/touch.test.mjs` for new controls, and say how to try it on a phone when a part is done
 
 ## Code
 - One class per file

@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 import { PlaqueRenderer } from './PlaqueRenderer.js';
 import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
@@ -18,6 +20,7 @@ export class Button {
     this.fontSize = fontSize;
     this.style = style;
     this.font = font;
+    this.touch = {};
   }
 
   contains(point) {
@@ -29,13 +32,18 @@ export class Button {
     return this.enabled && this.contains(mouse);
   }
 
+  isLit(mouse) {
+    return this.isHovered(mouse) && (!TouchMode.on || TouchMode.pressing);
+  }
+
   isClicked(input) {
     if (input.wasPressed('Mouse0') === null || !this.contains(input.mouse)) return false;
     return UiSounds.result(this.enabled, this.sound);
   }
 
   render(ctx, mouse) {
-    if (this.isHovered(mouse)) UiSounds.hover(`${this.x},${this.y}`);
+    TouchTargets.add(this, this.touch);
+    if (this.isLit(mouse)) UiSounds.hover(`${this.x},${this.y}`);
     const { theme } = CONFIG;
     if (this.style) this.renderStyled(ctx, mouse);
     else this.renderPlaque(ctx, mouse);
@@ -52,16 +60,20 @@ export class Button {
     TextFit.fillLine(ctx, this.detail, this.x + this.width / 2, middle + detailGap * 2, maxWidth - detailGap * 2, detailSize, { minSize: detailMin });
   }
 
+  get gems() {
+    return true;
+  }
+
   renderPlaque(ctx, mouse) {
     const { theme } = CONFIG;
-    const lit = this.isHovered(mouse);
+    const lit = this.isLit(mouse);
     const [fill, hover] = this.quiet ? [theme.buttonQuiet, theme.buttonQuietHover] : [theme.button, theme.buttonHover];
-    PlaqueRenderer.render(ctx, this, { fill: !this.enabled ? theme.buttonDisabled : lit ? hover : fill, trim: theme.buttonTrim, ink: theme.ink, lit, enabled: this.enabled });
+    PlaqueRenderer.render(ctx, this, { fill: !this.enabled ? theme.buttonDisabled : lit ? hover : fill, trim: theme.buttonTrim, ink: theme.ink, lit, enabled: this.enabled, gems: this.gems });
   }
 
   renderStyled(ctx, mouse) {
     const { style } = this;
-    ctx.fillStyle = !this.enabled ? style.disabled : this.isHovered(mouse) ? style.hover : style.fill;
+    ctx.fillStyle = !this.enabled ? style.disabled : this.isLit(mouse) ? style.hover : style.fill;
     ctx.strokeStyle = style.outline;
     ctx.lineWidth = style.lineWidth;
     ctx.beginPath();

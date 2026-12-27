@@ -10,6 +10,6 @@ export const YARD = {
 };
 
 export const YARD_TEXT = {
-  leave: { standard: 'Esc: back to the scroll', simple: 'Esc: go back' },
+  leave: { standard: 'Esc: back to the scroll', simple: 'Esc: go back', touch: { standard: 'Pause button: back to the scroll', simple: 'Pause: go back' } },
   pressed: { standard: 'You pressed {seconds}s before the hit', simple: 'You pressed {seconds}s before the hit' },
 };

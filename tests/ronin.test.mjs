@@ -42,7 +42,7 @@ test('the chain starts over after a pause, and a miss gives no moon', () => {
 
 test('everyone but the main target takes less from cuts and Moon Draw', () => {
   const setup = arena([], { moon: 6 });
-  const enemies = [foe(setup, 110), foe(setup, 80, 70), foe(setup, 80, -70)];
+  const enemies = [foe(setup, 100), foe(setup, 84, 74), foe(setup, 84, -74)];
   tap(setup);
   wait(setup, 0.55);
   near(lost(setup, enemies[0]), CUT);

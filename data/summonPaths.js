@@ -78,7 +78,7 @@ export const SUMMON_PATHS = [
         name: 'Rush',
         kind: 'Offense, summon',
         text: {
-          standard: 'Call {hounds} hounds, then send every beast at the cursor. They hit for x{multiplier}, plus x{perBeast} for each beast, within {radius}px.',
+          standard: 'Call {hounds} hounds, then send every beast at your target. They hit for x{multiplier}, plus x{perBeast} for each beast, within {radius}px.',
           simple: 'Call hounds and send every beast at one spot. More beasts, more damage.',
         },
         cooldown: 14,
@@ -87,6 +87,7 @@ export const SUMMON_PATHS = [
         perBeast: 0.3,
         radius: 130,
         castRange: 400,
+        aimed: true,
         spread: 0.45,
         color: '#ff9db4',
         leap: { time: 0.34, height: 46 },

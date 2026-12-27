@@ -60,6 +60,10 @@ export class EndingState extends State {
     if (this.director.finished) this.leave();
   }
 
+  get touchMode() {
+    return 'scene';
+  }
+
   leave() {
     if (this.slot === null) {
       this.game.closeMemory();

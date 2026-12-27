@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 import { JOURNEY_NAMES, NAME_TEXT } from '../data/menuText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
@@ -62,6 +63,7 @@ export class NamePrompt {
     const { width, height, title, hint, field } = this.settings;
     const pick = (entry) => TutorialText.pick(entry, simple);
     const centerX = CONFIG.canvas.width / 2;
+    TouchTargets.clear();
     ctx.save();
     ctx.fillStyle = theme.pauseDim;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
@@ -86,6 +88,7 @@ export class NamePrompt {
     const { theme } = CONFIG;
     const { width, size, underline, counter } = this.settings.field;
     const { value, caretShown } = this.entry;
+    TouchTargets.add({ x: centerX - width / 2, y: y - size, width, height: size + underline }, { keyboard: this.entry });
     ctx.fillStyle = theme.text;
     const fitted = TextFit.fitSize(ctx, value, width, size, { bold: true });
     ctx.fillText(value, centerX, y);

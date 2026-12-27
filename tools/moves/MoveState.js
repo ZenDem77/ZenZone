@@ -34,6 +34,7 @@ export class MoveState extends PracticeState {
     this.player.setPath(path, 4);
     this.player.hp = this.player.maxHp;
     this.player.moon?.set(move.moon);
+    this.player.blood?.set(move.blood);
     const tier = StatSystem.enemyTier('dummy', TUTORIAL_TRAINERS.dummy, LEVEL, 1);
     const { dummy } = this.room;
     this.enemies = [dummy, ...(crowd ? CROWD.map(([x, y]) => new Enemy('dummy', tier, LEVEL, dummy.x + x, dummy.y + y)) : [])];
@@ -125,6 +126,11 @@ export class MoveState extends PracticeState {
 
   skill() {
     this.press('KeyE');
+  }
+
+  rage() {
+    const { ultimate } = this.player;
+    if (ultimate?.isActive) ultimate.until = this.game.clock + ultimate.settings.duration;
   }
 
   end() {

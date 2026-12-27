@@ -145,6 +145,39 @@ test('hunted prey flees at half HP, waits wounded elsewhere, and pays out in tow
   }
 });
 
+test('hunted enemies are at the level of the player, not at the level of wild Legends', () => {
+  for (const level of [50, 60, 75]) {
+    const setup = onApex();
+    setup.player.level = level;
+    const quest = take(setup, 'prowler', true);
+    for (const stage of [0, 1]) {
+      quest.stage = stage;
+      setup.state.enemies = [];
+      visit(setup, { x: quest.site.x, y: quest.site.y + 260 });
+      const hunted = pack(setup.state, 'prowler');
+      assert.equal(hunted.length, stage === 0 ? 1 : 3);
+      hunted.forEach((enemy) => assert.equal(enemy.level, level));
+    }
+  }
+});
+
+test('the enemies of every quest are at the level of the player', () => {
+  for (const [type, { packs, twistPack }] of Object.entries(QUEST_TYPES)) {
+    if (![...packs, twistPack ?? []].some(({ length }) => length > 0)) continue;
+    const id = Object.keys(QUESTS).find((key) => QUESTS[key].type === type);
+    const { state, player } = onApex();
+    player.level = 50;
+    const kind = state.quests.kinds[type];
+    for (let stage = 0; stage < packs.length; stage++) {
+      state.enemies = [];
+      const quest = { ...QuestLog.clean({ id, twist: true }), stage, fallen: [], site: { x: player.x + 300, y: player.y } };
+      kind.spawn(quest, state);
+      assert.equal(state.enemies.length, kind.pack(quest).length, type);
+      state.enemies.forEach((enemy) => assert.equal(enemy.level, 50, `${type} ${enemy.tierId}`));
+    }
+  }
+});
+
 test('gathering counts the right enemies, and a twist sends a Legend after the parts', () => {
   const setup = onApex();
   const { state, player } = setup;

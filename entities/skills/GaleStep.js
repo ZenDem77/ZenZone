@@ -14,7 +14,7 @@ export class GaleStep extends ClassSkill {
 
   activate(clock, world, moveDirection) {
     const { player, settings } = this;
-    const direction = player.chooseDashDirection(moveDirection, player.aimPoint);
+    const direction = player.chooseDashDirection(moveDirection, player.cursor);
     const from = { x: player.x, y: player.y };
     const distance = player.freeDistance(direction, settings.distance, world);
     player.forcedMove = null;

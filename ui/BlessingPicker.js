@@ -10,6 +10,7 @@ import { ItemIcon } from './ItemIcon.js';
 import { OutlinedText } from './OutlinedText.js';
 import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class BlessingPicker {
   static TOSS = 'toss';
@@ -104,6 +105,8 @@ export class BlessingPicker {
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.title), width / 2, titleY, titleSize);
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.subtitle), width / 2, titleY + titleSize, subtitleSize);
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.keys), width / 2, hintY, subtitleSize);
+    TouchTargets.clear();
+    this.offers.forEach((_, index) => TouchTargets.add(this.cardRect(index)));
     const hovered = this.tossing ? -1 : this.indexAt(mouse);
     if (hovered >= 0) UiSounds.hover(`blessing${hovered}`);
     this.offers.forEach((id, index) => {

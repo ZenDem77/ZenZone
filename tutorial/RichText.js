@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 const TERM_PATTERN = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 
@@ -94,6 +95,7 @@ export class RichText {
       });
     });
     ctx.restore();
+    boxes.forEach((box) => TouchTargets.add(box));
     return boxes;
   }
 

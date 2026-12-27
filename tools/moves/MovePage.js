@@ -3,7 +3,9 @@ import { LabGame } from '../ultimates/lab/LabGame.js';
 import { LOOKS, MOVES, SPEEDS } from './moves.js';
 import { MoveState } from './MoveState.js';
 
-const SIDES = ['katana', 'melee'];
+const wanted = new URLSearchParams(window.location.search).get('class');
+const LEFT = MOVES[wanted] ? wanted : 'katana';
+const SIDES = [LEFT, 'melee'];
 const STEP = 1 / 60;
 
 export class MovePage {
@@ -14,7 +16,7 @@ export class MovePage {
       game.states.Move = field;
       return { classId, game, field, look: 0 };
     });
-    this.move = MOVES[0];
+    this.move = MOVES[LEFT][0];
     this.speed = 1;
     this.playing = false;
     this.repeats = true;
@@ -41,7 +43,8 @@ export class MovePage {
       });
     };
     this.buttons = [
-      ...make('moves', MOVES.map((move) => [move.name, () => this.play(move), () => this.move === move])),
+      ...make('classes', Object.keys(MOVES).map((id) => [getClass(id).name, () => { window.location.search = `class=${id}`; }, () => id === LEFT])),
+      ...make('moves', MOVES[LEFT].map((move) => [move.name, () => this.play(move), () => this.move === move])),
       ...make('speeds', [
         ...SPEEDS.map(([speed, label]) => [label, () => { this.speed = speed; this.playing = true; }, () => this.playing && this.speed === speed]),
         ['Next frame', () => { this.playing = false; this.tick(); }],

@@ -6,7 +6,8 @@ const swing = (settings) => ({ hit: 0.1, reach: 150, arcDegrees: 160, stop: 0.03
 export const SCYTHE_ATTACK = {
   others: 0.4,
   restart: 1.2,
-  grace: 1.5,
+  grace: 2.5,
+  slips: { red: 1, gold: 2 },
   tired: { share: 0.6, lasts: 3 },
   buffer: 0.4,
   againstAim: -0.25,
@@ -59,13 +60,4 @@ export const SCYTHE_HOOK = {
   sparks: { count: 11, duration: 0.28, speed: 460, size: 4.5, fanDegrees: 130 },
   ring: { startRadius: 10, endRadius: 58, duration: 0.22, lineWidth: 3 },
   text: { normal: 'Hooked!', perfect: 'Perfect hook!' },
-};
-
-export const TARGET_LOCK = {
-  leave: 420,
-  take: 340,
-  fighting: 90,
-  point: 26,
-  pointFor: 0.12,
-  marker: { gap: 9, arm: 11, line: 3.4, ink: '#1b1416', color: '#efe6d8', turn: 0.35, pop: 0.18, grow: 22, opacity: 0.9, full: { gap: 3, arm: 15, line: 5.4, rate: 16, kick: 20, beat: 1.05, swell: 5, drip: { rate: 0.75, long: 26, size: 3.6, ink: '#140305', color: '#7d101c' } } },
 };

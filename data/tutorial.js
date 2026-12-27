@@ -12,17 +12,17 @@ export const TUTORIAL_LESSONS = [
     number: 1,
     room: 'moving',
     title: { standard: 'Moving', simple: 'Walking' },
-    summary: { standard: 'Walk with W A S D.', simple: 'Learn to walk.' },
+    summary: { standard: 'Walk with W A S D.', simple: 'Learn to walk.', touch: { standard: 'Walk with your left thumb.', simple: 'Learn to walk.' } },
     steps: [
       {
         title: { standard: 'Move around', simple: 'Walk' },
         text: {
           standard: 'Use W A S D to walk. W moves up, S moves down, A moves left and D moves right.',
-          simple: 'Press W, A, S or D. You will walk.',
+          simple: 'Press W, A, S or D. You will walk.', touch: { standard: 'Put your left thumb anywhere on the left side of the screen and slide it. You walk the way you slide.', simple: 'Slide your left thumb on the left side. You will walk.' },
         },
         keys: ['W', 'A', 'S', 'D'],
         task: { type: 'press', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'] },
-        hint: { standard: 'Press any of the W, A, S or D keys.', simple: 'Try the W key.' },
+        hint: { standard: 'Press any of the W, A, S or D keys.', simple: 'Try the W key.', touch: { standard: 'Touch the left side of the screen and slide your thumb.', simple: 'Slide your left thumb.' } },
       },
       {
         title: { standard: 'Reach the rings', simple: 'Find the rings' },
@@ -44,14 +44,14 @@ export const TUTORIAL_LESSONS = [
     summary: { standard: 'Hit the training dummy.', simple: 'Hit the dummy.' },
     steps: [
       {
-        title: { standard: 'Aim and attack', simple: 'Attack' },
+        title: { standard: 'Target and attack', simple: 'Attack' },
         text: {
-          standard: 'Point the mouse at the dummy and press left mouse to attack with your {weapon}.',
-          simple: 'Point at the dummy. Click the left mouse button.',
+          standard: 'Walk up to the dummy until brackets close around it: it is now your [[target]]. Press left mouse and your {weapon} aims at it by itself.',
+          simple: 'Walk to the dummy. See the brackets? Click the left mouse button.',
         },
         keys: ['LMB'],
         task: { type: 'press', codes: ['Mouse0'] },
-        hint: { standard: 'Click the left mouse button while pointing at the dummy.', simple: 'Click the left mouse button.' },
+        hint: { standard: 'Walk up to the dummy and click the left mouse button.', simple: 'Click the left mouse button.' },
       },
       {
         title: { standard: 'Keep hitting', simple: 'Hit it more' },
@@ -319,13 +319,13 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Your first class skill', simple: 'Special skill' },
         text: {
           standard: 'At level {secondUpgradeLevel} a [[class upgrade]] gives you a [[class skill]] on {skillKey}. Try {skillName}, from the {skillPath} path. {skillText}',
-          simple: 'This is {skillName}. Point at the dummy and press {skillKey}.',
+          simple: 'This is {skillName}. Walk to the dummy and press {skillKey}.',
         },
         keys: ['E'],
         branch: 0,
         dummyAttack: false,
         task: { type: 'skillUse' },
-        hint: { standard: 'Point at the dummy and press {skillKey}.', simple: 'Press {skillKey}.' },
+        hint: { standard: 'Walk up to the dummy and press {skillKey}.', simple: 'Press {skillKey}.' },
       },
       {
         title: { standard: 'Wait for the cooldown', simple: 'Wait for it' },
@@ -355,14 +355,14 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Your ultimate', simple: 'The biggest skill' },
         text: {
           standard: 'The final class, from level {finalLevel}, gives you an [[ultimate]] on {ultimateKey}. This is {ultimateName}, from the {finalName}. Hits, parries and perfect dodges charge it in a run. It is full now, so use it on the dummy.',
-          simple: 'This is {ultimateName}. Point at the dummy and press {ultimateKey}.',
+          simple: 'This is {ultimateName}. Walk to the dummy and press {ultimateKey}.',
         },
         keys: ['Q'],
         branch: 0,
         stage: 3,
         dummyAttack: false,
         task: { type: 'ultimateUse' },
-        hint: { standard: 'Point at the dummy and press {ultimateKey}.', simple: 'Press {ultimateKey}.' },
+        hint: { standard: 'Walk up to the dummy and press {ultimateKey}.', simple: 'Press {ultimateKey}.' },
       },
     ],
   },
@@ -407,7 +407,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Choose how far to go', simple: 'Pick a level' },
         text: {
           standard: 'Raise the [[target level]] with +, Max or the mouse wheel, and the page picks the materials, largest first. Click a material to add one, right-click to remove one. Exp left over is kept as [[level progress]] for the next level.',
-          simple: 'Press + or Max to go higher. Extra exp is kept.',
+          simple: 'Press + or Max to go higher. Extra exp is kept.', touch: { standard: 'Raise the [[target level]] with + or Max, and the page picks the materials, largest first. Tap a material to add one, and Take one back to remove it. Exp left over is kept as [[level progress]] for the next level.', simple: 'Press + or Max to go higher. Extra exp is kept.' },
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -472,7 +472,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Legend corners', simple: 'Find the corners' },
         text: {
           standard: 'In a run, the minimap at the top left shows the area around you, and {mapKey} opens the whole map. Here it is. [[Legends|legend]] live only in its four corners: click each corner to find them.',
-          simple: 'This is the whole map. In a run, press {mapKey} to see it. Strong enemies hide in corners. Click each corner.',
+          simple: 'This is the whole map. In a run, press {mapKey} to see it. Strong enemies hide in corners. Click each corner.', touch: { standard: 'In a run, the minimap at the top left shows the area around you. Tap it to open the whole map. Here it is. [[Legends|legend]] live only in its four corners: tap each corner to find them.', simple: 'This is the whole map. In a run, tap the small map to see it. Strong enemies hide in corners. Tap each corner.' },
         },
         keys: ['LMB'],
         mapPreview: true,
@@ -512,7 +512,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'The lock', simple: 'The door locks' },
         text: {
           standard: 'Once inside, the door seals behind you and only opens when {bossName} falls. Press Ready to watch {bossName} arrive, or Enter during the intro to skip it. This is only a preview: there is no fight.',
-          simple: 'The door locks behind you. Press Ready to meet the boss.',
+          simple: 'The door locks behind you. Press Ready to meet the boss.', touch: { standard: 'Once inside, the door seals behind you and only opens when {bossName} falls. Press Ready to watch {bossName} arrive. Tap the bottom right corner during the intro to skip it. This is only a preview: there is no fight.', simple: 'The door locks behind you. Press Ready to meet the boss.' },
         },
         keys: [],
         scene: 'bossRoom',
@@ -545,7 +545,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Save slots', simple: 'Saving' },
         text: {
           standard: 'You have {slotCount} save slots. The game saves when you level up, beat {bossName}, or close the page. Esc, then Save and exit, saves too. Each slot also remembers which guide tips you have seen, so a tip never shows twice.',
-          simple: 'The game saves by itself. It saves when you level up.',
+          simple: 'The game saves by itself. It saves when you level up.', touch: { standard: 'You have {slotCount} save slots. The game saves when you level up, beat {bossName}, or close the page. The pause button, then Save & Exit, saves too. Each slot also remembers which guide tips you have seen, so a tip never shows twice.', simple: 'The game saves by itself when you level up. Pause, then Save & Exit, saves too.' },
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -689,7 +689,7 @@ export const TUTORIAL_EXHIBITS = {
 
 export const TUTORIAL_HEAVY = {
   melee: { effect: 'You dash forward with a huge swing.', effectSimple: 'You swing very hard.' },
-  ranged: { effect: 'A huge arrow flies out and can [[pierce]].', effectSimple: 'You shoot a huge arrow.' },
+  ranged: { effect: 'A huge arrow flies to your cursor and can [[pierce]].', effectSimple: 'You shoot a huge arrow.' },
   katana: { effect: 'You draw your blade in one wide cut.', effectSimple: 'You cut everything in front of you.' },
   scythe: { effect: 'You swing your scythe with all your weight.', effectSimple: 'You swing very hard.' },
   mage: { effect: 'A burst goes off at your cursor. Every bolt that hit left a [[mark]], and each mark adds x{perMark} damage.', effectSimple: 'You make a blast. Enemies you shot first take much more.' },
@@ -768,16 +768,15 @@ export const TUTORIAL_UI = {
   doneNext: { standard: 'Done! Press Next or Enter when ready.', simple: 'Done! Press Next.' },
   skip: { standard: 'Skip step', simple: 'Skip' },
   replay: { standard: 'Replay', simple: 'Replay' },
-  escToLeave: { standard: 'Esc to leave', simple: 'Esc to leave' },
+  escToLeave: { standard: 'Esc to leave', simple: 'Esc to leave', touch: { standard: 'Pause button to leave', simple: 'Pause to leave' } },
   goodJob: { standard: 'Good job!', simple: 'Good job!' },
   lessonComplete: { standard: 'Lesson complete!', simple: 'You did it!' },
   stepOf: { standard: 'Step {step} of {steps}', simple: 'Step {step} of {steps}' },
   lessonOf: { standard: 'Lesson {number}', simple: 'Lesson {number}' },
-  dummyAuto: { standard: 'Dummy: Auto', simple: 'Dummy: Auto' },
-  dummyManual: { standard: 'Dummy: Manual (Q)', simple: 'Dummy: Press Q' },
+  dummyAuto: { standard: 'Auto dummy', simple: 'Auto dummy' },
+  dummyManual: { standard: 'Auto (Q hits)', simple: 'Auto (press Q)', touch: { standard: 'Auto dummy', simple: 'Auto dummy' } },
   speed: { standard: 'Speed: {speed}x', simple: 'Speed: {speed}x' },
-  timingOn: { standard: 'Timing: On', simple: 'Timing: On' },
-  timingOff: { standard: 'Timing: Off', simple: 'Timing: Off' },
+  timing: { standard: 'Timing', simple: 'Timing' },
   resetRoom: { standard: 'Reset room', simple: 'Reset room' },
   dashThrough: { standard: 'Dash through it!', simple: 'Dash, do not walk!' },
 };

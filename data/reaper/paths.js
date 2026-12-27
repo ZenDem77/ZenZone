@@ -12,6 +12,10 @@ const SKILL = {
   text: {
     standard: 'Costs HP. Two clicks, then E twice: a wound, +{bonusPct}% damage from you for {lasts}s. Three clicks, then E three times: heavy cuts.',
     simple: 'Costs HP. Click twice, then E twice to wound. Click three times, then E three times to hit hard.',
+    touch: {
+      standard: 'Costs HP. Two taps, then skill twice: a wound, +{bonusPct}% damage from you for {lasts}s. Three taps, then skill three times: heavy cuts.',
+      simple: 'Costs HP. Tap twice, then skill twice to wound. Tap three times, then skill three times to hit hard.',
+    },
   },
   cooldown: 0,
   bonus: 0.2,

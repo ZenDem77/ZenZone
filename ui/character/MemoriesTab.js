@@ -7,6 +7,7 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { PageNote } from '../PageNote.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 const IDS = Object.keys(MEMORIES_TEXT.names);
 
@@ -87,6 +88,7 @@ export class MemoriesTab extends CharacterTab {
       this.renderList(ctx, rect, tutorialProgress.simpleMode);
       return;
     }
+    IDS.forEach((id, index) => TouchTargets.add(this.rowRect(rect, index)));
     IDS.forEach((id, index) => this.renderRow(ctx, this.rowRect(rect, index), id, MemoriesTab.seen(id, run), pick));
     if (count === 0) return;
     const { text } = this.settings;

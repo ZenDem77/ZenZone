@@ -15,6 +15,7 @@ export class DropSystem {
 
   clear() {
     this.drops = [];
+    this.mergeIn = 0;
     this.combo = { count: 0, at: -Infinity };
   }
 
@@ -122,7 +123,11 @@ export class DropSystem {
   update(dt, player, world) {
     this.drops.forEach((drop) => this.updateDrop(drop, dt, world));
     if (player?.alive) this.collect(dt, player, world);
-    this.merge();
+    this.mergeIn -= dt;
+    if (this.mergeIn <= 0) {
+      this.mergeIn = CONFIG.itemDrops.mergeEvery;
+      this.merge();
+    }
     this.drops = this.drops.filter((drop) => drop.alive);
   }
 
@@ -200,7 +205,10 @@ export class DropSystem {
     }
   }
 
-  render(ctx) {
-    this.drops.forEach((drop) => drop.render(ctx));
+  render(ctx, { left, top, right, bottom }) {
+    const { viewMargin } = CONFIG.itemDrops;
+    this.drops
+      .filter(({ x, y }) => x > left - viewMargin && x < right + viewMargin && y > top - viewMargin && y < bottom + viewMargin)
+      .forEach((drop) => drop.render(ctx));
   }
 }

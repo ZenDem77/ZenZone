@@ -1,3 +1,5 @@
+import { AIM_TEXT } from './targetLock.js';
+import { TutorialText } from '../tutorial/TutorialText.js';
 import { CONFIG } from './config.js';
 import { BEASTS } from './beasts.js';
 import { PathText } from '../ui/character/PathText.js';
@@ -22,7 +24,7 @@ const CARDS = {
   scythe: REAPER_CARDS,
   mage: MAGE_CARDS,
   melee: ({ attack }) => ({
-    attack: { title: 'Sword swing', description: 'Sweep your sword in an arc toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
+    attack: { title: 'Sword swing', description: 'Sweep your sword in an arc at your target.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },
     heavy: (heavy) => ({ description: 'Hold to charge, release to dash forward and strike.', stats: heavyStats(heavy, 'Dash range') }),
     defend: {
       title: 'Parry',
@@ -31,15 +33,15 @@ const CARDS = {
     },
   }),
   ranged: ({ attack, skill }) => ({
-    attack: { title: 'Bow shot', description: 'Fire an arrow toward the cursor.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Range', pixels(attack.arrow.arrowMaxRange)]] },
-    heavy: (heavy) => ({ description: 'Hold to charge, release an arrow that pierces enemies.', stats: heavyStats(heavy, 'Range') }),
+    attack: { title: 'Bow shot', description: 'Fire an arrow at your target.', stats: [['Damage', times(CONFIG.damage.multipliers.normal)], ['Range', pixels(attack.arrow.arrowMaxRange)]] },
+    heavy: (heavy) => ({ description: 'Hold to charge, release a piercing arrow toward the cursor.', stats: heavyStats(heavy, 'Range') }),
     defend: evade(skill),
   }),
   summon: ({ attack, skill }) => ({
-    attack: { title: 'Bell bolt', description: 'Fire a ringing bolt. Your beasts attack whatever it hits.', stats: [['Damage', times(attack.bolt.multiplier)], ['Range', pixels(attack.bolt.range)]] },
+    attack: { title: 'Bell bolt', description: 'Fire a ringing bolt at your target. Your beasts attack whatever it hits.', stats: [['Damage', times(attack.bolt.multiplier)], ['Range', pixels(attack.bolt.range)]] },
     heavy: (heavy, guardian) => (guardian
       ? { title: 'Command', description: 'Hold to charge, release to send your bear to slam the cursor.', stats: [['Full charge', seconds(heavy.chargeTime)], ['Slam', `${times(heavy.maxMultiplier)} in ${pixels(heavy.radius)}`], ['Range', pixels(heavy.range)]] }
-      : { title: 'Call', description: 'Hold, then release to call a wolf that pounces and stays to fight.', stats: [['Pounce', `${times(heavy.maxMultiplier)} in ${pixels(heavy.radius)}`], ['Wolf', `${times(BEASTS.wolf.strike.multiplier)} for ${seconds(heavy.life.max)}`], ['Range', pixels(heavy.range)]] }),
+      : { title: 'Call', description: 'Hold, then release to call a wolf that pounces on the cursor.', stats: [['Pounce', `${times(heavy.maxMultiplier)} in ${pixels(heavy.radius)}`], ['Wolf', `${times(BEASTS.wolf.strike.multiplier)} for ${seconds(heavy.life.max)}`], ['Range', pixels(heavy.range)]] }),
     defend: evade(skill),
   }),
 };
@@ -49,7 +51,7 @@ export function skillCards(player, simple = false) {
   const { dash, heal } = CONFIG;
   const cards = CARDS[classDef.id](classDef);
   const heavy = player.heavy.settings;
-  const ability = (slot, source) => (source ? [{ slot, title: source.settings.name, cooldown: source.settings.cooldown > 0 ? seconds(source.settings.cooldown) : 'None', description: PathText.describe(source.settings, classDef, simple), stats: [] }] : []);
+  const ability = (slot, source) => (source ? [{ slot, title: source.settings.name, cooldown: `${source.settings.cooldown > 0 ? seconds(source.settings.cooldown) : 'None'}${source.settings.aimed ? ` · ${TutorialText.pick(AIM_TEXT.card, simple)}` : ''}`, description: PathText.describe(source.settings, classDef, simple), stats: [] }] : []);
   return [
     { slot: 'attack', cooldown: seconds(player.stat('attackSpeed')), ...(typeof cards.attack === 'function' ? cards.attack(heavy) : cards.attack) },
     { slot: 'heavy', title: 'Heavy attack', cooldown: heavy.cooldown > 0 ? seconds(heavy.cooldown) : 'None', ...cards.heavy(heavy, Boolean(player.beasts?.guardian)) },

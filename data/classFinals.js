@@ -52,7 +52,7 @@ export const CLASS_FINALS = {
       name: 'Last Dawn',
       kind: 'Offense, defense',
       text: {
-        standard: 'A sword of light falls on the cursor for x{multiplier} damage within {radius}px. You gain a shield worth {shieldSharePct}% of your max HP for {duration}s.',
+        standard: 'A sword of light falls on your target for x{multiplier} damage within {radius}px. You gain a shield worth {shieldSharePct}% of your max HP for {duration}s.',
         simple: 'A giant sword falls on enemies. You get a big shield.',
       },
       chargeHits: 41.5,
@@ -139,6 +139,7 @@ export const CLASS_FINALS = {
       chargeHits: 52,
       cooldown: 30,
       multiplier: 10,
+      aimed: true,
       length: 1100,
       width: 150,
       vulnerable: 0.2,
@@ -172,9 +173,10 @@ export const CLASS_FINALS = {
       name: 'Eye of the Storm',
       kind: 'Control, buff',
       text: {
-        standard: 'Wind drags enemies within {radius}px of the cursor together, then cuts them for x{multiplier} damage. You move {speedBonusPct}% faster for {duration}s.',
+        standard: 'Wind drags enemies within {radius}px of your target together, then cuts them for x{multiplier} damage. You move {speedBonusPct}% faster for {duration}s.',
         simple: 'Wind pulls enemies together and cuts them. Then you run faster.',
       },
+      aimed: true,
       chargeHits: 56.5,
       cooldown: 30,
       multiplier: 10,

@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { WEATHER_BOX } from '../data/weather.js';
+import { Smoothness } from '../systems/Smoothness.js';
 import { SeededRandom } from './SeededRandom.js';
 
 export class WeatherRenderer {
@@ -33,9 +34,11 @@ export class WeatherRenderer {
   falling(entry, view, speedX, speedY) {
     const { width, height } = WEATHER_BOX;
     const { time } = this.system;
-    return this.particles.get(entry)
+    const even = entry.biome ? entry.biome.cover(view) === 'inside' : this.system.map.biomes.every((biome) => biome.cover(view) === 'none');
+    const particles = this.particles.get(entry);
+    return particles.slice(0, Math.ceil(particles.length * Smoothness.look.weather))
       .map((particle) => ({ particle, ...this.place(particle.x * width + speedX(particle) * time, particle.y * height + speedY(particle) * time, view) }))
-      .filter(({ particle, x, y }) => particle.rank < this.system.strength(entry, { x, y }));
+      .filter(({ particle, x, y }) => particle.rank < (even ? entry.level : this.system.strength(entry, { x, y })));
   }
 
   render(ctx, view, cue) {

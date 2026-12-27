@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Smoothness } from '../systems/Smoothness.js';
 import { PictureShelf } from './PictureShelf.js';
 
 export class WaterSurface {
@@ -73,10 +74,11 @@ export class WaterSurface {
     this.pond.trace(ctx, 0);
     ctx.clip();
     this.renderCaustics(ctx, time);
-    this.renderGlints(ctx, time);
+    const { glitter } = Smoothness.look;
+    if (glitter) this.renderGlints(ctx, time);
     this.renderFoam(ctx, time);
     ctx.restore();
-    this.renderSparkles(ctx, time);
+    if (glitter) this.renderSparkles(ctx, time);
   }
 
   paintStillCaustics(ctx) {

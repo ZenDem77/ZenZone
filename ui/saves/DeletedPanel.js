@@ -8,6 +8,7 @@ import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
 import { SaveLabel } from './SaveLabel.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 export class DeletedPanel {
   constructor() {
@@ -73,6 +74,7 @@ export class DeletedPanel {
     const { width, height, padding, title, hint, button, row } = this.settings;
     const pick = (entry, values) => TutorialText.pick(entry, simple, values);
     const centerX = CONFIG.canvas.width / 2;
+    TouchTargets.clear();
     ctx.save();
     ctx.fillStyle = theme.pauseDim;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);

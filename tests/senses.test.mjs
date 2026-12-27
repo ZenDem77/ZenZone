@@ -84,7 +84,8 @@ test('Zanshin reads one enemy at a time, and the aimed one wins a tie', () => {
     const setup = arena(DUELIST);
     const first = live(setup, 90);
     const second = live(setup, -90, 0, 'gold');
-    aim(setup, aimed === 'first' ? 300 : -300);
+    setup.player.lock.take(aimed === 'first' ? first : second);
+    aim(setup, 300);
     for (const enemy of [first, second]) Object.assign(enemy, { attackStyle: 'lunge' });
     first.brain.attack(setup.state, true);
     second.brain.attack(setup.state, true);

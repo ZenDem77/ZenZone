@@ -8,6 +8,8 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { UiSounds } from '../UiSounds.js';
 import { Inventory } from '../../systems/Inventory.js';
 import { CharacterTab } from './CharacterTab.js';
+import { TouchWords } from '../../tutorial/TouchWords.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 export class InventoryTab extends CharacterTab {
   constructor(definition) {
@@ -168,6 +170,7 @@ export class InventoryTab extends CharacterTab {
     const grid = this.grid(rect);
     this.scroll = Math.min(this.scroll, this.maxScroll(grid, entries.length));
     this.renderGrid(ctx, grid, entries);
+    entries.map((_, index) => this.slotRect(grid, index)).filter(({ y, size }) => y >= grid.y - size / 2 && y + size / 2 <= grid.y + grid.height).forEach(({ x, y, size }) => TouchTargets.add({ x, y: Math.max(y, grid.y), width: size, height: Math.min(y + size, grid.y + grid.height) - Math.max(y, grid.y) }));
     const { text } = this.settings;
     const hint = entries.length === 0 ? this.layout.emptyText : this.layout.spendHint;
     this.text(ctx, hint, rect.x + rect.width / 2, rect.y + rect.height - 8, { size: text.small, color: text.muted, align: 'center' });
@@ -265,7 +268,7 @@ export class InventoryTab extends CharacterTab {
     this.text(ctx, item.name, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine, { bold: true, color: ink });
     if (item.type !== 'material') {
       const rarity = Inventory.isLimited(item) ? `${RARITIES[item.rarity].name} · ${this.limitText(item, state)}` : RARITIES[item.rarity].name;
-      [rarity, ...item.lines, item.hint].forEach((line, index, lines) => {
+      [rarity, ...item.lines, TouchWords.say(item.hint)].forEach((line, index, lines) => {
         const color = index === 0 ? text.muted : index === lines.length - 1 ? text.accent : text.color;
         this.text(ctx, line, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * (index + 1), { size: text.small, color });
       });

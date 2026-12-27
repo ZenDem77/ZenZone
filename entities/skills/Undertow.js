@@ -12,10 +12,14 @@ export class Undertow extends ClassSkill {
     this.pool = null;
   }
 
+  aimShape(world) {
+    const { castRange, radius } = this.settings;
+    return { ...this.player.castPoint(castRange, world), radius };
+  }
+
   activate(clock, world) {
     const { player, settings } = this;
-    const distance = Math.min(settings.castRange, Math.hypot(player.aimPoint.x - player.x, player.aimPoint.y - player.y));
-    this.open({ ...player.pointAhead(distance, world), done: 0 }, clock, settings.duration);
+    this.open({ ...player.castPoint(settings.castRange, world), done: 0 }, clock, settings.duration);
     world.effects.ring(player.x, player.y, settings.color, settings.ring);
     world.sound('undertow', { at: this.pool });
   }

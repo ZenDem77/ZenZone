@@ -14,6 +14,7 @@ import { TimingBar } from '../TimingBar.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { ComboPage } from './ComboPage.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 const inside = ({ x, y, width, height }, point) => point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
 
@@ -181,6 +182,14 @@ export class ScrollTab extends CharacterTab {
     ctx.restore();
     if (!this.isList) this.renderGoal(ctx, layout, context.player, run.scroll, simple);
     this.renderFoot(ctx, layout, context, simple);
+    this.markTargets(layout);
+  }
+
+  markTargets({ signs, back, next, practice }) {
+    signs.forEach(({ x, y }) => TouchTargets.circle(x, y, SCROLL_PAGE.signs.hit));
+    if (this.pageIndex > 0) TouchTargets.add(back);
+    if (this.pageIndex < this.chapter.pages.length - 1) TouchTargets.add(next);
+    if (!this.isList) TouchTargets.add(practice);
   }
 
   renderLesson(ctx, layout, player, simple) {

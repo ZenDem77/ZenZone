@@ -3,6 +3,10 @@ const row = (rank, name, keys, standard, simple) => ({ rank, name, keys, text: {
 const note = {
   standard: 'Mouse: click. Mouse with drops: hold. The number is the total damage to one enemy, without wounds. Others around it take less.',
   simple: 'Mouse: click. Mouse with drops: hold. A bigger number hits harder.',
+  touch: {
+    standard: 'Scythe: tap attack. Scythe with drops: hold it. Square: skill button. The number is the total damage to one enemy, without wounds. Others around it take less.',
+    simple: 'Scythe: tap attack. With drops: hold. Square: skill button. A bigger number hits harder.',
+  },
 };
 const text = { standard: 'Try the combos from the list. The dummy does not hit back.', simple: 'Try the combos from the list.' };
 const page = (...rows) => ({ note, text, rows });

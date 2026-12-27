@@ -105,7 +105,7 @@ export class MercyWait {
       world.sound('holdBack');
       return;
     }
-    const calm = { mouse: input.mouse, isDown: (key) => MOVES.includes(key) && input.isDown(key), wasPressed: () => null };
+    const calm = { mouse: input.mouse, stick: input.stick, hand: input.hand, isDown: (key) => MOVES.includes(key) && input.isDown(key), wasPressed: () => null };
     player.update(dt, world.game.clock, calm, world.camera.screenToWorld(input.mouse), world);
     world.separatePlayer(world.game.clock);
     world.companion.puppet = { mood: 'scene', x: player.x + 34, y: player.y - COMPANION.follow.lift, look: boss, face: 'sad', ease: 4 };

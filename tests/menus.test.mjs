@@ -5,6 +5,7 @@ import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
 import { PORTAL_DIVE } from '../data/menuScene.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { change } from './helpers/settings.mjs';
 
 const click = (game, target) => {
   Object.assign(game.input.mouse, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
@@ -186,11 +187,13 @@ test('menu settings change volume, comfort and Simple Mode and are saved', () =>
   const game = saved();
   click(game, game.currentState.entry('settings').button);
   const { settingsPanel } = game.currentState;
-  click(game, settingsPanel.comfortControl.flashButton);
-  click(game, settingsPanel.simpleButton);
+  change(game, settingsPanel, 'flashes');
+  change(game, settingsPanel, 'simple');
   assert.equal(SaveSystem.loadSettings().reduceFlashes, true);
   assert.equal(SaveSystem.loadTutorialProgress().simpleMode, true);
-  click(game, settingsPanel.comfortControl.flashButton);
+  change(game, settingsPanel, 'volume', 0.4);
+  assert.equal(SaveSystem.loadSettings().volume, 0.4);
+  change(game, settingsPanel, 'flashes');
   click(game, settingsPanel.doneButton);
   assert.equal(settingsPanel.active, false);
 });

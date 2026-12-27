@@ -1,4 +1,8 @@
 import { CONFIG } from '../data/config.js';
+import { TOUCH } from '../data/touch.js';
+import { PictureShelf } from '../render/PictureShelf.js';
+import { Smoothness } from '../systems/Smoothness.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { MapIcons } from './MapIcons.js';
 import { OutlinedText } from './OutlinedText.js';
 
@@ -11,6 +15,8 @@ export class Minimap {
     this.centerY = settings.margin + this.radius;
     this.scale = settings.diameter / (viewWidth * settings.minimapViewScale);
     this.worldRadius = this.radius / this.scale;
+    this.shelf = new PictureShelf();
+    this.age = 0;
   }
 
   contains(point) {
@@ -33,7 +39,29 @@ export class Minimap {
     return this.isInside(point, this.settings.entranceSize) ? point : null;
   }
 
-  render(ctx, { player, enemies, map, markers, pin, mouse }) {
+  render(ctx, view) {
+    const { minimapEvery } = Smoothness.look;
+    if (minimapEvery === 1) {
+      this.paint(ctx, view());
+      return;
+    }
+    const picture = this.shelf.take('picture', () => this.createPicture());
+    if (this.age % minimapEvery === 0) {
+      const own = picture.getContext('2d');
+      own.clearRect(0, 0, picture.width, picture.height);
+      this.paint(own, view());
+    }
+    this.age++;
+    ctx.drawImage(picture, 0, 0);
+  }
+
+  createPicture() {
+    this.age = 0;
+    const { width, height } = this.settings.picture;
+    return Object.assign(document.createElement('canvas'), { width, height });
+  }
+
+  paint(ctx, { player, enemies, map, markers, pin, mouse }) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(this.centerX, this.centerY, this.radius, 0, Math.PI * 2);
@@ -41,7 +69,7 @@ export class Minimap {
     ctx.fillStyle = map.look.map.rim;
     ctx.fillRect(this.centerX - this.radius, this.centerY - this.radius, this.radius * 2, this.radius * 2);
     const corner = this.toScreen(player, 0, 0);
-    map.image.draw(ctx, corner.x, corner.y, this.scale);
+    map.image.drawSmall(ctx, corner.x, corner.y, this.scale, { left: this.centerX - this.radius, top: this.centerY - this.radius, size: this.radius * 2 });
     this.renderGaze(ctx, player);
     const reaching = (marker) => ['entrance', 'gate', 'chime'].includes(marker.type) || marker.tracked === true;
     markers.filter((marker) => !reaching(marker)).forEach((marker) => this.renderMarker(ctx, player, marker, this.settings.markerSize));
@@ -120,7 +148,7 @@ export class Minimap {
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    OutlinedText.render(ctx, keyHint.text, this.centerX, this.centerY + this.radius + keyHint.offset, keyHint.size);
+    OutlinedText.render(ctx, TouchMode.on ? TOUCH.map : keyHint.text, this.centerX, this.centerY + this.radius + keyHint.offset, keyHint.size);
     ctx.restore();
   }
 }

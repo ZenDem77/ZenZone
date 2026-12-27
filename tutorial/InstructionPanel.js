@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { KeyCap } from './KeyCap.js';
 import { RichText } from './RichText.js';
+import { TouchWords } from './TouchWords.js';
 import { LessonControls } from './LessonControls.js';
 
 export class InstructionPanel {
@@ -51,7 +52,7 @@ export class InstructionPanel {
     const lineHeight = content.textSize * lineGap;
     const keysHeight = content.keys.length ? CONFIG.tutorial.keyCap.size + 12 : 0;
     const progressHeight = content.progress ? 26 : 0;
-    const height = padding + 18 + 30 + lines.length * lineHeight + 8 + keysHeight + progressHeight + CONFIG.tutorial.controls.height + padding;
+    const height = padding + 18 + 30 + lines.length * lineHeight + 8 + keysHeight + progressHeight + LessonControls.settings.height + padding;
     return { text, lines, lineHeight, height };
   }
 
@@ -103,12 +104,13 @@ export class InstructionPanel {
 
   renderKeys(ctx, content, centerX, centerY) {
     const { gap, flashDuration } = CONFIG.tutorial.keyCap;
-    const widths = content.keys.map((label) => KeyCap.width(ctx, label));
+    const caps = TouchWords.caps(content.keys);
+    const widths = caps.map(({ label }) => KeyCap.width(ctx, label));
     const total = widths.reduce((sum, value) => sum + value, 0) + gap * (widths.length - 1);
     let x = centerX - total / 2;
-    content.keys.forEach((label, index) => {
+    caps.forEach(({ label, keys }, index) => {
       const keyX = x + widths[index] / 2;
-      const flashing = this.time - (this.keyPresses.get(label) ?? -Infinity) < flashDuration;
+      const flashing = keys.some((key) => this.time - (this.keyPresses.get(key) ?? -Infinity) < flashDuration);
       KeyCap.render(ctx, keyX, centerY, label, { pending: content.pending, time: this.time, flashing });
       this.keyCenters.push({ x: keyX, y: centerY - CONFIG.tutorial.keyCap.size / 2 });
       x += widths[index] + gap;

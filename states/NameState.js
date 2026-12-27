@@ -19,6 +19,10 @@ export class NameState extends State {
     return CONFIG.audio.ambience.menu;
   }
 
+  get textEntry() {
+    return this.prompt.active ? this.prompt.entry : null;
+  }
+
   enter({ classId, slot }) {
     this.classId = classId;
     this.slot = slot;

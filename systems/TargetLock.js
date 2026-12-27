@@ -1,9 +1,9 @@
-import { TARGET_LOCK } from '../data/reaper/combat.js';
+import { TOUCH } from '../data/touch.js';
 
 const TAU = Math.PI * 2;
 
 export class TargetLock {
-  constructor(settings = TARGET_LOCK) {
+  constructor(settings) {
     this.settings = settings;
     this.reset();
   }
@@ -16,6 +16,9 @@ export class TargetLock {
     this.turn = 0;
     this.full = 0;
     this.fullFor = 0;
+    this.last = null;
+    this.velocity = { x: 0, y: 0 };
+    this.hiddenSince = null;
   }
 
   static gap(player, enemy) {
@@ -27,15 +30,76 @@ export class TargetLock {
   }
 
   update(player, point, world, clock) {
-    const { leave } = this.settings;
+    const leave = this.settings.leave + player.extraReach;
     if (this.target && (!TargetLock.canTake(this.target) || !world.enemies.includes(this.target) || TargetLock.gap(player, this.target) > leave)) this.target = null;
     const pointed = this.pointedOut(player, point, world, clock);
     if (pointed) this.take(pointed);
     else if (!this.target) this.take(this.choose(player, world));
+    else if (this.settings.sight) this.leaveHidden(player, world, clock);
+    if (this.settings.lead) this.track(clock);
+  }
+
+  static sees(player, enemy, world, { step, radius }) {
+    const distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    for (let along = step; along < distance - enemy.radius; along += step) {
+      const share = along / distance;
+      if (world.map.blocksCircle({ x: player.x + (enemy.x - player.x) * share, y: player.y + (enemy.y - player.y) * share, radius })) return false;
+    }
+    return true;
+  }
+
+  pick(player, point, world) {
+    const leave = this.settings.leave + player.extraReach;
+    const off = (enemy) => Math.hypot(enemy.x - point.x, enemy.y - point.y) - enemy.radius;
+    const near = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && off(enemy) <= TOUCH.pickSlack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0];
+    if (near) this.take(near);
+  }
+
+  leaveHidden(player, world, clock) {
+    const { sight } = this.settings;
+    if (this.pointed === this.target || TargetLock.sees(player, this.target, world, sight)) {
+      this.hiddenSince = null;
+      return;
+    }
+    this.hiddenSince ??= clock;
+    if (clock - this.hiddenSince < sight.hiddenFor) return;
+    const other = this.choose(player, world);
+    if (other && TargetLock.sees(player, other, world, sight)) this.take(other);
+  }
+
+  track(clock) {
+    const { target, last } = this;
+    if (!target) {
+      this.last = null;
+      return;
+    }
+    const passed = last ? clock - last.clock : 0;
+    if (last && passed <= 0) return;
+    if (last) {
+      const share = 1 - Math.exp(-this.settings.lead.rate * passed);
+      this.velocity.x += ((target.x - last.x) / passed - this.velocity.x) * share;
+      this.velocity.y += ((target.y - last.y) / passed - this.velocity.y) * share;
+    }
+    this.last = { x: target.x, y: target.y, clock };
+  }
+
+  aimSpot(player) {
+    const { target, velocity } = this;
+    const { lead } = this.settings;
+    if (!lead) return { x: target.x, y: target.y };
+    const time = player.shotTime(Math.hypot(target.x - player.x, target.y - player.y));
+    const wanted = Math.hypot(velocity.x, velocity.y) * time;
+    const scale = wanted > lead.most ? (time * lead.most) / wanted : time;
+    return { x: target.x + velocity.x * scale, y: target.y + velocity.y * scale };
   }
 
   pointedOut(player, point, world, clock) {
-    const { point: slack, pointFor, leave } = this.settings;
+    const { point: slack, pointFor } = this.settings;
+    const leave = this.settings.leave + player.extraReach;
+    if (!point) {
+      this.pointed = null;
+      return null;
+    }
     const off = (enemy) => Math.hypot(enemy.x - point.x, enemy.y - point.y) - enemy.radius;
     const under = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && off(enemy) <= slack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0] ?? null;
     if (under !== this.pointed) {
@@ -46,15 +110,19 @@ export class TargetLock {
   }
 
   choose(player, world) {
-    const { take, fighting } = this.settings;
+    const { fighting, sight } = this.settings;
+    const take = this.settings.take + player.extraReach;
     const near = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && TargetLock.gap(player, enemy) <= take);
-    const cost = (enemy) => TargetLock.gap(player, enemy) - (enemy.fearless ? take : 0) - (['windup', 'chasing', 'recovery', 'staggered', 'busy'].includes(enemy.state) ? fighting : 0);
+    const cost = (enemy) => TargetLock.gap(player, enemy) - (enemy.fearless ? take : 0) - (['windup', 'chasing', 'recovery', 'staggered', 'busy'].includes(enemy.state) ? fighting : 0) + (sight && !TargetLock.sees(player, enemy, world, sight) ? sight.hidden : 0);
     return near.reduce((best, enemy) => (best === null || cost(enemy) < cost(best) ? enemy : best), null);
   }
 
   take(enemy) {
     if (enemy === this.target) return;
     this.target = enemy;
+    this.last = null;
+    this.velocity = { x: 0, y: 0 };
+    this.hiddenSince = null;
     this.age = 0;
   }
 

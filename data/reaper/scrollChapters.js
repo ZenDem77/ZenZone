@@ -6,7 +6,7 @@ export const REAPER_CHAPTERS = [
     opens: 'swings',
     title: { standard: 'Swings', simple: 'Swings' },
     pages: [
-      { scene: 'swings', text: { standard: 'Two swings, then a third that goes all the way around. Your scythe turns to the marked enemy by itself.', simple: 'Attack three times. The third swing hits all around you.' } },
+      { scene: 'swings', text: { standard: 'Two swings, then a third that goes all the way around. Your scythe turns to your target by itself.', simple: 'Attack three times. The third swing hits all around you.' } },
       { scene: 'swingDash', text: { standard: 'Wait longer than {restart}s and you start over. Dash or block in between and you get {grace}s to go on.', simple: 'Do not wait too long. Dashing is fine, you can go on after it.' } },
     ],
     goal: { event: 'swings', count: 5, text: { standard: 'Land the third swing {count} times', simple: 'Hit with swing three, {count} times' } },
@@ -29,7 +29,7 @@ export const REAPER_CHAPTERS = [
     opens: 'full',
     title: { standard: 'Drink', simple: 'Drink' },
     pages: [
-      { scene: 'drinkCharge', bar: 'charge', text: { standard: 'Hold attack, then let go. You vanish and cut the marked enemy from every side.', simple: 'Hold attack, then let go. You vanish and cut many times.' } },
+      { scene: 'drinkCharge', bar: 'charge', text: { standard: 'Hold attack, then let go. You vanish and cut your target from every side.', simple: 'Hold attack, then let go. You vanish and cut many times.' } },
       { scene: 'drinkHalf', text: { standard: 'The three steps give {lowHits}, {halfHits} and {fullHits} cuts, and each reaches farther. Hold for the last one: it hits by far the hardest.', simple: 'Fill it up and hold until the end. The biggest one hits by far the hardest.' } },
       { scene: 'drinkHeal', bar: 'blood', text: { standard: 'Drink gives back the HP it uses up. Hit a wounded enemy with it and you heal {healPct}% more.', simple: 'You get your HP back. Wounded enemies give you a bit more.' } },
     ],
@@ -66,7 +66,7 @@ export const REAPER_CHAPTERS = [
     title: { standard: 'Butchery', simple: 'Butchery' },
     pages: [
       { scene: 'butchery', text: { standard: 'Three swings, then E three times. This is the hardest you can hit with a combo, and it costs the most blood.', simple: 'Attack three times, then press E three times. It hits very hard.' } },
-      { scene: 'butcheryDash', text: { standard: 'If something is coming, dash in the middle and go on where you stopped.', simple: 'You can dash in the middle, then go on.' } },
+      { scene: 'butcheryDash', text: { standard: 'If something is coming, dash in the middle and go on where you stopped. A cut that did not land yet is not lost, just press it again.', simple: 'You can dash in the middle, then go on.' } },
       { scene: 'hysterics', text: { standard: 'Every finished combo makes you {hastePct}% faster, up to {hasteMost} times. Leave one unfinished and it is gone.', simple: 'Finish your combos to get faster. If you stop in the middle, you lose it.' } },
       { scene: 'carve', text: { standard: 'Press E after one swing for a quick cut, and go on with the second swing. After a wound you start at the second swing too.', simple: 'Attack once, press E, then keep going. After a wound you need one swing less.' } },
       { scene: 'tired', text: { standard: 'Swinging on and on without E tires you: your swings hit {tiredPct}% weaker until you finish a combo. E alone is just a weak leap.', simple: 'Do not only click, and do not only press E. Mix them to hit hard.' } },
@@ -85,6 +85,8 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'paybackDodge', text: { standard: 'After a perfect dodge you need no swings. Press E twice within {grace}s and the wound is open.', simple: 'Dodge just in time, then press E twice. You do not have to attack first.' } },
       { scene: 'paybackHook', text: { standard: 'A hook opens the same door.', simple: 'It also works after a hook.' } },
+      { scene: 'counterStep', text: { standard: 'In the middle of a combo, a perfect dodge or a hook counts as a step. You need one E less.', simple: 'Dodge or hook in the middle of a combo, and you press E one time less.', touch: { standard: 'In the middle of a combo, a perfect dodge or a hook counts as a step. You need one press of the skill button less.', simple: 'Dodge or hook in the middle of a combo, and you press the skill button one time less.' } } },
+      { scene: 'comboSlip', text: { standard: 'A red hit costs you one step of your combo, a gold hit two. Go on from there.', simple: 'Red hits take one step from your combo. Gold hits take two.' } },
     ],
     goal: { event: 'payback', count: 3, text: { standard: 'Wound an enemy {count} times right after a dodge or a hook', simple: 'Dodge or hook, then press E twice, {count} times' } },
     yard: { attack: { types: ['red', 'gold'], style: 'slash' } },
@@ -152,7 +154,7 @@ export const REAPER_NOTES_TEXT = {
   name: { standard: 'Bandage Notes', simple: 'Bandage Notes' },
   practice: { standard: 'Training yard', simple: 'Practice' },
   fighting: { standard: 'Not while fighting', simple: 'Not while fighting' },
-  leave: { standard: 'Esc: back to the notes', simple: 'Esc: go back' },
+  leave: { standard: 'Esc: back to the notes', simple: 'Esc: go back', touch: { standard: 'Pause button: back to the notes', simple: 'Pause: go back' } },
 };
 
 export const REAPER_TIMING_TEXT = {

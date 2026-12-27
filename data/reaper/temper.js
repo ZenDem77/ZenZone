@@ -26,7 +26,3 @@ export const TEMPER = {
     ],
   },
 };
-
-export const TEMPER_TEXT = {
-  strong: { standard: 'Strong language: {state}', simple: 'Bad words: {state}' },
-};

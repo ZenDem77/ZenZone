@@ -48,6 +48,10 @@ export class SaveDetailState extends State {
     return CONFIG.audio.ambience.menu;
   }
 
+  get textEntry() {
+    return this.prompt.active ? this.prompt.entry : null;
+  }
+
   get buttons() {
     const watch = this.preview?.run.story.ended ? [this.watchButton] : [];
     return [this.backButton, this.renameButton, this.copyButton, this.deleteButton, ...watch, this.enterButton];

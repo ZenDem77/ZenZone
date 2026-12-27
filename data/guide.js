@@ -23,7 +23,7 @@ export const GUIDE_MOMENTS = [
         title: { standard: 'Moving', simple: 'Walking' },
         text: {
           standard: 'Walk with W A S D. W moves up, S down, A left and D right. Try it now.',
-          simple: 'Press W, A, S or D to walk. Try it now.',
+          simple: 'Press W, A, S or D to walk. Try it now.', touch: { standard: 'Put your left thumb on the left side of the screen and slide it to walk. The buttons on the right are your attacks. Try it now.', simple: 'Slide your left thumb on the left side to walk. Try it now.' },
         },
       },
     ],
@@ -44,8 +44,8 @@ export const GUIDE_MOMENTS = [
         target: 'attackIcon',
         title: { standard: 'Attacking', simple: 'Hitting' },
         text: {
-          standard: 'Point the mouse at the enemy and click left mouse to attack with your {weapon}. You can attack every {attackSpeed}s.',
-          simple: 'Point at the enemy. Click the left mouse button.',
+          standard: 'Brackets show your target. Click left mouse and your {weapon} aims at it by itself, every {attackSpeed}s. Point at another enemy to switch.',
+          simple: 'Brackets show who you hit. Click the left mouse button.',
         },
       },
     ],
@@ -115,7 +115,7 @@ export const GUIDE_MOMENTS = [
     pages: [
       {
         target: 'ring',
-        title: { standard: 'Gold attack', simple: 'Gold means Space' },
+        title: { standard: 'Gold attack', simple: 'Gold means Space', touch: { standard: 'Gold attack', simple: 'Gold means guard' } },
         text: {
           standard: 'A gold ring means a gold attack, the strongest kind. If it hits, it stuns you for {goldStun}s.',
           simple: 'Gold ring: the biggest hit.',
@@ -123,7 +123,7 @@ export const GUIDE_MOMENTS = [
       },
       {
         target: 'defendIcon',
-        title: { standard: 'Gold means {defendName}', simple: 'Press Space' },
+        title: { standard: 'Gold means {defendName}', simple: 'Press Space', touch: { standard: 'Gold means {defendName}', simple: 'Press guard' } },
         text: {
           standard: 'Press Space in the last {defendWindow}s before the hit, as the ring closes, to {defendName}. {defendEffect} Try it on this attack.',
           simple: 'Press Space when the ring closes. Try it now.',

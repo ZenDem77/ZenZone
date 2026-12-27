@@ -3,6 +3,7 @@ import { KATANA_ATTACK, KATANA_HEAVY, KATANA_PARRY, KATANA_STATS } from './comba
 import { KATANA_CLASS_COLOR } from './figure.js';
 import { KATANA_GLYPHS } from './glyphs.js';
 import { KATANA_PATHS } from './paths.js';
+import { TARGET_LOCK } from '../targetLock.js';
 import { KatanaPlayer } from '../../entities/KatanaPlayer.js';
 
 export const KATANA_CLASS = {
@@ -27,6 +28,7 @@ export const KATANA_CLASS = {
   attack: KATANA_ATTACK,
   skill: KATANA_PARRY,
   heavy: KATANA_HEAVY,
+  targetLock: TARGET_LOCK,
   skillGlyphs: KATANA_GLYPHS,
   paths: KATANA_PATHS,
   entity: KatanaPlayer,

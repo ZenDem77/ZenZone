@@ -207,7 +207,7 @@ The heavy attack lesson and the first-run guide must explain calling, since this
 
 ## 12. Phone version
 
-Follows GDD §16. A tap on Call or Rush picks the enemy you are fighting, then a boss, then the nearest. Hold and drag aims by hand. Trade Places needs no aim.
+Built in part on 2026-12-27 (GDD §6.5): bolts, Rush and Q aim by themselves, Call still goes to the cursor. Follows GDD §16. A tap on Call or Rush picks the enemy you are fighting, then a boss, then the nearest. Hold and drag aims by hand. Trade Places needs no aim.
 
 ## 13. What changes in the code
 

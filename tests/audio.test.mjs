@@ -57,7 +57,7 @@ const usedNames = () => {
   Object.values(AGONY_SCRIPT.heard).forEach(({ name }) => names.add(name));
   SCYTHE_HEAVY.phases.filter(({ end }) => end).forEach(({ end }) => names.add(end));
   SCYTHE_HEAVY.phases.forEach(({ sound, push, eye }) => [sound, push.sound, eye?.sound].filter(Boolean).forEach((name) => names.add(name)));
-  [...COMBO_SIGN.finish, COMBO_SIGN.drop, COMBO_SIGN.steps.sound, TEMPER.word, 'dreadShiver'].forEach((name) => names.add(name));
+  [...COMBO_SIGN.finish, COMBO_SIGN.drop, COMBO_SIGN.slip, COMBO_SIGN.counter, COMBO_SIGN.steps.sound, TEMPER.word, 'dreadShiver'].forEach((name) => names.add(name));
   const { full, quick, cut, home, last, open } = FLICKER_SCENE.cues;
   [...[...full, ...quick, cut, home].map(({ name }) => name), last, open].forEach((name) => names.add(name));
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));

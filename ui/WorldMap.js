@@ -14,6 +14,9 @@ import { MapIcons } from './MapIcons.js';
 import { OutlinedText } from './OutlinedText.js';
 import { TextFit } from './TextFit.js';
 import { UiSounds } from './UiSounds.js';
+import { TOUCH } from '../data/touch.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 
 export class WorldMap {
   constructor() {
@@ -144,18 +147,23 @@ export class WorldMap {
     this.keepInside();
   }
 
+  get slack() {
+    return TouchMode.on ? TOUCH.slop : this.settings.clickSlack;
+  }
+
   pan(input) {
+    if (input.pinching) this.drag = null;
     if (!this.drag) return;
     const { mouse } = input;
     if (!input.isDown('Mouse0')) {
-      if (this.drag.moved < this.settings.clickSlack) this.click(mouse);
+      if (this.drag.moved < this.slack) this.click(mouse);
       this.drag = null;
       return;
     }
     const dx = mouse.x - this.drag.x;
     const dy = mouse.y - this.drag.y;
     this.drag = { x: mouse.x, y: mouse.y, moved: this.drag.moved + Math.hypot(dx, dy) };
-    if (this.drag.moved < this.settings.clickSlack) return;
+    if (this.drag.moved < this.slack) return;
     this.center.x -= dx / this.zoom;
     this.center.y -= dy / this.zoom;
     this.keepInside();
@@ -203,6 +211,7 @@ export class WorldMap {
     const { fadeIn, backdrop } = this.settings;
     const { width, height } = CONFIG.canvas;
     const { map } = this.view;
+    TouchTargets.clear();
     ctx.save();
     ctx.globalAlpha = Math.min(1, this.age / fadeIn);
     ctx.fillStyle = map.look.map.rim;

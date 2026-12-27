@@ -1,14 +1,15 @@
 import { CONFIG } from '../data/config.js';
 import { ULTIMATE_TEXT } from '../data/ultimateText.js';
+import { SkillCluster } from './SkillCluster.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 
 export class UltimateHint {
-  constructor(width, height) {
-    const { offsetX, offsetY, size } = CONFIG.skillCluster.icons.ultimate;
-    this.x = width + offsetX;
-    this.y = height + offsetY;
-    this.radius = size / 2;
+  constructor() {
     this.reset();
+  }
+
+  get place() {
+    return SkillCluster.place('ultimate');
   }
 
   get settings() {
@@ -25,7 +26,8 @@ export class UltimateHint {
   }
 
   contains(mouse) {
-    return Math.hypot(mouse.x - this.x, mouse.y - this.y) <= this.radius;
+    const { x, y, radius } = this.place;
+    return Math.hypot(mouse.x - x, mouse.y - y) <= radius;
   }
 
   asked(input) {
@@ -57,11 +59,12 @@ export class UltimateHint {
     const { duration, fade, width, padding, gap, corner, lineHeight, titleSize, textSize, background, backgroundOpacity, outline, titleColor, textColor } = this.settings;
     const { font } = CONFIG.theme;
     const height = padding * 2 + lineHeight * (lines.length + 1);
-    const top = this.y - this.radius - gap - height;
+    const { x, y, radius } = this.place;
+    const top = y - radius - gap - height;
     ctx.save();
     ctx.globalAlpha *= Math.max(0, Math.min(1, this.age / fade, (duration - this.age) / fade));
     ctx.beginPath();
-    ctx.roundRect(this.x - width / 2, top, width, height, corner);
+    ctx.roundRect(x - width / 2, top, width, height, corner);
     ctx.save();
     ctx.globalAlpha *= backgroundOpacity;
     ctx.fillStyle = background;
@@ -74,10 +77,10 @@ export class UltimateHint {
     ctx.textBaseline = 'middle';
     ctx.font = `bold ${titleSize}px ${font}`;
     ctx.fillStyle = titleColor;
-    ctx.fillText(TutorialText.pick(this.noTarget ? ULTIMATE_TEXT.noTargetTitle : ULTIMATE_TEXT.title, simple), this.x, top + padding + lineHeight / 2);
+    ctx.fillText(TutorialText.pick(this.noTarget ? ULTIMATE_TEXT.noTargetTitle : ULTIMATE_TEXT.title, simple), x, top + padding + lineHeight / 2);
     ctx.font = `${textSize}px ${font}`;
     ctx.fillStyle = textColor;
-    lines.forEach((line, index) => ctx.fillText(line, this.x, top + padding + lineHeight * (index + 1.5)));
+    lines.forEach((line, index) => ctx.fillText(line, x, top + padding + lineHeight * (index + 1.5)));
     ctx.restore();
   }
 }

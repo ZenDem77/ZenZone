@@ -21,6 +21,25 @@ export class CasterPlayer extends EvadePlayer {
     return { range, cruise: cruiseDistance, radius, start, spawn: this.boltSpawn() };
   }
 
+  get shot() {
+    const { bolt } = this.attackConfig;
+    return this.captor ? { ...bolt, range: bolt.heldRange } : bolt;
+  }
+
+  get extraReach() {
+    const { bolt } = this.attackConfig;
+    return this.shot.range + this.shot.radius - bolt.range - bolt.radius;
+  }
+
+  shotTime(distance) {
+    const { range, speed } = this.shot;
+    return Math.min(range, Math.max(0, distance - this.attackConfig.bolt.start)) / speed;
+  }
+
+  castPoint(castRange, world) {
+    return this.pointAhead(Math.min(castRange, Math.hypot(this.aimPoint.x - this.x, this.aimPoint.y - this.y)), world);
+  }
+
   boltSpawn() {
     const { start } = this.attackConfig.bolt;
     return { x: this.x + Math.cos(this.aimAngle) * start, y: this.y + Math.sin(this.aimAngle) * start };
@@ -59,6 +78,7 @@ export class CasterPlayer extends EvadePlayer {
   }
 
   renderHeavyPreview(ctx, clock, world) {
+    super.renderHeavyPreview(ctx, clock, world);
     if (!this.heavy.charging) return;
     const { radius, preview, color } = this.heavy.settings;
     const point = this.landingPoint(world);

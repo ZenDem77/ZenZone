@@ -27,6 +27,12 @@ import { Comfort } from './systems/Comfort.js';
 import { SceneMode } from './systems/SceneMode.js';
 import { MusicSystem } from './systems/MusicSystem.js';
 import { AmbienceSystem } from './systems/AmbienceSystem.js';
+import { Smoothness } from './systems/Smoothness.js';
+import { TouchTargets } from './systems/TouchTargets.js';
+import { TouchZoom } from './systems/TouchZoom.js';
+import { TouchMode } from './systems/TouchMode.js';
+import { TouchHud } from './ui/TouchHud.js';
+import { TurnPhone } from './ui/TurnPhone.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
@@ -43,6 +49,7 @@ export class Game {
     this.canvas.width = CONFIG.canvas.width;
     this.canvas.height = CONFIG.canvas.height;
     this.sharpness = 1;
+    this.sharpnessAsked = 1;
 
     this.step = 1 / CONFIG.loop.updatesPerSecond;
     this.focused = true;
@@ -59,6 +66,12 @@ export class Game {
     this.updatedSinceRender = false;
 
     this.input = new InputSystem(canvas, () => this.clock);
+    this.input.touch.layout = () => this.touchLayout();
+    this.touchHud = new TouchHud(this.input.touch);
+    this.zoomSharpness = 1;
+    this.touchZoom = new TouchZoom(canvas);
+    this.input.touch.menu.zoom = this.touchZoom;
+    this.turned = false;
     this.time = new TimeSystem();
     this.ultimates = new UltimateSet();
     this.rehearsals = new SceneRehearsals();
@@ -68,6 +81,7 @@ export class Game {
     const settings = SaveSystem.loadSettings();
     Comfort.apply(settings);
     SceneMode.apply(settings);
+    Smoothness.apply(settings);
     this.audio = new AudioSystem(settings);
     this.music = new MusicSystem(this.audio);
     this.ambience = new AmbienceSystem(this.audio);
@@ -111,11 +125,12 @@ export class Game {
       }
     });
     window.addEventListener('pointerdown', () => this.audio.unlock());
+    window.addEventListener('pointerup', () => this.audio.unlock());
     window.addEventListener('keydown', () => this.audio.unlock());
   }
 
   saveSettings() {
-    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings });
+    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings });
   }
 
   start() {
@@ -134,9 +149,13 @@ export class Game {
     else this.currentState?.exit();
     this.time.clear();
     this.setPointer(false);
+    this.touchZoom.reset();
+    this.input.touch.keyboard.close();
+    TouchTargets.clear();
     this.currentState = next;
     this.currentStateName = name;
     this.sharpen(1);
+    this.zoomSharpness = 1;
     this.currentState.enter(params);
     this.input.suppressHeld();
     if (this.currentState === next) this.showLoading(next.loadSteps());
@@ -294,12 +313,51 @@ export class Game {
     }
 
     this.trackUps(now);
+    this.keepSmooth(frameTime);
     if (this.loading.covers) this.loading.work();
-    this.render();
+    if (this.updatedSinceRender) this.render();
+  }
+
+  touchLayout() {
+    const state = this.currentState;
+    if (!state || this.loading.active || this.dive.active) return { mode: 'menu', buttons: [], taps: [] };
+    return { mode: state.touchMode, buttons: state.touchButtons(), taps: state.touchTaps, lit: state.litKeys };
+  }
+
+  followZoom() {
+    if (!TouchMode.on && !this.touchZoom.active) return;
+    const { keyboard } = this.input.touch;
+    keyboard.follow(this.currentState.textEntry);
+    if (this.touchZoom.active && this.touchLayout().mode !== 'menu') this.touchZoom.reset();
+    const wanted = this.touchZoom.active ? this.touchZoom.sharpness : 1;
+    if (wanted === this.zoomSharpness) return;
+    this.zoomSharpness = wanted;
+    this.sharpen(wanted);
+  }
+
+  followTurn() {
+    const { upright } = TouchMode;
+    if (upright === this.turned) return;
+    this.turned = upright;
+    if (upright) {
+      this.input.touch.clear();
+      this.currentState.loseFocus();
+      this.audio.sleep();
+    } else {
+      this.audio.wake();
+    }
   }
 
   update() {
     this.updatedSinceRender = true;
+    this.touchHud.update(this.step);
+    this.followTurn();
+    this.followZoom();
+    if (this.turned) {
+      this.input.endTick();
+      this.updatesThisSecond++;
+      return;
+    }
     if (this.loading.active) {
       this.loading.update(this.step);
       this.audio.syncBeds({});
@@ -354,7 +412,11 @@ export class Game {
   }
 
   render() {
-    const { ctx } = this;
+    const { ctx, updatedSinceRender: updated } = this;
+    if (this.turned) {
+      TurnPhone.render(ctx, this.touchHud.time, this.tutorialProgress.simpleMode);
+      return;
+    }
     if (this.loading.covers) {
       this.loading.render(ctx);
       return;
@@ -363,10 +425,12 @@ export class Game {
       this.dive.render(ctx, () => this.currentState.render(ctx));
       return;
     }
+    this.updatedSinceRender = false;
+    TouchTargets.clear();
     Backdrop.render(ctx, this.currentState.backdrop ?? 'menu');
     this.currentState.render(ctx);
-    if (this.updatedSinceRender) UiSounds.settleHover();
-    this.updatedSinceRender = false;
+    if (TouchMode.on) this.touchHud.render(ctx, this.touchLayout());
+    if (updated) UiSounds.settleHover();
     if (this.loading.active) this.loading.render(ctx);
     if (CONFIG.debug.showStats) this.renderDebug(ctx);
   }
@@ -401,12 +465,31 @@ export class Game {
   }
 
   sharpen(amount) {
-    if (amount === this.sharpness) return;
+    this.sharpnessAsked = amount;
+    const sharpness = amount === 1 ? Smoothness.look.sharpness : amount;
+    if (sharpness === this.sharpness) return;
     const { width, height } = CONFIG.canvas;
-    this.sharpness = amount;
-    this.canvas.width = Math.round(width * amount);
-    this.canvas.height = Math.round(height * amount);
-    this.ctx.scale(amount, amount);
+    this.sharpness = sharpness;
+    this.canvas.width = Math.round(width * sharpness);
+    this.canvas.height = Math.round(height * sharpness);
+    this.ctx.scale(sharpness, sharpness);
+  }
+
+  keepSmooth(frameTime) {
+    if (this.loading.active || this.turned || !this.focused || this.currentState.ultimateScene) {
+      Smoothness.rest();
+      return;
+    }
+    const { level } = Smoothness;
+    Smoothness.watch(frameTime);
+    if (Smoothness.level === level) return;
+    this.refreshSharpness();
+    this.saveSettings();
+  }
+
+  refreshSharpness() {
+    this.sharpen(this.sharpnessAsked);
+    this.updatedSinceRender = true;
   }
 
   recoverPicture() {

@@ -18,6 +18,16 @@ const skill = (setup, x, y = 0) => {
   Object.assign(setup.game.input.mouse, point);
   press(setup.game, 'KeyE');
 };
+const aimed = (setup, x, y = 0) => {
+  const { game, player, state } = setup;
+  Object.assign(game.input.mouse, state.camera.worldToScreen({ x: player.x + x, y: player.y + y }));
+  game.input.keysDown.add('KeyE');
+  press(game, 'KeyE');
+  run(game, 0.3);
+  Object.assign(game.input.mouse, state.camera.worldToScreen({ x: player.x + x, y: player.y + y }));
+  game.input.keysDown.delete('KeyE');
+  run(game, 1 / 60);
+};
 const gold = (setup, enemy) => {
   setup.player.defend = { stance: true, elapsed: 0 };
   return CombatSystem.resolveHit(enemy, setup.player, { attackType: 'gold', clock: setup.game.clock, world: setup.state });
@@ -319,7 +329,7 @@ test('Undertow pulls enemies together for x2 and leaves 3 soaks, but never moves
   boss.tierId = 'boss';
   Object.defineProperty(boss, 'controlShare', { value: 0.5 });
   const spot = { x: boss.x, y: boss.y };
-  skill(setup, 200);
+  aimed(setup, 200);
   run(setup.game, cast + 2.6);
   near(lost(setup, small), 2);
   near(lost(setup, boss), 2);
@@ -465,7 +475,7 @@ test('the fire wall, the whirlpool and running lightning end on death', () => {
     const setup = arena(path.slice(0, 2));
     const { player, state, game } = setup;
     const enemies = [foe(setup, 200), foe(setup, 350)];
-    skill(setup, -300);
+    aimed(setup, -300);
     run(game, cast + 0.2);
     enemies.forEach((enemy) => give(setup, enemy, 3));
     heavy(setup, 200);

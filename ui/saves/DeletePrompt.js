@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 import { SAVE_TEXT } from '../../data/menuText.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
@@ -20,6 +21,7 @@ export class DeletePrompt {
     const y = this.y + height - padding - button.height;
     const make = (x, size, options) => new Button({ x, y, width: size, height: button.height, label: '', fontSize: button.fontSize, ...options });
     this.holdButton = make(this.x + padding, button.hold, { quiet: true, sound: 'uiWarn' });
+    this.holdButton.touch = { hold: true };
     this.keepButton = make(this.x + width - padding - button.keep, button.keep, { sound: 'uiBack' });
   }
 
@@ -66,6 +68,7 @@ export class DeletePrompt {
       ctx.fillStyle = color;
       TextFit.fillLine(ctx, text, CONFIG.canvas.width / 2, this.y + y, width - padding * 2, size, { bold });
     };
+    TouchTargets.clear();
     ctx.save();
     ctx.fillStyle = theme.pauseDim;
     ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);

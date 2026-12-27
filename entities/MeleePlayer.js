@@ -266,6 +266,7 @@ export class MeleePlayer extends Player {
 
   renderHeavyPreview(ctx, clock, world) {
     this.heavyVisual.renderMeleePreview(ctx, this, clock, world);
+    super.renderHeavyPreview(ctx, clock, world);
   }
 
   previewAttack(clock) {

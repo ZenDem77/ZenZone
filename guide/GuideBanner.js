@@ -2,7 +2,9 @@ import { CONFIG } from '../data/config.js';
 import { Button } from '../ui/Button.js';
 import { KeyCap } from '../tutorial/KeyCap.js';
 import { ParchmentRenderer } from './ParchmentRenderer.js';
+import { TouchWords } from '../tutorial/TouchWords.js';
 import { GuideCard } from './GuideCard.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { GuideEasing } from './GuideEasing.js';
 
 export class GuideBanner {
@@ -14,7 +16,7 @@ export class GuideBanner {
   }
 
   get settings() {
-    return CONFIG.guide.banner;
+    return TouchMode.fit(CONFIG.guide.banner);
   }
 
   get book() {
@@ -44,8 +46,8 @@ export class GuideBanner {
   }
 
   show(view) {
-    this.view = view;
-    this.layout = this.measure(view);
+    this.view = { ...view, keys: TouchWords.caps(view.keys).map(({ label }) => label) };
+    this.layout = this.measure(this.view);
     this.age = 0;
   }
 

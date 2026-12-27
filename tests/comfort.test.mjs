@@ -2,16 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, press, run, storage } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
+import { SETTINGS_TABS } from '../data/settingsMenu.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { Comfort } from '../systems/Comfort.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
-
-const click = (game, button) => {
-  game.input.mouse.x = button.x + button.width / 2;
-  game.input.mouse.y = button.y + button.height / 2;
-  press(game, 'Mouse0');
-  game.update();
-  game.input.mouse.buttons.clear();
-};
+import { Smoothness } from '../systems/Smoothness.js';
+import { change, pauseSettings } from './helpers/settings.mjs';
 
 const offsets = (game) => {
   const { camera } = game.currentState;
@@ -25,33 +21,36 @@ const offsets = (game) => {
   return largest;
 };
 
-test('the pause menu changes shake and flashes, and both are saved', () => {
+test('the settings in the pause menu change shake and flashes, and both are saved', () => {
   const game = newRun();
   const state = game.currentState;
-  state.pause();
-  const { shakeButton, flashButton } = state.pauseMenu.comfortControl;
-  click(game, shakeButton);
-  click(game, shakeButton);
-  click(game, flashButton);
+  const panel = pauseSettings(game);
+  change(game, panel, 'shake', 0.5);
+  change(game, panel, 'flashes');
   assert.equal(state.paused, true);
   assert.deepEqual(Comfort.settings, { shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true });
   const saved = SaveSystem.loadSettings();
-  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false });
-  for (let i = 0; i < 3; i++) click(game, shakeButton);
+  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 });
+  change(game, panel, 'shake', 1);
   assert.equal(Comfort.shake, 1);
+  press(game, 'Escape');
+  game.update();
+  assert.equal(panel.active, false);
+  assert.equal(state.paused, true);
+  press(game, 'Escape');
+  game.update();
+  assert.equal(state.paused, false);
 });
 
-test('only a class that talks has the language button, and it is saved', () => {
+test('only a class that talks has the language switch, and it is saved', () => {
   for (const [classId, talks] of [['katana', false], ['scythe', true]]) {
     const game = newRun(classId);
-    game.currentState.pause();
-    const { languageButton, buttons } = game.currentState.pauseMenu.comfortControl;
-    assert.equal(languageButton !== null, talks);
-    assert.ok(Math.max(...buttons.map(({ y, height }) => y + height)) < game.currentState.pauseMenu.resumeButton.y);
+    const panel = pauseSettings(game);
+    assert.equal(panel.desk.rows('game').includes('language'), talks);
     if (!talks) continue;
-    click(game, languageButton);
+    change(game, panel, 'language');
     assert.equal(SaveSystem.loadSettings().strongLanguage, false);
-    click(game, languageButton);
+    change(game, panel, 'language');
     assert.equal(Comfort.strongLanguage, true);
   }
 });
@@ -73,8 +72,8 @@ test('reduced flashes dims them without removing them', () => {
 test('old and broken settings load with safe comfort values', () => {
   newRun();
   const load = (data) => { storage.set(CONFIG.save.settingsKey, JSON.stringify(data)); return SaveSystem.loadSettings(); };
-  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false });
-  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false });
+  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 });
+  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 });
   assert.equal(load({ volume: 0.4, muted: false, shake: 7 }).shake, 1);
 });
 
@@ -89,4 +88,52 @@ test('the death and boss scenes still play with every comfort setting on', () =>
   game.render();
   run(game, 4);
   assert.equal(game.currentStateName, 'End');
+});
+
+test('the graphics choice is saved, applies at once and broken values fall back to Auto', () => {
+  const game = newRun();
+  const panel = pauseSettings(game);
+  change(game, panel, 'quality', 'low');
+  assert.equal(Smoothness.level, 2);
+  assert.equal(game.canvas.width, 960);
+  assert.equal(SaveSystem.loadSettings().graphics, 'low');
+  for (let frame = 0; frame < 900; frame++) Smoothness.watch(1 / 60);
+  assert.equal(Smoothness.level, 2);
+  change(game, panel, 'quality', 'high');
+  for (let frame = 0; frame < 900; frame++) Smoothness.watch(1 / 20);
+  assert.equal(Smoothness.level, 0);
+  assert.equal(game.canvas.width, 1280);
+  change(game, panel, 'quality', 'auto');
+  assert.equal(SaveSystem.loadSettings().graphics, 'auto');
+  storage.set(CONFIG.save.settingsKey, JSON.stringify({ volume: 1, muted: false, graphics: 'ultra', graphicsAdvice: 9 }));
+  assert.equal(SaveSystem.loadSettings().graphics, 'auto');
+  assert.equal(SaveSystem.loadSettings().graphicsAdvice, 0);
+});
+
+test('Auto remembers what suited the device', () => {
+  Smoothness.apply({ graphics: 'auto', graphicsAdvice: 1 });
+  assert.equal(Smoothness.level, 1);
+  assert.deepEqual(Smoothness.settings, { graphics: 'auto', graphicsAdvice: 1 });
+  Smoothness.reset();
+});
+
+test('every settings row stays inside the panel, on a computer and on a phone', () => {
+  const game = newRun('scythe');
+  document.fullscreenEnabled = true;
+  try {
+    for (const touch of [false, true]) {
+      TouchMode.on = touch;
+      const panel = pauseSettings(game);
+      for (const { id } of SETTINGS_TABS) {
+        panel.tab = id;
+        game.render();
+        const last = panel.rowRect(panel.rows.length - 1);
+        assert.ok(last.y + last.height <= panel.doneButton.y, `${id} ${touch}`);
+      }
+      panel.close();
+    }
+  } finally {
+    TouchMode.on = false;
+    delete document.fullscreenEnabled;
+  }
 });

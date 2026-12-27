@@ -1,6 +1,7 @@
 import { CONFIG } from '../../data/config.js';
 import { skillCards } from '../../data/skillCards.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
+import { TouchWords } from '../../tutorial/TouchWords.js';
 import { CharacterTab } from './CharacterTab.js';
 
 export class SkillsTab extends CharacterTab {
@@ -35,7 +36,7 @@ export class SkillsTab extends CharacterTab {
     const textX = cx + radius + 16;
     const textWidth = x + width - textX;
     this.text(ctx, card.title, textX, y + 22, { size: text.heading, bold: true });
-    this.renderKey(ctx, (CONFIG.skillCluster.icons[card.slot] ?? CONFIG.skillCluster[card.slot]).key, x + width, y + 16);
+    this.renderKey(ctx, TouchWords.caps([(CONFIG.skillCluster.icons[card.slot] ?? CONFIG.skillCluster[card.slot]).key])[0].label, x + width, y + 16);
     const cooldownX = compact ? textX + this.measure(card.title, text.heading) + 10 : textX;
     this.text(ctx, `Cooldown: ${card.cooldown}`, cooldownX, compact ? y + 22 : y + 40, { size: text.small, bold: true, color: text.accent });
     let lineY = compact ? y + 40 : y + 58;

@@ -10,6 +10,7 @@ import { MendingSystem } from '../../systems/MendingSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 const VIEW = COMPANION_VIEW;
 
@@ -93,6 +94,8 @@ export class CompanionTab extends CharacterTab {
       this.renderCharm(ctx, rect, run, player, pick);
       if (this.showsMend(run, readOnly)) this.mendButton(rect, run, player, simple).render(ctx, mouse);
     } else this.renderAbsent(ctx, rect, pick);
+    KEEPSAKE_IDS.map((_, index) => this.slot(rect, index)).forEach(({ x, y }) => TouchTargets.circle(x, y, VIEW.shelf.reach));
+    if (run.companion.found) TouchTargets.add(this.barRect(rect));
     this.renderShelf(ctx, rect, run, pick);
     if (this.overBar) this.renderRaises(ctx, rect, pick);
     if (this.hovered) this.renderKeepsake(ctx, rect, run, pick, readOnly);

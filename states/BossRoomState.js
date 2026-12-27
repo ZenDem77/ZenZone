@@ -252,7 +252,7 @@ export class BossRoomState extends CombatState {
       this.openCharacterScreen();
       return;
     }
-    this.mercy.update(dt, input);
+    this.mercy.update(dt, input.play);
     if (!this.mercy.laying) this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
     if (this.mercy.finished) this.startEnding();
   }
@@ -263,6 +263,18 @@ export class BossRoomState extends CombatState {
 
   get someoneSpeaks() {
     return super.someoneSpeaks || this.plea !== null || this.mercy !== null;
+  }
+
+  get touchAction() {
+    return this.mercy !== null && this.mercy.promptAlpha > 0;
+  }
+
+  get touchMode() {
+    return this.worldEnd && !this.paused ? 'parry' : super.touchMode;
+  }
+
+  get touchTaps() {
+    return this.worldEnd && !this.paused ? [CONFIG.skillCluster.icons.defend.input] : [];
   }
 
   updateCinematic(realDt) {

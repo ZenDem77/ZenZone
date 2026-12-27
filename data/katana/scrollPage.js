@@ -28,5 +28,5 @@ export const TIMING_TEXT = {
   dodge: { standard: 'Dash here', simple: 'Dash' },
   parry: { standard: 'Parry', simple: 'Parry' },
   perfect: { standard: 'Perfect', simple: 'Perfect' },
-  slip: { standard: 'Blink here', simple: 'E' },
+  slip: { standard: 'Blink here', simple: 'E', touch: { standard: 'Blink here', simple: 'Skill' } },
 };

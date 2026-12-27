@@ -163,7 +163,7 @@ test('Last Dawn shields, World Splitter stuns, Zero Star weakens, Eye of the Sto
   assert.equal(far.hp, HP);
 
   const astral = arena('astralHunter');
-  const [line, aside] = [dummy(astral.state, 900), dummy(astral.state, 300, 160)];
+  const [line, aside] = [dummy(astral.state, 900), dummy(astral.state, 420, 160)];
   cast(astral.game, astral.state);
   finish(astral.game, astral.state);
   near(line.vulnerableBonus, 0.2);
@@ -309,7 +309,7 @@ test('asking for a locked ultimate says whether charge, cooldown or both are mis
   assert.deepEqual(ask(0.5, 10), ['Charge', 'Cooldown']);
   Object.assign(game.input.mouse, { x: 0, y: 0 });
   assert.deepEqual(ask(0.5, 0, 'Mouse0'), []);
-  Object.assign(game.input.mouse, { x: hint.x, y: hint.y });
+  Object.assign(game.input.mouse, { x: hint.place.x, y: hint.place.y });
   assert.deepEqual(ask(0.5, 0, 'Mouse0'), ['Charge']);
   assert.deepEqual(ask(1, 0), ['No enemy in range']);
   assert.equal(ultimate.charge, 1);

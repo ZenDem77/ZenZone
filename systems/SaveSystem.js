@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { SMOOTH } from '../data/smooth.js';
 import { getClass } from '../data/classes.js';
 import { ClassSystem } from './ClassSystem.js';
 import { CheckpointSystem } from './CheckpointSystem.js';
@@ -356,7 +357,7 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
@@ -368,6 +369,8 @@ export class SaveSystem {
         strongLanguage: data?.strongLanguage !== false,
         flatScenes: data?.flatScenes === true,
         scenesTold: data?.scenesTold === true,
+        graphics: SMOOTH.modes.includes(data?.graphics) ? data.graphics : defaults.graphics,
+        graphicsAdvice: SMOOTH.levels[data?.graphicsAdvice] ? data.graphicsAdvice : defaults.graphicsAdvice,
       };
       if (!volumeValid || typeof data.muted !== 'boolean') return { ...defaults, ...comfort };
       return { volume: data.volume, muted: data.muted, ...comfort };

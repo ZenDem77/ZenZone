@@ -8,6 +8,8 @@ import { InstructionPanel } from '../tutorial/InstructionPanel.js';
 import { GoodJobBanner } from '../tutorial/GoodJobBanner.js';
 import { HintArrow } from '../tutorial/HintArrow.js';
 import { TaskTracker } from '../tutorial/TaskTracker.js';
+import { SkillCluster } from '../ui/SkillCluster.js';
+import { TouchMode } from '../systems/TouchMode.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Speech } from '../tutorial/Speech.js';
 import { GlossaryCard } from '../tutorial/GlossaryCard.js';
@@ -64,12 +66,12 @@ export class TutorialState extends PracticeState {
     return {
       skillName: skill.name,
       skillPath: name,
-      skillText: PathText.describe(skill, this.classDef, this.simple),
+      skillText: PathText.explain(skill, this.classDef, this.simple),
       skillCooldown: skill.cooldown,
       practiceCooldown: CONFIG.tutorial.skillCooldown,
       ultimateName: final.ultimate.name,
       finalName: final.name,
-      ultimateText: PathText.describe(final.ultimate, this.classDef, this.simple),
+      ultimateText: PathText.explain(final.ultimate, this.classDef, this.simple),
     };
   }
 
@@ -191,6 +193,18 @@ export class TutorialState extends PracticeState {
     this.drops.spawnFor(enemy, this.player.difficulty);
   }
 
+  get shownKeys() {
+    return TouchMode.on && this.step?.mapPreview ? [] : this.step?.keys ?? [];
+  }
+
+  get litKeys() {
+    return this.phase === 'step' && !this.tracker?.done ? this.shownKeys : [];
+  }
+
+  get showsCharacterButton() {
+    return TouchMode.on && Boolean(this.lesson?.steps.some(({ keys }) => keys?.includes('C')));
+  }
+
   handleHudInput(input) {
     const { mouse } = input;
     const overText = this.panel.termAt(mouse) !== null || this.glossaryCard.contains(mouse);
@@ -274,14 +288,14 @@ export class TutorialState extends PracticeState {
   trackKeyPresses(input) {
     const active = input.pressed.length > 0 || input.keysDown.size > 0 || input.mouse.buttons.size > 0;
     for (const label of this.step?.keys ?? []) {
-      if ((TUTORIAL_KEY_CODES[label] ?? []).some((code) => input.wasPressed(code))) this.panel.pressKey(label);
+      if ((TUTORIAL_KEY_CODES[label] ?? []).some((code) => input.play.wasPressed(code))) this.panel.pressKey(label);
     }
     if (active) this.idleTime = 0;
   }
 
   updateArea(dt, clock) {
     const before = this.tracker.count;
-    if (this.phase === 'step' && this.armed) this.tracker.update(this, this.game.input, clock);
+    if (this.phase === 'step' && this.armed) this.tracker.update(this, this.game.input.play, clock);
     if (this.tracker.count !== before) this.idleTime = 0;
     if (this.tracker.count > before && !this.tracker.done) this.sound('taskTick');
     this.room.update(dt, clock, this, this.options, this.game.input, this.armed);
@@ -356,7 +370,7 @@ export class TutorialState extends PracticeState {
       title: TutorialText.pick(this.step.title, simple, values),
       text: TutorialText.pickRich(this.step.text, simple, values),
       textSize: TutorialText.size(simple),
-      keys: this.step.keys ?? [],
+      keys: this.shownKeys,
       pending: this.phase === 'step' && !this.tracker.done,
       progress: this.progressLine(simple),
       canNext: this.canNext(),
@@ -395,8 +409,8 @@ export class TutorialState extends PracticeState {
     if (target.screen) point = target.screen;
     if (target.world) point = this.camera.worldToScreen({ x: target.world.x, y: target.world.y - (target.world.radius ?? 0) });
     if (target.icon) {
-      const layout = CONFIG.skillCluster.icons[target.icon];
-      point = { x: CONFIG.canvas.width + layout.offsetX, y: CONFIG.canvas.height + layout.offsetY - layout.size / 2 - (layout.hintLift ?? 0) };
+      const { x, y, radius } = SkillCluster.place(target.icon);
+      point = { x, y: y - radius - (CONFIG.skillCluster.icons[target.icon].hintLift ?? 0) };
     }
     const pointsUp = Boolean(target.keys);
     if (pointsUp && this.panel.keyCenters.length) point = { x: this.panel.keyCenters[0].x, y: this.panel.keyCenters[0].y + CONFIG.tutorial.keyCap.size };

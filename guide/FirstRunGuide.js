@@ -267,7 +267,7 @@ export class FirstRunGuide {
 
   checkTryIt(state, input) {
     if (state.player.isStaggered(this.game.clock)) return;
-    const done = this.tryIt.check ? this.triggers.isDone(this.tryIt.check, state, this.tryIt.baseline) : this.tryIt.codes.some((code) => input.isDown(code));
+    const done = this.tryIt.check ? this.triggers.isDone(this.tryIt.check, state, this.tryIt.baseline) : this.tryIt.codes.some((code) => input.play.isDown(code));
     if (!done) return;
     this.endTryIt();
     this.goodJob.show(this.text(GUIDE_UI.goodJob));

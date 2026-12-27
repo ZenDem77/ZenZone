@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { Smoothness } from '../systems/Smoothness.js';
 import { SeededRandom } from './SeededRandom.js';
 import { GroundLayer } from './GroundLayer.js';
 import { CliffRenderer } from './CliffRenderer.js';
@@ -72,7 +73,8 @@ export class MapRenderer {
 
   render(ctx, camera, actors) {
     const view = camera.visibleBounds();
-    this.renderSky(ctx, view);
+    const { clouds, floating } = Smoothness.look;
+    if (!this.isInside(view, 0)) this.renderSky(ctx, view);
     const edges = this.edges.filter(({ biome }) => biome.cover(view) !== 'none');
     this.renderBorder(ctx, view, edges, 'renderBackdrop');
     this.ground.render(ctx, view);
@@ -83,17 +85,22 @@ export class MapRenderer {
     this.renderBorder(ctx, view, edges, 'renderTrees');
     this.cliffs.render(ctx, view);
     this.falls.forEach((fall) => fall.render(ctx, view, this.time));
-    this.clouds.render(ctx, view, this.time);
+    if (clouds) this.clouds.render(ctx, view, this.time);
     const center = { x: (view.left + view.right) / 2, y: (view.top + view.bottom) / 2 };
     const shares = edges.map(({ biome }) => biome.weight(center));
     const home = shares.reduce((share, weight) => share * (1 - weight), 1);
-    this.particles.render(ctx, view, this.time, home);
+    if (floating) this.particles.render(ctx, view, this.time, home);
     this.grade.render(ctx, view, home);
     edges.forEach(({ grade }, index) => grade.render(ctx, view, shares[index]));
     actors.filter((actor) => actor.groundLight).forEach((actor) => GroundLight.render(ctx, actor.x, actor.y, actor.radius, actor.groundLight));
   }
 
+  isInside(view, margin) {
+    return view.left >= margin && view.top >= margin && view.right <= this.map.width - margin && view.bottom <= this.map.height - margin;
+  }
+
   renderBorder(ctx, view, edges, layer) {
+    if (this.isInside(view, CONFIG.mapVisuals.borderReach)) return;
     this.border[layer](ctx, view);
     edges.forEach(({ biome, border }) => biome.clip(ctx, () => border[layer](ctx, view)));
   }

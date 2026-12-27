@@ -57,6 +57,11 @@ import { SCENE_TEXT } from '../data/sceneText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Song } from '../systems/Song.js';
 import { ScreenFlashEffect } from '../effects/ScreenFlashEffect.js';
+import { TOUCH } from '../data/touch.js';
+import { RESIDENT_RULES } from '../data/settlements.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
+import { TouchMode } from '../systems/TouchMode.js';
+import { PauseButton } from '../ui/PauseButton.js';
 import { ScrollGlow } from '../ui/ScrollGlow.js';
 
 export class CombatState extends State {
@@ -70,19 +75,21 @@ export class CombatState extends State {
     this.healthBar = new ProgressBar(width / 2, height - bar.bottom - bar.height, bar.width, bar.height, CONFIG.theme.healthBar, bar.low);
     this.levelBadge = new LevelBadge();
     this.notice = new NoticeBanner(CONFIG.save.updateNotice);
-    this.skillCluster = new SkillCluster(width, height);
+    this.skillCluster = new SkillCluster();
     this.shieldOutline = new ShieldOutline(this.healthBar);
     this.spilledBar = new SpilledBar();
     this.titleCard = new TitleCard();
     this.statusBar = new StatusBar(this.healthBar.centerX - bar.width / 2, this.healthBar.y);
-    this.ultimateHint = new UltimateHint(width, height);
+    this.ultimateHint = new UltimateHint();
     this.pointerOverUi = false;
     this.tracksPlaytime = true;
     this.autosaves = false;
     this.autosaveTimer = 0;
     this.showsHelpButton = true;
     const help = CONFIG.tutorial.helpButton;
-    this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: 18, quiet: true, sound: 'uiOpen' });
+    this.helpSize = 18;
+    this.pauseButton = new PauseButton();
+    this.helpButton = new Button({ x: width - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: this.helpSize, quiet: true, sound: 'uiOpen' });
     this.characterButton = new CharacterButton({ x: this.helpButton.x - CONFIG.hud.characterButton.gap - help.size, y: help.margin, size: help.size });
     this.scrollGlow = new ScrollGlow();
     this.characterScreen = new CharacterScreen();
@@ -94,7 +101,7 @@ export class CombatState extends State {
     this.hub = new TutorialHub(game.tutorialProgress);
     this.hubSource = null;
     this.paused = false;
-    this.pauseMenu = new PauseMenu();
+    this.pauseMenu = new PauseMenu(game);
     this.effects = new EffectsSystem();
     this.damageNumbers = new DamageNumberSystem(this.camera);
     this.deathEffects = new DeathEffectSystem();
@@ -381,9 +388,10 @@ export class CombatState extends State {
     }
     this.handleHudInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
+    if (TouchMode.on) this.pickByTap(input, aimPoint);
     this.water.update(dt, [this.player, ...this.nearEnemies()], this);
-    this.skillCluster.notePresses(input, this.player);
-    this.player.update(dt, clock, input, aimPoint, this);
+    this.skillCluster.notePresses(input.play, this.player);
+    this.player.update(dt, clock, input.play, aimPoint, this);
     this.reachIndicator.update(dt, this.player, clock);
     this.footsteps.update(this, this.player, clock);
     this.updateEnemies(dt, clock);
@@ -406,6 +414,45 @@ export class CombatState extends State {
   }
 
   updateArea() {}
+
+  pickByTap(input, point) {
+    if (input.wasPressed('Mouse0') && !this.pointerOverUi) this.player.lock?.pick(this.player, point, this);
+  }
+
+  get touchMode() {
+    if (this.paused || this.dying || !this.player) return 'menu';
+    return this.cinematic && !this.ultimateScene ? 'scene' : 'play';
+  }
+
+  get litKeys() {
+    return this.game.guide.tryIt?.definition.tryIt.keys ?? [];
+  }
+
+  get showsCharacterButton() {
+    return this.showsHelpButton;
+  }
+
+  get touchAction() {
+    return false;
+  }
+
+  touchButtons() {
+    if (this.touchMode !== 'play') return [];
+    this.placeTopButtons();
+    const { x, y, radius } = TOUCH.action;
+    const action = this.touchAction ? [{ slot: 'action', code: RESIDENT_RULES.key, x, y, radius }] : [];
+    return [...this.skillCluster.buttons(this.player), this.pauseButton.spot, ...action];
+  }
+
+  placeTopButtons() {
+    const { helpButton, characterButton, pauseButton } = this;
+    const { size, margin, fontSize } = TouchMode.on ? TOUCH.topButtons : { fontSize: this.helpSize, ...CONFIG.tutorial.helpButton };
+    const gap = CONFIG.hud.characterButton.gap;
+    const left = CONFIG.canvas.width - margin - size;
+    Object.assign(helpButton, { x: left, y: margin, width: size, height: size, fontSize });
+    Object.assign(characterButton, { x: left - gap - size, y: margin, width: size, height: size });
+    if (this.showsHelpButton) Object.assign(pauseButton, { x: characterButton.x - gap - size, y: margin });
+  }
 
   followScroll() {
     const { player } = this;
@@ -537,9 +584,11 @@ export class CombatState extends State {
   }
 
   guideTarget(name, context = {}) {
-    const { width, height } = CONFIG.canvas;
-    const icon = name.endsWith('Icon') ? CONFIG.skillCluster.icons[name.slice(0, -4)] : null;
-    if (icon) return GuideTarget.circle(width + icon.offsetX, height + icon.offsetY, icon.size / 2);
+    const slot = name.endsWith('Icon') ? name.slice(0, -4) : null;
+    if (CONFIG.skillCluster.icons[slot]) {
+      const { x, y, radius } = SkillCluster.place(slot);
+      return GuideTarget.circle(x, y, radius);
+    }
     const button = { helpButton: this.helpButton, characterButton: this.characterButton }[name];
     if (button) return GuideTarget.rect(button.x, button.y, button.width, button.height);
     const bar = this.healthBar;
@@ -556,7 +605,7 @@ export class CombatState extends State {
 
   pause() {
     UiSounds.emit('uiOpen');
-    this.pauseMenu.suit(this.game.run?.classId);
+    this.pauseMenu.open();
     this.paused = true;
   }
 
@@ -604,15 +653,18 @@ export class CombatState extends State {
       this.updateHub();
       return;
     }
+    const { settingsPanel } = this.pauseMenu;
+    if (settingsPanel.active) {
+      settingsPanel.update(input);
+      this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
+      return;
+    }
     if (input.wasPressed('Escape')) {
       UiSounds.emit('uiClose');
       this.paused = false;
       return;
     }
-    const volumeChanged = this.pauseMenu.volumeControl.handleInput(input, this.game.audio);
-    const musicChanged = this.pauseMenu.musicControl.handleInput(input, this.game.audio);
-    const comfortChanged = this.pauseMenu.comfortControl.handleInput(input);
-    if (volumeChanged || musicChanged || comfortChanged) this.game.saveSettings();
+    this.pauseMenu.suit();
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
@@ -717,7 +769,7 @@ export class CombatState extends State {
 
   wantsCharacterScreen(input) {
     if (!this.allowsCharacterScreen || !this.player?.alive) return false;
-    return input.wasPressed(CONFIG.characterScreen.key) !== null || (this.showsHelpButton && this.characterButton.isClicked(input));
+    return input.wasPressed(CONFIG.characterScreen.key) !== null || (this.showsCharacterButton && this.characterButton.isClicked(input));
   }
 
   get holdsTitles() {
@@ -776,7 +828,7 @@ export class CombatState extends State {
 
   handleHudInput(input) {
     const overGuide = this.showsGuide && this.game.guide.handleBannerInput(this, input);
-    const overButtons = this.showsHelpButton && (this.helpButton.contains(input.mouse) || this.characterButton.contains(input.mouse));
+    const overButtons = (this.showsHelpButton && this.helpButton.contains(input.mouse)) || (this.showsCharacterButton && this.characterButton.contains(input.mouse));
     this.pointerOverUi = overButtons || overGuide;
     if (this.pointerOverUi && input.wasPressed('Mouse0')) input.suppressHeld();
     this.game.setPointer(overGuide);
@@ -817,6 +869,7 @@ export class CombatState extends State {
     this.spilledBar.update(realDt, this.player);
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
+    this.placeTopButtons();
     this.scrollGlow.update(realDt, Boolean(this.player?.scroll) && this.game.run.scroll.unread.length > 0);
     this.notice.update(realDt);
     this.ultimateHint.update(realDt);
@@ -960,9 +1013,10 @@ export class CombatState extends State {
         const b = enemies[j];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
+        if (Math.abs(dx) >= a.radius + b.radius || Math.abs(dy) >= a.radius + b.radius) continue;
         const distance = Math.hypot(dx, dy);
         const overlap = a.radius + b.radius - distance;
-        if (a.intangible || b.intangible || overlap <= 0 || distance === 0) continue;
+        if (overlap <= 0 || a.intangible || b.intangible || distance === 0) continue;
         const pushX = (dx / distance) * (overlap / 2);
         const pushY = (dy / distance) * (overlap / 2);
         a.x -= pushX;
@@ -1022,6 +1076,8 @@ export class CombatState extends State {
     ctx.save();
     this.camera.apply(ctx);
     const enemies = this.nearEnemies().filter((enemy) => !scene?.hidesEnemy?.(enemy));
+    const view = this.camera.visibleBounds();
+    const shown = this.enemiesInView(enemies, view);
     this.map.render(ctx, this.camera, [this.player, ...enemies, ...this.effects.gusts]);
     this.renderArea(ctx, clock);
     this.renderCompanion(ctx, true);
@@ -1030,7 +1086,7 @@ export class CombatState extends State {
     if (backdropDim > 0) this.renderDim(ctx, backdropDim);
     this.water.render(ctx, this.dying ? enemies : [this.player, ...enemies]);
     this.deathEffects.renderGround(ctx);
-    this.drops.render(ctx);
+    this.drops.render(ctx, view);
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
     this.player.renderBeasts(ctx, clock);
     scene?.renderUnder(ctx);
@@ -1040,7 +1096,7 @@ export class CombatState extends State {
     this.effects.renderUnder(ctx);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
-    enemies.filter((enemy) => enemy !== focus).forEach((enemy) => this.renderEnemy(ctx, enemy, clock + (scene?.creep ?? 0)));
+    shown.filter((enemy) => enemy !== focus).forEach((enemy) => this.renderEnemy(ctx, enemy, clock + (scene?.creep ?? 0)));
     this.deathEffects.renderBodies(ctx);
     this.projectiles.filter((projectile) => projectile.hits !== 'enemies').forEach((projectile) => projectile.render(ctx));
     if (!this.dying) this.player.renderSigns(ctx, clock, this);
@@ -1054,7 +1110,7 @@ export class CombatState extends State {
     if (this.dying) this.dying.effect.render(ctx);
     else this.renderPlayer(ctx, clock);
     this.renderCompanion(ctx, false);
-    enemies.forEach((enemy) => enemy.renderOver(ctx, clock));
+    shown.forEach((enemy) => enemy.renderOver(ctx, clock));
     scene?.renderOver(ctx);
     this.skillCast?.renderOver(ctx);
     this.water.renderSpray(ctx);
@@ -1082,6 +1138,10 @@ export class CombatState extends State {
     if (this.showsGuide) this.game.guide.renderHud(ctx);
     if (this.paused) this.renderPaused(ctx);
     if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  enemiesInView(enemies) {
+    return enemies;
   }
 
   renderEnemy(ctx, enemy, clock) {
@@ -1133,9 +1193,11 @@ export class CombatState extends State {
     this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
     const statuses = StatusSystem.collect(this.player, this, clock);
     this.statusBar.render(ctx, statuses);
+    statuses.map((_, index) => this.statusBar.position(index)).forEach(({ x, y }) => TouchTargets.circle(x, y, CONFIG.hud.statusBar.size / 2));
     this.ultimateHint.render(ctx, this.player.ultimate, clock, this.game.tutorialProgress.simpleMode);
-    if (this.showsHelpButton) {
-      this.helpButton.render(ctx, this.game.input.mouse);
+    if (TouchMode.on) this.pauseButton.render(ctx, this.game.input.mouse);
+    if (this.showsHelpButton) this.helpButton.render(ctx, this.game.input.mouse);
+    if (this.showsCharacterButton) {
       this.characterButton.render(ctx, this.game.input.mouse, LevelSystem.canAffordLevel(this.player) || ClassSystem.hasUpgrade(this.player));
       if (this.player.scroll) this.scrollGlow.render(ctx, this.characterButton, bookOf(this.player.classDef.id));
     }
@@ -1152,8 +1214,13 @@ export class CombatState extends State {
     return `${this.game.run.difficultyName} · ${this.game.run.formattedPlaytime}`;
   }
 
+  get runInfoY() {
+    return TouchMode.on ? TOUCH.topButtons.infoY : CONFIG.hud.runInfo.y;
+  }
+
   runInfoRect() {
-    const { right, y, fontSize } = CONFIG.hud.runInfo;
+    const { right, fontSize } = CONFIG.hud.runInfo;
+    const y = this.runInfoY;
     const ctx = CombatState.measureContext ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     ctx.font = `bold ${fontSize}px ${CONFIG.theme.font}`;
     const width = ctx.measureText(this.runInfoText()).width;
@@ -1161,10 +1228,10 @@ export class CombatState extends State {
   }
 
   renderRunInfo(ctx) {
-    const { right, y, fontSize } = CONFIG.hud.runInfo;
+    const { right, fontSize } = CONFIG.hud.runInfo;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    OutlinedText.render(ctx, this.runInfoText(), CONFIG.canvas.width - right, y, fontSize);
+    OutlinedText.render(ctx, this.runInfoText(), CONFIG.canvas.width - right, this.runInfoY, fontSize);
   }
 
   renderUnderPause() {}

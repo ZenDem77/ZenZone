@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SKIPPED = new Set(['.git', '.claude', 'node_modules', 'tools', 'tests', 'docs', 'assets', 'dist']);
-const TEXT_FILES = ['data/tutorial.js', 'data/glossary.js', 'data/guide.js', 'data/ultimateText.js', 'data/crystalText.js', 'data/menuText.js', 'data/sceneText.js', 'data/dungeonText.js', 'data/dungeons.js', 'data/blessings.js', 'data/residents.js', 'data/settlements.js', 'data/quests.js', 'data/questText.js', 'data/titles.js', 'data/zen.js', 'data/zenUltimate.js', 'data/loading.js', 'data/usableItems.js', 'data/keepsakes.js', 'data/companionText.js', 'data/zenLines.js', 'data/ending.js', 'data/storyText.js', 'data/storyQuest.js', 'data/katana/scrollChapters.js', 'data/katana/scrollPage.js', 'data/katana/yard.js', 'data/reaper/comboList.js', 'data/reaper/scrollChapters.js', 'data/reaper/temper.js'];
+const TEXT_FILES = ['data/tutorial.js', 'data/glossary.js', 'data/guide.js', 'data/ultimateText.js', 'data/crystalText.js', 'data/menuText.js', 'data/sceneText.js', 'data/dungeonText.js', 'data/dungeons.js', 'data/blessings.js', 'data/residents.js', 'data/settlements.js', 'data/quests.js', 'data/questText.js', 'data/titles.js', 'data/zen.js', 'data/zenUltimate.js', 'data/loading.js', 'data/usableItems.js', 'data/keepsakes.js', 'data/companionText.js', 'data/zenLines.js', 'data/ending.js', 'data/storyText.js', 'data/storyQuest.js', 'data/katana/scrollChapters.js', 'data/katana/scrollPage.js', 'data/katana/yard.js', 'data/reaper/comboList.js', 'data/reaper/scrollChapters.js', 'data/reaper/temper.js', 'data/touch.js'];
 const CALL_PLACEHOLDERS = new Set(['slot', 'progress', 'lowPct', 'lowHits', 'tiredPct', 'cost', 'cap', 'worn', 'limit', 'count', 'name', 'step', 'steps', 'number', 'speed', 'bossLevel', 'bossGoal', 'page', 'pages', 'chargePct', 'seconds', 'skillName', 'skillPath', 'skillText', 'skillCooldown', 'practiceCooldown', 'ultimateName', 'finalName', 'ultimateText', 'rank', 'level', 'rooms', 'room', 'held', 'max', 'amount', 'amountPct', 'belowPct', 'bossTitle', 'quest', 'goal', 'giver', 'place', 'trust', 'bonusPct', 'meters', 'maxQuests', 'points', 'crystals', 'exp', 'prey', 'part', 'tier', 'need', 'captive', 'wave', 'left', 'tossKey', 'itemName', 'state', 'friend', 'bond', 'pickup', 'campfirePct', 'fromLevel', 'eliteLevel', 'legendLevel', 'easedLevel', 'deletedLimit', 'ago', 'restart', 'crescentCut', 'halfCut', 'fullCut', 'lungeWindow', 'lungeReach', 'perfectWindow', 'perfectStun', 'threadPct', 'threadMost', 'threadTime', 'flickerReach', 'flickerUses', 'flickerWindow', 'flickerExtraPct', 'flickerCut', 'nightReach', 'nightCut', 'senseLead', 'unseenReach', 'lostRed', 'lostGold', 'label', 'grace', 'costPct', 'halfPct', 'fullPct', 'floorPct', 'halfHits', 'fullHits', 'healPct', 'hookStun', 'woundTime', 'woundPct', 'lastCut', 'hastePct', 'hasteMost', 'burst', 'encoreTime', 'agonyTime', 'agonyReductionPct', 'agonyDamagePct']);
 const DYNAMIC_KEYS = new Set(['rim', 'deep', 'medium', 'low']);
 const ONLY_IN = [
@@ -85,6 +85,8 @@ if (problems.size === 0) {
   const { GLOSSARY_TERMS } = await load('data/glossary.js');
   const { TutorialText } = await load('tutorial/TutorialText.js');
   const { RichText } = await load('tutorial/RichText.js');
+  const { TouchMode } = await load('systems/TouchMode.js');
+  const { KEYBOARD_WORDS } = await load('data/touchWords.js');
 
   const code = [...sources].filter(([file]) => file !== 'data/config.js').map(([, source]) => source).join('\n');
   const visitKeys = (value, trail) => {
@@ -98,6 +100,20 @@ if (problems.size === 0) {
   visitKeys(CONFIG, 'CONFIG');
 
   const terms = new Set(GLOSSARY_TERMS.map((entry) => entry.id));
+  const visitTouch = (file, value, trail) => {
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.standard === 'string') {
+      TouchMode.on = true;
+      for (const classDef of CLASSES) {
+        for (const simple of [false, true]) {
+          const said = TutorialText.pick(value, simple, TutorialText.values(classDef));
+          const word = said.match(KEYBOARD_WORDS)?.[0];
+          if (word) report(file, `"${word}" is not a touch word at ${trail}: ${said}`);
+        }
+      }
+    }
+    for (const [key, child] of Object.entries(value)) visitTouch(file, child, `${trail}.${key}`);
+  };
   const visitText = (file, value, trail) => {
     if (!value || typeof value !== 'object') return;
     if (typeof value.standard === 'string') {
@@ -112,6 +128,8 @@ if (problems.size === 0) {
     }
     for (const [key, child] of Object.entries(value)) visitText(file, child, `${trail}.${key}`);
   };
+  for (const file of files.filter((name) => name.startsWith('data/'))) for (const [name, value] of Object.entries(await load(file))) if (typeof value !== 'function') visitTouch(file, value, name);
+  TouchMode.on = false;
   for (const file of TEXT_FILES) for (const [name, value] of Object.entries(await load(file))) visitText(file, value, name);
 }
 

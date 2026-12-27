@@ -23,6 +23,26 @@ export class State {
 
   loseFocus() {}
 
+  get touchMode() {
+    return 'menu';
+  }
+
+  get litKeys() {
+    return [];
+  }
+
+  get textEntry() {
+    return null;
+  }
+
+  get touchTaps() {
+    return [];
+  }
+
+  touchButtons() {
+    return [];
+  }
+
   render() {}
 
   get score() {

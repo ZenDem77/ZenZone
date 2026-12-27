@@ -63,6 +63,15 @@ export const DRINK_ART = {
   ghost: { life: 0.17, opacity: 0.85, color: '#1c1114', line: '#e6dccd', moves: ['swing1', 'swing2', 'butchery2', 'wound2'] },
   shadow: { count: 2, life: 0.26, opacity: 0.8, color: '#4a0710', line: '#b8303c' },
   smear: { life: 0.34, streaks: 7, wide: 26, strips: 6, color: '#1c1114', light: '#a89b92', strip: '#c4b7a4' },
+  ground: {
+    bowl: 0.24, gash: 0.32, last: 0.8,
+    scar: { soil: '#40292a', dark: '#1a0709', glow: '#b3162a', open: 0.12, hold: 1.5, fade: 1.4, hot: 0.35, cool: 1.1, rim: 0.22, core: 0.5, jag: 0.24, step: 0.5, wander: 0.14, stones: 0.5, size: [2.5, 8], opacity: 0.6, glowOpacity: 0.68 },
+    dust: {
+      wait: 0.03, life: 1.2, slow: 2.4, wind: [0, -8],
+      puffs: { count: 14, spread: 20, size: [16, 38], speed: [30, 110], opacity: 0.3, grow: 0.9, color: '#7d625c' },
+      motes: { count: 22, spread: 26, size: [1, 2.6], speed: [60, 240], opacity: 0.9, color: '#c2313c' },
+    },
+  },
   spikes: { count: 13, long: [70, 150], wide: [11, 20], rise: 0.07, hold: 0.16, fall: 0.3, ink: '#120305', color: '#5a0a14', light: '#b8303c' },
 };
 

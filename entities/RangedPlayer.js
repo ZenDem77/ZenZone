@@ -25,6 +25,12 @@ export class RangedPlayer extends EvadePlayer {
     return { range, cruise: cruiseDistance, radius: arrow.radius, start: this.bow.settings.radius, spawn: this.bow.arrowSpawn(this.x, this.y, this.aimAngle) };
   }
 
+  shotTime(distance) {
+    const { spawn, range } = this.shotReach;
+    const { launchSpeed } = this.attackConfig.arrow;
+    return Math.min(range, Math.max(0, distance - Math.hypot(spawn.x - this.x, spawn.y - this.y))) / launchSpeed;
+  }
+
   heavyShape() {
     return { length: this.heavy.settings.range, halfWidth: this.attackConfig.arrow.radius * this.classDef.heavy.arrow.maxScale };
   }

@@ -18,6 +18,10 @@ export class SummonPlayer extends CasterPlayer {
     return this.beasts.boost.claws ?? null;
   }
 
+  get shot() {
+    return this.claws ?? super.shot;
+  }
+
   wearWeapon(style) {
     this.staff.wear(style);
   }
@@ -45,8 +49,7 @@ export class SummonPlayer extends CasterPlayer {
       return;
     }
     world.sound('bellBolt');
-    const { bolt } = this.attackConfig;
-    world.projectiles.push(new BellBolt({ ...this.boltSpawn(), angle: this.aimAngle, owner: this, color: this.accent, settings: this.captor ? { ...bolt, range: bolt.heldRange } : bolt }));
+    world.projectiles.push(new BellBolt({ ...this.boltSpawn(), angle: this.aimAngle, owner: this, color: this.accent, settings: this.shot }));
   }
 
   onBoltHit(target, outcome, clock, world) {

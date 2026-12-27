@@ -10,6 +10,7 @@ export class MapImage {
     this.look = map.look;
     this.createCanvas = createCanvas;
     this.shelf = new PictureShelf();
+    this.smallShelf = new PictureShelf(1);
   }
 
   get canvas() {
@@ -40,6 +41,28 @@ export class MapImage {
   draw(ctx, x, y, scale) {
     const { pad } = this.settings;
     ctx.drawImage(this.canvas, x - pad * scale, y - pad * scale, (this.map.width + pad * 2) * scale, (this.map.height + pad * 2) * scale);
+  }
+
+  small(scale) {
+    return this.smallShelf.take(scale, () => {
+      const { pad } = this.settings;
+      const picture = this.createCanvas(Math.ceil((this.map.width + pad * 2) * scale), Math.ceil((this.map.height + pad * 2) * scale));
+      const ctx = picture.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(this.canvas, 0, 0, picture.width, picture.height);
+      return picture;
+    });
+  }
+
+  drawSmall(ctx, x, y, scale, reach) {
+    const { pad, smallDetail } = this.settings;
+    const picture = this.small(scale * smallDetail);
+    const left = Math.max(0, reach.left - (x - pad * scale));
+    const top = Math.max(0, reach.top - (y - pad * scale));
+    const width = Math.min(picture.width / smallDetail - left, reach.size);
+    const height = Math.min(picture.height / smallDetail - top, reach.size);
+    if (width <= 0 || height <= 0) return;
+    ctx.drawImage(picture, left * smallDetail, top * smallDetail, width * smallDetail, height * smallDetail, x - pad * scale + left, y - pad * scale + top, width, height);
   }
 
   paint(ctx, random) {

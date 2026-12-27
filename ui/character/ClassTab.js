@@ -9,6 +9,8 @@ import { TextFit } from '../TextFit.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { PathText } from './PathText.js';
+import { TouchMode } from '../../systems/TouchMode.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 
 const MINOR = 'minor';
 
@@ -207,6 +209,7 @@ export class ClassTab extends CharacterTab {
     this.heading(ctx, rect, this.label);
     this.renderCrystals(ctx, rect, player);
     const nodes = this.nodes(rect, player);
+    nodes.forEach(({ x, y, radius }) => TouchTargets.circle(x, y, radius));
     this.renderLinks(ctx, rect, nodes, player);
     this.renderBase(ctx, rect, player);
     nodes.forEach((node) => (node.minor ? this.renderPoint(ctx, node, player) : this.renderLook(ctx, node, player)));
@@ -401,10 +404,10 @@ export class ClassTab extends CharacterTab {
     return {
       title: stage.name,
       note: this.stageNote({ tier }, owned),
-      kind: ['Passive', `Skill (${skill.key})`, `Ultimate (${ultimate.key})`][tier],
+      kind: ['Passive', ...(TouchMode.on ? ['Skill', 'Ultimate'] : [`Skill (${skill.key})`, `Ultimate (${ultimate.key})`])][tier],
       name: ability.name,
       cooldown: ability.cooldown,
-      text: PathText.describe(ability, player.classDef, simple),
+      text: PathText.explain(ability, player.classDef, simple),
       extras: this.lookExtras(branch, stage, tier, player, owned, simple),
     };
   }
@@ -412,7 +415,7 @@ export class ClassTab extends CharacterTab {
   lookExtras(branch, stage, tier, player, owned, simple) {
     const early = tier === 0 && stage.skill ? [ClassSystem.improved(stage.skill, branch, 'skill', owned ? player.minorRank : 0)] : [];
     const hidden = owned ? Object.values(stage.senses ?? {}) : [];
-    return [...early, ...hidden].map((ability) => ({ name: ability.name, text: PathText.describe(ability, player.classDef, simple) }));
+    return [...early, ...hidden].map((ability) => ({ name: ability.name, text: PathText.explain(ability, player.classDef, simple) }));
   }
 
   pointDetails({ branch, minor }, player, owned, simple) {

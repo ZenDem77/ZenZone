@@ -6,6 +6,7 @@ import { CLASS_PATHS } from './classPaths.js';
 import { MAGE_CLASS } from './mage/class.js';
 import { KATANA_CLASS } from './katana/class.js';
 import { REAPER_CLASS } from './reaper/class.js';
+import { SHOOTER_LOCK, SUMMONER_LOCK, TARGET_LOCK } from './targetLock.js';
 
 const DOUBLE_CHEVRON = [
   { type: 'line', points: [[-0.6, -0.5], [-0.12, 0], [-0.6, 0.5]] },
@@ -108,6 +109,7 @@ export const CLASSES = [
     attack: CONFIG.classAttacks.melee,
     skill: CONFIG.classSkills.melee,
     heavy: CONFIG.classHeavy.melee,
+    targetLock: TARGET_LOCK,
     skillGlyphs: SKILL_GLYPHS.melee,
     paths: CLASS_PATHS.melee,
     entity: MeleePlayer,
@@ -132,6 +134,7 @@ export const CLASSES = [
     attack: CONFIG.classAttacks.ranged,
     skill: CONFIG.classSkills.ranged,
     heavy: CONFIG.classHeavy.ranged,
+    targetLock: SHOOTER_LOCK,
     skillGlyphs: SKILL_GLYPHS.ranged,
     paths: CLASS_PATHS.ranged,
     entity: RangedPlayer,
@@ -156,6 +159,7 @@ export const CLASSES = [
     attack: CONFIG.classAttacks.summon,
     skill: CONFIG.classSkills.ranged,
     heavy: CONFIG.classHeavy.summon,
+    targetLock: SUMMONER_LOCK,
     skillGlyphs: SKILL_GLYPHS.summon,
     paths: CLASS_PATHS.summon,
     entity: SummonPlayer,
