@@ -9,6 +9,7 @@ import { KIYO_LAKE } from '../data/kiyo/lake.js';
 import { Kiyo } from '../entities/kiyo/Kiyo.js';
 import { KiyoGlimpse } from '../entities/kiyo/KiyoGlimpse.js';
 import { KiyoParting } from '../entities/kiyo/KiyoParting.js';
+import { KiyoShore } from '../entities/kiyo/KiyoShore.js';
 import { KiyoWatcher } from '../entities/kiyo/KiyoWatcher.js';
 import { KiyoHeadArt } from '../render/kiyo/KiyoHeadArt.js';
 import { KiyoSigns } from '../render/kiyo/KiyoSigns.js';
@@ -118,7 +119,7 @@ export class KiyoSystem {
     const { log } = this;
     if (log.owed) this.pay(world);
     if (log.rest > 0) log.rest = Math.max(0, log.rest - dt);
-    if (this.awake) this.guard(dt, world);
+    if (this.head) this.guard(dt, world);
     else this.soak(dt, world);
   }
 
@@ -174,8 +175,24 @@ export class KiyoSystem {
       if (world.player.alive && !world.dying) this.win(world);
       return;
     }
-    this.away = this.reaches(world.player) ? 0 : this.away + dt;
-    if (this.away >= KIYO_LAKE.away - 1e-6) this.sink(world);
+    const near = this.reaches(world.player);
+    if (this.stage === 'leaving') {
+      this.seeOff(near, world);
+      return;
+    }
+    this.away = near ? 0 : this.away + dt;
+    if (this.away < KIYO_LAKE.away - 1e-6 || this.head.collapsed) return;
+    this.stage = 'leaving';
+    this.head.withdraw(world);
+  }
+
+  seeOff(near, world) {
+    const { head } = this;
+    if (near && !head.under) {
+      this.stage = 'awake';
+      this.away = 0;
+      head.turnBack(world);
+    } else if (head.retreat.done) this.clear(world);
   }
 
   sink(world) {
@@ -221,8 +238,7 @@ export class KiyoSystem {
   }
 
   ashore({ x, y }) {
-    const { lake } = this;
-    return Math.hypot(x - lake.x, y - lake.y) - lake.radiusAt(Math.atan2(y - lake.y, x - lake.x));
+    return KiyoShore.ashore(this.lake, { x, y });
   }
 
   reaches(point) {
@@ -248,7 +264,7 @@ export class KiyoSystem {
     this.dark = Math.max(0, Math.min(1, this.dark + (this.darkens ? realDt : -realDt) / KIYO_LAKE.dark.time));
     if (this.sunk && (this.sunk.left -= realDt) <= 0) this.sunk = null;
     this.circling = Math.max(0, Math.min(1, this.circling + (this.stage === 'circle' ? realDt * 2 : -realDt * 2)));
-    if (this.awake || this.stage === 'circle') this.deep.tend(world.game);
+    if (this.head || this.stage === 'circle') this.deep.tend(world.game);
     else if (this.deep.picture) this.deep.free();
     this.omens.update(realDt, world);
     this.storm.update(realDt, world);
@@ -284,7 +300,7 @@ export class KiyoSystem {
   }
 
   follows(world) {
-    if (!this.parting || this.awake || this.glimpse || this.ashore(world.player) < KIYO_FEEL.parting.away || !this.inView(world.camera.visibleBounds())) return;
+    if (!this.parting || this.head || this.glimpse || this.ashore(world.player) < KIYO_FEEL.parting.away || !this.inView(world.camera.visibleBounds())) return;
     this.parting = false;
     this.reveal(new KiyoParting(this.lake, world.player), world);
   }
@@ -300,7 +316,7 @@ export class KiyoSystem {
     this.glimpse?.update(realDt, world);
     if (this.glimpse && !this.glimpse.alive) this.glimpse = null;
     this.quietFor = Math.max(0, this.quietFor - realDt);
-    if (!this.log.seen || this.awake || !this.inView(world.camera.visibleBounds())) return;
+    if (!this.log.seen || this.head || !this.inView(world.camera.visibleBounds())) return;
     const { every, quietFish } = KIYO_LAKE.glimpses;
     this.glimpseIn -= realDt;
     if (this.glimpseIn < quietFish / 2) this.quietFor = quietFish / 2;
@@ -448,13 +464,14 @@ export class KiyoSystem {
   renderBelow(ctx, head) {
     const { body, skull } = head;
     const { least, open } = KIYO_LAKE.below;
-    body.lines.forEach((line) => KiyoSkin.under(ctx, line));
+    const seen = 1 - head.faded;
+    body.lines.forEach((line) => KiyoSkin.under(ctx, line, seen));
     KiyoWater.wake(ctx, body.wake);
     KiyoSigns.water(ctx, head);
     const deep = Math.max(0, Math.min(1, -skull.rise));
     if (head.moveId === 'erupt' && head.state === 'windup') return;
-    KiyoHeadArt.under(ctx, skull, Math.min(1, least + deep));
-    if (deep > 0.4) KiyoHeadArt.sunkEyes(ctx, skull, open * deep);
+    KiyoHeadArt.under(ctx, skull, Math.min(1, least + deep) * seen);
+    if (deep > 0.4) KiyoHeadArt.sunkEyes(ctx, skull, open * deep * seen);
   }
 
   renderGlimpse(ctx, glimpse) {

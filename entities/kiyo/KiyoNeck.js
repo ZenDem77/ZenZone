@@ -47,7 +47,7 @@ export class KiyoNeck {
     this.points = this.points.map((_, index) => (index === 0 ? KiyoNeck.nape(skull) : trace.point(trace.gone + index * STEP)));
   }
 
-  update(dt, { skull, rise, pull, speed, sink, home, lake, trace = null }) {
+  update(dt, { skull, rise, pull, speed, sink, home, lake, trace = null, over = 1 }) {
     const { wave, roll } = neck;
     const stir = Math.min(1, speed / roll.full);
     this.wave += (wave.rate + speed * wave.faster) * dt;
@@ -59,7 +59,7 @@ export class KiyoNeck {
     this.stations = this.points.map((point, index) => {
       const along = index * STEP;
       const dry = !lake.contains(point);
-      return { ...point, along, dry, radius: KiyoNeck.girthAt(along), z: this.depth(along, rise, dry) };
+      return { ...point, along, dry, radius: KiyoNeck.girthAt(along), z: this.depth(along, rise, dry, over) };
     });
   }
 
@@ -87,13 +87,13 @@ export class KiyoNeck {
     }
   }
 
-  depth(along, rise, dry) {
+  depth(along, rise, dry, over) {
     const { roll, sink } = neck;
     const share = Math.min(1, along / this.sink);
     const low = rise + (gone - rise) * share ** sink.shape;
     const inside = Math.max(0, Math.min(1, (along - roll.from) / roll.ends[0])) * Math.max(0, Math.min(1, (roll.to - along) / roll.ends[1]));
     const swell = Math.max(0, Math.sin((along / roll.length) * TAU - this.roll)) * roll.height * this.rolling * inside;
     const z = Math.min(1.2, low + swell);
-    return dry && share < 1 && rise > 0 ? Math.max(1, z) : Math.min(rise + 1, z);
+    return dry && share < 1 && rise > 0 ? Math.max(1, z) : Math.min(rise + over, z);
   }
 }

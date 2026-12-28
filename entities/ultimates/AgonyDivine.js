@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { CombatSystem } from '../../systems/CombatSystem.js';
 import { TargetLock } from '../../systems/TargetLock.js';
 import { StatusSystem } from '../../systems/StatusSystem.js';
 import { Ultimate } from './Ultimate.js';
@@ -30,7 +31,7 @@ export class AgonyDivine extends Ultimate {
 
   aim(world) {
     super.aim(world);
-    this.targets = world.enemies.filter((enemy) => enemy.alive && TargetLock.gap(this.player, enemy) < this.settings.reach);
+    this.targets = CombatSystem.apart(world.enemies.filter((enemy) => enemy.alive && TargetLock.gap(this.player, enemy) < this.settings.reach));
   }
 
   use(clock, world) {

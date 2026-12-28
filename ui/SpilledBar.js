@@ -16,9 +16,9 @@ export class SpilledBar {
     if (share === 0 && this.shown < 0.001) this.shown = 0;
   }
 
-  render(ctx, bar, player) {
+  render(ctx, bar, player, left = bar.centerX - bar.width / 2) {
     if (!player.blood) return;
-    const box = { x: bar.centerX - bar.width / 2, y: bar.y, width: bar.width, height: bar.height };
+    const box = { x: left, y: bar.y, width: bar.width, height: bar.height };
     SpilledBar.section(ctx, box, player.hp / player.maxHp, this.shown, player.blood.full ? 1 - BAR.full * (0.5 + 0.5 * Math.sin(this.time * BAR.rate)) : 1);
   }
 

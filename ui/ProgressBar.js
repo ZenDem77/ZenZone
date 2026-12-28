@@ -12,6 +12,7 @@ export class ProgressBar {
     this.impactSettings = null;
     this.trailFrom = null;
     this.lastTrail = null;
+    this.time = 0;
   }
 
   impact(previousFraction, settings) {
@@ -22,6 +23,7 @@ export class ProgressBar {
 
   update(realDt) {
     this.impactAge += realDt;
+    this.time += realDt;
   }
 
   trailFraction(fraction) {
@@ -50,7 +52,49 @@ export class ProgressBar {
     ctx.restore();
   }
 
-  render(ctx, fraction, label, renderSection = null) {
+  traceTo(ctx, x, share) {
+    const { least } = CONFIG.theme.barFill;
+    const filled = Math.max(least, this.width * Math.min(1, share));
+    ctx.beginPath();
+    ctx.roundRect(x - this.height, this.y, this.height + filled, this.height, this.height / 2);
+  }
+
+  fillTo(ctx, x, share, color) {
+    if (share <= 0) return;
+    ctx.fillStyle = color;
+    this.traceTo(ctx, x, share);
+    ctx.fill();
+  }
+
+  renderStripes(ctx, x, from, to, { stripe, gap, width, slant, speed }) {
+    const lean = this.height * slant;
+    const right = x + this.width * to;
+    ctx.save();
+    this.traceTo(ctx, x, to);
+    ctx.clip();
+    ctx.strokeStyle = stripe;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let at = right + lean - ((this.time * speed) % gap); at > x + this.width * from - this.height; at -= gap) {
+      ctx.moveTo(at, this.y - 1);
+      ctx.lineTo(at - lean, this.y + this.height + 1);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderFill(ctx, x, fraction, doomed) {
+    const color = this.low && fraction <= this.low.below ? this.low.color : this.color;
+    const kept = fraction - (doomed?.share ?? 0);
+    if (doomed) {
+      this.fillTo(ctx, x, fraction, doomed.color);
+      this.renderStripes(ctx, x, kept, fraction, doomed);
+      this.fillTo(ctx, x, Math.min(fraction, kept + doomed.edge / this.width), CONFIG.theme.healthBarBack);
+    }
+    this.fillTo(ctx, x, kept, color);
+  }
+
+  render(ctx, fraction, label, { doomed = null, section = null } = {}) {
     const { theme } = CONFIG;
     const x = this.centerX - this.width / 2 + this.shakeOffset();
     const radius = this.height / 2;
@@ -61,21 +105,14 @@ export class ProgressBar {
 
     const trail = this.trailFraction(fraction);
     this.lastTrail = trail;
-    if (trail !== null && trail > fraction) {
-      ctx.fillStyle = this.impactSettings.trailColor;
-      ctx.beginPath();
-      ctx.roundRect(x, this.y, Math.max(this.height, this.width * Math.min(1, trail)), this.height, radius);
-      ctx.fill();
-    }
-
-    const filled = this.width * Math.min(1, Math.max(0, fraction));
-    if (filled > 0) {
-      ctx.fillStyle = this.low && fraction <= this.low.below ? this.low.color : this.color;
-      ctx.beginPath();
-      ctx.roundRect(x, this.y, Math.max(this.height, filled), this.height, radius);
-      ctx.fill();
-    }
-    renderSection?.();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, this.y, this.width, this.height, radius);
+    ctx.clip();
+    if (trail !== null && trail > fraction) this.fillTo(ctx, x, trail, this.impactSettings.trailColor);
+    this.renderFill(ctx, x, fraction, doomed);
+    ctx.restore();
+    section?.(x);
 
     const settings = this.impactSettings;
     if (settings && this.impactAge < settings.flashDuration) {

@@ -30,6 +30,13 @@ export class KiyoHeadArt {
     ctx.restore();
   }
 
+  static top(ctx) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    KiyoHeadArt.skull(ctx, false);
+    KiyoHeadArt.plates(ctx);
+  }
+
   static shade(ctx, angle, radius, rise) {
     const high = Math.max(0, rise + 0.3) * radius * 0.6;
     ctx.save();

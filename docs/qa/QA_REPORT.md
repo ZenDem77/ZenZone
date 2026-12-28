@@ -1,51 +1,49 @@
 # ZenZone QA report
 
-- **Tested:** branch `v1.0.5` at `0a3ede7`, plus the fixes listed here, the closer phone camera and the bigger skill buttons (not committed)
-- **Date:** 2026-12-28
+- **Tested:** `v1.0.10`: Kiyo's shore attacks and retreat, the slim HP bar, Kiyo in the 3D ultimates, and the fixes listed here. The first round was on `v1.0.5`
+- **Date:** 2026-12-29 (first round 2026-12-28)
 - **Machine:** Windows 11, Ryzen 5 5600, 34 GB RAM, Node 24, Chrome 159, Edge 159
 - **How to continue:** see "Run it again" at the end; add new issues with the next free ID
 
 ## Result
 
-No critical or high issue was found. Six issues are fixed and three are open, none of them above low severity.
-
-The final round ran again after QA-05 was fixed and phones got a closer camera and bigger skill buttons.
+No critical or high issue was found. Of 12 issues, 10 are fixed, QA-07 can no longer be seen and QA-08 is an open note.
 
 | | Count |
 |---|---|
-| Executed (final round) | 1,879 |
-| Passed | 1,869 |
-| Failed | 10 |
+| Executed (final round) | 2,307 |
+| Passed | 2,307 |
+| Failed | 0 |
 | Blocked, not executed | 6 |
-| **Pass rate (passed / executed)** | **99.5%** |
 
 | Severity | Found | Fixed | Open |
 |---|---|---|---|
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
 | Medium | 2 | 2 | 0 |
-| Low | 6 | 4 | 2 |
+| Low | 9 | 8 | 0 (QA-07 no longer seen) |
 | Informational | 1 | 0 | 1 |
 
-The 10 failures are the phone screens in QA-06. Blocked tests are not counted as passed.
+Blocked tests are not counted as passed.
 
 ## What ran in the final round
 
 | Check | Executed | Passed | Failed |
 |---|---|---|---|
-| Project rules (1,033 files) | 1 | 1 | 0 |
-| Automated tests | 1,013 | 1,013 | 0 |
-| Random bot runs after the last fix, nine kinds | 268 | 268 | 0 |
+| Project rules (1,107 files) | 1 | 1 | 0 |
+| Automated tests | 1,210 | 1,210 | 0 |
+| Random bot runs after the last fix, ten kinds | 217 | 217 | 0 |
 | Real keys, mouse and touch in Chrome, Edge and emulated phones | 81 | 81 | 0 |
 | Release build, offline play, download page, blocked storage | 12 | 12 | 0 |
 | Full storage and two tabs | 8 | 8 | 0 |
-| Reachable ground on all three maps | 3 | 3 | 0 |
-| Overlapping or cut text (456 screens, 13,917 texts) | 456 | 456 | 0 |
-| Phone size of texts and buttons (37 screens at 1280x720) | 37 | 27 | 10 |
+| Updates to a new version | 5 | 5 | 0 |
+| Reachable ground on all three maps (before the phone fixes) | 3 | 3 | 0 |
+| Overlapping or cut text (228 screens on a computer and two phone sizes) | 684 | 684 | 0 |
+| Phone size of texts and buttons (43 screens at 1280x720 and 1560x720) | 86 | 86 | 0 |
 
-One live check and one release check failed while three browser programs ran at once, because they wait a fixed time. Alone, all 81 and all 12 passed, the release check three times in a row.
+In the first round of this version the offline check failed once, while the storage check ran beside it. It waited a fixed 3 seconds. It now waits for the picture, and offline play worked in four runs at once under heavy load.
 
-**All bot runs of the session:** 2,514. Two found real bugs (QA-01 and QA-04). 21 more failed because of mistakes in the test bot, described under "False alarms".
+**All bot runs:** 463 on this version, all passed, and 2,514 in the first round. Two found real bugs (QA-01 and QA-04). 21 more failed because of mistakes in the test bot, described under "False alarms".
 
 ## Issues
 
@@ -110,7 +108,7 @@ One live check and one release check failed while three browser programs ran at 
 - **Tests:** four in `tests/saves.test.mjs`, one by finger in `tests/touchScreens.test.mjs`, and the check above in Chrome.
 
 ### QA-06: 19 items are smaller than the phone size rules
-- **Category:** phone interface. **Severity:** Low. **Status:** open
+- **Category:** phone interface. **Severity:** Low. **Status:** fixed and verified
 - **System:** ten screens. The rule is 60 px for buttons and 19.4 px for texts.
 - **Steps:** run the phone size check listed at the end.
 - **Expected:** nothing below the limits.
@@ -130,11 +128,11 @@ One live check and one release check failed while three browser programs ran at 
 - **Cause:** these parts were not enlarged with the other phone sizes.
 - **File:** `data/phoneSizes.js` and each screen's own drawing code
 - **Evidence:** output of the phone size check
-- **Suggested fix:** start with the class page points, the companion row and the glossary links, which are the hardest to tap.
-- **Test:** the size check itself; not fixed.
+- **Fix:** bigger mute buttons, class name, blessing note and two-line tile names. The class points and the bond bar take a tap in the area a finger needs. The glossary links and the title row already did: a finger beside them picks them, and the title row was only cut by the page edge. The check now tests that instead of the drawn size alone.
+- **Test:** the size check finds nothing at both phone sizes; three tests in `tests/phoneSizes.test.mjs` fail without the fix.
 
 ### QA-07: The first pause after loading freezes briefly
-- **Category:** performance. **Severity:** Low. **Status:** open
+- **Category:** performance. **Severity:** Low. **Status:** not seen anymore
 - **System:** pause menu
 - **Steps:** load a save and press Escape.
 - **Expected:** no visible hitch.
@@ -143,7 +141,7 @@ One live check and one release check failed while three browser programs ran at 
 - **File:** `ui/` pause menu, opened from `states/CombatState.js`
 - **Evidence:** frame times, and a log of 22 key presses giving 21 pause changes the first time and 22 of 22 in every later round
 - **Suggested fix:** draw the pause menu once during loading.
-- **Test:** reproduced; not fixed.
+- **2026-12-29:** with the processor slowed to a quarter, the first pause took 38 ms and the next 13 ms. The only first opening still felt was the world map, with one frame of about 0.2 s.
 
 ### QA-08: Very large crowds are slow on weak devices
 - **Category:** performance. **Severity:** Informational. **Status:** open
@@ -163,10 +161,33 @@ One live check and one release check failed while three browser programs ran at 
 - **Evidence:** found by reading the code while fixing QA-02, then confirmed by the test; not photographed
 - **Test:** `tests/phoneSizes.test.mjs`; fails without the fix.
 
+### QA-10: The first tip covers the player on a 16:9 phone
+- **Category:** phone interface. **Severity:** Low. **Status:** fixed and verified
+- **Steps:** start a new game on a phone or tablet with a 16:9 screen.
+- **Expected:** the tip stands beside the player it points at.
+- **Actual:** the card was too wide for either side and lay on top of the player. The stun tip did the same.
+- **File:** `data/phoneSizes.js`
+- **Fix:** the card is 500 px wide on phones. None of the 64 tips covers its target at either phone size.
+- **Test:** `tests/phoneSizes.test.mjs`; fails without the fix.
+
+### QA-11: The story line on the victory screen is hard to read
+- **Category:** interface. **Severity:** Low. **Status:** fixed and verified
+- **Actual:** pale gold text on parchment.
+- **Files:** `states/EndState.js`, `data/config.js`
+- **Fix:** the darker gold of the class cards, for this line and the hint.
+- **Test:** `tests/phoneSizes.test.mjs` checks the contrast.
+
+### QA-12: Paper creases run through the text of the Bandage Notes
+- **Category:** interface. **Severity:** Low. **Status:** fixed and verified
+- **Actual:** a dark crease crossed the first lines of the Combos page like a strike-through.
+- **Files:** `scroll/ScrollPaper.js`, `data/reaper/scroll.js`
+- **Fix:** softer creases. Checked in screenshots.
+
 ## Findings by area
 
 - **Collision and maps:** no closed pockets on any map. All 45, 93 and 229 checked places can be reached, and none of 12,000 random drops stayed inside rock. Only QA-04 touched positions.
 - **Speed (Chrome, 180 Hz):** 148 to 180 frames per second at normal speed, with up to 150 enemies. Slowed to a quarter: calm 164, 20 enemies 157, 60 enemies 87, Zen 180.
+- **Speed on an emulated phone:** the Kiyo fight runs at 143 frames per second slowed to a quarter and 141 slowed to a sixth. The installed app opens without internet in about 0.4 s, and 1.6 s slowed to a sixth.
 - **Memory:** no leak found. Repeating the same fight 78 to 174 times changed memory by -0.035 to +0.027 MB per fight, and listeners stayed the same.
 - **Interface:** no overlapping or cut text in either wording, on a computer or phone size, other than QA-02 and QA-09.
 - **Saving:** reloads, damaged data, blocked storage and full storage are handled. With full storage the last good save is kept, and saving works again once there is room.

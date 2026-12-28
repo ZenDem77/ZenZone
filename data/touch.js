@@ -41,7 +41,7 @@ export const TOUCH = {
   zones: [
     { left: 425, top: 0, right: 855, bottom: 72 },
     { left: 1050, top: 0, right: 1280, bottom: 104 },
-    { left: 380, top: 604, right: 830, bottom: 720 },
+    { left: 395, top: 614, right: 830, bottom: 720 },
     { left: 830, top: 620, right: 1280, bottom: 720 },
     { left: 900, top: 450, right: 1280, bottom: 720 },
   ],

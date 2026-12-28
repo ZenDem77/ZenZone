@@ -69,7 +69,7 @@ const usedNames = () => {
   ['tripLeave', 'tripVoid', 'tripHoop', 'tripStep', ...Object.values(TRIP_SOUNDS).flatMap(({ land, theme }) => [land, theme])].forEach((name) => names.add(name));
   Object.values(AMBIENCE).forEach(({ step, details }) => [step, ...details.map((entry) => entry.sound)].forEach((name) => names.add(name)));
   Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
-  [KIYO_VOICES.roar, KIYO_VOICES.impact, ...KIYO_VOICES.breath, ...Object.values(KIYO_VOICES.body), KIYO_LAKE.fear.sound, ...Object.values(KIYO_VOICES.moves).flat()].forEach((name) => names.add(name));
+  [KIYO_VOICES.roar, KIYO_VOICES.impact, ...KIYO_VOICES.breath, ...Object.values(KIYO_VOICES.body), ...Object.values(KIYO_VOICES.land), KIYO_LAKE.fear.sound, ...Object.values(KIYO_VOICES.moves).flat()].forEach((name) => names.add(name));
   Object.values(ZEN_VOICES).flat().forEach((name) => names.add(name));
   for (const base of ['enemySlash', 'enemyShot']) Object.values(ATTACK_SUFFIX).forEach((suffix) => names.add(base + suffix));
   StoryProgress.chapters.forEach((id, index) => names.add(`chapter${index + 1}`));

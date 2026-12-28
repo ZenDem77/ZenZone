@@ -23,7 +23,7 @@ export class LakeStorm {
   get pulling() {
     const { head } = this.lair;
     if (!head) return null;
-    if (head.state === 'windup' && head.moveId === 'dragUnder') return head.mark;
+    if (head.state === 'windup' && head.moveId === 'dragUnder') return head.source;
     return head.grip?.dragTo ? head.grip.player : null;
   }
 

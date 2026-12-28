@@ -44,6 +44,7 @@ import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 import { PlayerSoulDeath } from '../effects/PlayerSoulDeath.js';
 import { PoisonBubbles } from '../effects/PoisonBubbles.js';
+import { PoisonPart } from '../ui/PoisonPart.js';
 import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { UltimateCinematic } from '../cinematics/ultimates/UltimateCinematic.js';
 import { Companion } from '../entities/Companion.js';
@@ -1216,17 +1217,19 @@ export class CombatState extends State {
     ctx.restore();
   }
 
-  renderBarSections(ctx) {
-    if (this.player.poison.doses > 0) PoisonBubbles.tint(ctx, this.healthBar, this.player);
-    this.spilledBar.render(ctx, this.healthBar, this.player);
+  renderHealthBar(ctx) {
+    const { player, healthBar: bar } = this;
+    bar.render(ctx, player.hp / player.maxHp, StatSystem.hpText(player), {
+      doomed: PoisonPart.of(player),
+      section: (left) => this.spilledBar.render(ctx, bar, player, left),
+    });
+    this.shieldOutline.render(ctx);
+    this.levelBadge.render(ctx, player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
   }
 
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
-    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player), () => this.renderBarSections(ctx));
-    this.shieldOutline.render(ctx);
-    const bar = this.healthBar;
-    this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);
+    this.renderHealthBar(ctx);
     const statuses = StatusSystem.collect(this.player, this, clock);
     this.statusBar.render(ctx, statuses);
     statuses.map((_, index) => this.statusBar.position(index)).forEach(({ x, y }) => TouchTargets.circle(x, y, CONFIG.hud.statusBar.size / 2));

@@ -27,7 +27,7 @@ export class LakeOmens {
 
   due(world) {
     const { lair } = this;
-    if (!lair.log.seen || lair.awake || world.cinematic) return false;
+    if (!lair.log.seen || lair.head || world.cinematic) return false;
     if (lair.stage !== 'calm') return true;
     return !lair.glimpse && lair.glimpseIn < OMENS.before && lair.inView(world.camera.visibleBounds());
   }

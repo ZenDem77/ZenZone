@@ -1,4 +1,5 @@
 import { BLESSING_VIEW } from './blessings.js';
+import { COMPANION_VIEW } from './companion.js';
 import { CONFIG } from './config.js';
 import { BOSS_PANEL } from './dungeonBosses.js';
 import { DUNGEON_VIEW } from './dungeons.js';
@@ -46,7 +47,7 @@ export const PHONE_BOOK = {
   border: 9,
   radius: 16,
   news: 14,
-  tile: { width: 134, height: 90, radius: 12, icon: 20, iconLine: 3.2, iconY: 34, label: 21, labelY: 71, padding: 5, edge: '#1a1008', line: 2.5, active: '#ffd98a', activeLine: 5 },
+  tile: { width: 134, height: 90, radius: 12, icon: 20, iconLine: 3.2, iconY: 34, label: 21, labelY: 71, padding: 5, tall: { icon: 15, iconY: 23, label: 20, labelY: 52, lineHeight: 22 }, edge: '#1a1008', line: 2.5, active: '#ffd98a', activeLine: 5 },
   action: { tall: 78, height: 62 },
   hero: { color: '#5a3b22', icon: [{ type: 'circle', cx: 0, cy: -0.42, r: 0.42, fill: true }, { type: 'fill', points: [[-0.8, 0.9], [-0.62, 0.28], [0, 0.1], [0.62, 0.28], [0.8, 0.9]] }] },
 };
@@ -87,8 +88,8 @@ export const PHONE_SIZES = [
   }],
   [CONFIG.minimap, { keyHint: { offset: 24, size: 21 }, picture: { width: 260, height: 280 } }],
   [CONFIG.hud, {
-    healthBar: { width: 390, height: 34, bottom: 28, fontSize: 21 },
-    levelBadge: { width: 92, height: 44, gap: 14, fontSize: 22 },
+    healthBar: { width: 310, height: 18, bottom: 22, fontSize: 20 },
+    levelBadge: { gap: 13, fontSize: 21, outline: { width: 5 } },
     statusBar: { size: 46, gap: 8, lift: 12, corner: 9, glyph: { lineWidth: 3 }, count: { size: 20, outline: 4 }, tooltip: { width: 430, padding: 16, gap: 12, corner: 12, nameSize: 24, textSize: 21, lineHeight: 29 } },
     runInfo: { fontSize: 21 },
     characterButton: { glyphLineWidth: 3, pulse: { radius: 11 } },
@@ -102,6 +103,7 @@ export const PHONE_SIZES = [
     classPage: { point: { radius: 9, hitRadius: 22, spacing: 28 }, button: { height: 42 }, crystals: { hitPadding: 12 } },
     button: { height: 40 },
   }],
+  [COMPANION_VIEW, { bar: { reach: 14 } }],
   [QUEST_PAGE, { card: { height: 98 }, button: { height: 34, fontSize: 14 } }],
   [TITLE_CARD, { width: 384, shift: 60, small: 14 }],
   [TITLE_PAGE, { tabs: { height: 36, top: -2 } }],
@@ -118,13 +120,14 @@ export const PHONE_SIZES = [
     divider: { y: 192, width: 460 },
     button: { width: 460, height: 82, y: 214, gap: 11, tall: 104, fontSize: 32 },
   }],
-  [CONFIG.menus.settings.touch, { note: { size: 21 }, name: { size: 27 }, tabs: { height: 70 }, controls: { choice: { fontSize: 23, height: 66 } } }],
+  [CONFIG.menus.settings.touch, { note: { size: 21 }, name: { size: 27 }, tabs: { height: 70 }, controls: { choice: { fontSize: 23, height: 66 }, slider: { icon: 62, iconGap: 14 } } }],
   [CONFIG.menus.pause.touch, { detail: { size: 21 }, unsaved: { size: 18 }, button: { fontSize: 31 } }],
   [CONFIG.menus.classSelect, {
     titleY: 44,
     card: { gap: 24 },
     pager: { perPage: 2, arrow: { width: 108, height: 74, margin: 20, top: 10, glyph: 15, line: 5 }, dots: { y: 84, gap: 26, radius: 4 } },
   }],
+  [CONFIG.menus.classCard, { paths: { fork: { radius: 5.4, iconX: 15, nameX: 27 } } }],
   [CONFIG.menus.slotSelect, { titleY: 44, columns: 2, deleted: { width: 290, height: 74, right: 20, y: 10, fontSize: 24 } }],
   [CONFIG.menus.slotCard, { detail: { size: 15 }, time: { size: 14 }, slot: { size: 14 } }],
   [CONFIG.menus.saveBook, { buttons: { fontSize: 24 } }],
@@ -149,7 +152,7 @@ export const PHONE_SIZES = [
   }],
   [CONFIG.loading, { text: { titleY: 466, title: 48, subtitleY: 512, subtitle: 25, tipY: 626, tip: 25, width: 1160 }, bar: { y: 556, width: 460, height: 5, star: 12 } }],
   [TALK_CARD, { height: 190, textHeight: 76, footer: 16, choice: { width: 136, height: 50, bottom: 12, fontSize: 18, noteSize: 16, noteBottom: 30 } }],
-  [BLESSING_VIEW, { titleY: 128, hintY: 536, card: { y: 184 } }],
+  [BLESSING_VIEW, { titleY: 128, hintY: 536, card: { y: 184, footer: 14.5 } }],
   [FATE_TOSS, { button: { y: 552, height: 52 } }],
   [DIALOGUE, { panel: { height: 290 }, name: { y: 528, size: 29 }, text: { y: 566, height: 118, size: 33, width: 840 }, hint: { size: 22, bottom: 22 } }],
   [SUBTITLE, { size: 31, name: 22, lineHeight: 38, width: 980, y: 548 }],
@@ -163,5 +166,5 @@ export const PHONE_SIZES = [
     glossaryPage: { touch: { rows: 7, chipHeight: 56, chipGap: 3, chipSize: 18, hintSize: 17, turner: { width: 140, height: 62, bottom: 12, fontSize: 26 } } },
     hub: { titleY: 44, columns: 3, buttons: { width: 230, height: 74, y: 638, spacing: 12, fontSize: 26 }, toggle: { width: 316, height: 74, fontSize: 25 } },
   }],
-  [CONFIG.guide.card, { width: 640, padding: 30, titleSize: 32, textSize: { standard: 26, simple: 28 }, touch: { button: { height: 72, fontSize: 25, paddingX: 28, gap: 14 }, footerSize: 22 } }],
+  [CONFIG.guide.card, { width: 500, padding: 30, titleSize: 32, textSize: { standard: 26, simple: 28 }, touch: { button: { height: 72, fontSize: 25, paddingX: 28, gap: 14 }, footerSize: 22 } }],
 ];

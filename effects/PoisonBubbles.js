@@ -23,22 +23,4 @@ export class PoisonBubbles {
     }
     ctx.restore();
   }
-
-  static tint(ctx, bar, player) {
-    const { hp, maxHp, poison } = player;
-    const lost = Math.min(Math.max(0, hp - 1), maxHp * poison.share(poison.left));
-    const left = bar.centerX - bar.width / 2;
-    const from = left + bar.width * Math.max(0, (hp - lost) / maxHp);
-    const to = left + bar.width * Math.min(1, hp / maxHp);
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(left, bar.y, bar.width, bar.height, bar.height / 2);
-    ctx.clip();
-    ctx.fillStyle = POISON.color;
-    ctx.fillRect(from, bar.y, to - from, bar.height);
-    ctx.fillStyle = POISON.dark;
-    ctx.globalAlpha = 0.5;
-    ctx.fillRect(from, bar.y + bar.height * 0.6, to - from, bar.height * 0.4);
-    ctx.restore();
-  }
 }

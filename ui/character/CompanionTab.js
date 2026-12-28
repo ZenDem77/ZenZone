@@ -37,6 +37,12 @@ export class CompanionTab extends CharacterTab {
     return { x: rect.x + name.x, y: rect.y + bar.y, width: rect.width - name.x, height: bar.height };
   }
 
+  barReach(rect) {
+    const { x, y, width, height } = this.barRect(rect);
+    const { reach } = VIEW.bar;
+    return { x, y: y - reach, width, height: height + reach * 2 };
+  }
+
   mendButton(rect, run, player, simple) {
     const { y, button } = VIEW.charm;
     const label = TutorialText.pick(COMPANION_TEXT.charm.mend, simple, { cost: MENDING.cost });
@@ -51,8 +57,7 @@ export class CompanionTab extends CharacterTab {
     const { run, tutorialProgress } = state.game;
     const { mouse } = input;
     this.time += realDt;
-    const bar = this.barRect(rect);
-    this.overBar = run.companion.found && mouse.x >= bar.x && mouse.x <= bar.x + bar.width && mouse.y >= bar.y - 6 && mouse.y <= bar.y + bar.height + 6;
+    this.overBar = run.companion.found && TouchTargets.holding(this.barReach(rect), mouse);
     this.hovered = KEEPSAKE_IDS.find((_, index) => {
       const { x, y } = this.slot(rect, index);
       return Math.hypot(mouse.x - x, mouse.y - y) <= VIEW.shelf.reach;
@@ -95,7 +100,7 @@ export class CompanionTab extends CharacterTab {
       if (this.showsMend(run, readOnly)) this.mendButton(rect, run, player, simple).render(ctx, mouse);
     } else this.renderAbsent(ctx, rect, pick);
     KEEPSAKE_IDS.map((_, index) => this.slot(rect, index)).forEach(({ x, y }) => TouchTargets.circle(x, y, VIEW.shelf.reach));
-    if (run.companion.found) TouchTargets.add(this.barRect(rect));
+    if (run.companion.found) TouchTargets.add(this.barReach(rect));
     this.renderShelf(ctx, rect, run, pick);
     if (this.overBar) this.renderRaises(ctx, rect, pick);
     if (this.hovered) this.renderKeepsake(ctx, rect, run, pick, readOnly);

@@ -459,9 +459,9 @@ test('his meter sits inside the space that labels keep clear', () => {
 test('the level badge fades together with the rest of the screen', () => {
   const seen = [];
   const note = () => seen.push(ctx.globalAlpha);
-  const ctx = { globalAlpha: 0.2, save() {}, restore() {}, beginPath() {}, roundRect() {}, fill: note, stroke: note, fillText: note };
+  const ctx = { globalAlpha: 0.2, save() {}, restore() {}, strokeText: note, fillText: note };
   new LevelBadge().render(ctx, 90, 100, 20);
-  assert.equal(seen.length, 3);
+  assert.equal(seen.length, 2);
   assert.ok(seen.every((alpha) => alpha <= 0.2), `drawn at ${seen}`);
 });
 

@@ -5,6 +5,7 @@ import { LOADING_TEXT } from '../data/loading.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Boss } from '../entities/Boss.js';
 import { ProgressBar } from '../ui/ProgressBar.js';
+import { BossPanel } from '../ui/BossPanel.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
 import { WorldMeter } from '../ui/WorldMeter.js';
 import { ZenNote } from '../ui/ZenNote.js';
@@ -594,7 +595,7 @@ export class BossRoomState extends CombatState {
     this.bossBar.render(ctx, Math.min(this.boss.hp / this.boss.maxHp, this.barFill(clock)), '');
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    OutlinedText.render(ctx, bar.label, CONFIG.canvas.width / 2, bar.y - bar.labelGap, bar.labelSize);
+    OutlinedText.render(ctx, BossPanel.label(bar.label, this.boss), CONFIG.canvas.width / 2, bar.y - bar.labelGap, bar.labelSize);
     this.meter.render(ctx);
   }
 }

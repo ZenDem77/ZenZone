@@ -7,6 +7,7 @@ import { KiyoCurve } from './KiyoCurve.js';
 import { KiyoNeck } from './KiyoNeck.js';
 import { KiyoPart } from './KiyoPart.js';
 import { KiyoPose } from './KiyoPose.js';
+import { KiyoShore } from './KiyoShore.js';
 import { KiyoWake } from './KiyoWake.js';
 
 const NOWHERE = -1e5;
@@ -108,7 +109,7 @@ export class KiyoBody extends Enemy {
     const { head, neck, wake } = this;
     const { lake } = head.lair;
     const { skull, motion, speed } = head;
-    neck.update(dt, { skull, rise: skull.rise, pull: motion.pull / KIYO_BODY.motion.back, speed, sink: this.sinkLength(lake), home: this.depths, lake, trace: head.slipping === 'back' ? head.trace : null });
+    neck.update(dt, { skull, rise: skull.rise, pull: motion.pull / KIYO_BODY.motion.back, speed, sink: this.sinkLength(lake), home: this.depths, lake, trace: head.slidesAlong, over: 1 - (head.retreat?.lowering ?? 0) });
     wake.update(dt, skull, speed, { width: skull.radius * 0.7, on: skull.rise > -1 && lake.contains(skull) });
     this.arrange(head.shownPart, dt, world);
     this.findParts(world);
@@ -134,15 +135,26 @@ export class KiyoBody extends Enemy {
   arrange(cue, dt, world) {
     const { head } = this;
     const { lake } = head.lair;
-    for (const part of this.shown) part.wanted = part.cue === cue || (part.cue.kind === 'roam' && head.time < part.cue.until && !head.diving);
+    for (const part of this.shown) part.wanted = part.cue === cue || (part.cue.kind === 'roam' && head.time < part.cue.until && !head.intangible);
     if (cue && !this.shown.some((part) => part.cue === cue)) this.show(cue, lake);
-    if (!cue && !head.collapsed && !head.diving && head.time >= this.roamAt) this.roam(lake, world);
-    this.shown.forEach((part) => part.update(dt));
+    if (!cue && !head.collapsed && !head.intangible && head.time >= this.roamAt) this.roam(lake, world);
+    this.shown.forEach((part) => part.update(dt, head.time));
     this.shown = this.shown.filter(({ alive }) => alive);
   }
 
+  tightensAgain(cue) {
+    const part = this.shown.find((shown) => shown.cue === cue);
+    return part !== undefined && cue.kind === 'ring' && part.raise > 0.5 && KiyoShore.land(this.head.lair.lake, cue.mark) === 1;
+  }
+
   show(cue, lake) {
-    this.shown.push(new KiyoPart(cue, () => KiyoPose[cue.kind](cue, this.head.time, lake), { flows: FLOWS.includes(cue.kind) }));
+    const last = cue.again && this.shown.findLast((part) => part.cue.kind === 'ring');
+    if (last) {
+      Object.assign(last, { wanted: true });
+      last.take(cue);
+      return;
+    }
+    this.shown.push(new KiyoPart(cue, (now, time, raise) => KiyoPose[cue.kind](now, time, lake, raise), { lake, flows: FLOWS.includes(cue.kind) }));
   }
 
   roam(lake, world) {
@@ -180,6 +192,12 @@ export class KiyoBody extends Enemy {
     if (!grip) return [];
     return this.shown.filter(({ cue }) => KIYO_FEEL.coil.wraps.includes(cue.kind)).flatMap(({ stations }) => KiyoSkin.runs(stations).flatMap((run) => KiyoCurve.runs(run, ({ y }) => y > grip.player.y)));
   }
+
+  paintBody(ctx, _, __, clock) {
+    this.render(ctx, clock);
+  }
+
+  renderFace() {}
 
   renderOver(ctx, clock) {
     KiyoSkin.wrap(ctx, this.front, { flash: clock < this.hitFlashUntil });

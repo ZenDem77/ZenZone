@@ -13,11 +13,14 @@ export class KiyoMotion {
     const { state, moveId, windupShare: share } = kiyo;
     const calm = { rise: motion.calm, gape: 0, squint: 0.35, stretch: 0, pull: 0, swell: 0, sway: 1, quick: false };
     if (kiyo.collapsed) return { ...calm, rise: motion.limp, gape: motion.slack, squint: 0.85, sway: 0 };
+    if (kiyo.retreat) return { ...calm, rise: kiyo.retreat.rise, squint: 1, gape: 0, sway: kiyo.retreat.sliding ? 0 : 0.4 };
     if (kiyo.slipping) return { ...calm, rise: kiyo.lair.ashore(kiyo) > motion.wet ? motion.limp : motion.deep, squint: 1, sway: 0 };
+    if (kiyo.backing) return { ...calm, rise: kiyo.lair.ashore(kiyo) > motion.wet ? motion.limp : motion.calm, squint: 1, sway: 0 };
     if (kiyo.script?.name === 'dive') return { ...calm, rise: motion.deep, sway: 0 };
     if (kiyo.bursting) return { ...calm, rise: motion.high, gape: 0.5, squint: 1, sway: 0, quick: true };
     if (state !== 'windup') return kiyo.grip ? { ...calm, rise: motion.calm + 0.4, squint: 1, sway: 0.4 } : calm;
-    if (kiyo.lunging) return { ...calm, rise: motion.low, gape: 1, squint: 1, stretch: 1, sway: 0, quick: true };
+    if (kiyo.lunging) return { ...calm, rise: moveId === 'burst' ? motion.low + (motion.high - motion.low) * Math.sin(Math.PI * kiyo.lungeShare) : motion.low, gape: 1, squint: 1, stretch: 1, sway: 0, quick: true };
+    if (moveId === 'burst') return { ...calm, rise: motion.deep + (motion.lurk - motion.deep) * share, sway: 0 };
     if (kiyo.attackStyle === 'lunge') return { ...calm, rise: motion.calm + (motion.high - motion.calm) * kiyo.pull, gape: motion.hiss * kiyo.pull, squint: 0.4 + 0.6 * share, pull: kiyo.pull * motion.back, sway: share > motion.still ? 0 : 0.6 };
     if (moveId === 'erupt') return { ...calm, rise: motion.deep + (motion.near - motion.deep) * share, sway: 0 };
     if (moveId === 'snap') return { ...calm, rise: motion.calm + 0.5, pull: motion.snapBack * Math.sin(Math.PI * Math.min(1, share * 1.12)), gape: share > 0.72 ? 1 : motion.hiss, squint: 1, sway: 0, quick: share > 0.72 };

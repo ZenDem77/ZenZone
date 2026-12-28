@@ -29,7 +29,7 @@ export class BattleGround {
   gather({ center, targets }) {
     const { most, reach } = foes;
     const away = (enemy) => Math.hypot(enemy.x - center.x, enemy.y - center.y) - (targets.includes(enemy) ? reach * unit : 0);
-    return this.state.nearEnemies().filter((enemy) => enemy.alive && away(enemy) < reach * unit).sort((a, b) => away(a) - away(b)).slice(0, most);
+    return this.state.nearEnemies().filter((enemy) => enemy.alive && !enemy.isBody && away(enemy) < reach * unit).sort((a, b) => away(a) - away(b)).slice(0, most);
   }
 
   paintGround() {

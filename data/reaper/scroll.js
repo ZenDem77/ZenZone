@@ -1,7 +1,7 @@
 export const BANDAGE_COLORS = { paper: '#ddd0ba', deep: '#bfae95', edge: '#8a7763', rim: '#6d5b4b', fiber: '#8d7a66', ink: '#24120f', soft: '#5d443b', faint: '#8f7b69', line: '#6d5548', glow: '#7d101c', halo: '#e9dcc6', mark: '#7d101c', dark: '#1a0c0a', night: '#6a5c50' };
 
 export const BANDAGE = {
-  wraps: { every: 92, lean: 34, stains: 5, stain: '#4a0710', lit: 0.72, tall: 320 },
+  wraps: { every: 92, lean: 34, stains: 5, stain: '#4a0710', lit: 0.72, tall: 320, line: 0.16, shade: 0.16 },
   light: { near: '#b8aa97', far: '#6a5c50' },
   foe: { color: '#7f7467', outline: '#241a18', attackStyles: ['slash'], feint: 0.62 },
   button: { fill: '#4a1a1c', hover: '#6d2226', disabled: '#8c7a6a', outline: '#24120f', text: '#f3e9d8', lineWidth: 1.6, radius: 4 },

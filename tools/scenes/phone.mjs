@@ -25,7 +25,14 @@ export default async (page) => {
       const texts = [...seen].filter(([, size]) => size < limits.text).sort((one, other) => one[1] - other[1]);
       const layout = window.game.touchLayout();
       const targets = layout.mode === 'menu' || window.game.currentState.paused ? TouchTargets.list : layout.buttons.map(({ x, y, radius }) => ({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 }));
-      const buttons = targets.filter(({ width, height }) => Math.min(width, height) < limits.button).map(({ width, height }) => `${Math.round(width)}x${Math.round(height)}`);
+      const { list, pages } = TouchTargets;
+      const cutOff = ({ y, height }) => pages.some(({ view }) => y <= view.y || y + height >= view.y + view.height);
+      const missed = (target) => {
+        const middle = TouchTargets.middle(target);
+        const spots = [-1, -0.5, 0, 0.5, 1].flatMap((down) => [-1, -0.5, 0, 0.5, 1].map((across) => ({ x: middle.x + (across * limits.button) / 2, y: middle.y + (down * limits.button) / 2 })));
+        return !list.includes(target) || spots.filter((spot) => TouchTargets.at(spot).target === target).length < 20;
+      };
+      const buttons = targets.filter((target) => Math.min(target.width, target.height) < limits.button && !cutOff(target) && missed(target)).map(({ width, height }) => `${Math.round(width)}x${Math.round(height)}`);
       const keys = [...seen.keys()].filter((text) => KEYBOARD_WORDS.test(text));
       return { all: seen.size, keys, texts, targets: targets.length, buttons };
     };

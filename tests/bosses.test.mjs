@@ -397,3 +397,23 @@ test('Frank cannot be hit while under the sand', () => {
   until(game, () => boss.state === 'recovery', 5);
   assert.equal(hit(visit).outcome, 'hit');
 });
+
+test('every boss bar names the boss with its level', () => {
+  const drawn = (state, layer) => {
+    const { ctx } = state.game;
+    const texts = [];
+    const note = (text) => texts.push(String(text));
+    const spy = new Proxy(ctx, { get: (target, key) => (key === 'fillText' ? note : target[key]), set: () => true });
+    state[layer](spy, state.game.clock);
+    return texts;
+  };
+  for (const id of IDS) {
+    const { state, boss } = bossRoom(id);
+    const label = `${boss.tier.name.toUpperCase()} · Lv ${boss.level}`;
+    assert.ok(boss.level > 0 && drawn(state, 'renderHud').includes(label), `${label} is missing`);
+  }
+  const game = newRun('melee', 1);
+  game.changeState('BossRoom', { player: game.run.player });
+  const zen = game.currentState;
+  assert.ok(zen.boss.level > 0 && drawn(zen, 'renderOverlay').includes(`ZEN · Lv ${zen.boss.level}`), 'Zen has no level');
+});

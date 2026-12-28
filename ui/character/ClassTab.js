@@ -80,11 +80,13 @@ export class ClassTab extends CharacterTab {
     });
   }
 
+  reach({ minor, radius }) {
+    return minor ? this.page.point.hitRadius : radius;
+  }
+
   nodeAt(mouse, rect, player) {
-    const { point } = this.page;
-    const reach = (node) => (node.minor ? point.hitRadius : node.radius);
     const distance = (node) => Math.hypot(mouse.x - node.x, mouse.y - node.y);
-    return this.nodes(rect, player).filter((node) => distance(node) <= reach(node)).sort((a, b) => distance(a) - distance(b))[0] ?? null;
+    return this.nodes(rect, player).filter((node) => distance(node) <= this.reach(node)).sort((a, b) => distance(a) - distance(b))[0] ?? null;
   }
 
   owns(player, { branch, stage, minor, rank, tier }) {
@@ -209,7 +211,7 @@ export class ClassTab extends CharacterTab {
     this.heading(ctx, rect, this.label);
     this.renderCrystals(ctx, rect, player);
     const nodes = this.nodes(rect, player);
-    nodes.forEach(({ x, y, radius }) => TouchTargets.circle(x, y, radius));
+    nodes.forEach((node) => TouchTargets.circle(node.x, node.y, this.reach(node)));
     this.renderLinks(ctx, rect, nodes, player);
     this.renderBase(ctx, rect, player);
     nodes.forEach((node) => (node.minor ? this.renderPoint(ctx, node, player) : this.renderLook(ctx, node, player)));
