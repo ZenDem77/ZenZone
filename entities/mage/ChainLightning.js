@@ -41,7 +41,7 @@ export class ChainLightning {
     const { blastSelf, blastOthers, blastRadius } = player.heavy.settings;
     const blasts = lit.map(({ enemy, stacks }) => ({ enemy, stacks, point: { x: enemy.x, y: enemy.y } }));
     const caught = world.enemies.filter(({ alive }) => alive).map((target) => {
-      const felt = blasts.filter(({ enemy, point }) => enemy === target || Math.hypot(target.x - point.x, target.y - point.y) < blastRadius + target.radius);
+      const felt = blasts.filter(({ enemy, point }) => enemy === target || CombatSystem.circlesOverlap({ ...point, radius: blastRadius }, target));
       const source = felt.find(({ enemy }) => enemy !== target)?.point ?? target;
       return { target, source, multiplier: felt.reduce((sum, { enemy, stacks }) => sum + stacks * (enemy === target ? blastSelf : blastOthers), 0) };
     }).filter(({ multiplier }) => multiplier > 0);
@@ -67,7 +67,7 @@ export class ChainLightning {
     const { jumpRange, jumpDelay } = player.heavy.settings;
     const far = (enemy) => Math.hypot(enemy.x - chain.from.x, enemy.y - chain.from.y);
     const next = world.enemies
-      .filter((enemy) => enemy.alive && !enemy.sheltered && !chain.struck.has(enemy) && ElementSystem.stacks(enemy, 'burn') > 0 && far(enemy) <= jumpRange)
+      .filter((enemy) => enemy.alive && !enemy.isBody && !enemy.sheltered && !chain.struck.has(enemy) && ElementSystem.stacks(enemy, 'burn') > 0 && far(enemy) <= jumpRange)
       .sort((a, b) => far(a) - far(b))[0];
     if (!next) return false;
     const { stacks } = player.elements.take(next);

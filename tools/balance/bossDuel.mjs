@@ -1,0 +1,97 @@
+import { newRun, seedRandom } from '../../tests/helpers/headless.mjs';
+import { bossRoom } from '../../tests/helpers/bossRoom.mjs';
+import { lakeVisit, wake } from '../../tests/helpers/kiyo.mjs';
+import { DamageSystem } from '../../systems/DamageSystem.js';
+import { DuelBot, SKILLS } from './DuelBot.mjs';
+import { KatanaBot } from './KatanaBot.mjs';
+import { ReaperBot } from './ReaperBot.mjs';
+
+const BOTS = { katana: KatanaBot, scythe: ReaperBot };
+const REACH = { melee: 95, ranged: 230, summon: 190, mage: 200, katana: 95, scythe: 95 };
+const HEAL = 0.75;
+
+const ready = (player, path) => {
+  player.levelCap = 100;
+  player.level = 85;
+  player.setPath(path, 4);
+  player.hp = player.maxHp;
+};
+
+const ROOMS = {
+  kiyo: (classId, path, seed) => {
+    const visit = wake(lakeVisit({ classId, path, seed }));
+    return { ...visit, foe: visit.state.lair.head };
+  },
+  frank: (classId, path) => {
+    const visit = bossRoom('frank', { rank: 'S', classId });
+    ready(visit.player, path);
+    return { ...visit, foe: visit.boss };
+  },
+  zen: (classId, path, seed) => {
+    const game = newRun(classId, seed);
+    const { player } = game.run;
+    game.run.difficulty = 3;
+    ready(player, path);
+    game.changeState('BossRoom', { player });
+    const state = game.currentState;
+    for (let i = 0; i < 1800 && state.cinematic; i++) game.update();
+    return { game, state, player, foe: state.boss };
+  },
+};
+
+export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', limit = 420 }) => {
+  seedRandom(seed);
+  const { game, state, player, foe } = ROOMS[name](classId, path, seed);
+  let turn = seed * 7919;
+  const random = () => { turn = (turn * 16807 + 11) % 2147483647; return turn / 2147483647; };
+  const face = () => Object.assign(game.input.mouse, state.camera.worldToScreen(foe));
+  const bot = new (BOTS[classId] ?? DuelBot)({ game, state, player, dummy: foe, face }, SKILLS[skill], random);
+  let seen = null;
+  bot.sendAttack = () => {
+    const coming = foe.state === 'windup' && ['red', 'gold'].includes(foe.attackType) ? foe.windupStartedAt : null;
+    if (coming === null) {
+      bot.attack = null;
+      return;
+    }
+    bot.attack = { type: foe.attackType, landsAt: game.clock + (foe.hitAt - foe.time) };
+    if (coming === seen) return;
+    seen = coming;
+    bot.faced++;
+    const { answers, perfect } = SKILLS[skill];
+    const at = foe.attackType === 'gold' ? (random() < perfect ? 0.09 : 0.26) : 0.09;
+    bot.plan = random() < answers ? { type: foe.attackType, slip: false, at } : null;
+  };
+  const start = game.clock;
+  let hurt = 0;
+  let falls = 0;
+  let last = player.hp;
+  for (let guard = limit * 120; guard > 0 && game.clock - start < limit; guard--) {
+    if ((state.lair && state.lair.head !== foe) || state.storyScene || foe.hp <= 1 || !foe.alive || game.currentState !== state) break;
+    if (!state.cinematic) {
+      bot.tick();
+      if (state.lair && !state.lair.lake.contains(player, 110)) {
+        const home = Math.atan2(state.lair.lake.y - player.y, state.lair.lake.x - player.x);
+        player.x += Math.cos(home) * 4.5;
+        player.y += Math.sin(home) * 4.5;
+      }
+      const angle = Math.atan2(player.y - foe.y, player.x - foe.x);
+      const far = Math.hypot(player.x - foe.x, player.y - foe.y);
+      const reach = REACH[classId];
+      if (!player.captor && Math.abs(far - reach) > 50 && !foe.diving) {
+        const { lake } = state.lair ?? {};
+        const step = Math.sign(reach - far) * Math.min(4.5, Math.abs(reach - far));
+        const spot = { x: player.x + Math.cos(angle) * step, y: player.y + Math.sin(angle) * step, radius: player.radius };
+        if (!lake || lake.contains(spot, 90)) Object.assign(player, { x: spot.x, y: spot.y });
+        state.map.resolveCircle(player);
+      }
+    }
+    game.update();
+    if (player.hp < last) hurt += last - player.hp;
+    if (player.hp < player.maxHp * HEAL) {
+      falls++;
+      player.hp = player.maxHp;
+    }
+    last = player.hp;
+  }
+  return { seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced };
+};

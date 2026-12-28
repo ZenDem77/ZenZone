@@ -14,6 +14,7 @@ export class Camera {
   reset() {
     this.zoom = this.restZoom;
     this.baseZoom = this.restZoom;
+    this.closer = 1;
     this.punchAge = Infinity;
     this.zoomProfile = null;
     this.zoomAt = null;
@@ -103,7 +104,7 @@ export class Camera {
 
     const near = this.zoomAt && this.zoom > 1 ? (this.zoom - 1) / (zoom.peak - 1) : 0;
     this.lean = near > 0 ? { x: (this.zoomAt.x - this.x - this.viewWidth / 2) * near, y: (this.zoomAt.y - this.y - this.viewHeight / 2) * near } : { x: 0, y: 0 };
-    this.zoom *= this.baseZoom * this.focus.zoom;
+    this.zoom *= this.baseZoom * this.focus.zoom * this.closer;
     if (this.focus.zoom > 1) this.zoom = Math.min(this.zoom, this.focus.cap);
 
     this.shakeRemaining = Math.max(0, this.shakeRemaining - realDt);
@@ -146,7 +147,7 @@ export class Camera {
 
   visibleBounds() {
     const pad = Math.abs(this.shakeOffset.x) + Math.abs(this.shakeOffset.y) + 2;
-    const unseen = 1 - 1 / Math.max(1, Math.min(this.zoom, this.restZoom));
+    const unseen = 1 - 1 / Math.min(this.zoom, this.restZoom);
     const aside = (this.viewWidth / 2) * unseen - pad;
     const over = (this.viewHeight / 2) * unseen - pad;
     return {

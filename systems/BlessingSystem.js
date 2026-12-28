@@ -88,7 +88,7 @@ export class BlessingSystem {
     world.sound('thunderAnswer');
     world.effects.ring(player.x, player.y, color, ring);
     for (const enemy of world.enemies) {
-      if (!enemy.alive || Math.hypot(enemy.x - player.x, enemy.y - player.y) >= radius + enemy.radius) continue;
+      if (!enemy.alive || !CombatSystem.circlesOverlap({ x: player.x, y: player.y, radius }, enemy)) continue;
       const { outcome } = CombatSystem.resolveHit(player, enemy, { attackType: 'skill', clock, world, multiplier: this.total('thunderAnswer') });
       if (outcome === 'hit') world.effects.sparks(enemy.x, enemy.y, color, sparks);
     }

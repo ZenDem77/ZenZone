@@ -485,6 +485,8 @@ Logic:
 - Level factor = 1 + 0.03 × (attacker level − defender level), at most 1.3, so a lower-level attacker deals less damage to a higher-level target. Minimum damage is 1 so hits never fully nullify.
 - **Most a level gap can take away:** the player's hits on enemies lose 30% at most on Casual and Challenger, and 70% at most on Apex (maxLevelLoss in difficulty.levels). Enemies' hits on a stronger player can lose up to 70% everywhere (levelFactorMin).
 
+- **Poison (Kiyo only, §9.5):** takes 0.7% of max HP a second for each dose, up to 3 doses for 6s after the last one. It goes past defense, shields, Untouchable and a Totem, never interrupts a heal and always leaves 1 HP. It has its own way in, `DamageSystem.drain`.
+
 Diminishing returns keep high-defense builds from becoming immune and work cleanly with percentage penetration.
 
 ## 8. Progression
@@ -692,6 +694,51 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - Scenes get the hero, Snow and Zen’s look from EndingStage.js, not from the boss room, so they also play from the Save Book (states/EndingState.js).
 - **Afterwards:** every Apex win plays the normal defeat scene with his calm face, then Morning, then Two Walked Out over the sunrise. A save that saw the ending before Morning existed gets it on its next Apex win, without a skip that one time. The save card and Save Book show a snowflake seal, and Ysolde has a new line.
 
+### 9.5 Kiyo
+
+A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in docs/specs/kiyo.md. No text in the game hints at it, apart from the hint of its hidden title.
+
+- **Never whole:** the head and the tail are never seen joined. Only parts break the surface (the head and some neck, a loop of the ring, a hump, the tail), and each part sinks into the dark at both ends. The rest is a shadow under the water, so nobody can tell how long it is. tests/kiyoBody.test.mjs checks this for every move.
+- **First sight:** the first time the lake comes into view, a 9s scene plays: a wake crosses the still water, a black back slides through the surface and keeps coming, a shadow too long for the picture passes below, and two red eyes open under the water and shut again. It plays once per world, also in worlds that were on Apex before, and cannot be skipped. It waits while a story campfire or Ebba on her way home is on screen, and plays the next time the lake is in view without them.
+- **Glimpses:** after it, something shows every 6 to 14s while the lake is on screen: a coil, a row of humps, the tail, a long shadow, two eyes or bubbles.
+- **It watches:** when the player walks along the shore, a glimpse is often two eyes that keep pace with them. They sink when the player stops to look.
+- **The world notices first:** about 2.4s before a glimpse and while it wakes, birds leave, rain and forest sounds drop, and ripples run toward the player.
+- **Snow** stops at the shore, stares at the water, shivers and comes no closer, without a word.
+- **Other enemies fear the lake.** They never walk in, also not while chasing. They stop at the shore with a frightened face and shiver, 70 px away, or 210 px while Kiyo is awake. Hitting them there makes them run farther off. Bosses are not afraid. Settings: `fear` in data/kiyo/lake.js.
+- **The lake** is bigger than the others on Apex, 396 to 615 px from the middle to the shore, wider to the west. It drops off in ledges to a dark middle, and drowned trees, ribs and a shed skin far too long lie at its shore. Settings: `grows` in data/areas.js and data/kiyo/dressing.js.
+- **Waking:** 2s in the lake, without a break, wakes it. The water goes quiet at once, a shadow closes a ring around the player after 1s, and red eyes open in it just before the first strike. Rivers do not count.
+- **Territory:** it reaches 150 px past the shore. If the player stays farther away for 1.5s it sinks and heals in full. It attacks nobody but the player, and other enemies come back at least 900 px away.
+- **Always level 85**, 200 normal hits of HP, with a break bar and a second phase at 50% HP. Hits land a little softer than Zen's.
+- **The body** is hittable where it is above water. It takes half damage, once per swing, and never together with a hit on the head. It fills no break bar, breaks no blue mark and carries no element or wound. Auto target, brackets and beasts always pick the head.
+- **Attacks** poison the player when they are red, gold or blue; about 1 in 7 is a normal one.
+
+| Attack | Type | What it does |
+|---|---|---|
+| Strike | Red | Pulls into an S, then bites forward |
+| False Strike (phase 2) | Red | Bites short first; the real one comes late |
+| From Below | Red | Dives, follows as a shadow and comes up under the player |
+| Tail Sweep | Red | The tail crosses a wide part of the lake |
+| Coil | Gold | Rings the player and closes. A hit holds and squeezes them |
+| Double Coil (phase 2) | Gold | A second ring follows the first |
+| Drag Under | Gold | The tail closes around the legs and pulls the player to deep water |
+| The Lake Tightens | Blue | The body rings the whole lake until it is broken |
+| Venom Breath (phase 2) | Blue | Breathes in, then fills the lake with mist |
+| Tail Flick, Snap | Normal | Quick, and never poison |
+
+- **When its bar breaks** the head falls on the nearest shore for 4s and takes 30% more damage. After that it slides back into the lake along its own neck before it swims on, so the neck is never left on land. Nothing can hit it while it is back under.
+- **Being held:** the near side of the coil is drawn over the player, and the camera creeps closer with every squeeze, up to 1.22×.
+- **Drag Under:** the water spins and pulls lily pads in as the sign. A hit takes the player below: the screen turns dark blue and the sound goes dull for a moment.
+- **Heavy bites:** a bite that lands freezes the picture for 0.07s and leaves drops running down the edges of the screen. A strike throws up a wall of water behind the head.
+- **Phase 2 changes the lake:** the waves get rough, lily pads tear and six drowned trees crack and fall one after the other. They block nothing, turn see-through while a warning is shown, and stand again the next time the player comes to the map.
+- **Movement:** a wave runs back along the neck and body and grows with speed, every part follows the one before it, and nothing jumps from one frame to the next. Before a strike the neck folds into an S and holds still; the strike itself is the only fast thing it does. Settings: data/kiyo/body.js.
+- **The head:** a flat viper head with narrow, slanted ember eyes and slit pupils under a heavy brow. The eyes stay bright in the dark and in every pose, because they show where it is looking.
+- **The ending:** at 0 HP it is not killed. The screen goes dark, then opens on the lake at night, with the moon and the forest on the far shore. Only the top of its head is above the water, and it stares straight at the player. Then it slowly sinks until the eyes go under and the rings on the water close. It never opens its mouth, and there are no other eyes. 8s the first time, 3s after that, in 3D or 2D, never skippable. The player wakes on the nearest shore.
+- **It is still there:** after the first win a fresh shed skin lies by the lake for good. After every win, one slow wake follows the player as they walk away, then stops.
+- **Rewards:** 1.1 times the exp of a level 85 Legend, dropped on the shore, on every win. The first win gives the title What the Lake Let Go (§10.4). No Penta Crystal, and it does not count as a Legend or a dungeon boss.
+- **Rest:** 3 minutes of play time on the map after a win (time in a dungeon does not count), saved with the run. The player is untouchable for 1.5s when the ending closes. If the game is closed during the ending, the win is kept and the reward drops on the next visit.
+- **Length:** bots that play decently need about 95s, against 34s for Frank at rank S and 90s for Zen. They lose about 2.3 health bars a minute, against 1.7 and 5.2 (`node tools/balance/kiyo.mjs`).
+- **Files:** systems/KiyoSystem.js (the lake), entities/kiyo/ (the parts of the body and how they move), ai/KiyoBrain.js, render/kiyo/ (skin, head, water and the lake), cinematics/kiyo/, data/kiyo/, world/KiyoLog.js (what is saved). The feel (holding, whirlpool, storm, omens, watching) has its own settings in data/kiyo/feel.js, and systems/LakeFear.js, LakeStorm.js and LakeOmens.js run it.
+
 ## 10. Map and Boss Room
 
 - **Map:** each difficulty has its own map (data/areas.js). Casual is Whispering Meadow, 4000 × 3000 px with 8 rocks and 5 ponds. Challenger is Amberfall Valley, an autumn river valley of 5660 × 4240 px (twice Casual's area). Apex is Moonreach Highlands, a moonlit highland touched by Zen's violet, 9000 × 6750 px (about five times Casual's area). Casual's rocks are placed by hand; the others are placed from a seed, so they are the same every run (CONFIG.terrain sets their sizes and gaps). The player starts in the center, legend enemies hold the four corners, and the camera follows the player and can show up to 360 px past the map edge, so the border is visible. The boss entrance, a rotating octagon labelled Zen, sits at the top center.
@@ -859,6 +906,7 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 | Fastest in Evermoor (hidden) | 12 laps around Evermoor’s fountain without stopping for 2.5s | +5% movement speed |
 | Still Water (hidden) | Stand still beside Eskil for 24s | Heal restores 40% more |
 | Dreamwalker (hidden) | Finish “What Noor Dreams” | Enemies notice the player from 25% closer |
+| What the Lake Let Go (hidden) | Win against Kiyo (§9.5) | Water no longer slows the player or shortens dashes, rivers included |
 
 - **Titles page** in the character book: two tabs, Everyday and Renowned, with every title's emblem, effect, and how to earn it or the progress. Hidden ones show ??? and a hint. A click wears or takes off a title. With 3 worn, one has to come off first. The three Title slots under the portrait show the worn ones and open this page.
 - **Echoes** count as dungeon bosses for Untouchable and Last One Standing.
@@ -1122,9 +1170,12 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Comfort:** two rows in Settings. Screen shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Softer flashes dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
 - **Fullscreen:** a switch in Settings. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the switch, and the choice is not saved, because a browser only allows fullscreen after a click. Built in systems/Fullscreen.js.
 - **Cinematics (Big scenes in Simple Mode):** a switch in Settings that picks 3D (the default) or 2D for the scenes that have both: the class ultimates, Zen's ultimate and Morning. Damage and rules never depend on it, though Zen's 3D ultimate lasts longer than his 2D one.
+  - Kiyo's ending follows the switch too. Its 3D is built in the background, one step per frame, from the moment its shadow circles the player; if it is not ready in time or the device is too slow for it, the 2D version plays and the other 3D scenes stay as they are.
   - **When it changes:** after leaving the pause menu, a short loading screen builds what the new choice needs. A scene that is already playing finishes first.
   - **Devices that can't run 3D:** the 2D versions play by themselves. A notice says so once, the first time it matters, and the button always shows the reason: no 3D on this device, too slow, or it stopped working. Switching to 2D and back tries 3D again.
   - The choice and the device's state live in systems/SceneMode.js, the texts in data/sceneText.js. It is saved with the other settings.
+
+- **Kiyo (data/kiyo/sounds.js, data/kiyo/recordings.js):** water under everything. A low hum near the lake after the first sight, moving water that grows with its speed, and a water sound for the first sign and the hit of every attack. Over the water lies the snake itself: real recordings of hisses, a snarl, lunges and long breaths, slowed down, for its signs, bites, pain, anger, tongue and idle breathing (entities/kiyo/KiyoVoice.js). The storm, falling trees, the whirlpool, being under water and the ending have their own sounds. Clips and their sources are in assets/audio/kiyo/CREDITS.md.
 
 #### Big-moment sound
 
@@ -1246,7 +1297,7 @@ A second guide, only for special classes and only inside a run. Each such class 
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/moves/index.html is the move lab: it plays the Ronin's and the Reaper's moves at full, half and frame-by-frame speed, with sound, beside another class.
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
-- tools/reaper/index.html shows still pictures of Agony Divine: the three eyes, the figure and the world.
+- tools/kiyo/index.html plays Kiyo's first sight, the fight and both lengths of the ending in 3D or 2D, and can stop the 3D on purpose.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
 - tools/qa/ holds the quality checks: random bots, real input in Chrome and Edge, storage, offline play, terrain, text overlap, memory and speed. docs/qa/QA_REPORT.md lists the commands, results and open issues.
 - Names read from a save are looked up with `Object.hasOwn`, and positions are moved back inside the map, so a damaged save cannot crash or block a fight.
@@ -1279,6 +1330,7 @@ ai/
   AttackSelector.js
   EnemyBrain.js
   CompanionBrain.js
+  KiyoBrain.js
   ZenExpression.js
   behaviors/
     ApproachBehavior.js
@@ -1357,6 +1409,18 @@ cinematics/
     InkCopy.js
     InkWorld.js
     NightCast.js
+  kiyo/
+    DeepClock.js
+    DeepFlat.js
+    DeepHead.js
+    DeepPicture.js
+    DeepScene.js
+    DeepSet.js
+    DeepView.js
+    FirstSight.js
+    NightShore.js
+    shaders/
+      deep.js
   ultimates/
     AstralArt.js
     BeastMarks.js
@@ -1680,6 +1744,15 @@ data/
   song.js
   storySounds.js
   storyText.js
+  kiyo/
+    body.js
+    deep.js
+    dressing.js
+    feel.js
+    fight.js
+    lake.js
+    recordings.js
+    sounds.js
   reaper/
     agony.js
     agonyScore.js
@@ -1799,6 +1872,7 @@ effects/
   CrystalReward.js
   Critters.js
   FishLeap.js
+  PoisonBubbles.js
   ShatterDeathEffect.js
   WispDeathEffect.js
   AfterimageEffect.js
@@ -1835,6 +1909,7 @@ effects/
   WorldPortal.js
   WaterRipple.js
   WaterWake.js
+  WaterWall.js
   WetMark.js
   KeepsakeReveal.js
   mage/
@@ -1911,6 +1986,7 @@ entities/
   ItemDrop.js
   MeleePlayer.js
   Player.js
+  Poison.js
   Projectile.js
   RangedPlayer.js
   SkillAim.js
@@ -1925,6 +2001,22 @@ entities/
   beasts/
     Bear.js
     Beast.js
+  kiyo/
+    CoilHold.js
+    Kiyo.js
+    KiyoBody.js
+    KiyoCurve.js
+    KiyoGlimpse.js
+    KiyoMotion.js
+    KiyoNeck.js
+    KiyoPart.js
+    KiyoParting.js
+    KiyoPose.js
+    KiyoTrace.js
+    KiyoVoice.js
+    KiyoWake.js
+    KiyoWatcher.js
+    Snag.js
   passives/
     BloodScent.js
     Bloodrage.js
@@ -2051,6 +2143,18 @@ render/
     MoonArt.js
     RootArt.js
     SunArt.js
+  kiyo/
+    KiyoHeadArt.js
+    KiyoMaw.js
+    KiyoSigns.js
+    KiyoSkin.js
+    KiyoWater.js
+    LakeArt.js
+    LakeLens.js
+    LakeWaves.js
+    ShedSkin.js
+    SnagArt.js
+    Whirlpool.js
   zen/
     ChainArt.js
     CollapseArt.js
@@ -2160,6 +2264,10 @@ systems/
   DungeonSpawner.js
   Fullscreen.js
   GateSystem.js
+  KiyoSystem.js
+  LakeFear.js
+  LakeOmens.js
+  LakeStorm.js
   QuestSystem.js
   TargetLock.js
   TitleEffect.js
@@ -2356,6 +2464,7 @@ ui/
 world/
   Biome.js
   Discoveries.js
+  KiyoLog.js
   Landscape.js
   DungeonMap.js
   DungeonPlan.js
@@ -2425,6 +2534,8 @@ The original order the game was built in. All of it is done; later work is liste
 - Zen's ultimate in real play: how often the meter fills before 25% HP, whether the parry is clear the first time, and how the scene sounds
 - Zen's six skills in real play: whether each answer is clear the first time, how hard Collapse is to break as an Archer, and how the 22 new sounds feel
 - Zen's new brains in real play: how hard he is for each class, and whether players understand “That side. Again.”
+- Kiyo in real play: whether the third version (new ending, snake sounds, storm, whirlpool, omens) is frightening and flows, difficulty for each class, whether every sign is clear the first time, how strong poison feels, and all of its sounds, which nobody has heard yet
+- Kiyo on a real phone: whether the big signs stay clear under the fingers, and the speed of the 3D ending
 - Dungeon bosses in real play: difficulty, fight length, motion and sounds
 - Titles and the story gate in real play: title strength, echo difficulty, and whether the hidden hints are clear enough
 - Quests in real play: rewards, raid difficulty, how often twists come, and the new sounds

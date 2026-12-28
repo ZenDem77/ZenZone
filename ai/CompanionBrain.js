@@ -21,6 +21,7 @@ export class CompanionBrain {
     this.laughIn = COMPANION.laugh.gap / 3;
     this.mood = 'follow';
     this.greetFor = 0;
+    this.whimperIn = 0;
     this.side = -1;
   }
 
@@ -37,7 +38,7 @@ export class CompanionBrain {
   decide(dt, world) {
     const { player } = world;
     this.watchPlayer(dt, world);
-    for (const timer of ['hopIn', 'laughIn', 'greetFor']) this[timer] = Math.max(0, this[timer] - dt);
+    for (const timer of ['hopIn', 'laughIn', 'greetFor', 'whimperIn']) this[timer] = Math.max(0, this[timer] - dt);
     const choice = this.choose(dt, world);
     if (choice.mood !== this.mood) this.enterMood(choice.mood, world);
     if (Math.abs(Math.cos(player.aimAngle)) > 0.25) this.side = Math.cos(player.aimAngle) > 0 ? -1 : 1;
@@ -48,6 +49,10 @@ export class CompanionBrain {
     this.mood = mood;
     if (mood !== 'curious') this.visit = null;
     if (mood === 'hide' || mood === 'tremble') world.sound('snowWhimper', { at: this.body });
+    if (mood === 'dread' && this.whimperIn === 0) {
+      this.whimperIn = COMPANION.dread.whimper;
+      world.sound('snowWhimper', { at: this.body });
+    }
     if (mood === 'nap') world.sound('snowYawn', { at: this.body });
     if (mood === 'curious' || mood === 'point') world.sound('snowChirp', { at: this.body });
     if (mood === 'rest') world.sound('snowHum', { at: this.body });
@@ -92,6 +97,8 @@ export class CompanionBrain {
     const mourned = world.mourned?.();
     if (mourned) return this.mourn(player, mourned);
     const threats = CompanionBrain.threats(world);
+    const dread = world.dread?.();
+    if (dread && (dread.close || threats.length === 0)) return { ...dread.pose, mood: 'dread', face: 'wide', still: true };
     if (threats.length > 0) return this.takeCover(player, threats);
     if (this.greetFor > 0) return { mood: 'greet', x: player.x, y: player.y - COMPANION.greet.lift, look: player, face: this.greetFor > COMPANION.greet.time / 2 ? 'sad' : 'happy' };
     if (player.hp <= player.maxHp * COMPANION.droop.below) return this.beside(player, COMPANION.droop.back, COMPANION.droop.lift, { mood: 'droop', face: 'sad', look: player });

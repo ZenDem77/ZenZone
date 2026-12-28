@@ -73,7 +73,7 @@ export class BeastSystem {
   }
 
   mark(enemy) {
-    this.marked = enemy;
+    this.marked = enemy?.isBody ? enemy.head : enemy;
   }
 
   static isOpen(enemy) {

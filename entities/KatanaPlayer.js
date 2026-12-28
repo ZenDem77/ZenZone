@@ -172,7 +172,7 @@ export class KatanaPlayer extends Player {
       const along = (x - this.x) * cos + (y - this.y) * sin;
       return along < 0 ? Math.hypot(x - this.x, y - this.y) : Math.abs((y - this.y) * cos - (x - this.x) * sin);
     };
-    return targets.reduce((best, enemy) => (best === null || off(enemy) < off(best) ? enemy : best), null);
+    return CombatSystem.leaders(targets).reduce((best, enemy) => (best === null || off(enemy) < off(best) ? enemy : best), null);
   }
 
   slice(targets, { attackType, multiplier, angle, mark = 0, line: fixed = null, heavy = false, late = false, others = this.attackConfig.others, main = this.mainTarget(targets, angle) }, clock, world) {

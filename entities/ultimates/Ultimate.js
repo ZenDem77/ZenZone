@@ -82,7 +82,7 @@ export class Ultimate {
   }
 
   covers(enemy) {
-    return Math.hypot(enemy.x - this.center.x, enemy.y - this.center.y) < this.settings.radius + enemy.radius;
+    return CombatSystem.circlesOverlap({ x: this.center.x, y: this.center.y, radius: this.settings.radius }, enemy);
   }
 
   progress() {}

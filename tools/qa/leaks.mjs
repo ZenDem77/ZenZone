@@ -1,7 +1,7 @@
 import { openBrowser, wait } from './browser.mjs';
 
 const seconds = Number(process.argv[2] ?? 45);
-const kinds = (process.argv[3] ?? 'fight,travel,menus').split(',');
+const kinds = (process.argv[3] ?? 'fight,travel,menus,kiyo').split(',');
 const cycle = async (page, kind, seed) => page.evaluate(async (what, round) => {
   const { CLASSES } = await import('/data/classes.js');
   const { GateBoard } = await import('/world/GateBoard.js');
@@ -56,6 +56,16 @@ const cycle = async (page, kind, seed) => page.evaluate(async (what, round) => {
       game.run.gates.waiting.pop();
       run(0.5);
     }
+  }
+  if (part === 'kiyo') {
+    const state = game.currentState;
+    state.lair.log.seen = true;
+    Object.assign(player, { x: state.lair.lake.x, y: state.lair.lake.y });
+    state.lair.wake(state);
+    for (let i = 0; i < 40; i++) { player.hp = player.maxHp; run(0.05); await new Promise((done) => { setTimeout(done, 0); }); }
+    if (state.lair.head) state.lair.head.hp = 1;
+    run(0.1);
+    for (let i = 0; i < 90 && state.storyScene; i++) run(0.1);
   }
   if (part === 'menus') {
     for (let i = 0; i < 5; i++) {

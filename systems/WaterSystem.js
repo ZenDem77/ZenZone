@@ -8,6 +8,7 @@ export class WaterSystem {
   constructor(map, areaConfig) {
     this.map = map;
     this.ponds = areaConfig.hasPonds ? this.createPonds(areaConfig, this.createLakes()) : [];
+    this.ponds.filter(({ grows }) => grows).forEach((lake) => lake.widen(lake.grows));
     this.states = new WeakMap();
     this.interaction = new WaterInteraction(this);
     this.time = 0;
@@ -21,7 +22,7 @@ export class WaterSystem {
     const { landscape } = this.map;
     if (!landscape) return [];
     const { rivers } = landscape;
-    const lakes = landscape.lakes.map((spec) => Object.assign(this.pondFrom(spec), { baked: true }));
+    const lakes = landscape.lakes.map((spec) => Object.assign(this.pondFrom(spec), { baked: true, lair: spec.lair ?? null, grows: spec.grows ?? null }));
     lakes.forEach((lake) => lake.openToward(rivers, CONFIG.landscape.river.foam.inset));
     rivers.forEach((river) => river.samples.forEach((sample) => { sample.merged = lakes.some((lake) => lake.contains(sample)); }));
     return [...lakes, ...rivers];
@@ -149,15 +150,19 @@ export class WaterSystem {
 
   speedMultiplier(entity) {
     const blend = this.states.get(entity)?.blend ?? 0;
-    return 1 - blend * (1 - this.settings.waterSpeedMultiplier);
+    return this.eased(entity, 1 - blend * (1 - this.settings.waterSpeedMultiplier));
   }
 
   dashMultiplier(entity) {
-    return this.inWater(entity) ? this.settings.waterDashMultiplier : 1;
+    return this.inWater(entity) ? this.eased(entity, this.settings.waterDashMultiplier) : 1;
+  }
+
+  eased(entity, multiplier) {
+    return multiplier + (1 - multiplier) * (entity.title?.waterEase() ?? 0);
   }
 
   lungeMultiplier(entity) {
-    return this.inWater(entity) ? this.settings.waterSpeedMultiplier : 1;
+    return !entity.swims && this.inWater(entity) ? this.settings.waterSpeedMultiplier : 1;
   }
 
   updateEffects(realDt, world = null) {

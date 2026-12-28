@@ -88,6 +88,26 @@ const play = (setup, { ticks, immortal = 0.7, reloads = 0.0004, blurs = 0.0005, 
   return null;
 };
 
+const atLake = (state, random) => {
+  const { lake } = state.lair;
+  const angle = random() * Math.PI * 2;
+  const reach = lake.radiusAt(angle) - 60 - random() * 200;
+  Object.assign(state.player, { x: lake.x + Math.cos(angle) * reach, y: lake.y + Math.sin(angle) * reach });
+};
+
+const kiyoProblem = ({ lair, enemies, player }) => {
+  const { head } = lair;
+  const swimming = enemies.filter(({ swims }) => swims).length;
+  if (swimming !== (head ? 2 : 0)) return `${swimming} parts of Kiyo while ${head ? 'awake' : 'asleep'}`;
+  if (player.captor && !head) return 'held by nobody';
+  if (player.poison.doses > 3) return `${player.poison.doses} doses`;
+  if (!head) return null;
+  if (!head.alive || head.hp < 1) return 'Kiyo was killed';
+  if (![head, ...head.body.spots].every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) return 'Kiyo is nowhere';
+  if (!lair.lake.contains(head, 200)) return `Kiyo left the lake during ${head.moveId}`;
+  return null;
+};
+
 const mutate = (random, value, depth = 0) => {
   const odd = [null, undefined, -1, 0, 1.5, 1e12, 'x', '', '__proto__', 'constructor', [], {}, true, NaN];
   if (value && typeof value === 'object' && random() < 0.97) {
@@ -142,6 +162,26 @@ export const PLANS = {
       if (i % 400 === 399 && game.currentStateName === 'Dungeon' && !state.boss) state.enemies.forEach((enemy) => { enemy.hp = 0; });
       if (i % 400 === 200 && game.currentStateName === 'Dungeon' && state.doorsOpen && !state.paused && !state.cinematic && state.doors.length) Object.assign(state.player, { x: state.doors[0].x, y: state.doors[0].y });
       return null;
+    } }) };
+  },
+  kiyo: (seed) => {
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    game.run.difficulty = 3;
+    Object.assign(player, { levelCap: 100, level: 70 + Math.floor(random() * 30) });
+    player.hp = player.maxHp;
+    game.run.kiyo.seen = random() < 0.8;
+    game.changeState('Map', { resume: true, rescale: true, player });
+    setup.about += ` lake lv${player.level}`;
+    return { setup, go: () => play(setup, { ticks: 4200, bot: { menus: 0.001 }, each: (i) => {
+      const state = game.currentState;
+      const { lair } = state;
+      if (game.currentStateName !== 'Map' || !lair || state.cinematic) return null;
+      if (lair.log.rest > 0 && random() < 0.02) lair.log.rest = 0;
+      if (i % 300 === 0 && !lair.awake && state.player.alive) atLake(state, random);
+      if (lair.head && random() < 0.0012) lair.head.hp = Math.max(1, lair.head.hp * 0.45);
+      if (lair.head && random() < 0.0008) lair.head.hp = 1;
+      return kiyoProblem(state);
     } }) };
   },
   touch: (seed) => {

@@ -1,4 +1,5 @@
 import { ShapePainter } from '../../render/ShapePainter.js';
+import { CombatSystem } from '../../systems/CombatSystem.js';
 import { Ultimate } from './Ultimate.js';
 
 export class ZeroStar extends Ultimate {
@@ -12,11 +13,7 @@ export class ZeroStar extends Ultimate {
   }
 
   covers(enemy) {
-    const dx = enemy.x - this.origin.x;
-    const dy = enemy.y - this.origin.y;
-    const along = dx * Math.cos(this.angle) + dy * Math.sin(this.angle);
-    const across = Math.abs(dy * Math.cos(this.angle) - dx * Math.sin(this.angle));
-    return along > -enemy.radius && along < this.settings.length + enemy.radius && across < this.settings.width / 2 + enemy.radius;
+    return CombatSystem.circleInLane(this.origin, this.angle, this.settings, enemy);
   }
 
   land(clock, world) {

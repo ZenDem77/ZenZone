@@ -60,11 +60,22 @@ export class CombatSystem {
     return length === 0 ? { x: 1, y: 0 } : { x: dx / length, y: dy / length };
   }
 
+  static leaders(targets) {
+    const whole = targets.filter(({ isBody }) => !isBody);
+    return whole.length ? whole : targets;
+  }
+
+  static anyPart(target, touches) {
+    return target.parts ? target.parts.some(touches) : touches(target);
+  }
+
   static circlesOverlap(a, b) {
+    if (b.parts) return b.parts.some((part) => CombatSystem.circlesOverlap(a, part));
     return Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius;
   }
 
   static circleInLane(origin, facing, { length, width }, target) {
+    if (target.parts) return target.parts.some((part) => CombatSystem.circleInLane(origin, facing, { length, width }, part));
     const dx = target.x - origin.x;
     const dy = target.y - origin.y;
     const along = dx * Math.cos(facing) + dy * Math.sin(facing);
@@ -73,6 +84,7 @@ export class CombatSystem {
   }
 
   static circleInArc(origin, facing, reach, arcDegrees, target) {
+    if (target.parts) return target.parts.some((part) => CombatSystem.circleInArc(origin, facing, reach, arcDegrees, part));
     const dx = target.x - origin.x;
     const dy = target.y - origin.y;
     const distance = Math.hypot(dx, dy);

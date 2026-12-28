@@ -13,7 +13,7 @@ export class Shatter extends ClassPassive {
     const { multiplier, others, radius } = this.settings;
     const point = { x: enemy.x, y: enemy.y };
     if (enemy.alive) CombatSystem.resolveHit(player, enemy, { attackType: 'burst', clock, world, multiplier: multiplier * share });
-    world.enemies.filter((other) => other !== enemy && other.alive && Math.hypot(other.x - point.x, other.y - point.y) < radius + other.radius).forEach((other) => {
+    world.enemies.filter((other) => other !== enemy && !other.isBody && other.alive && Math.hypot(other.x - point.x, other.y - point.y) < radius + other.radius).forEach((other) => {
       CombatSystem.resolveHit(player, other, { attackType: 'burst', clock, world, multiplier: others * share, source: point, direction: CombatSystem.directionBetween(point, other) });
     });
     world.effects.add(new IceShards(point, enemy.radius, radius, this.settings, share));

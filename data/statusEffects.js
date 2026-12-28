@@ -10,6 +10,9 @@ const BLADE = [
 ];
 const FLAME = [{ type: 'fill', points: [[0.05, -0.95], [0.6, -0.1], [0.5, 0.55], [0, 0.9], [-0.5, 0.55], [-0.58, 0], [-0.25, -0.3], [-0.1, -0.05]] }];
 const DAZE = [{ type: 'fill', points: [[0, -0.95], [0.25, -0.3], [0.92, -0.28], [0.4, 0.14], [0.58, 0.8], [0, 0.42], [-0.58, 0.8], [-0.4, 0.14], [-0.92, -0.28], [-0.25, -0.3]] }];
+const DROP = [
+  { type: 'fill', points: [[0, -0.95], [0.42, -0.2], [0.58, 0.25], [0.45, 0.68], [0, 0.88], [-0.45, 0.68], [-0.58, 0.25], [-0.42, -0.2]] },
+];
 const WAVES = [-0.4, 0.2, 0.8].map((y) => ({ type: 'line', points: [[-0.85, y], [-0.45, y - 0.3], [0, y], [0.45, y - 0.3], [0.85, y]] }));
 
 const SHIELDED = { standard: 'Absorbs {shield} more damage.', simple: 'A shield takes damage for you.' };
@@ -73,6 +76,12 @@ export const STATUS_EFFECTS = {
     glyph: DAZE,
     name: { standard: 'Stunned', simple: 'Stunned' },
     text: { standard: 'You cannot move, attack or use skills.', simple: 'You cannot do anything for a moment.' },
+  },
+  poison: {
+    kind: 'debuff',
+    glyph: DROP,
+    name: { standard: 'Poison', simple: 'Poison' },
+    text: { standard: 'Drains {drainPct}% of your max HP per second. It stacks {most} times, a new dose starts the time again, and it always leaves you 1 HP.', simple: 'You slowly lose HP. It cannot kill you.' },
   },
   chilled: {
     kind: 'debuff',

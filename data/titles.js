@@ -200,6 +200,16 @@ export const TITLES = {
     hint: { standard: 'The fish aren’t shy. You are just never quiet.', simple: 'Eskil says: shh! Do not move.' },
     effect: { standard: 'Heal restores {amountPct}% more HP', simple: 'Heal gives more HP' },
   },
+  letGo: {
+    bonus: 'water',
+    hidden: true,
+    glyph: [line([-0.85, 0.45], [-0.5, 0.25], [-0.15, 0.45], [0.2, 0.25], [0.55, 0.45], [0.85, 0.3]), line([-0.35, 0.2], [-0.5, -0.25], [-0.1, -0.5], [0.3, -0.75], [0.6, -0.5], [0.45, -0.25]), circle(0.42, -0.5, 0.07, true)],
+    amount: 1,
+    name: { standard: 'What the Lake Let Go', simple: 'What the Lake Let Go' },
+    how: { standard: 'Walk away from what lives in Lake Stillwater', simple: 'Get away from the snake in the big lake' },
+    hint: { standard: 'Some water is still because something in it is waiting.', simple: 'Do not swim in the big lake.' },
+    effect: { standard: 'Water no longer slows you or shortens your dashes', simple: 'You run and dash fast in water' },
+  },
   dreamwalker: {
     bonus: 'notice',
     hidden: true,

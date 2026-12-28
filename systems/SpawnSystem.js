@@ -1,5 +1,6 @@
 import { ENEMY_TIERS, ENEMY_SPAWNS } from '../data/enemies.js';
 import { CAMP_RULES } from '../data/camps.js';
+import { KIYO_LAKE } from '../data/kiyo/lake.js';
 import { SETTLEMENT_RULES } from '../data/settlements.js';
 import { WandererSystem } from './WandererSystem.js';
 import { Enemy } from '../entities/Enemy.js';
@@ -114,6 +115,12 @@ export class SpawnSystem {
   }
 
   respawnPosition(entry, player, enemies) {
+    const position = this.freshPosition(entry, player, enemies);
+    const lake = enemies.find(({ lair }) => lair)?.lair.lake;
+    return position && lake?.contains(position, KIYO_LAKE.clear) ? null : position;
+  }
+
+  freshPosition(entry, player, enemies) {
     const minDistance = ENEMY_SPAWNS.respawnMinPlayerDistance;
     if (entry.roaming) return this.roamingPosition(player, minDistance, enemies);
     if (!entry.fixedPosition) return this.findOpenPosition(ENEMY_TIERS[entry.tierId], player, minDistance);

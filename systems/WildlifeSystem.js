@@ -84,6 +84,23 @@ export class WildlifeSystem {
     world.sound('birdStartle', { at: flock });
   }
 
+  flee(lake, player, { reach, count, out, spread, stagger, near }, world) {
+    this.flocks.filter((flock) => flock.away === 0 && Math.hypot(flock.x - lake.x, flock.y - lake.y) < reach).forEach((flock) => this.startle(flock, lake, world));
+    if (Math.hypot(player.x - lake.x, player.y - lake.y) > lake.maxRadius + near) return;
+    const side = Math.atan2(player.y - lake.y, player.x - lake.x) + (Math.random() < 0.5 ? -1 : 1) * spread;
+    const total = Math.round(this.between(count));
+    for (let index = 0; index < total; index++) {
+      const at = side + (Math.random() - 0.5) * 0.5;
+      const away = lake.radiusAt(at) + out * (1 + Math.random());
+      const bird = new Bird(lake.x + Math.cos(at) * away, lake.y + Math.sin(at) * away, this.colors[index % this.colors.length]);
+      bird.takeOff(at + (Math.random() - 0.5) * 0.8, Math.random() * stagger);
+      this.travelers.push(bird);
+    }
+    const from = { x: lake.x + Math.cos(side) * lake.radiusAt(side), y: lake.y + Math.sin(side) * lake.radiusAt(side) };
+    world.sound('birdFlutter', { at: from });
+    world.sound('birdStartle', { at: from });
+  }
+
   updateFlyover(dt, world) {
     const { every, count, gap, height } = this.settings.flyover;
     const view = world.camera.visibleBounds();
@@ -119,7 +136,7 @@ export class WildlifeSystem {
     this.leapIn = this.between(every);
     const { player } = world;
     const lake = this.lakes.find((pond) => Math.hypot(pond.x - player.x, pond.y - player.y) < pond.maxRadius + near);
-    if (!lake) return;
+    if (!lake || (lake.lair && world.lair?.fishDown)) return;
     const random = new SeededRandom(Math.floor(Math.random() * 1e9));
     const from = lake.innerPoint(random, 1, depth);
     const angle = Math.random() * Math.PI * 2;

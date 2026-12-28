@@ -19,7 +19,7 @@ export class TitleEffect {
   }
 
   static isBoss({ tierId }) {
-    return tierId === 'boss' || tierId in DUNGEON_BOSSES;
+    return tierId === 'boss' || tierId === 'kiyo' || tierId in DUNGEON_BOSSES;
   }
 
   total(bonus) {
@@ -53,6 +53,10 @@ export class TitleEffect {
 
   healScale() {
     return 1 + this.total('heal');
+  }
+
+  waterEase() {
+    return Math.min(1, this.total('water'));
   }
 
   noticeScale() {

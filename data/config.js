@@ -1917,7 +1917,7 @@ export const CONFIG = {
   },
   combat: {
     hitFlashDuration: 0.1,
-    hitRecoil: { distance: 6, peakShare: 0.3, excludeTiers: ['boss', 'matt', 'qyrie', 'terence', 'frank'] },
+    hitRecoil: { distance: 6, peakShare: 0.3, excludeTiers: ['boss', 'matt', 'qyrie', 'terence', 'frank', 'kiyo'] },
     flashDuration: 0.5,
     cueRing: { startOffset: 70, lineWidth: 4 },
     blue: {
@@ -2045,6 +2045,7 @@ export const CONFIG = {
           moonTwin: { hp: 1, damage: 0.5 },
           terence: { hp: 1.2, damage: 0.5 },
           frank: { hp: 1.2, damage: 0.5 },
+          kiyo: { hp: 1, damage: 1 },
         },
         zen: { level: 105 },
         overworld: { expShare: 0.2, statScale: { legend: { hp: 1, damage: 0.5 } } },

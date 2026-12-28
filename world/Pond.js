@@ -6,14 +6,30 @@ export class Pond {
     this.rotation = rotation;
     this.shoreWidth = shoreWidth;
     this.outlineSteps = outlineSteps;
+    this.openings = new Set();
+    this.measure();
+  }
+
+  measure() {
+    const { outlineSteps } = this;
     const samples = Array.from({ length: outlineSteps }, (_, index) => this.radiusAt((index / outlineSteps) * Math.PI * 2));
     this.maxRadius = Math.max(...samples);
     this.minRadius = Math.min(...samples);
-    this.openings = new Set();
     this.edge = samples.map((radius, index) => {
       const angle = (index / outlineSteps) * Math.PI * 2;
       return { angle, radius, cos: Math.cos(angle), sin: Math.sin(angle) };
     });
+  }
+
+  widen({ toward, by, wide, soft }) {
+    const count = this.radii.length;
+    this.radii = this.radii.map((radius, index) => {
+      const angle = this.rotation + (index / count) * Math.PI * 2 - toward;
+      const away = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
+      const share = Math.max(0, Math.min(1, (wide - away) / soft));
+      return radius * (1 + by * share * share * (3 - 2 * share));
+    });
+    this.measure();
   }
 
   get extent() {

@@ -75,6 +75,7 @@ export class SaveSystem {
       titles: run.titles.serialize(),
       companion: run.companion.serialize(),
       story: run.story.serialize(),
+      kiyo: run.kiyo.serialize(),
       keepsakes: [...run.keepsakes],
       waystone: run.waystone ? { ...run.waystone } : null,
     };

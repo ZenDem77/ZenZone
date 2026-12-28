@@ -234,7 +234,7 @@ export class ReaperPlayer extends Player {
   }
 
   slice(targets, { attackType, multiplier, angle, mark = 0, others = this.attackConfig.others }, clock, world) {
-    const main = targets.includes(this.lock.target) ? this.lock.target : targets.reduce((best, enemy) => (best === null || TargetLock.gap(this, enemy) < TargetLock.gap(this, best) ? enemy : best), null);
+    const main = targets.includes(this.lock.target) ? this.lock.target : CombatSystem.leaders(targets).reduce((best, enemy) => (best === null || TargetLock.gap(this, enemy) < TargetLock.gap(this, best) ? enemy : best), null);
     return targets.filter((enemy) => {
       const direction = CombatSystem.directionBetween(this, enemy);
       const line = angle + Math.PI / 2 + mark;

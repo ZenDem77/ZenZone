@@ -142,6 +142,7 @@ export const ENEMY_STAT_TARGETS = {
   moonTwin: { playerHitsToKill: 5, enemyHitsToKill: 12, defenseMultiplier: 1 },
   terence: { playerHitsToKill: 60, enemyHitsToKill: 6, defenseMultiplier: 1 },
   frank: { playerHitsToKill: 63.6, enemyHitsToKill: 6, defenseMultiplier: 1 },
+  kiyo: { playerHitsToKill: 200, enemyHitsToKill: 6, defenseMultiplier: 1 },
   dummy: { enemyHitsToKill: 1500, defenseMultiplier: 0 },
   dodge: { enemyHitsToKill: 1500, defenseMultiplier: 0 },
   parry: { enemyHitsToKill: 1500, defenseMultiplier: 0 },

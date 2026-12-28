@@ -1,4 +1,5 @@
 import { SeededRandom } from '../../render/SeededRandom.js';
+import { CombatSystem } from '../../systems/CombatSystem.js';
 import { ClassSkill } from './ClassSkill.js';
 
 export class Earthsplitter extends ClassSkill {
@@ -68,12 +69,9 @@ export class Earthsplitter extends ClassSkill {
     const { crack, settings } = this;
     if (!crack) return;
     const front = this.front(clock);
-    const direction = { x: Math.cos(crack.angle), y: Math.sin(crack.angle) };
     for (const enemy of world.enemies) {
       if (!enemy.alive || crack.hit.has(enemy)) continue;
-      const along = (enemy.x - crack.x) * direction.x + (enemy.y - crack.y) * direction.y;
-      const across = Math.abs((enemy.y - crack.y) * direction.x - (enemy.x - crack.x) * direction.y);
-      if (along < -enemy.radius || along > front + enemy.radius || across > settings.width / 2 + enemy.radius) continue;
+      if (!CombatSystem.circleInLane(crack, crack.angle, { length: front, width: settings.width }, enemy)) continue;
       crack.hit.add(enemy);
       if (this.strike(enemy, settings.multiplier, clock, world) && enemy.alive) enemy.applyStagger(clock, settings.stun * enemy.controlShare);
     }

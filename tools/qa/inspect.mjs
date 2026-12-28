@@ -15,6 +15,7 @@ export const inspect = (game) => {
   for (const enemy of state.enemies) {
     if (bad(enemy.x) || bad(enemy.y)) return `${enemy.tierId} place is ${enemy.x},${enemy.y} in ${enemy.state}`;
     if (bad(enemy.hp) || enemy.hp > enemy.maxHp + 0.01) return `${enemy.tierId} hp ${enemy.hp} of ${enemy.maxHp}`;
+    if (enemy.isBody && enemy.parts.length === 0) continue;
     if (enemy.x < 0 || enemy.y < 0 || enemy.x > width || enemy.y > height) return `${enemy.tierId} outside the map`;
   }
   for (const shot of state.projectiles) if (bad(shot.x) || bad(shot.y)) return `projectile place ${shot.constructor.name}`;

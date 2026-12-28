@@ -1,0 +1,35 @@
+export const KIYO_FEEL = {
+  coil: { closer: [1.05, 1.1, 1.16, 1.22], ease: 7, flat: 0.5, settle: 0.22, wraps: ['ring', 'curl'] },
+  under: { from: 0.03, to: 0.66, down: 0.2, up: 0.24, color: '#031a30', light: '#0d4a6b', opacity: 0.9, shafts: 4, bubbles: 26, bubble: '#bfe6f5', seed: 63 },
+  whirl: { reach: 330, turn: 2.6, pull: 0.72, rate: 5, radius: 158, arms: 5, wound: 4.4, spin: 3.2, faster: 4.6, rings: 7, dark: '#010a14', foam: '#d5ecf4' },
+  bite: { moves: ['strike', 'falseStrike', 'snap', 'erupt'], stop: 0.07 },
+  drips: { count: [7, 11], margin: 118, life: [1.3, 2.3], size: [7, 17], slide: 74, fade: 0.55, body: '#a9d4e6', light: '#f4fcff', opacity: 0.5 },
+  wall: { every: 20, life: 0.62, high: 92, out: [16, 44], lean: 0.32, sheets: [[0, 1, '#4f8aa3', 0.6], [0.35, 1, '#7fb6cb', 0.6], [0.66, 1, '#b9e0ec', 0.65], [0.86, 1, '#f1fbff', 0.8]], opacity: 0.5, foam: '#f1fbff', beads: 2 },
+  storm: {
+    rise: 1.7, calm: 2.6,
+    waves: { count: 38, seed: 17, wind: 0.42, speed: 86, long: [90, 230], bend: 0.16, line: 4.4, opacity: 0.62, shade: '#02121d', foam: '#d5ecf4' },
+    shore: { insets: [9, 24], line: 3, opacity: 0.4, swing: 8 },
+    pads: { bob: 7, turn: 0.5, torn: 0.55, notch: 1.15 },
+  },
+  snags: {
+    list: [
+      { angle: 2.98, inset: 84, tall: 158, width: 16, way: 0.7, lean: -0.05 },
+      { angle: 3.42, inset: 92, tall: 138, width: 14, way: 2.5, lean: 0.06 },
+      { angle: 3.95, inset: 70, tall: 122, width: 13, way: 0.5, lean: 0.03 },
+      { angle: 4.7, inset: 96, tall: 150, width: 15, way: 2.8, lean: -0.04 },
+      { angle: 5.6, inset: 74, tall: 128, width: 13, way: 2.4, lean: 0.05 },
+      { angle: 0.35, inset: 88, tall: 146, width: 15, way: 3.6, lean: -0.06 },
+    ],
+    wait: 0.35, gap: 0.42, crack: 0.3, fall: 0.85, settle: 0.7, bounce: 0.07, sunk: 0.35,
+    clear: 0.3, bob: 2.4,
+    wood: '#2c2a30', dark: '#131217', light: '#5a5963', wet: '#0e2937', ring: '#cfe6ee',
+  },
+  snow: { near: 190, keep: 58, beside: 30, lift: 24, ease: 4.2, shake: 1.5 },
+  watcher: { chance: 0.45, near: [12, 230], walked: 0.6, speed: 20, aside: 150, follow: 230, lag: 2.6, size: 50, trail: { life: 2.2, spread: 60, opacity: 0.7 }, open: 0.7, still: 0.9, sink: 0.8, away: 320, most: 14, blink: [3.1, 0.12], wake: 24 },
+  omens: {
+    before: 2.4, rise: 0.8, fall: 1.6, soften: 0.62, silent: 0.3,
+    ripples: { every: 0.36, speed: 215, from: 400, to: 46, wide: 0.62, line: 3, opacity: 0.5, color: '#d5ecf4' },
+    birds: { wait: 40, reach: 820, count: [6, 9], out: 60, spread: 1.1, stagger: 0.7, near: 520 },
+  },
+  parting: { away: 100, from: 300, stop: 44, speed: 66, time: 7, strength: 320, width: 16, trail: { life: 3.6, spread: 92, opacity: 0.8 } },
+};

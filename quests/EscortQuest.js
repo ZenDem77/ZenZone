@@ -43,6 +43,11 @@ export class EscortQuest extends QuestKind {
     world.game.saveRun();
   }
 
+  get company() {
+    const quest = this.system.log.find('witness');
+    return this.walker ?? (quest?.stage === WALK && !quest.done ? quest.site : null);
+  }
+
   tick(dt) {
     if (this.walker?.leaving !== undefined) this.walker.leaving += dt;
     if (this.walker?.leaving > WALKER.fade) this.walker = null;

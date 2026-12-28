@@ -155,12 +155,15 @@ export class WaterBody {
   render(ctx, view, time, actors = []) {
     if (!this.visible(view)) return;
     const { size } = this;
-    const near = actors.filter((actor) => Math.hypot(actor.x - this.pond.x, actor.y - this.pond.y) < size);
+    const near = [...actors.filter((actor) => Math.hypot(actor.x - this.pond.x, actor.y - this.pond.y) < size), ...(this.pond.stirs?.() ?? [])];
     ctx.drawImage(this.shelf.take('water', () => this.paint()), this.pond.x - size / 2, this.pond.y - size / 2);
     this.surface.render(ctx, time);
+    this.pond.renderDeep?.(ctx, view);
     this.renderLilyPads(ctx, time, near);
     this.renderReeds(ctx, time, near);
   }
+
+  static still = { x: 0, y: 0, turn: 0, torn: 0 };
 
   static push(point, actors, { reach, distance }) {
     const push = { x: 0, y: 0 };
@@ -184,8 +187,9 @@ export class WaterBody {
     for (const pad of this.lilyPads) {
       const wave = time * bob.rate * Math.PI * 2 + pad.phase;
       const push = WaterBody.push(pad, actors, lilyPads.push);
+      const tossed = this.pond.tossed?.(pad) ?? WaterBody.still;
       ctx.save();
-      ctx.translate(pad.x + push.x + Math.sin(wave * 0.6) * bob.distance, pad.y + push.y + Math.cos(wave) * bob.distance);
+      ctx.translate(pad.x + push.x + tossed.x + Math.sin(wave * 0.6) * bob.distance, pad.y + push.y + tossed.y + Math.cos(wave) * bob.distance);
       ctx.scale(pad.scale, pad.scale * (lilyPads.height / lilyPads.width));
       ctx.fillStyle = shadow.color;
       ctx.globalAlpha = shadow.opacity;
@@ -193,13 +197,13 @@ export class WaterBody {
       ctx.arc(shadow.offset, shadow.offset, width, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.rotate(pad.rotation + Math.sin(wave) * bob.turn);
+      ctx.rotate(pad.rotation + tossed.turn + Math.sin(wave) * bob.turn);
       ctx.fillStyle = lilyPads.color;
       ctx.strokeStyle = lilyPads.outline;
       ctx.lineWidth = lilyPads.outlineWidth;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.arc(0, 0, width, notch, Math.PI * 2 - notch);
+      ctx.arc(0, 0, width, notch + tossed.torn, Math.PI * 2 - notch - tossed.torn * 0.55);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();

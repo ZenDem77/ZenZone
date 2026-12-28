@@ -81,7 +81,7 @@ export const AREAS = [
         { x: 6700, y: 620, width: 480, height: 280, depth: 120, stream: 140 },
         { x: 640, y: 4260, width: 400, height: 240, depth: 100, stream: 110 },
       ],
-      lakes: [{ x: 2600, y: 3080, radius: 430, seed: 41 }, { x: 6840, y: 3180, radius: 370, seed: 42 }, { x: 840, y: 4660, radius: 170, seed: 43 }],
+      lakes: [{ x: 2600, y: 3080, radius: 430, seed: 41, lair: 'kiyo', grows: { toward: 3.1, by: 0.28, wide: 1.75, soft: 0.9 } }, { x: 6840, y: 3180, radius: 370, seed: 42 }, { x: 840, y: 4660, radius: 170, seed: 43 }],
       rivers: [
         { width: 150, points: [[2170, 790], [2480, 1250], [2300, 1820], [2680, 2400], [2600, 3000]] },
         { width: 140, points: [[2680, 3200], [2900, 3820], [3680, 4320], [4700, 4540], [5600, 4300], [6480, 4680], [6900, 5480], [6720, 6880]] },

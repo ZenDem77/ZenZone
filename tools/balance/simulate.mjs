@@ -4,6 +4,7 @@ import { TUTORIAL_TRAINERS } from '../../data/enemies.js';
 import { Enemy } from '../../entities/Enemy.js';
 import { DamageSystem } from '../../systems/DamageSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
+import { bossDuel } from './bossDuel.mjs';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
 import { KatanaBot } from './KatanaBot.mjs';
 import { ReaperBot } from './ReaperBot.mjs';
@@ -102,4 +103,4 @@ export const duel = ({ classId, path, rank, scene, skill, seed, seconds = 90 }) 
   return { value: total / perHit(player, dummy) / game.clock, report: { faced: bot.faced, dodged: dodges.red + dodges.gold, parried: defends, wounds, skills, ultimates } };
 };
 
-export const KINDS = { stand, duel };
+export const KINDS = { stand, duel, boss: bossDuel };

@@ -128,6 +128,8 @@ export default async (page) => {
   await scene('32-reaper-notes', () => { const book = window.game.currentState.characterScreen; window.book(book.tabs.map((tab) => tab.definition.id).find((name) => /scroll|notes/i.test(name))); });
   await scene('33-reaper-combos', () => { const { activeTab } = window.game.currentState.characterScreen; activeTab.show(activeTab.book.combos.id, 0, window.game.run.player); window.step(0.3); });
   await scene('40-boss', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 90); window.game.changeState('BossRoom', { player: state.player }); window.game.currentState.intro.finish(false); window.step(1); });
+  await scene('43-kiyo', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 85); state.lair.log.seen = true; Object.assign(state.player, { x: state.lair.lake.x - 260, y: state.lair.lake.y }); state.lair.wake(state); window.step(1.4); });
+  await scene('44-kiyo-ending', () => { const state = window.game.currentState; state.player.hp = state.player.maxHp; state.lair.head.hp = 1; window.step(4.5); });
   await scene('41-dungeon', () => {
     const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 80);
     const gate = window.game.run.gates.open[0];
