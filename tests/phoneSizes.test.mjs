@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
 import { bossRoom } from './helpers/bossRoom.mjs';
 import { CONFIG } from '../data/config.js';
+import { GUIDE_MOMENTS } from '../data/guide.js';
 import { CLASS_SELECT_TEXT } from '../data/menuText.js';
 import { PHONE_SIZES } from '../data/phoneSizes.js';
 import { STORY_PROMPTS } from '../data/storyText.js';
 import { KEYBOARD_WORDS } from '../data/touchWords.js';
+import { GuideTarget } from '../guide/GuideTarget.js';
+import { Spotlight } from '../guide/Spotlight.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
@@ -138,4 +141,62 @@ test('a new title waits for the dungeon banner on a phone', () => {
   for (let i = 0; i < 40 && state.banner.text; i++) run(game, 0.5);
   run(game, 0.5);
   assert.ok(state.titleCard.age > 0);
+});
+
+const FINGER = 60;
+const bookPage = (id, prepare = () => {}) => {
+  phone();
+  const game = newRun();
+  prepare(game.run);
+  const state = game.currentState;
+  state.openCharacterScreen();
+  run(game, 1);
+  const book = state.characterScreen;
+  book.selectTab(book.tabs.findIndex((tab) => tab.definition.id === id));
+  run(game, 1);
+  game.render();
+  const [{ view }] = TouchTargets.pages;
+  return TouchTargets.list.filter(({ x, y, width, height }) => x >= view.x && x + width <= view.x + view.width && y > view.y && y + height < view.y + view.height);
+};
+
+test('the small points on the class page take a whole finger', () => {
+  const spots = bookPage('class', (current) => Object.assign(current, { difficulty: 2 }));
+  assert.ok(spots.length > 4);
+  spots.forEach(({ width, height }) => assert.ok(Math.min(width, height) >= FINGER, `${width}x${height}`));
+});
+
+test('the bond bar of the companion takes a whole finger', () => {
+  const spots = bookPage('companion', ({ companion }) => Object.assign(companion, { found: true, named: true }));
+  assert.ok(spots.length > 0);
+  spots.forEach(({ width, height }) => assert.ok(Math.min(width, height) >= FINGER, `${width}x${height}`));
+});
+
+test('the mute buttons in the settings take a whole finger', () => {
+  phone();
+  const { controls } = CONFIG.menus.settings.touch;
+  assert.ok(controls.slider.icon >= FINGER);
+});
+
+const light = (hex) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index], 0);
+
+test('the small lines on the end screen stand out from the paper', () => {
+  const paper = light(CONFIG.theme.panel);
+  [CONFIG.endScreen.story.color, CONFIG.endScreen.hint.color].forEach((color) => assert.ok((paper + 0.05) / (light(color) + 0.05) >= 4.5, color));
+});
+
+test('a tip never covers the player it is about, even on a narrow phone', () => {
+  phone();
+  const game = newRun();
+  const state = game.currentState;
+  run(game, 1);
+  const tips = GUIDE_MOMENTS.flatMap((definition) => definition.pages.map((entry, page) => ({ definition, page, target: entry.target }))).filter(({ target }) => target === 'player' || target === 'stun');
+  assert.ok(tips.length >= 3);
+  [false, true].forEach((simple) => tips.forEach(({ definition, page }) => {
+    game.tutorialProgress.simpleMode = simple;
+    game.guide.moment = { definition, context: {}, page };
+    const view = game.guide.pageView(state);
+    const { x, y, width, height } = game.guide.card.measure(view);
+    game.guide.moment = null;
+    assert.equal(GuideTarget.overlaps({ left: x, top: y, right: x + width, bottom: y + height }, Spotlight.obstacle(view.target)), false, `${definition.id} ${page + 1}`);
+  }));
 });

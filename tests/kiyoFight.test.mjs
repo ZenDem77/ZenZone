@@ -51,18 +51,22 @@ test('Kiyo is level 85 whatever the player is', () => {
   assert.equal(KIYO_LAKE.rest, 180);
 });
 
-test('more than 150 px from the water for 1.5s puts Kiyo to sleep with full HP and no rest', () => {
+test('more than 150 px from the water for 1.5s makes Kiyo withdraw, and she wakes again with full HP and no rest', () => {
   const visit = quiet(fight());
   visit.head.hp /= 2;
   visit.player.poison.add(visit.game.clock);
   placeFromShore(visit, 160);
   run(visit.game, 1.4);
   assert.ok(visit.state.boss);
+  assert.equal(visit.state.lair.stage, 'awake');
   run(visit.game, 0.2);
-  assert.equal(visit.state.boss, null);
+  assert.equal(visit.state.lair.stage, 'leaving');
+  assert.ok(visit.state.boss);
+  assert.equal(visit.player.poison.doses, 1);
+  run(visit.game, 5);
+  assert.ok(visit.state.boss === null);
   assert.equal(visit.game.run.kiyo.rest, 0);
   assert.equal(visit.state.enemies.length, 0);
-  assert.equal(visit.player.poison.doses, 1);
   stepIn(visit, 2.1);
   assert.equal(visit.state.boss.hp, visit.state.boss.maxHp);
 });

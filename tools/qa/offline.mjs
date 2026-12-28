@@ -10,7 +10,7 @@ const results = [];
 const check = (name, passed, detail = '') => results.push({ name, passed: Boolean(passed), detail });
 const until = async (page, code, ms = 30000) => {
   for (let left = ms; left > 0; left -= 200) {
-    if (await page.evaluate(code).catch(() => false)) return true;
+    if (await (typeof code === 'function' ? code() : page.evaluate(code).catch(() => false))) return true;
     await wait(200);
   }
   return false;
@@ -28,8 +28,7 @@ const offline = async () => {
       const { data } = canvas.getContext('2d').getImageData(100, 100, 300, 200);
       return new Set(Array.from({ length: 400 }, (_, index) => data[index * 599])).size > 5;
     }).catch(() => false);
-    await wait(2500);
-    check('the release opens to the menu', await drawn());
+    check('the release opens to the menu', await until(page, drawn));
     check('the offline copy is saved', await until(page, "navigator.serviceWorker.getRegistration().then((found) => Boolean(found?.active))"));
     await page.send('Page.reload');
     await wait(1500);
@@ -37,8 +36,7 @@ const offline = async () => {
     await new Promise((resolve) => page.server.close(resolve));
     page.problems.length = 0;
     await page.send('Page.reload');
-    await wait(3000);
-    check('the game opens with no internet', await drawn());
+    check('the game opens with no internet', await until(page, drawn));
     const errors = page.problems.filter((problem) => !/sw\.js|service worker/i.test(problem));
     check('no errors with no internet', errors.length === 0, errors.slice(0, 3).join(' | '));
   } finally {

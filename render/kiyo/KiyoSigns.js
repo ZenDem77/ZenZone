@@ -73,6 +73,12 @@ export class KiyoSigns {
     KiyoSigns.rings(ctx, kiyo, [30 + 90 * share, 20 + 60 * share, 10 + 30 * share], 0.7, 4);
   }
 
+  static burst(ctx, kiyo, share) {
+    if (!kiyo.stalking) return;
+    KiyoSigns.below(ctx, kiyo);
+    KiyoSigns.rings(ctx, kiyo.skull, [54 + 26 * share, 82 + 40 * share, 112 + 56 * share], 0.7 * share, 4);
+  }
+
   static tailSweep(ctx, kiyo, share) {
     const { lake } = kiyo.lair;
     const half = (KIYO.moves.tailSweep.degrees * Math.PI) / 360;
@@ -99,12 +105,12 @@ export class KiyoSigns {
     KiyoSigns.rings(ctx, kiyo.mark, [from + (to - from) * share, to + 8], 0.6, 5);
   }
 
-  static dragUnder(ctx, { mark, move }, share) {
-    KiyoSigns.rings(ctx, mark, [move.radius * (1.25 - 0.25 * share), move.radius * (1.6 - 0.45 * share)], 0.45 * Math.min(1, share * 3), 3);
+  static dragUnder(ctx, { source, move }, share) {
+    KiyoSigns.rings(ctx, source, [move.radius * (1.25 - 0.25 * share), move.radius * (1.6 - 0.45 * share)], 0.45 * Math.min(1, share * 3), 3);
   }
 
-  static flick(ctx, { mark }, share) {
-    KiyoSigns.rings(ctx, mark, [16 + 26 * share, 8 + 12 * share], 0.6, 2);
+  static flick(ctx, { source }, share) {
+    KiyoSigns.rings(ctx, source, [16 + 26 * share, 8 + 12 * share], 0.6, 2);
   }
 
   static snap(ctx, { skull }, share) {
@@ -164,7 +170,7 @@ export class KiyoSigns {
     ctx.strokeStyle = CONFIG.theme.telegraph[attackType];
     ctx.lineWidth = lineWidth;
     ctx.beginPath();
-    if (move.cast === 'sweepTail') KiyoSigns.wedge(ctx, lair.lake, kiyo.sweepAngle, move);
+    if (move.cast === 'sweepTail') KiyoSigns.wedge(ctx, lair.lake, kiyo.sweepAngle, { degrees: move.degrees, beyond: kiyo.sweepReach });
     else ctx.arc(mark.x, mark.y, move.radius, 0, TAU);
     ctx.globalAlpha = fillOpacity;
     ctx.fill();

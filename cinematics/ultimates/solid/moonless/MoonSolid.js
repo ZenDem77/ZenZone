@@ -40,6 +40,7 @@ export class MoonSolid extends UltimateSolid {
     return {
       ...sources,
       slab: [sources.slab[0], dusky(lasting(RIVEN_SLAB))],
+      serpent: [sources.serpent[0], dusky(sources.serpent[1])],
       night: [SCREEN_VERTEX, NIGHT],
       water: [GROUND_VERTEX, lasting(FLOOR_FRAGMENT)],
       printed: [SCREEN_VERTEX, PRINTED],
@@ -104,7 +105,7 @@ export class MoonSolid extends UltimateSolid {
     if (!this.deep) return foes;
     return foes.map((foe) => {
       const { index } = foe;
-      if (!this.bodies.shapes[index]) return foe;
+      if (foe.serpent || !this.bodies.shapes[index]) return foe;
       const enemy = this.ground.foes[index];
       const solid = this.bodies.stand({ ...this.play.body(enemy, index, time), index, spot: this.ground.place(enemy), size: foe.size, top });
       return { ...foe, solid, ...this.play.glow(enemy, index, time) };
@@ -134,6 +135,7 @@ export class MoonSolid extends UltimateSolid {
       this.programs.castBody.set({ uGone: gone });
       this.bodies.draw(this.programs.castBody, solid, this.eye.at);
     });
+    this.castSerpent(uMatrix);
   }
 
   renderFoes(settings) {
@@ -142,7 +144,7 @@ export class MoonSolid extends UltimateSolid {
       return;
     }
     const { gl, bodies } = this;
-    const flat = this.foes.filter(({ solid }) => !solid);
+    const flat = this.cards.filter(({ solid }) => !solid);
     if (flat.length) this.renderCards(settings, flat);
     gl.disable(gl.CULL_FACE);
     const program = this.programs.body.use(settings);
@@ -150,6 +152,7 @@ export class MoonSolid extends UltimateSolid {
       program.set({ uCell: cell, uFlash: flash, uThin: thin, uGone: gone, uSeam: [seam, 0], uWarm: warm });
       bodies.draw(program, solid, settings.uEye);
     });
+    this.renderSerpent(settings);
   }
 
   finishing(time, plain, ink) {

@@ -1,4 +1,5 @@
 import { CONFIG } from '../../../data/config.js';
+import { SERPENT } from '../../../data/ultimates/serpent.js';
 import { SOLID_ULTIMATE } from '../../../data/ultimates/solid.js';
 import { SeededRandom } from '../../../render/SeededRandom.js';
 import { Comfort } from '../../../systems/Comfort.js';
@@ -32,6 +33,7 @@ import { WaveForm } from './forms/WaveForm.js';
 import { RelicShape } from './RelicShape.js';
 import { RubbleShape } from './RubbleShape.js';
 import { RuinShape } from './RuinShape.js';
+import { SerpentModel } from './serpent/SerpentModel.js';
 import { Slashes } from './Slashes.js';
 import { FOE_FRAGMENT, HERO_FRAGMENT } from './shaders/actors.js';
 import { airOf } from './shaders/air.js';
@@ -40,6 +42,7 @@ import { BLEND, FINISH } from './shaders/finish.js';
 import { INK } from './shaders/ink.js';
 import { SLAB_CAST_VERTEX, SLAB_FRAGMENT, SLAB_VERTEX } from './shaders/ruin.js';
 import { BEAST_FRAGMENT } from './shaders/beasts.js';
+import { SERPENT_FRAGMENT, SERPENT_VERTEX } from './shaders/serpent.js';
 import { DUST_FRAGMENT, DUST_VERTEX, RELIC_FRAGMENT, SLASH_FRAGMENT, SLASH_VERTEX } from './shaders/power.js';
 import { skyOf } from './shaders/sky.js';
 
@@ -83,12 +86,14 @@ export class UltimateSolid {
       ...(BEASTLY.includes(kind) ? { beast: [SOLID_VERTEX, BEAST_FRAGMENT] } : {}),
       ...(FORMS[kind]?.sources ?? {}),
       foe: [CARD_VERTEX, FOE_FRAGMENT],
+      serpent: [SERPENT_VERTEX, SERPENT_FRAGMENT],
       slash: [SLASH_VERTEX, SLASH_FRAGMENT],
       dust: [DUST_VERTEX, DUST_FRAGMENT],
       streak: [STREAK_VERTEX, STREAK_FRAGMENT],
       castSolid: [SOLID_VERTEX, CAST_FRAGMENT],
       castBlock: [BLOCK_VERTEX, CAST_FRAGMENT],
       castFoe: [CARD_VERTEX, CAST_CARD_FRAGMENT],
+      castSerpent: [SERPENT_VERTEX, CAST_FRAGMENT],
       castSlab: [SLAB_CAST_VERTEX, CAST_FRAGMENT],
       air: [SCREEN_VERTEX, airOf(kind)],
       soften: [SCREEN_VERTEX, SOFTEN],
@@ -124,7 +129,7 @@ export class UltimateSolid {
     if (!programs.every((program) => program.isDone(this.canvas.parallel))) return false;
     programs.forEach((program) => {
       program.check();
-      program.use({ uNoise: { unit: units.noise }, uGround: { unit: units.ground }, uPicture: { unit: units.foes }, uPaint: { unit: units.paint }, uShade: { unit: units.shade }, uShadeDepth: { unit: units.shadeDepth }, uDepth: { unit: units.depth }, uMarks: { unit: units.marks } });
+      program.use({ uNoise: { unit: units.noise }, uGround: { unit: units.ground }, uPicture: { unit: units.foes }, uPaint: { unit: units.paint }, uShade: { unit: units.shade }, uShadeDepth: { unit: units.shadeDepth }, uDepth: { unit: units.depth }, uMarks: { unit: units.marks }, uSerpent: { unit: units.serpent } });
     });
     return true;
   }
@@ -142,6 +147,7 @@ export class UltimateSolid {
     this.rubble.mesh.fill(RubbleShape.build(new SeededRandom(SOLID_ULTIMATE.ruin.rubble)));
     this.rocks = this.rubble;
     this.slabs = null;
+    this.serpent = new SerpentModel(shelf);
     this.streaks = new Streaks(gl);
     this.slashes = new Slashes(gl);
     this.dust = new Dust(gl);
@@ -150,6 +156,7 @@ export class UltimateSolid {
     this.textures.foes = new Texture(gl, units.foes);
     this.textures.paint = new Texture(gl, units.paint);
     this.textures.marks = new Texture(gl, units.marks);
+    this.textures.serpent = new Texture(gl, units.serpent).fill(SerpentModel.paint(), { premultiplied: true });
   }
 
   sow() {
@@ -179,6 +186,7 @@ export class UltimateSolid {
     this.ground = ground;
     this.textures.ground.fill(ground.paintGround(), { wrap: this.gl.MIRRORED_REPEAT });
     this.showFoes(ground.paintFoes());
+    this.serpent.meet(ground.foes, ground);
     this.play = new Play(script, ultimate, ground);
     if (this.play.ruin.wounds.length) this.slabs ??= this.shelf.mesh(RuinShape.build(this.play.ruin, SOLID_ULTIMATE.ruin.seed), { parts: [3, 3, 4, 4, 4], places: null });
     this.palette = { uHotColor: script.colors.hot, uGlowColor: script.colors.glow, uDeepColor: script.colors.deep, uSkyHigh: script.colors.high, uSkyLow: script.colors.low };
@@ -307,6 +315,7 @@ export class UltimateSolid {
     const { margin, flash } = SOLID_ULTIMATE.foes;
     const share = Track.smooth(top, 0.3, 1);
     return this.ground.foes.map((enemy, index) => {
+      if (enemy === this.serpent.pose?.enemy) return this.standSerpent(enemy, index, time, { share, flashes });
       const size = enemy.radius / SOLID_ULTIMATE.unit;
       const { lift, lean, slice, flash: glow = flash } = this.play.foe(enemy, index, time);
       const { right, up } = this.eye;
@@ -320,6 +329,18 @@ export class UltimateSolid {
         flash: flashes && this.play.hits(enemy) ? (time >= snap ? Math.max(0, 1 - (time - snap) / glow) : 0) * Comfort.flash(1) : 0,
       };
     }).filter((foe) => foe.gone < 1);
+  }
+
+  standSerpent(enemy, index, time, { share, flashes }) {
+    const { spot } = SERPENT;
+    const { tempo: { snap } } = this.play;
+    const { flash = SOLID_ULTIMATE.foes.flash, slice, ...moves } = this.play.foe(enemy, index, time);
+    const { at, share: raised } = this.serpent.stand(time, this.play, { ...moves, raised: 1 - share });
+    const { seam = slice?.seam ?? 0 } = this.play.glow?.(enemy, index, time) ?? {};
+    return {
+      index, at: Vec.mix(at, Vec.add(this.serpent.pose.base, [0, spot.high, 0]), raised), size: spot.size, gone: 0, serpent: true,
+      seam, cut: slice?.way ?? null, flash: flashes && this.play.hits(enemy) && time >= snap ? Math.max(0, 1 - (time - snap) / flash) * Comfort.flash(1) : 0,
+    };
   }
 
   goneShare(enemy, time) {
@@ -372,11 +393,22 @@ export class UltimateSolid {
     programs.castFoe.use({ uMatrix, uLeast: 0.5 });
     gl.disable(gl.CULL_FACE);
     const { right, up } = ShadowMap.across(toward);
-    this.foes.forEach(({ at, size, cell }) => {
+    this.cards.forEach(({ at, size, cell }) => {
       const wide = size * SOLID_ULTIMATE.foes.margin;
       programs.castFoe.set({ uAt: at, uAcross: Vec.scale(right, wide), uTall: Vec.scale(up, wide), uCell: cell });
       this.card.draw();
     });
+    this.castSerpent(uMatrix);
+  }
+
+  get cards() {
+    return this.foes.filter(({ serpent }) => !serpent);
+  }
+
+  castSerpent(uMatrix) {
+    if (!this.foes.some(({ serpent }) => serpent)) return;
+    this.programs.castSerpent.use({ uMatrix });
+    this.serpent.cast(this.programs.castSerpent);
   }
 
   placeRelics(relics, program) {
@@ -449,7 +481,13 @@ export class UltimateSolid {
   }
 
   renderFoes(settings) {
-    this.renderCards(settings, this.foes);
+    this.renderCards(settings, this.cards);
+    this.renderSerpent(settings);
+  }
+
+  renderSerpent(settings) {
+    const foe = this.foes.find(({ serpent }) => serpent);
+    if (foe) this.serpent.render(this.gl, this.used.serpent, settings, foe);
   }
 
   renderCards(settings, foes) {

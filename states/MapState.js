@@ -884,7 +884,14 @@ export class MapState extends CombatState {
       mouse: this.game.input.mouse,
     }));
     this.renderQuestPanel(ctx);
-    if (this.boss) this.bossPanel.render(ctx, this.boss);
+    if (this.boss) this.renderBossPanel(ctx);
+  }
+
+  renderBossPanel(ctx) {
+    ctx.save();
+    ctx.globalAlpha *= 1 - this.boss.faded;
+    this.bossPanel.render(ctx, this.boss);
+    ctx.restore();
   }
 
   renderQuestPanel(ctx) {

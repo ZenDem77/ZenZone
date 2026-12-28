@@ -169,7 +169,7 @@ export class EndState extends State {
       this.textRow(title, () => (won ? 'Victory' : 'Defeated'), won ? theme.accent : theme.danger),
       this.textRow(message, () => this.message, theme.textMuted),
     ];
-    if (this.hint) rows.push(this.textRow(hint, () => this.pick(this.hint), theme.accent));
+    if (this.hint) rows.push(this.textRow(hint, () => this.pick(this.hint), hint.color));
     if (this.storyStep) rows.push({ row: story.row, draw: (ctx, y) => this.renderStory(ctx, y, story) });
     rows.push({ row: divider.row, draw: (ctx, y) => ThemePanel.divider(ctx, CONFIG.canvas.width / 2, y, endScreen.panel.width / 2) });
     if (won && this.crystalGained) rows.push(this.gainRow(CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, crystal));
@@ -177,14 +177,14 @@ export class EndState extends State {
     return rows;
   }
 
-  renderStory(ctx, y, { size, width, radius, gap }) {
+  renderStory(ctx, y, { size, width, radius, gap, color }) {
     const step = this.storyStep;
     if (!step) return;
     const text = StoryText.goal(step, this.game.tutorialProgress.simpleMode);
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = CONFIG.theme.accent;
+    ctx.fillStyle = color;
     const block = TextFit.fitBlock(ctx, text, width, size * 3, size);
     ctx.font = TextFit.font(block.size);
     const wide = Math.max(...block.lines.map((line) => ctx.measureText(line).width));

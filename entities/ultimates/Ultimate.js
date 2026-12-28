@@ -78,7 +78,7 @@ export class Ultimate {
     this.angle = player.aimAngle;
     this.origin = { x: player.x, y: player.y };
     this.center = { x, y };
-    this.targets = world.enemies.filter((enemy) => enemy.alive && this.covers(enemy));
+    this.targets = CombatSystem.apart(world.enemies.filter((enemy) => enemy.alive && this.covers(enemy)));
   }
 
   covers(enemy) {

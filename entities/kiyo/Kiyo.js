@@ -12,10 +12,14 @@ import { KiyoMaw } from '../../render/kiyo/KiyoMaw.js';
 import { KiyoSigns } from '../../render/kiyo/KiyoSigns.js';
 import { CombatSystem } from '../../systems/CombatSystem.js';
 import { CueRing } from '../../ui/CueRing.js';
+import { DustPuff } from '../../effects/DustPuff.js';
 import { DungeonBoss } from '../dungeon/DungeonBoss.js';
 import { CoilHold } from './CoilHold.js';
 import { KiyoBody } from './KiyoBody.js';
 import { KiyoMotion } from './KiyoMotion.js';
+import { KiyoPose } from './KiyoPose.js';
+import { KiyoRetreat } from './KiyoRetreat.js';
+import { KiyoShore } from './KiyoShore.js';
 import { KiyoVoice } from './KiyoVoice.js';
 
 const RINGS = ['coil', 'coilSecond'];
@@ -45,6 +49,9 @@ export class Kiyo extends DungeonBoss {
     this.doubled = false;
     this.fallTo = null;
     this.slips = false;
+    this.backed = 0;
+    this.retreat = null;
+    this.sweepReach = KIYO.moves.tailSweep.beyond;
     this.speed = 0;
     this.brain.restUntil = KIYO.rising.wait;
     this.motion = new KiyoMotion(this);
@@ -74,7 +81,28 @@ export class Kiyo extends DungeonBoss {
   }
 
   get diving() {
-    return this.script?.name === 'dive' || this.slipping === 'under' || (this.state === 'windup' && this.moveId === 'erupt');
+    return (this.script?.name === 'dive' && !this.backing) || this.slipping === 'under' || this.stalking || this.under || (this.state === 'windup' && this.moveId === 'erupt');
+  }
+
+  get stalking() {
+    return this.state === 'windup' && this.moveId === 'burst' && !this.lunging;
+  }
+
+  get under() {
+    return this.retreat?.under ?? false;
+  }
+
+  get faded() {
+    return this.retreat?.faded ?? 0;
+  }
+
+  get backing() {
+    return this.script?.name === 'dive' && this.backed > 0 && this.scriptTime <= KIYO.dive.back;
+  }
+
+  get slidesAlong() {
+    if (this.slipping === 'back' || this.backing) return this.trace;
+    return this.retreat?.sliding ? this.retreat.trace : null;
   }
 
   get slipping() {
@@ -83,11 +111,11 @@ export class Kiyo extends DungeonBoss {
   }
 
   get intangible() {
-    return this.diving;
+    return this.diving || this.retreat !== null;
   }
 
   isInvincible(clock) {
-    return this.diving || super.isInvincible(clock);
+    return this.intangible || super.isInvincible(clock);
   }
 
   get ringing() {
@@ -100,7 +128,7 @@ export class Kiyo extends DungeonBoss {
   }
 
   get pull() {
-    if (this.state !== 'windup' || this.attackStyle !== 'lunge') return 0;
+    if (this.state !== 'windup' || this.attackStyle !== 'lunge' || this.moveId === 'burst') return 0;
     const back = Math.min(1, (this.time - this.windupStartedAt) / KIYO.drawBack.time);
     const left = Math.min(1, Math.max(0, (this.lungeTravelStart() - this.time) / KIYO.drawBack.release));
     return back * back * (3 - 2 * back) * left;
@@ -110,8 +138,16 @@ export class Kiyo extends DungeonBoss {
     return this.motion.skull;
   }
 
+  get serpent() {
+    return { skull: this.skull, stations: this.body.neck.stations, limp: this.collapsed, lake: this.lair.lake };
+  }
+
   get lunging() {
     return this.state === 'windup' && this.attackStyle === 'lunge' && this.time >= this.lungeTravelStart();
+  }
+
+  get lungeShare() {
+    return Math.max(0, Math.min(1, (this.time - this.lungeTravelStart()) / this.move.travelDuration));
   }
 
   get bursting() {
@@ -161,6 +197,7 @@ export class Kiyo extends DungeonBoss {
   }
 
   perform(id, hold, world, options) {
+    const before = this.cue;
     this.cue = null;
     this.fakedAt = null;
     if (id === 'surge') this.surgeKind = this.phase > 1 && this.surgeKind === 'tighten' ? 'breath' : 'tighten';
@@ -168,8 +205,23 @@ export class Kiyo extends DungeonBoss {
     super.perform(id, hold, world, options);
     this.follow(world.player);
     const kind = id === 'surge' && this.surgeKind === 'tighten' ? 'rim' : PARTS[id];
-    if (kind) this.cue = { id, kind, from: this.time, ring: this.move.ring, away: this.cueAngle(kind), grip: null };
+    if (id === 'tailSweep') this.sweepReach = Math.max(this.move.beyond, Math.min(KIYO_LAKE.shore, this.lair.ashore(world.player) + this.move.past));
+    if (kind) this.cue = { id, kind, from: this.time, ring: this.move.ring, reach: this.sweepReach, away: this.cueAngle(kind), grip: null };
+    if (id === 'coilSecond') this.cue.again = this.body.tightensAgain(before);
     this.aimCue();
+    if (KIYO_BODY.shore.wraps.includes(kind)) this.crawl(world);
+  }
+
+  crawl(world) {
+    const { lake } = this.lair;
+    if (this.cue.again || KiyoShore.land(lake, this.mark) < 1) return;
+    const spot = this.source;
+    this.voice(this.voices.land.crawl, world);
+    world.water.splash('heavy', spot, world);
+  }
+
+  get source() {
+    return this.cue && KIYO_BODY.shore.wraps.includes(this.cue.kind) ? KiyoPose.source(this.cue, this.lair.lake) : this.mark;
   }
 
   cueAngle(kind) {
@@ -178,7 +230,16 @@ export class Kiyo extends DungeonBoss {
   }
 
   aimCue() {
-    if (this.cue) Object.assign(this.cue, { at: this.hitAt, mark: this.mark, angle: this.sweepAngle });
+    if (this.cue) Object.assign(this.cue, { at: this.hitAt, mark: this.mark, angle: this.sweepAngle, inward: this.inwardFrom(this.mark) });
+  }
+
+  inwardFrom(mark) {
+    const { lake } = this.lair;
+    const { middle, settle } = KIYO_BODY.shore;
+    const angle = KiyoShore.inward(lake, mark);
+    const before = this.cue.inward ?? angle;
+    const sure = Math.min(1, Math.hypot(lake.x - mark.x, lake.y - mark.y) / middle);
+    return before + Math.atan2(Math.sin(angle - before), Math.cos(angle - before)) * settle * sure;
   }
 
   follow(player) {
@@ -211,7 +272,7 @@ export class Kiyo extends DungeonBoss {
   }
 
   get placed() {
-    return this.lunging || this.slipping === 'back' || (this.fakedAt !== null && this.state === 'windup') || this.collapsed;
+    return this.lunging || this.slidesAlong !== null || this.retreat !== null || (this.fakedAt !== null && this.state === 'windup') || this.collapsed;
   }
 
   glide(dt, before) {
@@ -249,13 +310,45 @@ export class Kiyo extends DungeonBoss {
   }
 
   onScriptStart(name, world) {
-    if (name === 'dive') this.voice(this.voices.moves.below[0], world);
+    if (name !== 'dive') return;
+    const { beyond, least } = KIYO.dive;
+    const ashore = this.lair.ashore(this);
+    this.backed = ashore > KIYO_BODY.motion.wet ? Math.max(least, ashore + beyond) : 0;
+    if (this.backed) this.trace = this.body.neck.trace(this.skull);
+    this.voice(this.voices.moves.below[0], world);
   }
 
   runScript(dt, clock, world) {
     if (this.script.name === 'dive') this.updateDive(dt, world);
     if (this.script?.name === 'hold') this.updateHold(dt, clock, world);
     if (this.script?.name === 'slip') this.updateSlip(dt, world);
+    if (this.script?.name === 'leave') this.leave(dt, world);
+  }
+
+  withdraw(world) {
+    this.letGo(world.game.clock);
+    this.clearHazards();
+    this.cancelAttack();
+    this.slips = false;
+    this.startScript('leave', world);
+    this.retreat = new KiyoRetreat(this);
+    this.voice(this.voices.body.leave, world);
+  }
+
+  leave(dt, world) {
+    const wasUnder = this.under;
+    this.retreat.update(dt, world.player);
+    if (!this.under) return;
+    if (!wasUnder || this.retreat.age - dt < this.retreat.lasts - KIYO.retreat.under) world.sound('kiyoSink', { at: this });
+    this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * dt) / KIYO.retreat.under);
+  }
+
+  turnBack(world) {
+    this.retreat = null;
+    this.script = null;
+    this.state = 'chasing';
+    this.brain.restUntil = this.time + KIYO.retreat.again;
+    this.voice(this.voices.body.angry, world);
   }
 
   startAction(world) {
@@ -289,16 +382,23 @@ export class Kiyo extends DungeonBoss {
 
   updateDive(dt, world) {
     const { sink, speed, maxTime, close } = KIYO.dive;
-    if (this.scriptTime < sink) return;
-    if (this.scriptTime - dt < sink) this.voice(this.voices.moves.below[1], world);
-    const spot = this.lair.clamp(world.player);
-    if (Math.hypot(spot.x - this.x, spot.y - this.y) > close && this.scriptTime < sink + maxTime) {
+    const { inside, from } = KIYO.burst;
+    if (this.backing) {
+      Object.assign(this, this.trace.at(KiyoShore.ease(this.scriptTime / KIYO.dive.back) * this.backed));
+      return;
+    }
+    const time = this.scriptTime - (this.backed ? KIYO.dive.back : 0);
+    if (time < sink) return;
+    if (time - dt < sink) this.voice(this.voices.moves.below[1], world);
+    const spot = this.lair.clamp(world.player, -inside);
+    if (Math.hypot(spot.x - this.x, spot.y - this.y) > close && time < sink + maxTime) {
       this.angle = Math.atan2(spot.y - this.y, spot.x - this.x);
       this.swimTo(spot, speed * dt);
       return;
     }
     this.script = null;
-    this.perform('erupt', 0, world);
+    this.angle = Math.atan2(world.player.y - this.y, world.player.x - this.x);
+    this.perform(this.lair.ashore(world.player) > from ? 'burst' : 'erupt', 0, world);
   }
 
   updateHold(dt, clock, world) {
@@ -310,7 +410,8 @@ export class Kiyo extends DungeonBoss {
       return;
     }
     this.angle = Math.atan2(grip.player.y - this.y, grip.player.x - this.x);
-    Object.assign(this.cue, { grip, mark: { x: grip.player.x, y: grip.player.y } });
+    const mark = { x: grip.player.x, y: grip.player.y };
+    Object.assign(this.cue, { grip, mark, inward: this.inwardFrom(mark) });
     this.circleRing(grip.player, KIYO.hold.ring[0], KIYO.surge.speed, dt);
   }
 
@@ -319,7 +420,7 @@ export class Kiyo extends DungeonBoss {
   }
 
   trackTarget(player, dt) {
-    if (this.diving) return;
+    if (this.diving && !this.stalking) return;
     super.trackTarget(player, dt);
     if (this.lungeEnd) this.lungeEnd = this.lair.clamp(this.lungeEnd);
     this.follow(player);
@@ -350,9 +451,35 @@ export class Kiyo extends DungeonBoss {
     this.y += Math.sin(this.angle) * speed * dt;
   }
 
+  advanceLunge(world) {
+    if (!this.lungeStart && this.moveId === 'burst') this.breach(world);
+    super.advanceLunge(world);
+  }
+
+  breach(world) {
+    const { count, scale, arc } = KIYO.burst.spray;
+    const { x, y, angle } = this;
+    world.water.splash('blast', { x, y }, world);
+    world.water.interaction.spray({ x, y }, count, scale, angle, arc);
+    world.effects.ring(x, y, KIYO.ground.color, KIYO.dive.ring);
+    world.camera.shake(KIYO.dive.shake);
+  }
+
+  pound(spot, world, wide = KIYO.burst.dust.reach) {
+    if (this.lair.lake.contains(spot)) return false;
+    const { count, scale } = KIYO.burst.dust;
+    for (let index = 0; index < count; index++) {
+      const angle = (index / count) * Math.PI * 2;
+      world.effects.add(new DustPuff(spot.x + Math.cos(angle) * wide, spot.y + Math.sin(angle) * wide, angle, CONFIG.combat.knockback.dust, scale));
+    }
+    this.voice(this.voices.land.thud, world);
+    return true;
+  }
+
   strike(clock, world) {
     const { moveId } = this;
     super.strike(clock, world);
+    if (moveId === 'burst') this.pound(this, world, KIYO.burst.dust.wide);
     if (moveId !== 'erupt') return;
     this.burstUntil = this.time + KIYO_BODY.maw.stay;
     world.effects.ring(this.x, this.y, KIYO.ground.color, KIYO.dive.ring);
@@ -390,7 +517,7 @@ export class Kiyo extends DungeonBoss {
 
   flickTail(world) {
     this.tailUntil = this.time + this.move.after;
-    world.water.splash('heavy', this.mark, world);
+    if (!this.pound(this.mark, world)) world.water.splash('heavy', this.mark, world);
     world.effects.ring(this.mark.x, this.mark.y, KIYO.ground.color, { ...KIYO.ground.ring, endRadius: this.move.radius });
     this.answer(this.near(this.mark, this.move.radius - world.player.radius, world.player), world.player, world);
   }
@@ -398,7 +525,7 @@ export class Kiyo extends DungeonBoss {
   sweepTail(world) {
     const { player } = world;
     const { lake } = this.lair;
-    const { beyond, degrees, after } = this.move;
+    const { degrees, after } = this.move;
     this.tailUntil = this.time + after;
     const angle = Math.atan2(player.y - lake.y, player.x - lake.x);
     const away = Math.abs(Math.atan2(Math.sin(angle - this.sweepAngle), Math.cos(angle - this.sweepAngle)));
@@ -408,7 +535,7 @@ export class Kiyo extends DungeonBoss {
       const reach = lake.radiusAt(at) * KIYO.sweepMarks.reach;
       world.water.splash('blast', { x: lake.x + Math.cos(at) * reach, y: lake.y + Math.sin(at) * reach }, world);
     }
-    this.answer(lake.contains(player, beyond) && away <= (degrees * Math.PI) / 360, player, world);
+    this.answer(lake.contains(player, this.sweepReach) && away <= (degrees * Math.PI) / 360, player, world);
   }
 
   startRecovery() {
@@ -547,4 +674,8 @@ export class Kiyo extends DungeonBoss {
   }
 
   renderFace() {}
+
+  glare(ctx) {
+    if (!this.diving) KiyoHeadArt.sunkEyes(ctx, this.skull, 1);
+  }
 }

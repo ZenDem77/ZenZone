@@ -9,6 +9,10 @@ export class BossPanel {
     this.bar = new ProgressBar(CONFIG.canvas.width / 2, y, width, height, CONFIG.theme.bossBar);
   }
 
+  static label(name, { level }) {
+    return `${name.toUpperCase()} · Lv ${level}`;
+  }
+
   render(ctx, boss) {
     const { y, width, height, labelGap, labelSize } = CONFIG.bossRoom.bossHpBar;
     const { notch, title, gap } = BOSS_PANEL;
@@ -22,7 +26,7 @@ export class BossPanel {
     this.renderBreak(ctx, boss, left, y + height + gap, width);
     ctx.textBaseline = 'bottom';
     ctx.textAlign = 'left';
-    OutlinedText.render(ctx, boss.tier.name.toUpperCase(), left, y - labelGap, labelSize);
+    OutlinedText.render(ctx, BossPanel.label(boss.tier.name, boss), left, y - labelGap, labelSize);
     ctx.textAlign = 'right';
     OutlinedText.render(ctx, boss.kit.title, left + width, y - labelGap, title.size);
   }

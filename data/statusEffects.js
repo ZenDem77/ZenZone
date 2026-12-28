@@ -81,7 +81,7 @@ export const STATUS_EFFECTS = {
     kind: 'debuff',
     glyph: DROP,
     name: { standard: 'Poison', simple: 'Poison' },
-    text: { standard: 'Drains {drainPct}% of your max HP per second. It stacks {most} times, a new dose starts the time again, and it always leaves you 1 HP.', simple: 'You slowly lose HP. It cannot kill you.' },
+    text: { standard: 'Drains {drainPct}% of your max HP per second. It stacks {most} times, a new dose starts the time again, and it always leaves you 1 HP. The striped end of your HP bar is what it will still take.', simple: 'You slowly lose HP. The striped end of your HP bar shows how much. It cannot kill you.' },
   },
   chilled: {
     kind: 'debuff',

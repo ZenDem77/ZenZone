@@ -143,6 +143,10 @@ export class PhoneBook {
     const { x, y, width, height } = rect;
     TouchTargets.add(rect);
     ctx.save();
+    ctx.font = TextFit.font(tile.label, { bold: true, family: font });
+    const room = width - tile.padding * 2;
+    const lines = TextFit.lines(ctx, label, room);
+    const look = lines.length > 1 ? tile.tall : tile;
     ctx.fillStyle = color;
     ctx.strokeStyle = active ? tile.active : tile.edge;
     ctx.lineWidth = active ? tile.activeLine : tile.line;
@@ -151,13 +155,13 @@ export class PhoneBook {
     ctx.fill();
     ctx.stroke();
     ctx.save();
-    ctx.translate(x + width / 2, y + tile.iconY);
-    GlyphRenderer.draw(ctx, icon, tile.icon, { color: ribbons.iconColor, lineWidth: tile.iconLine });
+    ctx.translate(x + width / 2, y + look.iconY);
+    GlyphRenderer.draw(ctx, icon, look.icon, { color: ribbons.iconColor, lineWidth: tile.iconLine });
     ctx.restore();
     ctx.fillStyle = ribbons.iconColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    TextFit.fillLine(ctx, label, x + width / 2, y + tile.labelY, width - tile.padding * 2, tile.label, { bold: true, family: font });
+    lines.forEach((line, row) => TextFit.fillLine(ctx, line, x + width / 2, y + look.labelY + row * tile.tall.lineHeight, room, look.label, { bold: true, family: font }));
     ctx.restore();
   }
 }

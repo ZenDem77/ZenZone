@@ -179,19 +179,24 @@ export class InkWorld {
     ctx.restore();
   }
 
+  renderHalo(ctx, { x, y, radius }) {
+    ctx.save();
+    ctx.fillStyle = this.colors.line;
+    ctx.globalAlpha *= 0.55;
+    ctx.beginPath();
+    ctx.arc(x, y, radius + INK.halo.width, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
   renderFoe(ctx, enemy, clock, time) {
     const { colors, path } = this;
     const inked = InkContext.wrap(ctx, { paper: colors.body, ink: colors.line });
-    ctx.save();
-    ctx.fillStyle = colors.line;
-    ctx.globalAlpha *= 0.55;
-    ctx.beginPath();
-    ctx.arc(enemy.x, enemy.y, enemy.radius + INK.halo.width, 0, TAU);
-    ctx.fill();
-    ctx.restore();
+    if (!enemy.isBody) this.renderHalo(ctx, enemy);
     if (enemy.paintBody) enemy.paintBody(inked, null, enemy, clock);
     else enemy.render(inked, clock);
     if (enemy.renderFace && enemy.paintBody) enemy.renderFace(inked, clock, enemy);
+    enemy.glare?.(ctx);
     const age = time - this.lane.at - INK.lane.draw * 0.5;
     if (age <= 0 || !path.targets.includes(enemy)) return;
     const reach = enemy.radius * INK.mark.over * Easing.out(Easing.clamp01(age / 0.05));

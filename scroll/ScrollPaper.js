@@ -100,12 +100,12 @@ export class ScrollPaper {
   }
 
   wrap(ctx, width, height, random) {
-    const { every, lean, stains, stain, tall } = this.wraps;
+    const { every, lean, stains, stain, tall, line, shade: depth } = this.wraps;
     for (let y = -lean; y < height + every; y += every * random.range(0.85, 1.15)) {
       const from = y + random.range(-6, 6);
       const to = y + lean + random.range(-6, 6);
       const shade = ctx.createLinearGradient(0, from, 0, from + 16);
-      shade.addColorStop(0, 'rgba(40, 24, 18, 0.26)');
+      shade.addColorStop(0, `rgba(40, 24, 18, ${depth})`);
       shade.addColorStop(1, 'rgba(40, 24, 18, 0)');
       ctx.fillStyle = shade;
       ctx.beginPath();
@@ -116,7 +116,7 @@ export class ScrollPaper {
       ctx.fill();
       ctx.strokeStyle = this.colors.line;
       ctx.lineWidth = 1.1;
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = line;
       ctx.beginPath();
       ctx.moveTo(0, from);
       ctx.lineTo(width, to);

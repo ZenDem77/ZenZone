@@ -65,6 +65,10 @@ export class CombatSystem {
     return whole.length ? whole : targets;
   }
 
+  static apart(targets) {
+    return targets.filter(({ isBody, head }) => !isBody || !targets.includes(head));
+  }
+
   static anyPart(target, touches) {
     return target.parts ? target.parts.some(touches) : touches(target);
   }

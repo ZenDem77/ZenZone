@@ -1,6 +1,6 @@
 # Spec: Kiyo, the thing in Lake Stillwater
 
-Status: **approved by the user and built on 2026-12-28.** The user played it the same day and asked for a better snake; §14 is that second round and §15 the third, built after they played the second. Later rounds win wherever they differ from the sections before them. Waiting for the next playtest. GDD §9.5 has the numbers as they are now.
+Status: **approved by the user and built on 2026-12-28.** The user played it the same day and asked for a better snake; §14 is that second round, §15 the third and §16 the fourth, each built after they played the one before. Later rounds win wherever they differ from the sections before them. Waiting for the next playtest. GDD §9.5 has the numbers as they are now.
 
 - **Agreed** marks what the user decided or approved. **My call** marks a detail filled in while writing; change any of them.
 - Every number is a starting value to tune while playing, unless it is marked agreed.
@@ -274,3 +274,21 @@ This replaces the ending in §6 and §14. Lengths (8s and 3s), dark start, 3D wi
 - Drowned trees and torn lily pads are only for the eye: they block nothing. The trees turn see-through while a warning is on, and stand again the next time the player comes to the map.
 - The fresh skin appears once, after the first win. The slow wake follows after every win.
 - Damage, timing of the signs, rewards and the 3 minutes did not change.
+## 16. Fourth round: what breaks the spell (2026-12-28)
+
+**What the user said (agreed):**
+- Outside the lake, tails came up out of the ground instead of the water.
+- When the player left its range, Kiyo vanished out of thin air. It must withdraw where they can see it.
+- In 3D ultimates it became two, a head and a piece of its body, with the head turned sideways and flat.
+- The player's HP bar covered enemies. It should be more like the one in Genshin Impact, not too big and not too small.
+- The poison on the HP bar must look like the amount it will take.
+- They left the answers to me ("your own ideas and research findings").
+
+**My calls**
+- Nothing comes up out of the ground. Tails and coils rise in the lake, slide over the shore and slide back. The head bursts out of the water at a player on land instead of coming up under them.
+- The shore stays in reach (150 px), so standing outside is still no safe spot.
+- Leaving is a small copy of the ending: back along its own neck, a stare, eyes last, then a shadow that swims off. Coming back in time turns it around with the HP it had. After that it heals in full, as before.
+- The 3D ultimates got their own model of Kiyo, because turning the flat drawing into a figure only works for round bodies. Head and body are one target there, so an ultimate no longer hits it a second time through the body.
+- The HP bar is 250 × 12 px instead of 360 × 22 px, lower on the screen, and the level lost its box. Genshin's bar is taken from general knowledge, not from measured numbers.
+- The poison is drawn as the last piece of the HP itself, striped, up to the HP it will leave.
+- The damage Kiyo deals, the timing of its signs, its rewards and the 3 minutes did not change.

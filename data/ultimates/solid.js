@@ -1,5 +1,5 @@
 export const SOLID_ULTIMATE = {
-  units: { ground: 2, foes: 3, noise: 4, marks: 5, air: 6, paint: 7, shade: 8, shadeDepth: 9, depth: 10 },
+  units: { ground: 2, foes: 3, noise: 4, marks: 5, air: 6, paint: 7, shade: 8, shadeDepth: 9, depth: 10, serpent: 11 },
   unit: 26.6667,
   hero: 0.9,
   noiseSeed: 99991,
