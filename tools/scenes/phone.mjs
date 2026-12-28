@@ -130,6 +130,15 @@ export default async (page) => {
       window.book(tab);
     }, id);
   }
+  await scene('29-gate-key', () => {
+    const state = window.play('melee', ['barbarian', 'berserker'], 85);
+    state.player.inventory.add('gateKeyS', 1);
+    window.book('inventory');
+    const tab = state.characterScreen.activeTab;
+    tab.select('gateKeyS');
+    tab.asking = true;
+    window.step(0.3);
+  });
   await scene('30-ronin-scroll', () => { window.play('katana', []).game.run.scroll.open(window.game.run.scroll.all[0].id); const book = window.game.currentState.characterScreen; window.book('level'); const id = book.tabs.map((tab) => tab.definition.id).find((name) => /scroll/i.test(name)); window.book(id); });
   await scene('31-reaper-skills', () => { window.play('scythe', []).game.run.scroll.open(window.game.run.scroll.all[0].id); window.book('skills'); });
   await scene('32-reaper-notes', () => { const book = window.game.currentState.characterScreen; window.book(book.tabs.map((tab) => tab.definition.id).find((name) => /scroll|notes/i.test(name))); });

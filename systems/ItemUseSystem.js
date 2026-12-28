@@ -1,17 +1,22 @@
 import { CAMPFIRE, ITEM_TEXT, WAYSTONE } from '../data/usableItems.js';
 import { Campfire } from '../entities/Campfire.js';
+import { BaitSystem } from './BaitSystem.js';
 import { BondSystem } from './BondSystem.js';
+import { KeyGates } from './KeyGates.js';
+import { Luck } from './Luck.js';
+import { UPGRADE_CRYSTAL } from '../data/items.js';
 
 const { blocked } = ITEM_TEXT;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class ItemUseSystem {
-  static reason({ id }, state) {
+  static reason(item, state) {
+    const { id } = item;
     if (id === 'fateCoin') return blocked.picker;
     if (state.itemPlace === 'dungeon') return blocked.dungeon;
     if (state.itemPlace !== 'map') return blocked.here;
     if (state.isFighting()) return blocked.fighting;
-    return ItemUseSystem.checks[id](state);
+    return item.kind === 'gateKey' ? KeyGates.reason(item, state) : ItemUseSystem.checks[id](state);
   }
 
   static checks = {
@@ -21,16 +26,44 @@ export class ItemUseSystem {
       if (state.settlements?.at(state.player)) return blocked.town;
       return state.whistle.busy(state) ? blocked.called : null;
     },
+    luckyClover: ({ game: { run } }) => {
+      if (!UPGRADE_CRYSTAL.drop.difficulties[run.difficulty]) return blocked.casual;
+      return run.lucky ? blocked.lucky : null;
+    },
+    meatBait: (state) => ItemUseSystem.baitReason(state),
   };
 
   static actions = {
     waystoneShard: (state) => ItemUseSystem.placeWaystone(state),
     campfireKit: (state) => ItemUseSystem.lightCampfire(state),
     huntersWhistle: (state) => state.whistle.blow(state),
+    luckyClover: (state) => Luck.begin(state),
+    meatBait: (state) => (ItemUseSystem.atLake(state) ? state.lair.feed(state) : state.bait.place(state)),
   };
 
-  static asksFirst({ id }, state) {
-    return id === 'waystoneShard' && Boolean(state.game.run.waystone);
+  static asksFirst({ id, kind }, state) {
+    return kind === 'gateKey' || (id === 'waystoneShard' && Boolean(state.game.run.waystone));
+  }
+
+  static question(item, state) {
+    if (item.kind !== 'gateKey') return { label: ITEM_TEXT.replace, note: ITEM_TEXT.replaceNote, values: {} };
+    return { label: ITEM_TEXT.gateKey.ask, note: ITEM_TEXT.gateKey.note, values: KeyGates.preview(item, state) };
+  }
+
+  static atLake({ lair, player }) {
+    return lair?.reaches(player) === true;
+  }
+
+  static baitReason(state) {
+    const { lair, player } = state;
+    if (ItemUseSystem.atLake(state)) {
+      if (!lair.log.seen) return blocked.unseen;
+      return lair.head || lair.lure ? blocked.risen : null;
+    }
+    if (state.settlements?.at(player)) return blocked.town;
+    if (state.water.inWater(player)) return blocked.water;
+    if (state.bait.busy) return blocked.eating;
+    return BaitSystem.spot(state) ? null : blocked.spot;
   }
 
   static nearGate(state, point) {
@@ -64,7 +97,8 @@ export class ItemUseSystem {
   static use(item, state) {
     const { inventory } = state.player;
     if (inventory.count(item.id) === 0 || ItemUseSystem.reason(item, state)) return false;
-    ItemUseSystem.actions[item.id](state);
+    if (item.kind === 'gateKey') KeyGates.open(item, state);
+    else ItemUseSystem.actions[item.id](state);
     inventory.remove(item.id);
     state.game.saveRun();
     return true;

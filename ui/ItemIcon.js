@@ -1,10 +1,29 @@
 import { CONFIG } from '../data/config.js';
 import { rarityColor } from '../data/items.js';
+import { LuckLeaf } from '../render/LuckLeaf.js';
+import { MeatRenderer } from '../render/MeatRenderer.js';
 
 export class ItemIcon {
+  static drawings = {
+    clover: (ctx, radius) => {
+      ctx.translate(0, -radius * 0.12);
+      LuckLeaf.clover(ctx, radius * 1.05);
+    },
+    bait: (ctx, radius) => {
+      ctx.rotate(-0.6);
+      MeatRenderer.piece(ctx, radius * 0.92, 1);
+    },
+  };
+
   static draw(ctx, item, x, y, radius) {
     const { outline, outlineWidth } = CONFIG.itemDrops;
     ctx.save();
+    if (ItemIcon.drawings[item.shape]) {
+      ctx.translate(x, y);
+      ItemIcon.drawings[item.shape](ctx, radius);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = rarityColor(item);
     ctx.strokeStyle = outline;
     ctx.lineWidth = outlineWidth;
@@ -20,7 +39,7 @@ export class ItemIcon {
     const facets = CONFIG.itemDrops.facets[item.shape];
     if (facets) ItemIcon.drawFacets(ctx, x, y, radius, facets);
     if (item.shape === 'totem') ItemIcon.drawFace(ctx, x, y, radius);
-    ItemIcon.details[item.shape]?.(ctx, x, y, radius);
+    ItemIcon.details[item.shape]?.(ctx, x, y, radius, item);
     ctx.restore();
   }
 
@@ -32,6 +51,13 @@ export class ItemIcon {
     }),
     waystone: [[-0.1, -1.4], [0.68, -0.5], [0.55, 0.75], [0, 1.3], [-0.68, 0.55], [-0.72, -0.6]],
     campfire: [[0, -1.35], [0.5, -0.55], [0.72, 0.2], [0.42, 0.75], [1.1, 0.72], [1.1, 1.1], [-1.1, 1.1], [-1.1, 0.72], [-0.42, 0.75], [-0.72, 0.2], [-0.35, -0.3]],
+    gateKey: [
+      ...Array.from({ length: 21 }, (_, index) => {
+        const angle = 1.88 + (index / 20) * (Math.PI * 2 - 0.62);
+        return [Math.cos(angle) * 0.78, Math.sin(angle) * 0.78 - 0.6];
+      }),
+      [0.2, 0.42], [0.72, 0.42], [0.72, 0.74], [0.42, 0.74], [0.42, 0.94], [0.8, 0.94], [0.8, 1.3], [-0.22, 1.3],
+    ],
     whistle: [[-1.25, -0.5], [0.35, -0.62], [0.95, -0.25], [1.1, 0.35], [0.75, 0.9], [0.1, 0.95], [-0.3, 0.5], [-0.38, 0.02], [-1.25, 0]],
   };
 
@@ -58,6 +84,13 @@ export class ItemIcon {
       ctx.beginPath();
       ctx.ellipse(x, y + r * 0.25, r * 0.28, r * 0.46, 0, 0, Math.PI * 2);
       ctx.fill();
+    },
+    gateKey: (ctx, x, y, r, { rank }) => {
+      ctx.fillStyle = CONFIG.itemDrops.outline;
+      ctx.font = `bold ${r * 1.15}px ${CONFIG.theme.font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(rank, x, y - r * 0.56);
     },
     coin: (ctx, x, y, r) => {
       ctx.strokeStyle = '#9a6a22';

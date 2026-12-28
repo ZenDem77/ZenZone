@@ -195,6 +195,8 @@ export class CharacterScreen {
       return;
     }
     this.activeTab.update(right, this.contentRect, context, realDt);
+    const wantedRect = this.activeTab.takeReveal(this.contentRect);
+    if (wantedRect) this.phone?.tabPage.reveal(wantedRect);
     if (context.player.level > this.seenLevel || context.player.path !== this.seenPath) this.portrait.celebrate();
     this.seenPath = context.player.path;
     this.seenLevel = context.player.level;

@@ -157,7 +157,7 @@ test('winning clears poison, frees the player and puts them on dry ground', () =
   assert.equal(state.water.inWater(player), false);
 });
 
-test('no Penta Crystal, no Legend count, no dungeon title', () => {
+test('at most one item, no Penta Crystal, no Legend count, no dungeon title', () => {
   const visit = fight();
   const { state, game } = visit;
   const { earned } = game.run.titles;
@@ -167,7 +167,8 @@ test('no Penta Crystal, no Legend count, no dungeon title', () => {
   finish(visit);
   assert.deepEqual({ kills: game.run.titles.deeds.kills, legends: game.run.titles.deeds.legends, since: game.run.legendsSinceCrystal }, before);
   assert.deepEqual(game.run.titles.earned, [...owned, 'letGo']);
-  assert.ok(state.drops.drops.every(({ item }) => item.exp));
+  const extras = state.drops.drops.filter(({ item }) => !item.exp);
+  assert.ok(extras.length <= 1 && extras.every(({ item }) => item.type === 'usable'));
 });
 
 test('closing the game during the scene keeps the win and pays it on the next visit', () => {

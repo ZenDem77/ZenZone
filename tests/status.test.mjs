@@ -23,6 +23,7 @@ const arena = (finalId) => {
 };
 
 const CASES = {
+  lucky: ['dawnbringer', ({ state }) => { state.game.run.lucky = true; }],
   poison: ['dawnbringer', ({ player, clock }) => player.poison.add(clock)],
   heal: ['dawnbringer', ({ player, clock }) => player.healSkill.start(clock)],
   oathguard: ['dawnbringer', ({ state, player, clock }) => player.passive.onDefense(clock, state)],

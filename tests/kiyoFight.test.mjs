@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from './helpers/headless.mjs';
 import { lakeVisit, placeFromShore, stepIn, wake } from './helpers/kiyo.mjs';
+import { DEATH } from './helpers/reaper.mjs';
 import { KIYO, POISON } from '../data/kiyo/fight.js';
 import { KIYO_LAKE } from '../data/kiyo/lake.js';
 import { KIYO_VOICES } from '../data/kiyo/sounds.js';
@@ -341,4 +342,20 @@ test('Kiyo cannot be killed', () => {
   const { head, state } = visit;
   assert.equal(head.leastHp, 1);
   assert.equal(state.boss, head);
+});
+
+test('waking Kiyo again counts as a new boss fight for the Reaper', () => {
+  const visit = fight({ classId: 'scythe', path: DEATH });
+  const { state, player, game } = visit;
+  const first = state.lair.head;
+  player.notDoneYet.spent = true;
+  Object.assign(player.ultimate, { uses: 1, until: Infinity });
+  state.lair.clear(state);
+  placeFromShore(visit, 300);
+  run(game, 0.1);
+  wake(visit);
+  assert.ok(state.lair.head !== null && state.lair.head !== first);
+  assert.equal(player.notDoneYet.spent, false);
+  assert.equal(player.ultimate.showsFull(game.clock, state), true);
+  assert.equal(player.ultimate.until, Infinity, 'a running Agony Divine goes on');
 });

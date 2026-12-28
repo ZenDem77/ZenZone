@@ -4,6 +4,7 @@ import { newRun, run } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { SETTINGS_TABS } from '../data/settingsMenu.js';
 import { TOUCH } from '../data/touch.js';
+import { KeyGates } from '../systems/KeyGates.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
@@ -304,4 +305,49 @@ test('a finger can choose in the window for a save opened in another tab', () =>
   tap(game.otherTab.menuButton);
   assert.equal(game.otherTab.active, false);
   assert.equal(game.currentStateName, 'Menu');
+});
+
+test('new items are used from the bag with taps, and a gate key asks first', () => {
+  const { game, show, tap } = start();
+  const { player } = game.run;
+  game.run.difficulty = 3;
+  Object.assign(player, { levelCap: 100, level: 85 });
+  game.changeState('Map', { resume: true, rescale: true, player });
+  const state = game.currentState;
+  const clear = () => {
+    state.enemies = [];
+    state.spawner.update = () => {};
+  };
+  clear();
+  show(1);
+  clear();
+  const spot = { point: { x: player.x + 120, y: player.y }, reason: null };
+  KeyGates.search = () => spot;
+  const choose = (id) => {
+    player.inventory.add(id, 1);
+    state.openCharacterScreen();
+    show(1);
+    const book = state.characterScreen;
+    book.selectTab(book.indexOf('inventory'));
+    show(1);
+    const tab = book.activeTab;
+    const entries = tab.entries(player);
+    const { x, y, size } = tab.slotRect(tab.grid(book.contentRect), entries.findIndex(({ item }) => item.id === id));
+    tap({ x, y, width: size, height: size });
+    assert.equal(tab.selectedId, id);
+    return () => tap(tab.useButton(book.contentRect, tab.selected(tab.entries(player)).item, state));
+  };
+  choose('luckyClover')();
+  show(1);
+  assert.equal(game.run.lucky, true);
+  const use = choose('gateKeyS');
+  use();
+  assert.ok(game.run.gates.extra === null);
+  use();
+  show(1);
+  assert.equal(game.run.gates.extra.rank, 'S');
+  choose('meatBait')();
+  show(1);
+  assert.equal(player.inventory.count('meatBait'), 0);
+  assert.ok(state.bait.meat);
 });

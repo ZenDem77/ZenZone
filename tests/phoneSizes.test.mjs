@@ -200,3 +200,33 @@ test('a tip never covers the player it is about, even on a narrow phone', () => 
     assert.equal(GuideTarget.overlaps({ left: x, top: y, right: x + width, bottom: y + height }, Spotlight.obstacle(view.target)), false, `${definition.id} ${page + 1}`);
   }));
 });
+
+test('tapping an item on a phone brings its Use button into view', () => {
+  phone();
+  const game = newRun();
+  const state = game.currentState;
+  const { player } = state;
+  state.enemies = [];
+  state.spawner.update = () => {};
+  player.inventory.add('meatBait', 1);
+  const show = (seconds) => {
+    run(game, seconds);
+    game.render();
+  };
+  state.openCharacterScreen();
+  show(1);
+  const book = state.characterScreen;
+  book.selectTab(book.indexOf('inventory'));
+  show(1);
+  const tab = book.activeTab;
+  const page = book.phone.tabPage;
+  const { x, y, size } = tab.slotRect(tab.grid(book.contentRect), 0);
+  const slot = page.toScreen({ x, y, width: size, height: size });
+  game.input.touch.start(1, { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 });
+  show(1 / 30);
+  game.input.touch.end(1);
+  show(0.5);
+  assert.equal(tab.selectedId, 'meatBait');
+  const { y: top, height } = page.toScreen(tab.usePanel(book.contentRect));
+  assert.ok(top >= page.view.y && top + height <= page.view.y + page.view.height + 1);
+});

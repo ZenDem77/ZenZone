@@ -258,7 +258,7 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 | Duelist | Unbroken +3% → +4% each | Full Moon Draw ×4.5 → ×5 | Flicker range 260 → 330 px | Flicker ×1.1 → ×1.4 (×2.2 → ×2.8 with a slip) |
 | Laughing Reaper | Hysterics 4% → 5% each | Full Drink 9 → 11 hits, ×3.4 → ×3.85 | Wounds last 12s → 16s | Last cut of Butchery ×0.95 → ×1.2 |
 
-**Penta Crystal:** only Legends on Challenger and Apex drop one, on the map and in dungeons, with a 10% chance each. The 10th Legend in a row without one on Challenger, and the 8th on Apex, always does (about 6 Legends each on average, so about 25 for all four minor upgrades; UPGRADE_CRYSTAL.drop in data/items.js). Legends on Casual drop none and do not count. Rank S dungeons and some Apex quests give them too. Extra crystals pay for switching paths. It never vanishes; one left on the ground is collected when the player dies or enters the boss room. Crystals and the count toward the guarantee survive death.
+**Penta Crystal:** only Legends on Challenger and Apex drop one, on the map and in dungeons, with a 10% chance each. The 10th Legend in a row without one on Challenger, and the 8th on Apex, always does (about 6 Legends each on average, so about 25 for all four minor upgrades; UPGRADE_CRYSTAL.drop in data/items.js). Legends on Casual drop none and do not count. Rank S dungeons and some Apex quests give them too, and a Lucky Clover makes the next Legend drop one (§10.5). Extra crystals pay for switching paths. It never vanishes; one left on the ground is collected when the player dies or enters the boss room. Crystals and the count toward the guarantee survive death.
 
 **Looks:** the Swordsman, Archer, Summoner and Mage start as a plain colored circle with a simple weapon; only the Ronin and the Reaper are dressed from level 1. Every major upgrade changes the body color, headgear, cape or scarves, weapon, swing colors and dash ghosts (data/classLooks.js, data/summonLooks.js and data/mage/looks.js, drawn by render/ClassLook.js and render/ShapePainter.js; the Ronin's are in data/katana/looks.js, drawn by entities/katana/KatanaFigure.js). Final classes add wings, crowns or auras. Size, reach and hit areas never change. The Class page previews the chosen class, and save slots show it.
 
@@ -493,7 +493,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 
 - Defeating enemies drops exp materials. Materials stay in the inventory until they are spent on levels in one step on the Level page of the character book.
 - Materials: each difficulty has its own three materials, Shard (common), Crystal (rare) and Core (epic), worth 10 / 50 / 250 exp on Casual, 50 / 250 / 1,250 on Challenger and 250 / 1,250 / 6,250 on Apex (data/items.js). A stack holds up to 9,999.
-- **Drops: a kill is worth the tier exp × (1 + 0.1 × (enemy level − 1)) × the difficulty's exp multiplier (Casual ×2, Challenger ×4, Apex ×1.5; expMultiplier in difficulty.levels), with common 10, elite 35 and legend 150, so an elite is worth 3.5 commons and a legend about 4 elites. On Challenger, enemies in the soft start (§9.1) give less: half at enemy level 20, rising evenly to the full amount at level 45. Enemies on the Apex map give only a fifth (overworld.expShare), so dungeons and quests are the main source of exp there. The value splits into the difficulty's materials, largest first; any leftover drops one more smallest material with a chance of leftover / its value, so the average matches the exp exactly. Drops pop out of the body over 0.4s, merge with matching drops within 40 px after 2s, are pulled to the player within 250 px (magnetRadius), and vanish after 60s, blinking for the last 5s. At most 100 drops exist at once; the oldest merges into its nearest match. Legends drop at their explosion, and enemies killed by an explosion drop too.**
+- **Drops: a kill is worth the tier exp × (1 + 0.1 × (enemy level − 1)) × the difficulty's exp multiplier (Casual ×4, Challenger ×8, Apex ×1.5; expMultiplier in difficulty.levels), with common 10, elite 35 and legend 150, so an elite is worth 3.5 commons and a legend about 4 elites. On Challenger, enemies in the soft start (§9.1) give less: half at enemy level 20, rising evenly to the full amount at level 45. Enemies on the Apex map give only a fifth (overworld.expShare), so dungeons and quests are the main source of exp there. The value splits into the difficulty's materials, largest first; any leftover drops one more smallest material with a chance of leftover / its value, so the average matches the exp exactly. Drops pop out of the body over 0.4s, merge with matching drops within 40 px after 2s, are pulled to the player within 250 px (magnetRadius), and vanish after 60s, blinking for the last 5s. At most 100 drops exist at once; the oldest merges into its nearest match. Legends drop at their explosion, and enemies killed by an explosion drop too.**
 - Inventory: picked-up materials go to the inventory, shown as a satchel grid on the Inventory page of the character book. Materials are not converted there; they are only spent from the Level page. Clicking a usable item opens a panel with a Use button, which gives the reason when it cannot be used (§10.5).
 
 **Starting values**
@@ -558,7 +558,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 | Recovery between attacks | 1.0s | 0.8s | 0.6s | 0.8s |
 | Stagger on player (red / gold) | — | 0.7s / — | 0.7s / 1.4s | 0.7s / 1.4s |
 | Detection range (px) | 250 | 350 | 450 | Whole room |
-| Exp given, before the difficulty multiplier (×2 / ×4 / ×1.5) | 10 (+10% per level) | 35 (+10% per level) | 150 (+10% per level) | — |
+| Exp given, before the difficulty multiplier (×4 / ×8 / ×1.5) | 10 (+10% per level) | 35 (+10% per level) | 150 (+10% per level) | — |
 
 Attack multipliers are normal ×1, red ×1.5, and gold ×3. Enemy and Zen HP, damage and defense are not fixed numbers: StatSystem derives them at runtime from the hit targets above (ENEMY_STAT_TARGETS in data/enemies.js), measured against a reference player of the enemy's level (statGrowth.reference in data/config.js: ×1.025 damage, ×1.025 HP and ×1 defense, without penetration, so a new class never changes the enemies), so every fight keeps the same pace at every level and difficulty. Enemy damage is ×0.7 on Casual (difficultyEnemyDamageMultiplier). Casual also scales the HP and damage of map enemies (enemyStatScale): Common ×0.5, Elite ×0.5 and Legend ×0.8, on top of the ×0.7 damage. On Challenger, enemy levels follow the player from entry to the cap (levelRanges, levelFloors and levelLeads on the Challenger entry of difficulty.levels): Commons from 4 levels below the player up to the player's level, Elites from 1 below to 3 above, Legends from the player's level to 2 above, never past level 50. Challenger also has a soft start (softStart): enemies are weaker at level 20 and grow evenly to full strength at level 45, by the enemy's own level. At level 20, Commons and Elites have ×0.7 HP and ×0.55 damage, Legends ×0.75 and ×0.5, and dungeon enemies and dungeon bosses ×0.75 and ×0.6. Zen is not part of it. Enemies in older saves keep their level unless it is above these limits; then they come down to the limit. On Apex, Commons and Elites follow the player the same way, Commons from 4 levels below the player up to the player's level but never above 80, Elites from 1 below to 3 above but never above 90 (levelCeilings). Until the player reaches level 65 (the easing setting) both also have ×0.85 HP and damage. Legends stay at 80–100, never below the player's level. On the Apex map they deal ×0.5 damage (overworld.statScale); Legends in dungeons do not change. The player's level is read when each enemy spawns, so enemies already on the map keep their level. The roaming legend stays at 99. Zen's stats come from level 18 on Casual, 45 on Challenger and 90 on Apex. He has ×0.8 HP and damage on Casual (on top of the ×0.7) and ×0.85 HP and damage on Challenger (enemyStatScale.boss). On Apex he has ×0.9 HP and ×0.8 damage and fights as level 105 (§9.3). Dungeon bosses on Apex have ×1.2 HP and ×0.5 damage, and Qyrie’s copies ×0.5 damage (enemyStatScale), so their fights are long but forgiving.
 
@@ -696,7 +696,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 
 ### 9.5 Kiyo
 
-A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in docs/specs/kiyo.md. No text in the game hints at it, apart from the hint of its hidden title.
+A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in docs/specs/kiyo.md. Only two texts hint at it: the hint of its hidden title and the Meat Bait (§10.5).
 
 - **Never whole:** the head and the tail are never seen joined. Only parts break the surface (the head and some neck, a loop of the ring, a hump, the tail), and each part sinks into the dark at both ends. The rest is a shadow under the water, so nobody can tell how long it is. tests/kiyoBody.test.mjs checks this for every move.
 - **First sight:** the first time the lake comes into view, a 9s scene plays: a wake crosses the still water, a black back slides through the surface and keeps coming, a shadow too long for the picture passes below, and two red eyes open under the water and shut again. It plays once per world, also in worlds that were on Apex before, and cannot be skipped. It waits while a story campfire or Ebba on her way home is on screen, and plays the next time the lake is in view without them.
@@ -706,7 +706,7 @@ A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in
 - **Snow** stops at the shore, stares at the water, shivers and comes no closer, without a word.
 - **Other enemies fear the lake.** They never walk in, also not while chasing. They stop at the shore with a frightened face and shiver, 70 px away, or 210 px while Kiyo is awake. Hitting them there makes them run farther off. Bosses are not afraid. Settings: `fear` in data/kiyo/lake.js.
 - **The lake** is bigger than the others on Apex, 396 to 615 px from the middle to the shore, wider to the west. It drops off in ledges to a dark middle, and drowned trees, ribs and a shed skin far too long lie at its shore. Settings: `grows` in data/areas.js and data/kiyo/dressing.js.
-- **Waking:** 2s in the lake, without a break, wakes it. The water goes quiet at once, a shadow closes a ring around the player after 1s, and red eyes open in it just before the first strike. Rivers do not count.
+- **Waking:** 2s in the lake, without a break, wakes it. The water goes quiet at once, a shadow closes a ring around the player after 1s, and red eyes open in it just before the first strike. Rivers do not count. Every waking is a new boss fight, so skills that work once per boss fight are ready again.
 - **Territory:** it reaches 150 px past the shore. If the player stays farther away for 1.5s it leaves in plain sight (below) and heals in full. It attacks nobody but the player, and other enemies come back at least 900 px away.
 - **Leaving:** it slides back along its own neck, stares for 0.75s, and lowers until its eyes are the last thing above the water. Then its shadow swims to the dark middle and fades. That takes 3.4s, or 4.4s when it lay on land, and its name and HP bar fade with it. If the player comes back before the shadow is gone, it turns around with the HP it had. Settings: `retreat` in data/kiyo/fight.js (entities/kiyo/KiyoRetreat.js).
 - **Always level 85**, 200 normal hits of HP, with a break bar and a second phase at 50% HP. Hits land a little softer than Zen's.
@@ -737,8 +737,9 @@ A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in
 - **The ending:** at 0 HP it is not killed. The screen goes dark, then opens on the lake at night, with the moon and the forest on the far shore. Only the top of its head is above the water, and it stares straight at the player. Then it slowly sinks until the eyes go under and the rings on the water close. It never opens its mouth, and there are no other eyes. 8s the first time, 3s after that, in 3D or 2D, never skippable. The player wakes on the nearest shore.
 - **In the player's ultimates:** it is one animal there too. The 3D ultimates have their own Kiyo, a skull with a jaw that opens, fangs and a neck that rises out of the lake. It rears up, hisses before the finisher and is thrown back by the hit (cinematics/ultimates/solid/serpent/, data/ultimates/serpent.js). Head and body count as one target, so an ultimate shows and hits it once. tests/kiyoUltimates.test.mjs checks both versions and Flicker.
 - **It is still there:** after the first win a fresh shed skin lies by the lake for good. After every win, one slow wake follows the player as they walk away, then stops.
-- **Rewards:** 1.1 times the exp of a level 85 Legend, dropped on the shore, on every win. The first win gives the title What the Lake Let Go (§10.4). No Penta Crystal, and it does not count as a Legend or a dungeon boss.
+- **Rewards:** 1.1 times the exp of a level 85 Legend, dropped on the shore, on every win. The first win gives the title What the Lake Let Go (§10.4). Each win also gives at most one item (§10.5): Lucky Clover 25%, Meat Bait 20%, Gate Key B 15%, A 10%, S 5%, nothing 25%. No Penta Crystal, and it does not count as a Legend or a dungeon boss.
 - **Rest:** 3 minutes of play time on the map after a win (time in a dungeon does not count), saved with the run. The player is untouchable for 1.5s when the ending closes. If the game is closed during the ending, the win is kept and the reward drops on the next visit.
+- **Meat Bait** used in the lake or within 150 px of its shore wakes it in about a second, even during the rest (entities/kiyo/KiyoLure.js). It is blocked before the first sight and while Kiyo is awake or leaving.
 - **Length:** bots that play decently need about 95s, against 34s for Frank at rank S and 90s for Zen. They lose about 2.3 health bars a minute, against 1.7 and 5.2 (`node tools/balance/kiyo.mjs`).
 - **Files:** systems/KiyoSystem.js (the lake), entities/kiyo/ (the parts of the body and how they move), ai/KiyoBrain.js, render/kiyo/ (skin, head, water and the lake), cinematics/kiyo/, data/kiyo/, world/KiyoLog.js (what is saved). The feel (holding, whirlpool, storm, omens, watching) has its own settings in data/kiyo/feel.js, and systems/LakeFear.js, LakeStorm.js and LakeOmens.js run it.
 
@@ -763,6 +764,7 @@ A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in
 - **Kept readable:** gates never open behind trees, crystals or huts (GATE_RULES.scenery).
 - **Matt first:** every Challenger gate leads to Matt. Until his keepsake is found there is always a gate: if none is open, one opens within about a second.
 - **After a clear** the gate closes for good, and only then does its 240s countdown start. It runs on play time, inside or outside a dungeon, and a new gate opens somewhere else when it ends. Each closed gate has its own countdown.
+- **Key gates:** a Gate Key (§10.5) opens an extra gate on Apex, one at a time. It takes none of the five places, delays no other gate, does not count as the rank A that is always open, and nothing follows it. It stays until its boss falls and is saved. A turning ring of key teeth marks it in the world and on the map. In every other way it is a normal gate. (systems/KeyGates.js, render/KeyGateRenderer.js)
 
 | Rank | Rooms before the boss | Level | Boss chest |
 |---|---|---|---|
@@ -820,7 +822,7 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 
 - **Limits:** 3 at once. One is tracked: a panel under the minimap shows its goal and distance, and its mark stays on the minimap's edge. All active quests show on the world map.
 - **Twists:** 34% of quests, never announced in advance; they pay 40% more and 1 extra trust.
-- **Rewards:** exp materials worth 0.8–1.8 Legends at the player's level, dropped at the resident's feet, plus 1 Penta Crystal on the trust 2 quests that say so.
+- **Rewards:** exp materials worth 0.8–1.8 Legends at the player's level, dropped at the resident's feet, plus 1 Penta Crystal on the trust 2 quests that say so. Some quests also give usable items (§10.5; ITEM_DROPS.gifts in data/usableItems.js, systems/QuestGifts.js), named in their reward text.
 - **Totems:** four quests give 1 Totem each time: Wick’s and Sunniva’s rescues, Zahra’s rank A dungeon (all three need Friend), and once in the story, step 3. With 3 already held, it waits on the ground.
 - **Trust** grows per place by 1–3 per quest: Stranger 0, Friend 2, Trusted 7, Family 15. It opens better quests and raises that place's rewards by 0 / 10 / 20 / 30%.
 - **Repeats:** a finished quest returns after 4 minutes, a given-up one after 45s.
@@ -926,6 +928,18 @@ Data, texts and chances are in data/usableItems.js; systems/ItemUseSystem.js dec
 | Campfire Kit | Burns 60s. Standing still beside it sits the player down and heals 5% per second, up to 50% (60–65% with Snow). An enemy that notices the player puts it out | Camp chests 40%, Casual Legends 25% | 5 |
 | Fate Coin | Changes all three blessing choices (R), once per dungeon visit | Treasure rooms 25%, boss chests 50% | 3 |
 | Hunter’s Whistle | A Legend arrives after 2s, already hunting. It never respawns and leaves if it loses the player | Elites 2%, hunt quests | 3 |
+| Lucky Clover | The next Legend that can drop a Penta Crystal surely drops exactly one. The count toward the guaranteed one stays as it is. No time limit. Not on Casual | Every dungeon boss chest 50%, Kiyo 25% | 1 |
+| Meat Bait | Up to 5 awake commons and elites within 650 px come and eat for 6s | Camp chests 35%, elites 3%, Kiyo 20%, 2 from Eskil’s quest | 5 |
+| Gate Key B | Opens an extra rank B gate (§10.1) | Camp chests 15%, Kiyo 15%, Ysolde’s dungeon quest | 2 |
+| Gate Key A | Opens an extra rank A gate | Camp chests 10%, Kiyo 10%, Zahra’s dungeon quest, defend quests 70% | 2 |
+| Gate Key S | Opens an extra rank S gate, from level 70 | Camp chests 5%, Kiyo 5%, defend quests 30% | 2 |
+
+- **Luck** is saved with the run and survives falling and the trip to the next world. A status icon and a leaf circling the player show it. A Legend that pays nothing does not use it up. (systems/Luck.js)
+- **Meat:** the nearest go first. Sleepers, Legends, quest enemies and anyone already fighting ignore it. While eating they notice the player from 0.4 times the usual distance, and the first hit on each is a sneak attack, but hitting one wakes everyone there. An enemy lured more than 400 px from its camp does not raise the camp’s alarm. If nobody comes within 12s the meat is gone. One at a time, and it is not saved. At Lake Stillwater it wakes Kiyo (§9.5). (systems/BaitSystem.js, ai/Meal.js, entities/MeatBait.js)
+- **Keys** drop only on Apex; below level 70 a dropped Key S becomes a Key A. The first press on Use names the dungeon and its level, the second opens it 120 px in front of the player. The place decides the dungeon. A key does not work in water, or within 420 px of a town, 320 px of a camp, 300 px of a gate or Zen’s entrance, 380 px of a quest’s place or 200 px of Lake Stillwater’s shore.
+- A camp chest gives one key or none (70% none).
+- One round of all eight Apex camps gives on average 2.8 baits, 1.2 Key B, 0.8 Key A and 0.4 Key S.
+- On a phone, picking an item in the bag scrolls its Use button into view.
 
 **The Fifth Flower** is a keepsake, not a usable item: Ebba gives it in The Night Before, it cannot be lost, and it is laid down in the last fight.
 
@@ -1154,7 +1168,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - **The end of the world (data/worldEnd/endOfWorld.js):** one long recording of 16.6s runs under both versions. It starts with the warning, goes on into the scene without a gap and ends at the exact moment Space starts to count. The start that does not fit is left out: 0.6s of near silence in 3D, 5.6s in 2D. Pausing stops it, and it picks up at the right place.
   - **The fall:** the boom drops away at once, then fire and wind grow louder until a breath of silence, and the player hits the ground. Stones rain down, and each small meteor has its own hit.
   - **After a full hit** the ears ring and the world stays muffled for about 2s. A parry ends in soft bells instead.
-- **Snow and items:** data/companionSounds.js and data/itemSounds.js. Snow has six small voices, all bright and high; her laugh is the melody Zen answers.
+- **Snow and items:** data/companionSounds.js and data/itemSounds.js. Snow has six small voices, all bright and high; her laugh is the melody Zen answers. The clover, the meat (thrown, sniffed, chewed, pulled under) and the turning key each have their own sounds, some layered with recordings (data/recordings.js, ITEMS).
 - **True ending:** data/endingSounds.js, layered over free recordings of wind and footsteps in snow (assets/audio/ending/, sources in CREDITS.md). The wind stops after “Go.”
 - **The song (data/song.js, systems/Song.js, systems/MusicSystem.js):** Snow's laugh has five notes, C, A, B♭, G and F, one for each friend and the last for Zen. Played slowly on a synthesized piano, music box and strings, they are the game's only music.
   - It plays near someone with a story chapter, at the campfires, in story talks, memories and the ending, and never in fights.
@@ -1327,6 +1341,7 @@ ai/
   DashMemory.js
   GreedWatch.js
   EnemyActivity.js
+  Meal.js
   EnemyExpression.js
   Foresight.js
   AiDebugView.js
@@ -1961,6 +1976,7 @@ effects/
     VanishSmear.js
 entities/
   Bird.js
+  MeatBait.js
   Campfire.js
   Charm.js
   Companion.js
@@ -2017,6 +2033,7 @@ entities/
     KiyoCurve.js
     KiyoGlimpse.js
     KiyoLoop.js
+    KiyoLure.js
     KiyoMotion.js
     KiyoNeck.js
     KiyoPart.js
@@ -2149,6 +2166,9 @@ render/
   CompanionRenderer.js
   KeepsakeRenderer.js
   WaystoneRenderer.js
+  KeyGateRenderer.js
+  LuckLeaf.js
+  MeatRenderer.js
   bosses/
     BossBody.js
     FrostArt.js
@@ -2338,6 +2358,10 @@ systems/
   WaterInteraction.js
   BondSystem.js
   ItemUseSystem.js
+  BaitSystem.js
+  KeyGates.js
+  Luck.js
+  QuestGifts.js
   MendingSystem.js
   WhistleSystem.js
   MusicSystem.js
@@ -2548,6 +2572,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Zen's six skills in real play: whether each answer is clear the first time, how hard Collapse is to break as an Archer, and how the 22 new sounds feel
 - Zen's new brains in real play: how hard he is for each class, and whether players understand “That side. Again.”
 - Kiyo in real play: whether the fourth version (ending, snake sounds, storm, omens, attacks at the shore, leaving in plain sight, its 3D look in ultimates) is frightening and flows, difficulty for each class, whether every sign is clear the first time, how strong poison feels, and all of its sounds, which nobody has heard yet
+- The Lucky Clover, Meat Bait and Gate Keys in real play: whether keys and Penta Crystals come too often, whether five guests at the meat are fun or too easy, and how their sounds feel
 - Kiyo on a real phone: whether the big signs stay clear under the fingers, and the speed of the 3D ending
 - Dungeon bosses in real play: difficulty, fight length, motion and sounds
 - Titles and the story gate in real play: title strength, echo difficulty, and whether the hidden hints are clear enough

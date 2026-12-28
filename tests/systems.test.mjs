@@ -110,7 +110,7 @@ test('the seeded random repeats for the same seed', () => {
 
 test('enemy exp follows the difficulty multiplier', () => {
   const spawns = new SpawnSystem({ width: 4000, height: 3000 }, null);
-  const expected = [2, 2, 0.3];
+  const expected = [4, 4, 0.3];
   CONFIG.difficulty.levels.forEach((settings, index) => {
     spawns.setDifficulty(settings, index + 1);
     const enemy = spawns.createEnemy('elite', { x: 0, y: 0 }, 11);

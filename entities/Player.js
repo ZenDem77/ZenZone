@@ -775,6 +775,8 @@ export class Player {
     this.ultimate?.reset();
   }
 
+  meetBoss() {}
+
   get groundLight() {
     return this.alive ? CONFIG.player.light : null;
   }

@@ -22,7 +22,7 @@ A hidden boss on the Apex map: a giant black python that lives in Lake Stillwate
 **Not part of this**
 - No quest, map mark, waypoint or hint text points to Kiyo.
 - No keepsake for Snow.
-- The Lucky Clover, Meat Bait and Gate Keys are the next update (§11).
+- The Lucky Clover, Meat Bait and Gate Keys came as the next update (§11).
 
 **It would fail if** Kiyo felt like a big enemy with a health bar, ambushed someone who only walked past, spoiled Qyrie's campfire, or could be shot safely from the shore.
 
@@ -167,7 +167,7 @@ At 0 HP the player and the world stop, and the screen goes dark. Kiyo is never k
 
 - **First win:** the hidden title **What the Lake Let Go**. While worn, water no longer slows the player or shortens dashes, rivers included.
 - Hint while hidden, standard: "Some water is still because something in it is waiting." Simple: "Do not swim in the big lake."
-- **Every win:** exp worth 10% more than a Legend of level 85 on the same map, dropped on the shore.
+- **Every win:** exp worth 10% more than a Legend of level 85 on the same map, dropped on the shore. Since 2026-12-29 also at most one item (docs/specs/items.md §3).
 
 ## 8. Sound
 
@@ -199,7 +199,9 @@ At 0 HP the player and the world stop, and the screen goes dark. Kiyo is never k
 - Glimpses, sheen and bubbles are reduced on weak devices. First signs never are.
 - The poison icon and name banner follow the phone sizes. Both scenes and the fight are added to tools/scenes/phone.mjs.
 
-## 11. Next update: three items (agreed, own spec later)
+## 11. Next update: three items (agreed)
+
+Built on 2026-12-29. Their full design is in docs/specs/items.md, which wins wherever it differs from this list.
 
 - **Lucky Clover:** the next Legend surely drops a Penta Crystal. 50% from every dungeon boss chest, carry 1, not usable on Casual.
 - **Meat Bait:** up to 5 awake commons or elites come and eat for about 6s; the first hit on them counts as a sneak attack. Used at Lake Stillwater it wakes Kiyo at once, even while resting, and its text says so. Carry 5.

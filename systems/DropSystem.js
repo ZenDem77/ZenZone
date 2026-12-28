@@ -1,12 +1,13 @@
 import { CONFIG } from '../data/config.js';
 import { getItem, materialsFor, UPGRADE_CRYSTAL } from '../data/items.js';
 import { PICKUP_COMBO } from '../data/sounds.js';
-import { ITEM_DROPS, ITEM_TEXT } from '../data/usableItems.js';
+import { GATE_KEYS, ITEM_DROPS, ITEM_TEXT } from '../data/usableItems.js';
 import { BondSystem } from './BondSystem.js';
 import { CalloutText } from '../effects/CalloutText.js';
 import { ItemDrop } from '../entities/ItemDrop.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Inventory } from './Inventory.js';
+import { KeyGates } from './KeyGates.js';
 
 export class DropSystem {
   constructor() {
@@ -48,6 +49,11 @@ export class DropSystem {
     const { tier, difficulties } = UPGRADE_CRYSTAL.drop;
     const odds = difficulties[run.difficulty];
     if (enemy.tierId !== tier || !odds) return false;
+    if (run.lucky) {
+      run.lucky = false;
+      this.add(new ItemDrop(UPGRADE_CRYSTAL, enemy.x, enemy.y));
+      return true;
+    }
     const { chance, guaranteedAt } = odds;
     run.legendsSinceCrystal++;
     if (run.legendsSinceCrystal < guaranteedAt && Math.random() >= chance) return false;
@@ -56,8 +62,31 @@ export class DropSystem {
     return true;
   }
 
-  rollItems(source, point) {
-    ITEM_DROPS[source].filter(({ chance }) => Math.random() < chance).forEach(({ item }) => this.add(new ItemDrop(getItem(item), point.x, point.y)));
+  static pickOne(entries) {
+    let roll = Math.random();
+    return entries.find(({ chance }) => (roll -= chance) < 0)?.item ?? null;
+  }
+
+  static suited(id, run) {
+    const item = getItem(id);
+    return item.kind === 'gateKey' ? GATE_KEYS[KeyGates.fit(item.rank, run.player.level)] : item;
+  }
+
+  give(id, { x, y }, run, count = 1) {
+    this.add(new ItemDrop(DropSystem.suited(id, run), x, y, count));
+  }
+
+  rollItems(source, point, run) {
+    ITEM_DROPS[source]
+      .filter(({ difficulties }) => !difficulties || difficulties.includes(run.difficulty))
+      .map((entry) => DropSystem.pickOne(entry.pick ?? [entry]))
+      .filter(Boolean)
+      .forEach((id) => this.give(id, point, run));
+  }
+
+  rollOne(source, point, run) {
+    const id = DropSystem.pickOne(ITEM_DROPS[source]);
+    if (id) this.give(id, point, run);
   }
 
   rollKill(enemy, difficulty) {

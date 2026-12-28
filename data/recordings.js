@@ -132,6 +132,13 @@ const CUTSCENES = {
   endingGate: record(0.94, 0.8, clip('magicSwell', 0.5, { rate: 0.7 })),
 };
 
+const ITEMS = {
+  baitLand: record(0.35, 0.7, clip('wetFall', 0.8, { rate: 1.3 })),
+  baitTaken: record(0.6, 0.7, clip('waterGulp', 1, { rate: 0.85 }), clip('bigBubbles', 0.6, { rate: 0.9, start: 0.12 })),
+  keyTurn: record(0.35, 0.9, clip('glint', 0.4, { rate: 0.8 }), clip('chain', 0.5, { rate: 1.3, start: 0.44, length: 0.3 })),
+  gateCrack: record(0.6, 0.7, clip('rockBreak', 0.8, { rate: 0.8 }), clip('rockFall', 0.6, { rate: 0.8, start: 0.15 })),
+};
+
 const LOOPS = {
   ...KIYO_LOOP_RECORDINGS,
   sunBeamBurn: record(1, 0.6, clip('fireLoop', 0.7, { rate: 0.8 }), clip('fireLoop', 0.5, { rate: 1.13 })),
@@ -141,6 +148,6 @@ const LOOPS = {
   morningFire: record(1, 0.6, clip('fireLoop', 0.6, { rate: 0.7 })),
 };
 
-export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, reaper: REAPER_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, kiyo: KIYO_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: { ...CUTSCENES, ...CROSSING_RECORDINGS } };
+export const RECORDING_GROUPS = { player: PLAYER, items: ITEMS, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, reaper: REAPER_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, kiyo: KIYO_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: { ...CUTSCENES, ...CROSSING_RECORDINGS } };
 export const RECORDINGS = Object.assign({}, ...Object.values(RECORDING_GROUPS));
 export const LOOP_RECORDINGS = LOOPS;

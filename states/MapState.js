@@ -58,6 +58,7 @@ import { ITEM_TEXT, WAYSTONE } from '../data/usableItems.js';
 import { Charm } from '../entities/Charm.js';
 import { WaystoneRenderer } from '../render/WaystoneRenderer.js';
 import { BondSystem } from '../systems/BondSystem.js';
+import { BaitSystem } from '../systems/BaitSystem.js';
 import { WhistleSystem } from '../systems/WhistleSystem.js';
 import { Discoveries } from '../world/Discoveries.js';
 import { DialogueScene } from '../cinematics/DialogueScene.js';
@@ -85,6 +86,7 @@ export class MapState extends CombatState {
     this.lair = null;
     this.bossPanel = new BossPanel();
     this.whistle = new WhistleSystem();
+    this.bait = new BaitSystem();
     this.campfire = null;
     this.charm = null;
     this.naming = null;
@@ -158,7 +160,7 @@ export class MapState extends CombatState {
     const camps = (this.camps?.camps ?? [])
       .filter((camp) => discoveries.has('camps', this.area.id, camp.id))
       .map(({ id, x, y, status, settings }) => ({ type: 'camp', id, x, y, status, name: settings.name }));
-    const gates = this.game.run.gates.open.map(({ id, x, y, rank, level, theme, story }) => ({ type: 'gate', id, x, y, rank, level, story, name: story ? TutorialText.pick(DUNGEON_TEXT.gate.story, this.game.tutorialProgress.simpleMode) : DUNGEON_THEMES[theme].name }));
+    const gates = this.game.run.gates.open.map(({ id, x, y, rank, level, theme, story, extra }) => ({ type: 'gate', id, x, y, rank, level, story, extra, name: story ? TutorialText.pick(DUNGEON_TEXT.gate.story, this.game.tutorialProgress.simpleMode) : DUNGEON_THEMES[theme].name }));
     const settlements = (this.settlements?.settlements ?? []).map(({ id, mark, name, kind }) => ({ type: 'settlement', id, ...mark, name, kind, known: discoveries.has('settlements', this.area.id, id), ...this.townNews(id) }));
     const { waystone } = this;
     const own = waystone ? [{ type: 'waystone', id: WAYSTONE.id, x: waystone.x, y: waystone.y, name: TutorialText.pick(ITEM_TEXT.waystone.name, this.game.tutorialProgress.simpleMode) }] : [];
@@ -493,6 +495,7 @@ export class MapState extends CombatState {
     this.resetCombat();
     this.campfire = null;
     this.whistle.reset();
+    this.bait.reset();
     if (own) this.crumbleWaystone();
     else this.sound('waypointTravel');
     const { visuals } = this.map;
@@ -530,7 +533,7 @@ export class MapState extends CombatState {
     this.sound('chestOpen', { at: chest });
     this.effects.ring(chest.x, chest.y, ring.color, ring);
     this.drops.scatter(exp, chest, this.game.run.difficulty, CAMP_RULES.chest.maxPieces);
-    this.drops.rollItems('camp', chest);
+    this.drops.rollItems('camp', chest, this.game.run);
     this.game.saveRun();
   }
 
@@ -654,6 +657,7 @@ export class MapState extends CombatState {
     this.settlements?.reset(this.game.run.quests);
     this.campfire = null;
     this.whistle.reset();
+    this.bait.reset();
     this.naming = null;
     if (!params.resume) this.forgetNews();
     if (params.resume) {
@@ -819,6 +823,7 @@ export class MapState extends CombatState {
 
   updateArea(dt) {
     this.whistle.update(dt, this);
+    this.bait.update(dt, this);
     this.campfire?.update(dt, this);
     if (this.campfire?.gone) this.campfire = null;
     this.updateStory(dt);
@@ -919,7 +924,7 @@ export class MapState extends CombatState {
   }
 
   renderGates(ctx) {
-    this.visibleGates().forEach((gate) => GateRenderer.render(ctx, gate, { time: this.map.visuals.time, progress: this.gates.progress(gate) }));
+    this.visibleGates().forEach((gate) => GateRenderer.render(ctx, gate, { time: this.map.visuals.time, progress: this.gates.progress(gate), turning: this.gates.turningAge(gate) }));
   }
 
   renderLabels(ctx) {
@@ -930,7 +935,11 @@ export class MapState extends CombatState {
     this.spots.renderLabels(ctx, tutorialProgress.simpleMode);
     if (this.quests) QuestRenderer.renderLabels(ctx, this, tutorialProgress.simpleMode);
     if (!this.talk.active) this.renderTalkLabel(ctx, tutorialProgress.simpleMode);
-    this.visibleGates().forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
+    this.visibleGates().filter((gate) => this.showsLabel(gate)).forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
+  }
+
+  showsLabel(gate) {
+    return this.gates.turningAge(gate) === null && !(gate.extra && this.areaNotice.text);
   }
 
   renderTalkLabel(ctx, simple) {
@@ -986,6 +995,7 @@ export class MapState extends CombatState {
     const { time } = this.map.visuals;
     if (this.waystone && this.isOnScreen(this.waystone)) WaystoneRenderer.render(ctx, this.waystone, time);
     this.campfire?.render(ctx, time);
+    this.bait.render(ctx);
     this.charm?.render(ctx, time);
   }
 }

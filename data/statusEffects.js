@@ -15,6 +15,11 @@ const DROP = [
 ];
 const WAVES = [-0.4, 0.2, 0.8].map((y) => ({ type: 'line', points: [[-0.85, y], [-0.45, y - 0.3], [0, y], [0.45, y - 0.3], [0.85, y]] }));
 
+const CLOVER = [
+  ...[[-0.36, -0.42], [0.36, -0.42], [-0.36, 0.26], [0.36, 0.26]].map(([cx, cy]) => ({ type: 'circle', cx, cy, r: 0.36, fill: true })),
+  { type: 'line', points: [[0, 0], [0.12, 0.55], [0.4, 0.92]] },
+];
+
 const SHIELDED = { standard: 'Absorbs {shield} more damage.', simple: 'A shield takes damage for you.' };
 const FASTER = { standard: 'You move {speedBonusPct}% faster.', simple: 'You run faster.' };
 
@@ -26,6 +31,12 @@ const TOTEM_FACE = [
 ];
 
 export const STATUS_EFFECTS = {
+  lucky: {
+    kind: 'buff',
+    glyph: CLOVER,
+    name: { standard: 'Lucky', simple: 'Lucky' },
+    text: { standard: 'The next Legend that falls surely drops a Penta Crystal. This has no time limit.', simple: 'The next Legend drops a Penta Crystal.' },
+  },
   totem: {
     kind: 'buff',
     glyph: TOTEM_FACE,

@@ -530,6 +530,11 @@ export class ReaperPlayer extends Player {
     this.body.reset();
   }
 
+  meetBoss() {
+    this.notDoneYet?.reset();
+    this.ultimate?.meetBoss();
+  }
+
   saveOwn(clock) {
     return { blood: this.blood.share, scenes: this.ultimate?.saveScenes(clock) ?? null, notDoneYet: this.notDoneYet?.save(clock) ?? null };
   }

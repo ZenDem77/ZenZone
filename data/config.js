@@ -1477,7 +1477,7 @@ export const CONFIG = {
     viewMargin: 120,
     maxOnScreen: 100,
     splitEpsilon: 1e-9,
-    size: { shard: 7, crystal: 8, core: 8, hexa: 10, penta: 11, octa: 11, totem: 11, waystone: 9, campfire: 11, coin: 9, whistle: 11, blossom: 12 },
+    size: { shard: 7, crystal: 8, core: 8, hexa: 10, penta: 11, octa: 11, totem: 11, waystone: 9, campfire: 11, coin: 9, whistle: 11, blossom: 12, clover: 11, bait: 11, gateKey: 11 },
     facets: { hexa: { sides: 6, core: '#8a5cff', stretch: 1.25 }, penta: { sides: 5, core: '#e0569b', stretch: 1.1 }, octa: { sides: 8, core: '#e0574f', stretch: 1.1 } },
     permanentGlow: { radius: 34, opacity: 0.75, pulse: 0.8, swing: 0.2 },
     outline: '#2b1d2b',
@@ -2019,12 +2019,12 @@ export const CONFIG = {
   },
   difficulty: {
     levels: [
-      { name: 'Casual', levelCap: 20, enemyScale: 1, expMultiplier: 2, maxLevelLoss: 0.3, enemyStatScale: { common: { hp: 0.5, damage: 0.5 }, elite: { hp: 0.5, damage: 0.5 }, legend: { hp: 0.8, damage: 0.8 }, boss: { hp: 0.8, damage: 0.8 } } },
+      { name: 'Casual', levelCap: 20, enemyScale: 1, expMultiplier: 4, maxLevelLoss: 0.3, enemyStatScale: { common: { hp: 0.5, damage: 0.5 }, elite: { hp: 0.5, damage: 0.5 }, legend: { hp: 0.8, damage: 0.8 }, boss: { hp: 0.8, damage: 0.8 } } },
       {
         name: 'Challenger',
         levelCap: 50,
         enemyScale: 2.5,
-        expMultiplier: 4,
+        expMultiplier: 8,
         maxLevelLoss: 0.3,
         enemyStatScale: { boss: { hp: 0.85, damage: 0.85 } },
         levelRanges: { common: [1, 50], elite: [1, 50], legend: [1, 50] },
@@ -2227,7 +2227,7 @@ export const CONFIG = {
     },
     term: { color: '#5233a8', dash: [2, 3], underlineWidth: 1.5, underlineOffset: 3 },
     glossaryCard: { width: 460, padding: 20, seed: 733, gap: 14, titleSize: 20, lineGap: 1.3, closeSize: 24 },
-    glossaryPage: { top: 78, margin: 24, columns: 3, columnGap: 6, chipHeight: 20, chipGap: 1, chipSize: 15, chipPadding: 8, wash: 0.14, titleY: 38, dividerY: 63, textY: 86, padding: 34, titleSize: 28, hintBottom: 44, hintSize: 14, selected: '#5233a8', turner: { width: 116, height: 48, bottom: 16, fontSize: 22 }, touch: { rows: 11, chipHeight: 38, chipGap: 2, chipSize: 18, hintSize: 17 } },
+    glossaryPage: { top: 76, margin: 24, columns: 3, columnGap: 6, chipHeight: 20, chipGap: 1, chipSize: 15, chipPadding: 8, wash: 0.14, titleY: 38, dividerY: 63, textY: 86, padding: 34, titleSize: 28, hintBottom: 44, hintSize: 14, selected: '#5233a8', turner: { width: 116, height: 48, bottom: 16, fontSize: 22 }, touch: { rows: 11, chipHeight: 38, chipGap: 2, chipSize: 18, hintSize: 17 } },
     mapPreview: { width: 440, height: 330, top: 300, padding: 10, radius: 10, cornerRadius: 26, cornerHitRadius: 60, cornerColor: '#4d8bff', foundColor: '#5fb55a', entranceColor: '#b388ff', playerColor: '#ffffff', zoneOpacity: 0.18 },
     bossPreview: { playerSpawn: { x: 640, y: 600 }, bossSpawn: { x: 640, y: 380 } },
     checkpointTrack: { width: 820, top: 330, rowHeight: 34, tick: 8, levelsPerRow: 25, color: '#5b7f3a', idle: '#a38c68', labelSize: 13, seed: 735, margin: 24, header: 44 },

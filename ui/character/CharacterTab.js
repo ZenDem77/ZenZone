@@ -21,6 +21,10 @@ export class CharacterTab {
 
   onOpen() {}
 
+  takeReveal() {
+    return null;
+  }
+
   update() {}
 
   isHovering() {

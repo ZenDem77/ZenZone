@@ -465,8 +465,32 @@ export const GLOSSARY_TERMS = [
     id: 'usable item',
     term: { standard: 'Usable item', simple: 'Usable item' },
     definition: {
-      standard: 'An item with a job of its own: Waystone Shard, Campfire Kit, Hunter’s Whistle and Fate Coin. Click it in the [[inventory]] and press Use. A Fate Coin is tossed while you choose a [[blessing]].',
+      standard: 'An item with a job of its own: Waystone Shard, Campfire Kit, Hunter’s Whistle, Fate Coin, [[Lucky Clover]], [[Meat Bait]] and [[Gate Key]]s. Click it in the [[inventory]] and press Use. A Fate Coin is tossed while you choose a [[blessing]].',
       simple: 'Click it in your bag and press Use.',
+    },
+  },
+  {
+    id: 'lucky clover',
+    term: { standard: 'Lucky Clover', simple: 'Lucky Clover' },
+    definition: {
+      standard: 'A [[usable item]] that makes the next [[legend]] to fall surely drop a [[Penta Crystal]], on {challengerName} and {apexName}. The luck has no time limit and stays if you fall. {cloverChestPct}% of dungeon boss chests hold one, and you can carry one.',
+      simple: 'Use it, then beat a Legend. It drops a Penta Crystal for sure.',
+    },
+  },
+  {
+    id: 'meat bait',
+    term: { standard: 'Meat Bait', simple: 'Meat Bait' },
+    definition: {
+      standard: 'A [[usable item]] from camp chests and Elites. Up to {baitMost} awake Commons and Elites nearby come and eat. Until they are done they hardly notice you, and your first hit on each is a sneak attack, but it wakes everyone at the meat. Something in Lake Stillwater would like it too.',
+      simple: 'Enemies come to eat it. Hit them while they eat!',
+    },
+  },
+  {
+    id: 'gate key',
+    term: { standard: 'Gate Key', simple: 'Gate Key' },
+    definition: {
+      standard: 'A [[usable item]] that opens an extra [[dungeon gate]] in front of you, only on {apexName}. Its letter is the rank, and the place decides which dungeon it is. A Gate Key S needs level {keyLevel}. One such gate can be open at a time, and it stays until its boss falls.',
+      simple: 'It opens a dungeon where you stand. Its letter is the rank.',
     },
   },
   {

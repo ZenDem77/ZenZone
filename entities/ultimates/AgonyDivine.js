@@ -25,6 +25,10 @@ export class AgonyDivine extends Ultimate {
     this.uses = 0;
   }
 
+  meetBoss() {
+    this.uses = 0;
+  }
+
   isActive(clock) {
     return clock < this.until - EPSILON;
   }

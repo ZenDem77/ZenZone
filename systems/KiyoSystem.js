@@ -8,6 +8,7 @@ import { KIYO, KIYO_TIER } from '../data/kiyo/fight.js';
 import { KIYO_LAKE } from '../data/kiyo/lake.js';
 import { Kiyo } from '../entities/kiyo/Kiyo.js';
 import { KiyoGlimpse } from '../entities/kiyo/KiyoGlimpse.js';
+import { KiyoLure } from '../entities/kiyo/KiyoLure.js';
 import { KiyoParting } from '../entities/kiyo/KiyoParting.js';
 import { KiyoShore } from '../entities/kiyo/KiyoShore.js';
 import { KiyoWatcher } from '../entities/kiyo/KiyoWatcher.js';
@@ -64,6 +65,7 @@ export class KiyoSystem {
     this.dark = 0;
     this.darkens = false;
     this.soaked = 0;
+    this.lure = null;
     this.stage = 'calm';
     this.hush = 0;
     this.glimpse = null;
@@ -120,7 +122,13 @@ export class KiyoSystem {
     if (log.owed) this.pay(world);
     if (log.rest > 0) log.rest = Math.max(0, log.rest - dt);
     if (this.head) this.guard(dt, world);
+    else if (this.lure) this.lure.update(dt, this, world);
     else this.soak(dt, world);
+  }
+
+  feed(world) {
+    this.stage = 'hush';
+    this.lure = new KiyoLure(this, world);
   }
 
   soak(dt, world) {
@@ -156,6 +164,7 @@ export class KiyoSystem {
     this.head = new Kiyo(tier, this, this.clamp({ x: player.x + Math.cos(angle) * distance, y: player.y + Math.sin(angle) * distance }, 0));
     this.head.angle = angle + Math.PI;
     world.enemies.push(this.head.body, this.head);
+    player.meetBoss();
     world.sound('kiyoWake', { at: this.head });
     world.water.splash('blast', this.head, world);
     world.camera.shake(KIYO.dive.shake);
@@ -224,6 +233,7 @@ export class KiyoSystem {
     this.log.owed = false;
     this.parting = true;
     drops.scatter(spawner.expFor(ENEMY_TIERS.legend, KIYO_LAKE.level) * share, spot, game.run.difficulty, pieces);
+    drops.rollOne('kiyo', spot, game.run);
     world.awardTitle('letGo');
     game.saveRun();
   }
@@ -410,6 +420,7 @@ export class KiyoSystem {
     if (!this.inView(view)) return;
     this.storm.renderSnags(ctx, world.player.y, false);
     if (this.head) KiyoSigns.over(ctx, this.head);
+    this.lure?.render(ctx);
   }
 
   renderFront(ctx, view, world) {

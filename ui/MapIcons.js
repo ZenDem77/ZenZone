@@ -123,8 +123,14 @@ export class MapIcons {
     ctx.fillText(ready ? '?' : '!', 0, -0.1);
   }
 
-  static gate(ctx, { rank = 'A' }) {
+  static gate(ctx, { rank = 'A', extra = false }) {
     const { name, color } = DUNGEON_RANKS[rank];
+    if (extra) {
+      MapIcons.fillShape(ctx, MapIcons.colors.gateInk, Array.from({ length: 32 }, (_, index) => {
+        const reach = [1.5, 1.8, 1.8, 1.5][index % 4];
+        return [Math.cos((index / 32) * TAU) * reach, Math.sin((index / 32) * TAU) * reach];
+      }));
+    }
     MapIcons.fillShape(ctx, color, Array.from({ length: 8 }, (_, index) => {
       const reach = index % 2 ? 0.95 : 1.3;
       return [Math.cos((index / 8) * TAU) * reach, Math.sin((index / 8) * TAU) * reach];

@@ -92,6 +92,8 @@ export class Enemy {
     this.animator = new WindupAnimator();
     this.camp = null;
     this.activity = null;
+    this.meal = null;
+    this.strayed = false;
     this.expression = new EnemyExpression(this);
   }
 
@@ -139,6 +141,10 @@ export class Enemy {
 
   get isAsleep() {
     return this.state === 'idle' && this.activity?.asleep === true;
+  }
+
+  get isOffGuard() {
+    return this.isAsleep || (this.state === 'idle' && this.meal !== null);
   }
 
   stat(key) {
@@ -280,7 +286,8 @@ export class Enemy {
           if (detects) this.startAlert(seen, world);
           else {
             this.regenerate(dt);
-            this.activity?.update(dt, this, world);
+            if (this.meal) this.meal.update(dt, this, world);
+            else this.activity?.update(dt, this, world);
           }
           break;
         case 'returning':
@@ -290,6 +297,7 @@ export class Enemy {
           } else if (this.returnHome(dt, world) <= this.behavior.homeTolerance) {
             this.state = 'idle';
             this.provoked = false;
+            this.strayed = false;
           }
           break;
         case 'alerted':

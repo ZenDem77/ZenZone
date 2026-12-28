@@ -39,6 +39,8 @@ import { SurgeRing } from '../ui/SurgeRing.js';
 import { TitleCard } from '../ui/TitleCard.js';
 import { StatusBar } from '../ui/StatusBar.js';
 import { UltimateHint } from '../ui/UltimateHint.js';
+import { Luck } from '../systems/Luck.js';
+import { LuckLeaf } from '../render/LuckLeaf.js';
 import { StatusSystem } from '../systems/StatusSystem.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
@@ -1084,7 +1086,10 @@ export class CombatState extends State {
   rewardKill(enemy) {
     const { run } = this.game;
     this.drops.spawnFor(enemy, run.difficulty);
-    if (this.drops.rollCrystal(enemy, run)) this.sound('pentaDrop', { at: enemy });
+    const { lucky } = run;
+    if (!this.drops.rollCrystal(enemy, run)) return;
+    if (lucky) Luck.celebrate(enemy, this);
+    else this.sound('pentaDrop', { at: enemy });
   }
 
   saveProgress() {
@@ -1139,7 +1144,7 @@ export class CombatState extends State {
     this.effects.renderGame(ctx);
     this.skillCast?.renderInk(ctx, this.camera.visibleBounds());
     if (this.dying) this.dying.effect.render(ctx);
-    else this.renderPlayer(ctx, clock);
+    else this.renderLuckyPlayer(ctx, clock, scene);
     this.renderCompanion(ctx, false);
     shown.forEach((enemy) => enemy.renderOver(ctx, clock));
     scene?.renderOver(ctx);
@@ -1178,6 +1183,14 @@ export class CombatState extends State {
   renderEnemy(ctx, enemy, clock) {
     enemy.render(ctx, clock);
     if (!enemy.swims) this.water.renderOver(ctx, enemy);
+  }
+
+  renderLuckyPlayer(ctx, clock, scene) {
+    const lucky = this.game.run?.lucky && !scene && !this.storyScene;
+    const { time } = this.map.visuals;
+    if (lucky) LuckLeaf.render(ctx, this.player, time, false);
+    this.renderPlayer(ctx, clock);
+    if (lucky) LuckLeaf.render(ctx, this.player, time, true);
   }
 
   renderPlayer(ctx, clock) {

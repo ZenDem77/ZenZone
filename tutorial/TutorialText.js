@@ -11,6 +11,7 @@ import { ZEN_SKILLS } from '../data/zenSkills.js';
 import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
+import { BAIT, GATE_KEY, ITEM_DROPS } from '../data/usableItems.js';
 import { TouchWords } from './TouchWords.js';
 import { RichText } from './RichText.js';
 
@@ -93,6 +94,9 @@ export class TutorialText {
     const { damage, water } = CONFIG;
     return {
       cueTime: CONFIG.combat.flashDuration,
+      keyLevel: GATE_KEY.from.S,
+      baitMost: BAIT.most,
+      cloverChestPct: percent(ITEM_DROPS.bossChest.find(({ item }) => item === 'luckyClover').chance),
       redMultiplier: damage.multipliers.red,
       goldMultiplier: damage.multipliers.gold,
       levelFactor: percent(damage.levelFactorPerLevel),

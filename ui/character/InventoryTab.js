@@ -19,6 +19,7 @@ export class InventoryTab extends CharacterTab {
     this.selectedId = null;
     this.asking = false;
     this.pressable = false;
+    this.fresh = false;
   }
 
   get layout() {
@@ -33,6 +34,13 @@ export class InventoryTab extends CharacterTab {
   select(id) {
     this.selectedId = id;
     this.asking = false;
+    this.fresh = id !== null;
+  }
+
+  takeReveal(rect) {
+    const { fresh } = this;
+    this.fresh = false;
+    return fresh ? this.usePanel(rect) : null;
   }
 
   selected(entries) {
@@ -48,12 +56,12 @@ export class InventoryTab extends CharacterTab {
     const { use } = this.layout;
     const panel = this.usePanel(rect);
     const { height } = this.settings.button;
-    const label = this.pick(this.asking ? ITEM_TEXT.replace : ITEM_TEXT.use, state);
+    const label = this.pick(this.asking ? ItemUseSystem.question(item, state).label : ITEM_TEXT.use, state);
     return this.button({ x: panel.x + panel.width - use.padding - use.buttonWidth, y: panel.y + (panel.height - height) / 2, width: use.buttonWidth, label, enabled: ItemUseSystem.reason(item, state) === null, sound: null });
   }
 
-  pick(entry, state) {
-    return TutorialText.pick(entry, state.game.tutorialProgress.simpleMode);
+  pick(entry, state, values = {}) {
+    return TutorialText.pick(entry, state.game.tutorialProgress.simpleMode, { ...TutorialText.values(), ...values });
   }
 
   limitText({ stackLimit }, state) {
@@ -158,8 +166,8 @@ export class InventoryTab extends CharacterTab {
     this.text(ctx, item.name, left, panel.y + use.padding + 11, { bold: true, color: ink });
     this.text(ctx, this.limitText(item, state), left + this.measure(item.name, text.body) + 10, panel.y + use.padding + 11, { size: text.small, color: text.muted });
     item.lines.forEach((line, index) => this.text(ctx, line, left, panel.y + use.padding + 11 + use.line * (index + 1), { size: text.small }));
-    const note = reason ?? (this.asking ? ITEM_TEXT.replaceNote : null);
-    if (note) this.text(ctx, this.pick(note, state), left, panel.y + use.padding + 11 + use.line * 3, { size: text.small, bold: true, color: text.accent });
+    const { note, values } = this.asking && !reason ? ItemUseSystem.question(item, state) : { note: reason, values: {} };
+    if (note) this.text(ctx, this.pick(note, state, values), left, panel.y + use.padding + 11 + use.line * 3, { size: text.small, bold: true, color: text.accent });
     this.useButton(rect, item, state).render(ctx, mouse);
   }
 

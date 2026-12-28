@@ -3,11 +3,16 @@ import { DUNGEON_TEXT } from '../data/dungeonText.js';
 import { WorldPortal } from '../effects/WorldPortal.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
+import { KeyGateRenderer } from './KeyGateRenderer.js';
 
 export class GateRenderer {
-  static render(ctx, gate, { time, progress }) {
+  static render(ctx, gate, { time, progress, turning = null }) {
     const { portal, color } = DUNGEON_RANKS[gate.rank];
-    WorldPortal.render(ctx, gate, 1, time + gate.id, gate.story ? STORY_GATE.portal : portal);
+    const opening = KeyGateRenderer.opening(turning);
+    if (turning !== null) KeyGateRenderer.cracks(ctx, gate, turning);
+    WorldPortal.render(ctx, gate, opening, time + gate.id, gate.story ? STORY_GATE.portal : portal);
+    if (gate.extra) KeyGateRenderer.teeth(ctx, gate, time, opening);
+    if (turning !== null) KeyGateRenderer.key(ctx, gate, turning);
     GateRenderer.ring(ctx, gate, progress, color, DUNGEON_VIEW.gate.ring);
   }
 
