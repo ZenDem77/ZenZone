@@ -594,6 +594,7 @@ test('the marks to break Collapse and Zen\'s level never hide under the HUD or o
   const { boss, state } = visit;
   const { width, height } = state.map;
   cast(visit, 'surge');
+  state.render(visit.game.ctx);
   for (let x = boss.radius; x <= width - boss.radius; x += 26) {
     for (let y = boss.radius; y <= height - boss.radius; y += 26) {
       place(boss, x, y);

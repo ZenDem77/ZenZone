@@ -105,7 +105,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 - An enemy that avoids the heavy attack keeps its stacks and, when soaked, its slow.
 - Stacks, the slow of soaks, the fire wall and the whirlpool are part of the saved moment. They end when the player falls, changes area or path, or lays the weapon down (§9.4).
 
-**Ronin:** a fast katana fighter with low HP. Good timing fills a small moon, and one draw spends it on everything nearby. It rewards skill more than any other class: measured against one enemy, a Blademaster with all minors deals about 93% of a normal class's damage when played badly, 115% when played decently and 138% when mastered; against five it is 96%, 118% and 140%. A mastered Kensei reaches 139% and 130% (`node tools/balance.mjs levels`). The full design is in docs/specs/ronin.md. Numbers are in data/katana/, code in entities/KatanaPlayer.js, entities/katana/ and effects/katana/.
+**Ronin:** a fast katana fighter with low HP. Good timing fills a small moon, and one draw spends it on everything nearby. It rewards skill more than any other class: measured against one enemy, a Blademaster with all minors deals about 91% of a normal class's damage when played badly, 103% when played decently and 149% when mastered; against five it is 94%, 106% and 151%. A mastered Kensei reaches 149% and 144% (`node tools/balance.mjs levels`). The full design is in docs/specs/ronin.md. Numbers are in data/katana/, code in entities/KatanaPlayer.js, entities/katana/ and effects/katana/.
 
 - **The moon (entities/katana/Moon.js)** holds 6 points: a crescent at 2, a half moon at 4, a full moon at 6. It hangs beside the player, not in the HUD. It never fades with time, is part of the saved moment and empties on death.
 - **A full moon is noticed without looking at it (MOON.light in data/katana/moon.js, effects/katana/MoonLight.js):** when it fills, a pale ring sweeps 200 px over the ground in 0.4s, below the enemies, and a faint pool of light stays under the Ronin. While it is full the blade glows, every cut is wider and brighter (the reach is the same) and rings a quiet bell. The light drops to 35% while a red or gold warning shows. There is no text, flash or slow motion.
@@ -125,10 +125,10 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 
   | Moon spent | Charge | Damage | Reach | Recovery |
   |---|---|---|---|---|
-  | None | 0.35s | ×0.6, counts as a normal hit | 150 px, 120° | 0.35s |
-  | Crescent | 0.35s | ×1.85 | 180 px, 180° | 0.35s |
-  | Half | 0.6s | ×2.75 | 250 px, 200° | 0.4s |
-  | Full | 0.85s | ×4.5 | 340 px, 240° | 0.5s |
+  | None | 0.3s | ×0.6, counts as a normal hit | 150 px, 120° | 0.35s |
+  | Crescent | 0.3s | ×1.85 | 180 px, 180° | 0.35s |
+  | Half | 0.48s | ×2.75 | 250 px, 200° | 0.4s |
+  | Full | 0.66s | ×4.5 | 340 px, 240° | 0.5s |
 
 - **Parry and perfect parry (Space):** §6.2.
 - **Several enemies:** the marked enemy takes full damage from cuts, Moon Draw and Flicker, and every other one 45%. If the marked one is out of reach, the enemy closest to the aim line takes full damage. The ultimate hits everyone equally.
@@ -201,7 +201,7 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 
 - **Cost:** the first upgrade needs level 20 and the second level 50. Each costs 1 Hexa Crystal.
 - **Final class:** needs level 75 and 3 Octa Crystals (classUpgrades.final).
-- **Octa Crystal:** one from the boss chest of every rank A dungeon (§10.1), so three clears open the final class. It is never lost by falling, never expires on the ground, and is taken along if the player leaves before opening the chest.
+- **Octa Crystal:** one from the boss chest of every rank A dungeon (§10.1), so three clears open the final class. It is never lost by falling, never expires on the ground, and is taken along if the player takes the portal before opening the chest.
 - **Hexa Crystal:** Zen drops one the first time he is beaten on each difficulty, three in all. Rematches give none. It goes straight into the inventory with the winning blow, rises from the rift during his defeat scene, and is announced after landing in the next world, or on the Victory screen on Apex. Saves made before this feature receive one for every win they recorded.
 - **Class page:** the Penta, Hexa and Octa Crystal counts stand at the top, and the button starts on the next step of the player's own path. Below is a tree with the plain class at the top and one path on each side, with two circles at the end of a path that forks. A single path stands in the middle with its names beside it. The circles show each class's look and name, and minor upgrades are points on the line between them. Owned steps are gold, the next minor upgrade pulses, and steps that cannot be chosen yet are faded. Details (level, ability, numbers) show only while hovering, in a box over the other path or in the free space beside a single one. Once the Ronin is a Duelist, that step's box also lists Zanshin, Unseen and Falling Petal under "Also gained"; before that it names only Unbroken (names and texts in data/katana/senses.js). Hovering a class also previews its full look on the left page, which otherwise shows the current class. Hovering a crystal count at the top opens a box saying what that crystal is for and where to get it (data/crystalText.js).
 - **Choosing:** click a class or point on the Class page, then the button. Major upgrades ask for a second click. The second upgrade always follows the first. It is locked in the boss room and in combat, like leveling.
@@ -232,7 +232,7 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 | Warden | Beastbound | Trade Places: the player and the bear swap; the bear slams the old spot for ×2.5 within 140 px with a 0.5s stun; 0.25s invincible | 12s |
 | Ember Mage | Pyromancer | Wildfire: a wall of fire across the target (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
 | Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the target (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
-| Duelist | Blademaster | Flicker: blinks up to 260 px toward the marked enemy (the cursor when none is marked) and cuts everyone in a 120 px wide lane, the enemy aimed at for ×2.2 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge and gives 2 extra uses within 3s, each for half damage (`chain` in data/katana/paths.js). Another slip adds no uses or time. The cooldown starts after the second extra use, or when the 3s end; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.2 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
+| Duelist | Blademaster | Flicker: blinks up to 260 px toward the marked enemy (the cursor when none is marked) and cuts everyone in a 120 px wide lane, the enemy aimed at for ×1.1 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge: the moment it succeeds a second cut lands on everyone the first one hit, which makes ×2.2 in total (`slip` in data/katana/paths.js), and 2 extra uses open for 3s (`chain`). Hitting a dungeon boss that has collapsed from a full break bar counts the same: 0.1s later (`breakCut`) come the second cut, the extra uses, +2 moon and one Unbroken stack. Other stuns do not count, and Zen has no break bar. Extra uses deal the normal ×1.1, and slipping again with one adds no cut, uses or time. A Moon Draw of any phase that hits after the first extra use and before the second gives that use back and adds 1s, once: 3 extra uses in all. The cooldown starts after the last extra use, or when the time ends; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.1 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
 | Laughing Reaper | Crimson Psycho | No new skill, because E came at level 20. A full Drink ends in a burst for ×0.9 on everyone in its area, and Encore, Dread and Not Done Yet are added (§4) | None: E costs blood instead |
 
 - Trade Places always moves the player at least 200 px, unless a rock is in the way: with the bear too close, they slide on past it.
@@ -255,7 +255,7 @@ Each class has two paths, except the Ronin and the Reaper, who have one. A path 
 | Warden | Swipe every 1.2s → 1.05s | Slam radius 120 → 150 px | Trade Places cooldown 12s → 10s | Trade Places stun 0.5s → 0.9s |
 | Ember Mage | Fire spreads to 2 → 3 enemies | Lightning jumps 220 → 300 px | Wildfire 320 → 420 px long | Wall explosion ×2 → ×2.6 |
 | Tide Mage | Shatter radius 110 → 140 px | Full freeze 1.5s → 2s | Undertow cooldown 16s → 13s | Undertow radius 170 → 210 px |
-| Duelist | Unbroken +3% → +4% each | Full Moon Draw ×4.5 → ×5 | Flicker range 260 → 330 px | Flicker ×2.2 → ×2.8 |
+| Duelist | Unbroken +3% → +4% each | Full Moon Draw ×4.5 → ×5 | Flicker range 260 → 330 px | Flicker ×1.1 → ×1.4 (×2.2 → ×2.8 with a slip) |
 | Laughing Reaper | Hysterics 4% → 5% each | Full Drink 9 → 11 hits, ×3.4 → ×3.85 | Wounds last 12s → 16s | Last cut of Butchery ×0.95 → ×1.2 |
 
 **Penta Crystal:** only Legends on Challenger and Apex drop one, on the map and in dungeons, with a 10% chance each. The 10th Legend in a row without one on Challenger, and the 8th on Apex, always does (about 6 Legends each on average, so about 25 for all four minor upgrades; UPGRADE_CRYSTAL.drop in data/items.js). Legends on Casual drop none and do not count. Rank S dungeons and some Apex quests give them too. Extra crystals pay for switching paths. It never vanishes; one left on the ground is collected when the player dies or enters the boss room. Crystals and the count toward the guarantee survive death.
@@ -370,7 +370,7 @@ The evade slow affects enemies and projectiles but not the player or their beast
 
 **Summoner's Call:** while charging, a dashed circle at the cursor (at most 300 px away) shows where the beast lands and how far it hits, 100 px for a wolf and 120 px for the bear's slam. On release the bell swings and rings, and a wolf leaps in over 0.26s with a howl. The landing hits everyone in the circle once with the charged multiplier (from ×0.2 up to ×1), with a ring, dust, sparks, a 0.05s hit-stop and a small shake. The longer the charge, the longer the wolf stays. Normal attacks are blocked for 0.25s after release.
 
-**Ronin's Moon Draw:** while charging, the blade goes back into the sheath, the moon grows behind the player and a dotted line shows the reach of the current phase. Each phase is one click of the thumb, and the ground around darkens a little while warnings stay bright. There is no bar and no multiplier. On release everything holds still for 0.05 to 0.12s, then the cut opens with a shake and zoom that grow with the phase. Any phase breaks a blue attack. Numbers are in §4.
+**Ronin's Moon Draw:** while charging, the blade goes back into the sheath, the moon grows behind the player and a dotted line shows the reach of the current phase. Each phase is one click of the thumb, twice as loud with a crescent or more as the same click in the scenes (`push.gain` in data/katana/combat.js), and the ground around darkens a little while warnings stay bright. There is no bar and no multiplier. On release everything holds still for 0.05 to 0.12s, then the cut opens with a shake and zoom that grow with the phase. Any phase breaks a blue attack. Numbers are in §4.
 
 **Heal (every class, Z): restores 20% of max HP spread evenly over 5s (heal in data/config.js), with a 60s cooldown on the game clock. While it runs the heal effect loops around the player and a rising three-note chime plays when it starts. Taking any damage cancels the rest of the heal; the cooldown is not refunded. It can be used while moving and attacking, but not while staggered. Its card is on the Skills page of the character book and it has a glossary entry.**
 
@@ -584,12 +584,12 @@ Spawnlings give no exp.
 | Terence, The Everfrost | Frozen Reliquary | Leaves frozen patches that slow by 40%; dashing crosses them | A 2.7s freeze over the whole room; hide behind one of the ice pillars, marked in green |
 | Frank, The Last Sun | Sunken Sun Temple | Dives under the sand and erupts with a gold attack | Two sun beams turn like clock hands for 6.5s and change direction once |
 
-- **Break bar:** a thin bar under the boss HP. Heavies fill it by 12%, parries 16%, perfect dodges 11%, broken blue attacks 25%, Matt hitting a pillar 20%. When full, the boss collapses for 4s and takes 30% more damage. Zen has none.
+- **Break bar:** a thin bar under the boss HP. Heavies fill it by 12%, parries and evades 20% (five fill it), perfect dodges 11%, broken blue attacks 25%, Matt hitting a pillar 20%. When full, the boss collapses for 4s and takes 30% more damage. Zen has none.
 - **Second phase:** at 50% HP the boss roars, changes color and adds new combos to its signature.
 - **Ranks:** C has one phase and slower attacks; B is the full fight; A is faster and uses its signature sooner; S is the fastest and joins the signature with other attacks (Qyrie makes two copies).
 - **Brain (ai/BossBrain.js):** plans combos of 1 to 4 attacks followed by a 1.25s opening, scaled by rank. It picks by distance, corners and pillars, never repeats a combo twice in a row, and pauses after a heavy hit on the player. Zen uses this brain on Challenger, and a sharper version of it on Apex (§9.3).
 - **Habits (ai/BossHabits.js):** it notices dashing too early, staying far away, and healing or charging often. This only changes which combo comes next; every attack keeps its warning.
-- **Length:** tuned for 60 to 90s on Challenger, and about a fifth longer on Apex. Zen stays the hardest fight.
+- **Length:** tuned for 60 to 90s on Challenger, and about a fifth longer on Apex. Since then their HP went up by 20% (52 to 66 player hits) and parries break them faster, which was not measured again. Zen stays the hardest fight.
 
 ### 9.3 Boss: Zen
 
@@ -735,7 +735,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 | Boss | The theme's boss (§9.2) |
 
 - **Blessings:** after a fight the game pauses and the player picks 1 of 3 (13 in data/blessings.js; systems/BlessingSystem.js): plain stats, stronger heavies or first hits, healing on a kill, lightning on a parry or perfect dodge, one saved life per dungeon, a faster skill or ultimate. Most stack 2 or 3 times. They show as violet icons in the bottom left with a tooltip. They end on leaving or falling. There are no curses.
-- **Leaving** is possible at any time through the teal portal. Beaten enemies, cleared rooms and taken prizes stay that way.
+- **No way out:** a dungeon can only be left by beating its boss or by falling. The teal portal is not there until then: it opens 0.8s after the boss room is cleared, with its own sound (DUNGEON_RULES.exit in data/dungeons.js). The gate and the map say so before the player goes in. Leaving the world or closing the game changes nothing: the save brings the player back to the same room, with the same enemies, HP and blessings, and to the open portal if the boss is already beaten. The story gate follows the same rule.
 - **Falling** costs the usual levels; the gate stays, but its rooms start over.
 - **Look:** four themes by where the gate stands: Hollow of Falling Leaves (Challenger), Vault of the Quiet Moon (highland), Frozen Reliquary (snow) and Sunken Sun Temple (desert). Terence's room has ice pillars instead of stone ones.
 - **Boss entrance:** a 2.3s scene slams in the boss's name in jagged letters with its title below; Enter skips it. During the fight the camera leans toward the boss so its warnings stay on screen.
@@ -1035,6 +1035,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **3D:** with Cinematics on 3D, it starts from the game's own view and the camera swoops down to behind his shoulder. The enemies stand where they really stand. In the ink the page is redrawn on every second frame, like drawn animation, and in the silence the camera is back in the normal view before the cuts open (cinematics/flicker/FlickerPlay.js and FlickerView.js, numbers in data/katana/flickerSolid.js). It shares the 3D engine of the ultimates. The 2D version plays when Cinematics is on 2D, 3D is missing or not ready, or something fails. `solid: false` in FLICKER_SCENE makes it 2D for everyone.
   - **Used again within 5s:** a 0.8s version with 0.2s of slow motion and three copies, always in 2D and without the banner.
   - **Reduced Flashes:** the ink page is dark violet instead of pale.
+  - **Second cut:** when he slips through a red or gold hit, a band of night opens back along his path with a sound of its own, and "Perfect dodge!" stands on the side away from the enemies. A Moon Draw that gives a use back sends out a small ring and three rising bells.
   - **Rehearsal:** both versions are drawn once out of sight while the game loads or in quiet moments (cinematics/SceneRehearsals.js), so the first use does not stutter.
 - **Ultimate icon:** above the E icon, 76 px. It fills from the bottom as it charges and shimmers when full.
 - **Penta Crystal look:** a faceted pink pentagon with a soft glow on the ground.
@@ -1063,7 +1064,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Class upgrades:** each passive and class skill has its own sound (holy choir and glass for Aegis, cracking stone for Earthsplitter, whistling arrows for Starfall, wind for Gale Step), and so do upgrading, learning a minor upgrade, and gaining a Hexa or Penta Crystal. A Penta Crystal also chimes when it drops. Ultimates have sounds for being ready, the freeze, the close-up, the impact frames and the slashes, and one finisher per class. The 3D versions have 48 sounds of their own (data/ultimateSounds.js), timed to the key moments of each scene and layered with recordings the game already had (data/ultimateRecordings.js). Every impact frame that hits has one: a heavy opening, brush strokes, an inhale when the picture turns dark, a glint on the emblem, a surge through the color frames, a tearing blast for the beams, and the class's own sound on two of them (data/ultimates/inkCues.js). The destruction has ten: a short pull of air before the landing, breaking ground and falling stones, plus the cross of light, the fiery dive, the opening canyon, the pull of the star, its three bursts, the scouring wind and the two tearing cuts. The slow motion has eleven: the falling tone, a tone and a touch for each class, the rings of Astral Hunter and the thin cuts of Stormlord.
 - **Summoner:** its material is the bell, and each beast has its own voice. 18 sounds in play (data/summonSounds.js): a clear chime for a bolt, one full ring and a howl for the call, rushing fur and a landing, short snaps for bites, a yip for each hound that rises in pitch as the pack grows, growl and earth for the bear, and the rush, the swap, the claw waves and the three 2D finishers. The 3D scenes have 30 more (data/beastSceneSounds.js), layered with recorded wolves and bells (data/summonRecordings.js, data/beastSceneRecordings.js). Bites are quiet and limited, so six beasts never drown out an attack warning.
 - **Mage:** paper and glass, with the elements on top. 31 sounds in play (data/mage/sounds.js, recordings in data/mage/recordings.js): a page and a glass tone for a bolt, one note higher for each mark, flames that catch, crackling jumps, drops, closing ice, and breaking ice with a deep thump of air. Burn ticks are quiet and limited, so they never cover a warning. The two 3D scenes have 22 more (data/mage/sceneSounds.js, data/mage/sceneRecordings.js), with recorded fire, falling rock, ice and a deep sea rumble.
-- **Ronin:** thin steel and silence. 52 sounds and a charging hum (data/katana/sounds.js), layered with 28 clips of a real blade (assets/audio/ronin/, data/katana/recordings.js).
+- **Ronin:** thin steel and silence. 54 sounds and a charging hum (data/katana/sounds.js), layered with 28 clips of a real blade (assets/audio/ronin/, data/katana/recordings.js).
   - **Cuts and hits:** several takes for every cut, and a clean slice that sounds different on bodies, armor, stone, wood and ice (material in data/enemies.js).
   - **Moon:** soft glass, one note higher for each phase. Charging is a click of the thumb per phase while the surroundings get quieter.
   - **Full moon:** a real blade rings in front of the chime, and every cut made while it is full carries a quiet bell.
@@ -1170,10 +1171,12 @@ A second guide, only for special classes and only inside a run. Each such class 
   | Unseen | Duelist | Begin 3 fights with your own strike |
   | Falling Petal | The first petal that falls | Hit with 2 draws after a petal fell |
   | Flicker | Blademaster | Slip through 3 hits with Flicker |
+  | Combo | Blademaster | Finish the whole combo twice |
   | Moonless Night | Kensei | A full draw right after it |
   | One Breath | A full draw, a perfect dodge and a perfect parry in one fight, as a Kensei | All three in one fight without being hit by red or gold |
 
 - **Pages:** a small moving drawing of the technique (scroll/ScrollStage.js, data/katana/scrollScenes.js), a bar with the exact window where timing matters (ui/TimingBar.js), and one or two short sentences. Minor upgrades add a line to the chapter they change.
+- **Combo page (data/katana/comboPage.js, ui/character/ComboStrip.js):** its drawing plays the whole combo through the real game code: Flicker through a red hit, Flicker, a full Moon Draw, Flicker, Flicker. Below it the five buttons light up as they are pressed, with the total damage to one enemy beside them (×10, ×12 with all minors, without Unbroken). Its sign is three lines instead of a moon.
 - **Goals** count by themselves in normal fights once their chapter is open. They give only a silver mark.
 - **Training yard (states/YardState.js, data/katana/yard.js):** a button on every page opens a practice room whose dummy uses exactly that chapter's attack. It shows how long before the hit the player pressed. It is locked while fighting, and practice never counts toward goals.
 - **Never in the way:** a new chapter makes the book button glow and plays one quiet note. It never pauses a fight or opens by itself. Unread chapters leave a small dot on the ribbon.
@@ -1770,6 +1773,7 @@ data/
     cards.js
     class.js
     combat.js
+    comboPage.js
     figure.js
     final.js
     flicker.js
@@ -2347,6 +2351,7 @@ ui/
     CompanionTab.js
     MemoriesTab.js
     ComboPage.js
+    ComboStrip.js
     ScrollTab.js
 world/
   Biome.js
@@ -2398,6 +2403,7 @@ The original order the game was built in. All of it is done; later work is liste
 - The Ronin in real play. Everything was measured and looked at in pictures, but nobody has played it by hand or heard its sounds yet:
   - Whether filling the moon with cuts alone feels too slow against Commons, and whether crescent and half moons have their moments or waiting for a full one is always right
   - Whether 0.15s for a perfect parry is hard but fair, and whether losing the moon stings without making players give up a fight
+  - Whether the full Flicker combo is comfortable inside its 4s, whether a normal Flicker at half damage still feels worth pressing, and how the second cut and the returned use sound
   - Whether players open the Moon Scroll without being told
   - Whether Unseen makes camps and dungeons too easy, whether two petals make charging too safe (one petal is the first thing to try), and whether the glint of Zanshin helps without crowding the screen. The balance tool cannot measure these
   - Flicker's mini ultimate: whether 1.7s every 14s stays exciting in 3D or gets tiring (making it always 2D is one setting), whether the slow motion is long enough, and its eight sounds, which were measured but not heard

@@ -68,6 +68,8 @@ export class ClassSkill {
 
   onSlip() {}
 
+  onDraw() {}
+
   onLightning() {}
 
   absorb(amount) {

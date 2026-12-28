@@ -5,6 +5,7 @@ import { BLESSING_VIEW } from '../data/blessings.js';
 import { CONFIG } from '../data/config.js';
 import { DUNGEON_RANKS, DUNGEON_ROOM, DUNGEON_RULES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 import { DUNGEON_TEXT } from '../data/dungeonText.js';
+import { DUNGEON_TIERS } from '../data/enemies.js';
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
 import { TITLES } from '../data/titles.js';
@@ -52,6 +53,7 @@ export class DungeonState extends CombatState {
     this.room = null;
     this.blessings = null;
     this.exitTime = 0;
+    this.exitAge = 0;
     this.pickWait = 0;
     this.fadeAge = Infinity;
     this.freedAge = null;
@@ -151,6 +153,15 @@ export class DungeonState extends CombatState {
     return 1 - Math.max(0, ...this.enemies.map((enemy) => enemy.slowFor?.(entity) ?? 0));
   }
 
+  get beaten() {
+    return GateBoard.isBeaten(this.gate);
+  }
+
+  get exitOpening() {
+    const { delay, opens } = DUNGEON_RULES.exit;
+    return Math.min(1, Math.max(0, (this.exitAge - delay) / opens));
+  }
+
   get rank() {
     return DUNGEON_RANKS[this.gate.rank];
   }
@@ -219,9 +230,11 @@ export class DungeonState extends CombatState {
     this.picker.close();
     this.reveal = null;
     this.lastWord = null;
+    this.fallenAt = null;
     this.echo = null;
     this.unanswered = 0;
     this.exitTime = 0;
+    this.exitAge = this.beaten ? Infinity : 0;
     this.pickWait = 0;
     this.fadeAge = 0;
     this.freedAge = this.progress.looted ? Infinity : null;
@@ -292,7 +305,6 @@ export class DungeonState extends CombatState {
     super.onEnemyDefeated(enemy);
     if (enemy.spawnIndex === undefined) return;
     if (enemy instanceof DungeonBoss) {
-      this.bossName = enemy.tier.name;
       this.fallenAt = { id: enemy.tierId, x: enemy.x, y: enemy.y };
       if (this.player.alive) this.gainKeepsake(enemy.tierId);
       if (this.player.alive) this.hearLastWord(enemy);
@@ -356,19 +368,21 @@ export class DungeonState extends CombatState {
   clearRoom() {
     const { type } = this.room;
     const fought = this.room.enemies.length > 0;
+    const [boss] = DungeonPlan.isBossRoom(type) ? this.room.enemies : [];
+    const bossTitle = DUNGEON_TIERS[boss?.kind]?.name;
     this.progress.cleared = true;
     this.projectiles = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     if (type === 'fight' || type === 'elite') this.progress.pending += 1;
-    if (type === 'boss') this.banner.show(TutorialText.pick(DUNGEON_TEXT.beaten, this.simple, { bossTitle: this.bossName }));
+    if (type === 'boss') this.banner.show(TutorialText.pick(DUNGEON_TEXT.beaten, this.simple, { bossTitle }));
     if (type === 'echo') {
       this.progress.pending += STORY_GATE.echo.blessings;
-      this.banner.show(TutorialText.pick(DUNGEON_TEXT.echo, this.simple, { bossTitle: this.bossName }));
+      this.banner.show(TutorialText.pick(DUNGEON_TEXT.echo, this.simple, { bossTitle }));
     }
     if (DungeonPlan.isBossRoom(type) && this.player.alive) this.honor();
     if (fought) this.sound('campCleared');
-    if (this.gate.story && DungeonPlan.isBossRoom(type) && this.player.alive && this.fallenAt) {
-      this.game.run.story.remember('echoes', this.fallenAt.id);
-      this.echo = this.fallenAt;
+    if (this.gate.story && boss && this.player.alive) {
+      this.echo = this.fallenAt ?? { id: boss.kind, x: boss.x, y: boss.y };
+      this.game.run.story.remember('echoes', this.echo.id);
     }
     this.game.saveRun();
   }
@@ -503,8 +517,16 @@ export class DungeonState extends CombatState {
     return true;
   }
 
+  openExit(dt) {
+    const { exitOpening } = this;
+    this.exitAge += dt;
+    if (exitOpening === 0 && this.exitOpening > 0) this.sound('portalOpen', { at: DUNGEON_ROOM.exit });
+  }
+
   updateExit(dt) {
-    if (!this.touching(DUNGEON_ROOM.exit, GATE_RULES.dwell.reach)) {
+    if (!this.beaten) return;
+    this.openExit(dt);
+    if (this.exitOpening < 1 || !this.touching(DUNGEON_ROOM.exit, GATE_RULES.dwell.reach)) {
       this.exitTime = 0;
       return;
     }
@@ -515,19 +537,16 @@ export class DungeonState extends CombatState {
 
   leave() {
     const { gate, player } = this;
-    const beaten = GateBoard.isBeaten(gate);
-    if (beaten && !this.progress.looted) this.openChest(DUNGEON_ROOM.prize);
+    if (!this.progress.looted) this.openChest(DUNGEON_ROOM.prize);
     this.drops.collectAll(player);
     this.blessings.detach();
     Object.assign(this.progress, { held: {}, pending: 0, tossed: null });
-    if (beaten) {
-      this.strengthenBond('dungeon');
-      this.game.run.titles.count('gates');
-      this.game.run.quests.gateBeaten({ rank: gate.rank, story: gate.story, ...MapState.besideGate(gate) });
-      this.game.run.gates.clear(gate.id);
-    }
+    this.strengthenBond('dungeon');
+    this.game.run.titles.count('gates');
+    this.game.run.quests.gateBeaten({ rank: gate.rank, story: gate.story, ...MapState.besideGate(gate) });
+    this.game.run.gates.clear(gate.id);
     this.sound('portalEnter');
-    this.game.changeState('Map', { resume: true, player, at: MapState.besideGate(gate), message: gate.story ? null : beaten ? DUNGEON_TEXT.gate.closed : DUNGEON_TEXT.gate.left });
+    this.game.changeState('Map', { resume: true, player, at: MapState.besideGate(gate), message: gate.story ? null : DUNGEON_TEXT.gate.closed });
     this.game.saveRun();
   }
 
@@ -554,7 +573,7 @@ export class DungeonState extends CombatState {
     const { time } = visuals;
     if (this.gate.story) CampLeftovers.render(ctx, this.progress.floor);
     this.doors.forEach((door) => DungeonProps.door(ctx, door, { open: this.doorsOpen, time, theme }));
-    DungeonProps.exit(ctx, { time, progress: this.exitTime / GATE_RULES.dwell.time });
+    DungeonProps.exit(ctx, { time, opening: this.exitOpening, progress: this.exitTime / GATE_RULES.dwell.time });
     this.renderPrize(ctx, time);
   }
 
@@ -572,7 +591,7 @@ export class DungeonState extends CombatState {
     const { type } = this.room;
     const { cleared, looted } = this.progress;
     this.doors.forEach((door) => DungeonProps.doorLabel(ctx, door, this.simple));
-    if (this.touching(DUNGEON_ROOM.exit, GATE_RULES.dwell.reach * 3)) DungeonProps.exitLabel(ctx, this.simple);
+    if (this.exitOpening === 1 && this.touching(DUNGEON_ROOM.exit, GATE_RULES.dwell.reach * 3)) DungeonProps.exitLabel(ctx, this.simple);
     const chest = type === 'treasure' || (type === 'boss' && cleared);
     const prompts = { rest: DUNGEON_TEXT.drink, captive: cleared ? DUNGEON_TEXT.free : DUNGEON_TEXT.guarded };
     this.boss?.renderLabels(ctx, this.simple, this.camera);

@@ -45,6 +45,8 @@ export const KATANA_RECORDINGS = {
   flickerSnap: record(0.6, 0.7, clip('katanaDraw', 0.9, { rate: 1.7, length: 0.08 }), clip('bladeRing', 0.6, { rate: 1.25 }), clip('airSweep', 0.5, { rate: 1.6 })),
   flickerCut: record(0.52, 0.6, cut(1, 1.7), cut(0.5, 1.05, 0.014), clip('slice', 0.5, { rate: 1.55, start: 0.008 })),
   flickerLast: record(0.66, 0.65, cut(1, 0.78), clip('bladeSweep', 0.9, { rate: 0.85, start: 0.03 }), clip('airSweep', 0.6, { rate: 0.9, start: 0.01 })),
+  flickerAgain: record(0.7, 0.7, cut(1, 0.92), cut(0.6, 1.4, 0.01), clip('slice', 0.7, { rate: 1.1, start: 0.012 }), clip('bladeSweep', 0.6, { rate: 1, start: 0.02 })),
+  flickerReturn: record(0.34, 0.9, clip('bladeRing', 0.7, { rate: 1.7 })),
   flickerHome: record(0.6, 1.2, clip('katanaHome', 1, { rate: 1.35, length: 0.2, attack: 0.01 })),
   flickerOpen: record(0.85, 0.75, clip('katanaClick', 0.8), cut(0.9, 1.05, 0.012), cut(0.8, 0.84, 0.036), cut(0.6, 0.7, 0.07), clip('bladeSweep', 0.7, { rate: 0.85, start: 0.02 }), clip('katanaClash', 0.4, { rate: 0.66, start: 0.02 }), clip('boom', 0.7, { rate: 0.85, start: 0.015 }), clip('tinkle', 0.3, { rate: 0.9, start: 0.08 })),
 };

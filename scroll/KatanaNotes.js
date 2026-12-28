@@ -1,3 +1,4 @@
+import { KATANA_COMBO } from '../data/katana/comboPage.js';
 import { MOON } from '../data/katana/moon.js';
 import { KATANA_PATHS } from '../data/katana/paths.js';
 import { YARD } from '../data/katana/yard.js';
@@ -30,12 +31,19 @@ export class KatanaNotes {
       flickerCut: number(flicker.multiplier),
       flickerUses: flicker.chain.uses,
       flickerWindow: flicker.chain.window,
-      flickerExtraPct: number(flicker.chain.damage * 100),
+      flickerSlipCut: number(flicker.multiplier * flicker.slip),
+      flickerAdded: flicker.chain.added,
       nightReach: night.radius,
       nightCut: night.multiplier,
       senseLead: senses.zanshin.lead,
       unseenReach: senses.unseen.reach,
     };
+  }
+
+  static comboTotal(player) {
+    const { multiplier, slip } = player.pathSkill?.settings ?? PATH.next.skill;
+    const cuts = { slip: multiplier * slip, skill: multiplier, draw: player.heavy.multiplierOf(MOON.phases.length - 1) };
+    return KATANA_COMBO.keys.reduce((sum, { act }) => sum + cuts[act], 0);
   }
 
   static slipTime(player) {

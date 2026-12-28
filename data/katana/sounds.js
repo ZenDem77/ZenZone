@@ -409,5 +409,15 @@ export const KATANA_SOUNDS = {
   },
   scrollNew: { reverb: 0.7, gain: 1.6, bells: [{ from: NOTE.D6, ...GLASS, attack: 0.02, decay: 1.6, peak: 0.055 }, { from: NOTE.A6, ...GLASS, start: 0.03, attack: 0.03, decay: 1, peak: 0.014 }] },
   scrollMark: { reverb: 0.6, gain: 1.6, runs: [{ notes: [NOTE.A5, NOTE.D6], gap: 0.13, voice: { ...GLASS, kind: 'bell', attack: 0.01, decay: 0.7, peak: 0.05 }, lastDecay: 1.4 }] },
+  flickerAgain: {
+    bus: 'clear',
+    priority: true,
+    reverb: 0.6,
+    gain: 1.3,
+    noises: [{ filter: 'bandpass', from: 8800, to: 1500, q: 0.9, attack: 0.003, decay: 0.26, peak: 0.34 }, { filter: 'bandpass', from: 1000, to: 170, q: 0.7, start: 0.008, attack: 0.01, decay: 0.34, peak: 0.26 }, edge(0.28, 0, 0.05)],
+    bells: [{ from: NOTE.A5, ...STEEL, decay: 0.9, peak: 0.06 }, { from: NOTE.E6, ...GLASS, start: 0.02, attack: 0.01, decay: 0.9, peak: 0.035 }],
+    tones: [{ from: 52, to: 38, start: 0.004, attack: 0.03, decay: 0.55, peak: 0.52 }],
+  },
+  flickerReturn: { reverb: 0.55, bells: [{ from: NOTE.D5, ...STEEL, decay: 0.6, peak: 0.035 }], runs: [{ notes: [NOTE.D6, NOTE.A6, NOTE.D7], gap: 0.06, voice: { ...GLASS, kind: 'bell', decay: 0.45, peak: 0.055 }, lastDecay: 1.1 }] },
   flickerReady: { reverb: 0.45, runs: [{ notes: [NOTE.A5, NOTE.D6, NOTE.A6], gap: 0.05, voice: { ...GLASS, kind: 'bell', decay: 0.4, peak: 0.06 }, lastDecay: 0.9 }] },
 };

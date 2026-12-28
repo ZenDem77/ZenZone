@@ -97,8 +97,8 @@ export class ComboPage {
     else ComboPage.mouse(ctx, HELD[key] ?? 0);
   }
 
-  static cap(ctx, family) {
-    const { size, fill, ink } = KEYS;
+  static cap(ctx, family, look = KEYS, glyph = SKILL_GLYPH) {
+    const { size, fill, ink } = look;
     ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.roundRect(0, 0, size, size, size * 0.22);
@@ -113,21 +113,21 @@ export class ComboPage {
       return;
     }
     ctx.translate(size / 2, size / 2);
-    GlyphRenderer.draw(ctx, SKILL_GLYPH, size * 0.4, { color: ink, lineWidth: KEYS.line });
+    GlyphRenderer.draw(ctx, glyph, size * 0.4, { color: ink, lineWidth: look.line });
   }
 
-  static attack(ctx, drops) {
-    const { size } = KEYS;
+  static attack(ctx, drops, look = KEYS, glyph = REAPER_GLYPHS.attack) {
+    const { size } = look;
     const wide = size * 0.72;
     ctx.save();
     ctx.translate(wide / 2, size / 2);
-    GlyphRenderer.draw(ctx, REAPER_GLYPHS.attack, size * 0.5, { color: KEYS.ink, lineWidth: KEYS.line });
+    GlyphRenderer.draw(ctx, glyph, size * 0.5, { color: look.ink, lineWidth: look.line });
     ctx.restore();
     ComboPage.drops(ctx, drops, wide);
   }
 
-  static mouse(ctx, drops) {
-    const { size, fill, blood } = KEYS;
+  static mouse(ctx, drops, look = KEYS) {
+    const { size, fill, blood } = look;
     const wide = size * 0.72;
     const body = () => {
       ctx.beginPath();

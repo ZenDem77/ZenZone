@@ -4,6 +4,7 @@ const seconds = Number(process.argv[2] ?? 45);
 const kinds = (process.argv[3] ?? 'fight,travel,menus').split(',');
 const cycle = async (page, kind, seed) => page.evaluate(async (what, round) => {
   const { CLASSES } = await import('/data/classes.js');
+  const { GateBoard } = await import('/world/GateBoard.js');
   const { game } = window;
   const run = (time) => { for (let i = 0; i < time * 60; i++) game.update(); game.render(); };
   const [part, only] = what.split(':');
@@ -46,7 +47,15 @@ const cycle = async (page, kind, seed) => page.evaluate(async (what, round) => {
     run(1);
     const [gate] = game.run.gates.open;
     game.changeState('Map', { resume: true, player });
-    if (gate) { game.changeState('Dungeon', { player, gate }); run(1); game.currentState.leave(); run(0.5); }
+    if (gate) {
+      game.changeState('Dungeon', { player, gate });
+      run(1);
+      game.currentState.leave();
+      Object.assign(gate.progress, GateBoard.freshProgress());
+      game.run.gates.open.unshift(gate);
+      game.run.gates.waiting.pop();
+      run(0.5);
+    }
   }
   if (part === 'menus') {
     for (let i = 0; i < 5; i++) {

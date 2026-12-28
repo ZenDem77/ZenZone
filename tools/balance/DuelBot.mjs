@@ -108,7 +108,7 @@ export class DuelBot {
     if (!this.waited('skill', Boolean(player.pathSkill?.isReady(this.clock)), skill.skillDelay)) return false;
     const extra = player.pathSkill.extraUses(this.clock);
     if (extra) {
-      if (player.heavy.holding || (player.moon.full && extra.share * 3 > 1.4 * extra.left)) return false;
+      if (player.heavy.holding || (player.moon.full && extra.left < extra.count && !extra.drawn && extra.time > 1.2)) return false;
       this.press('KeyE');
       return true;
     }

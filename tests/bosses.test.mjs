@@ -109,6 +109,21 @@ test('blue attacks come at most every 15s and never on top of another attack', (
   }
 });
 
+test('five parries or evades break every dungeon boss, and four do not', () => {
+  IDS.forEach((id) => {
+    const visit = bossRoom(id);
+    const { boss, game, player } = visit;
+    calm(visit);
+    run(game, 1);
+    boss.gauge.reset();
+    [1, 2, 3, 4, 5].forEach((count) => {
+      player.counters.defends++;
+      run(game, 0.05);
+      assert.equal(boss.collapsed, count === 5, `${id} after ${count}`);
+    });
+  });
+});
+
 test('a full break bar makes the boss collapse and take more damage', () => {
   const visit = bossRoom('frank');
   const { boss, game } = visit;
