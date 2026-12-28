@@ -70,7 +70,7 @@ export class QuestKind {
     this.pack(quest).forEach((tier, index) => {
       if (present.has(index) || quest.fallen.includes(index)) return;
       const point = this.placement(quest, world, index, ENEMY_TIERS[tier].radius);
-      const enemy = world.spawner.createEnemy(tier, point, Math.min(world.spawner.levelCap, world.player.level));
+      const enemy = world.spawner.createEnemy(tier, point, Math.min(world.spawner.levelCap, world.spawner.highestLevel(tier), world.player.level));
       enemy.quest = { id: quest.id, stage: quest.stage, index };
       this.outfit(enemy, quest, index);
       world.enemies.push(enemy);

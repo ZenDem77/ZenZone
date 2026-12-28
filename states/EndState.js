@@ -5,7 +5,7 @@ import { StoryFlower } from '../render/StoryFlower.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
 import { TextFit } from '../ui/TextFit.js';
 import { ENDING_TEXT } from '../data/ending.js';
-import { APEX_WARNING, PAUSE_TEXT } from '../data/menuText.js';
+import { PAUSE_TEXT } from '../data/menuText.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { CLASS_CRYSTAL } from '../data/items.js';
@@ -14,10 +14,7 @@ import { ThemePanel } from '../ui/ThemePanel.js';
 import { Button } from '../ui/Button.js';
 import { Enlarged } from '../ui/Enlarged.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
-import { PathHint } from '../systems/PathHint.js';
-import { SaveSystem } from '../systems/SaveSystem.js';
-import { CheckpointSystem } from '../systems/CheckpointSystem.js';
-import { Run } from '../world/Run.js';
+import { WorldName } from '../ui/WorldName.js';
 import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 
@@ -31,7 +28,6 @@ export class EndState extends State {
     this.buttons = [];
     this.rows = [];
     this.panel = null;
-    this.confirming = false;
     this.age = 0;
   }
 
@@ -41,7 +37,6 @@ export class EndState extends State {
     this.fadesIn = params.fadesIn ?? false;
     this.crystalGained = params.crystalGained ?? false;
     this.trueEnding = params.trueEnding ?? false;
-    this.confirming = false;
     this.buttons = this.result === 'win' ? this.winButtons() : this.lossButtons();
     this.age = 0;
     this.game.guide.dismissTryIt();
@@ -63,11 +58,11 @@ export class EndState extends State {
   }
 
   get backdrop() {
-    return this.result === 'win' && !this.confirming ? 'win' : 'loss';
+    return this.result === 'win' ? 'win' : 'loss';
   }
 
   canShowEndGuide() {
-    return this.result === 'loss' && !this.confirming && this.age >= CONFIG.guide.triggers.endDelay;
+    return this.result === 'loss' && this.age >= CONFIG.guide.triggers.endDelay;
   }
 
   openGuide() {}
@@ -83,10 +78,7 @@ export class EndState extends State {
 
   winButtons() {
     const { run } = this.game;
-    const entries = [{ label: `Stay in ${run.difficultyName}`, primary: run.difficulty >= run.maxDifficulty, sound: 'uiConfirm', action: () => this.stayInDifficulty() }];
-    if (run.difficulty < run.maxDifficulty) {
-      entries.push({ label: `Continue to ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'uiWarn', action: () => this.showWarning() });
-    }
+    const entries = [{ label: `Stay in ${run.difficultyName}`, primary: true, sound: 'uiConfirm', action: () => this.stayInDifficulty() }];
     entries.push({ label: `Fight ${CONFIG.boss.name} again`, sound: 'uiConfirm', action: () => this.fightAgain() });
     entries.push({ label: this.game.leavesUnsaved ? this.pick(PAUSE_TEXT.leave) : 'End', sound: null, action: () => this.leave() });
     return this.layout(entries);
@@ -94,14 +86,6 @@ export class EndState extends State {
 
   leave() {
     if (!this.game.exitRun(true)) this.buttons = this.winButtons();
-  }
-
-  warningButtons() {
-    const { run } = this.game;
-    return this.layout([
-      { label: `Enter ${Run.difficultyName(run.difficulty + 1)}`, primary: true, sound: 'runStart', action: () => this.continueRun() },
-      { label: 'Back', sound: 'uiBack', action: () => this.hideWarning() },
-    ]);
   }
 
   get big() {
@@ -112,28 +96,12 @@ export class EndState extends State {
     return new Enlarged(Math.min(PhoneSizes.scale('end'), Math.max(1, room)));
   }
 
-  showWarning() {
-    const hint = PathHint.for(this.game.run);
-    if (hint) {
-      this.stayInDifficulty(hint);
-      return;
-    }
-    this.confirming = true;
-    this.buttons = this.warningButtons();
-  }
-
-  hideWarning() {
-    this.confirming = false;
-    this.buttons = this.winButtons();
-  }
-
   fightAgain() {
     this.game.changeState('BossRoom', { player: this.player });
   }
 
-  stayInDifficulty(hint = null) {
+  stayInDifficulty() {
     this.game.changeState('Map', { resume: true, player: this.player });
-    if (hint) this.game.currentState.hintAtDoor(hint);
   }
 
   lossButtons() {
@@ -147,7 +115,7 @@ export class EndState extends State {
     const { panel, button } = CONFIG.endScreen;
     const { width, height, spacing, gap } = button;
     const x = (CONFIG.canvas.width - width) / 2;
-    this.rows = this.confirming ? this.warningRows() : this.resultRows();
+    this.rows = this.resultRows();
     const text = this.rows.reduce((sum, { row }) => sum + row, 0);
     const total = panel.padding * 2 + text + gap + spacing * (entries.length - 1) + height;
     this.panel = { x: (CONFIG.canvas.width - panel.width) / 2, y: (CONFIG.canvas.height - total) / 2, width: panel.width, height: total };
@@ -156,14 +124,6 @@ export class EndState extends State {
       button: new Button({ x, y: top + index * spacing, width, height, label: entry.label, quiet: !entry.primary, sound: entry.sound }),
       action: entry.action,
     }));
-  }
-
-  continueRun() {
-    const { run } = this.game;
-    run.advanceDifficulty();
-    this.player.difficulty = run.difficulty;
-    SaveSystem.writeCheckpoint(run.slot, run.difficulty, CheckpointSystem.recordEntry(this.player));
-    this.game.changeState('Map', { resume: true, rescale: true, player: this.player });
   }
 
   update() {
@@ -213,7 +173,7 @@ export class EndState extends State {
     if (this.storyStep) rows.push({ row: story.row, draw: (ctx, y) => this.renderStory(ctx, y, story) });
     rows.push({ row: divider.row, draw: (ctx, y) => ThemePanel.divider(ctx, CONFIG.canvas.width / 2, y, endScreen.panel.width / 2) });
     if (won && this.crystalGained) rows.push(this.gainRow(CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, crystal));
-    rows.push(this.textRow(details, () => `Playtime ${run.formattedPlaytime}`), this.textRow(details, () => `Difficulty: ${run.difficultyName}`));
+    rows.push(this.textRow(details, () => `Playtime ${run.formattedPlaytime}`), this.textRow(details, () => WorldName.line(run.difficulty, this.game.tutorialProgress.simpleMode)));
     return rows;
   }
 
@@ -258,38 +218,5 @@ export class EndState extends State {
     this.drawCenteredText(ctx, text, y, size, color);
     const half = ctx.measureText(text).width / 2;
     [-1, 1].forEach((side) => ItemIcon.draw(ctx, item, CONFIG.canvas.width / 2 + side * (half + iconGap), y, iconSize));
-  }
-
-  apexWarning() {
-    const { run } = this.game;
-    if (run.difficulty + 1 < run.maxDifficulty) return null;
-    const { levelRanges, easing } = CONFIG.difficulty.levels[run.maxDifficulty - 1];
-    const values = {
-      ...TutorialText.values(),
-      fromLevel: run.settings.levelCap,
-      eliteLevel: levelRanges.elite[0],
-      legendLevel: levelRanges.legend[0],
-      easedLevel: easing.below,
-    };
-    const pick = (entry) => TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, values);
-    return { lines: APEX_WARNING.lines.map(pick), ready: pick(APEX_WARNING.ready) };
-  }
-
-  warningRows() {
-    const { theme, endScreen } = CONFIG;
-    const { title, line, advice, lines } = endScreen.warning;
-    const { run } = this.game;
-    const cap = run.settings.levelCap;
-    const level = this.player?.level ?? 1;
-    const ready = level >= cap;
-    const apex = this.apexWarning();
-    const text = ready
-      ? apex?.ready ?? `You are at the ${run.difficultyName} level cap (${cap}). You are ready.`
-      : `Recommended: reach the ${run.difficultyName} level cap (${cap}) first. You are level ${level}.`;
-    return [
-      this.textRow(title, () => `Entering ${Run.difficultyName(run.difficulty + 1)}`, theme.danger),
-      ...(apex?.lines ?? lines).map((entry) => this.textRow(line, () => entry, theme.textMuted)),
-      this.textRow(advice, () => text, apex ? theme.danger : ready ? theme.accent : theme.text),
-    ];
   }
 }

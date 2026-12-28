@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { TRIP_SOUNDS } from '../data/crossing.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,6 +62,7 @@ const usedNames = () => {
   const { full, quick, cut, home, last, open } = FLICKER_SCENE.cues;
   [...[...full, ...quick, cut, home].map(({ name }) => name), last, open].forEach((name) => names.add(name));
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
+  ['tripLeave', 'tripVoid', 'tripHoop', 'tripStep', ...Object.values(TRIP_SOUNDS).flatMap(({ land, theme }) => [land, theme])].forEach((name) => names.add(name));
   Object.values(AMBIENCE).forEach(({ step, details }) => [step, ...details.map((entry) => entry.sound)].forEach((name) => names.add(name)));
   Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
   Object.values(ZEN_VOICES).flat().forEach((name) => names.add(name));

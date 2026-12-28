@@ -18,15 +18,6 @@ export const PAUSE_TEXT = {
   notSaving: { standard: 'The game can’t save: your browser’s storage is full or blocked. Free some space or allow storage for this page, and it will try again.', simple: 'The game can’t save. The browser has no room, or saving is blocked.' },
 };
 
-export const APEX_WARNING = {
-  lines: [
-    { standard: 'Apex is a big jump, even at level {fromLevel}. Expect to fall more often at first.', simple: 'Apex is very hard, even at level {fromLevel}.' },
-    { standard: 'Elites start at level {eliteLevel} and Legends at level {legendLevel}. Fight Commons first.', simple: 'Fight Commons first. Elites and Legends are much stronger.' },
-    { standard: 'Each fall costs {apexLoss} level, but never takes you below your last checkpoint.', simple: 'If you fall, you lose {apexLoss} level.' },
-  ],
-  ready: { standard: 'Level {fromLevel} is only the starting point here. Stay careful until level {easedLevel}.', simple: 'Be careful until level {easedLevel}.' },
-};
-
 export const CLASS_SELECT_TEXT = {
   title: { standard: 'Who crosses over?', simple: 'Pick your hero' },
   subtitle: { standard: 'Choose your class', simple: 'Choose your class' },
@@ -71,6 +62,26 @@ export const OTHER_TAB_TEXT = {
   menu: { standard: 'Main menu', simple: 'Main menu' },
 };
 
+export const UPDATE_TEXT = {
+  loading: {
+    title: { standard: 'Getting the new update', simple: 'New update!' },
+    note: { standard: 'There is a newer version of ZenZone. It is downloading now.', simple: 'The new version is downloading.' },
+    choice: { standard: 'This only takes a moment. Your saves stay as they are.', simple: 'Please wait. Your saves are safe.' },
+  },
+  ready: {
+    title: { standard: 'A new update is ready', simple: 'New update!' },
+    note: { standard: 'Update to keep playing. The game restarts once.', simple: 'Update to keep playing.' },
+    choice: { standard: 'Your saves stay as they are.', simple: 'Your saves are safe.' },
+    now: { standard: 'Update now', simple: 'Update now' },
+  },
+  installing: {
+    title: { standard: 'Updating', simple: 'Updating' },
+    note: { standard: 'The game restarts in a moment.', simple: 'The game restarts soon.' },
+    choice: { standard: 'Your saves stay as they are.', simple: 'Your saves are safe.' },
+  },
+  playing: { standard: 'A new update is ready. It installs when you go back to the main menu.', simple: 'New update! Go to the main menu to get it.' },
+};
+
 export const NAME_TEXT = {
   newTitle: { standard: 'Name your journey', simple: 'Name your game' },
   renameTitle: { standard: 'Rename this journey', simple: 'Change the name' },
@@ -84,7 +95,7 @@ export const NAME_TEXT = {
 export const JOURNEY_TEXT = {
   place: { standard: 'Resting in', simple: 'Place' },
   bossRoom: { standard: 'Facing {bossName}', simple: 'Fighting {bossName}' },
-  difficulty: { standard: 'Difficulty', simple: 'Difficulty' },
+  difficulty: { standard: 'World', simple: 'World' },
   playtime: { standard: 'Time played', simple: 'Time played' },
   lastPlayed: { standard: 'Last played', simple: 'Last played' },
   longAgo: { standard: 'Some time ago', simple: 'Some time ago' },

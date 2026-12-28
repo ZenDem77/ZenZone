@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { newRun } from './helpers/headless.mjs';
+import { CONFIG } from '../data/config.js';
 import { AppUpdates } from '../systems/AppUpdates.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -28,7 +29,14 @@ test('a release holds the game, and every stored file matches its hash', () => {
   }
 });
 
-test('an update waits for the main menu', () => {
+const tapOn = (game, button) => {
+  const { x, y, width, height } = game.updateNotice.big.toScreen(button);
+  Object.assign(game.input.mouse, { x: x + width / 2, y: y + height / 2 });
+  game.input.pressed.push({ code: 'Mouse0', time: game.clock });
+  game.update();
+};
+
+test('an update waits for the main menu and for the player', () => {
   const game = newRun('melee');
   const updates = new AppUpdates(game);
   const sent = [];
@@ -42,6 +50,66 @@ test('an update waits for the main menu', () => {
   assert.deepEqual(sent, []);
   game.currentState.settingsPanel.active = false;
   updates.apply();
+  assert.equal(game.updateNotice.active, true);
+  assert.deepEqual(sent, []);
+  tapOn(game, game.updateNotice.firstButton);
   updates.apply();
+  assert.equal(game.updateNotice.active, true);
+  assert.deepEqual(game.updateNotice.choices, []);
   assert.deepEqual(sent, ['switch']);
+});
+
+test('the update window cannot be passed: the menu behind it does nothing and it comes back', () => {
+  const game = newRun('melee');
+  game.run = null;
+  game.changeState('Menu');
+  const updates = new AppUpdates(game);
+  updates.registration = { waiting: { postMessage: () => {} } };
+  updates.apply();
+  game.render();
+  assert.deepEqual(game.updateNotice.choices, ['now']);
+  const { button } = game.currentState.entry('newGame');
+  Object.assign(game.input.mouse, { x: button.x + 5, y: button.y + 5 });
+  game.input.pressed.push({ code: 'Mouse0', time: game.clock });
+  game.update();
+  assert.equal(game.currentStateName, 'Menu');
+  assert.equal(game.updateNotice.active, true);
+  game.updateNotice.close();
+  updates.apply();
+  assert.equal(game.updateNotice.active, true);
+});
+
+test('the menu waits while an update downloads, but not when it fails or takes too long', (t) => {
+  const game = newRun('melee');
+  game.run = null;
+  game.changeState('Menu');
+  const before = Object.getOwnPropertyDescriptor(globalThis.navigator, 'serviceWorker');
+  Object.defineProperty(globalThis.navigator, 'serviceWorker', { configurable: true, value: { controller: {} } });
+  t.after(() => (before ? Object.defineProperty(globalThis.navigator, 'serviceWorker', before) : delete globalThis.navigator.serviceWorker));
+  const updates = new AppUpdates(game);
+  updates.registration = { installing: {} };
+  updates.apply();
+  assert.equal(game.updateNotice.active, true);
+  assert.deepEqual(game.updateNotice.choices, []);
+  game.render();
+  updates.registration = {};
+  updates.apply();
+  assert.equal(game.updateNotice.active, false);
+  updates.registration = { installing: {} };
+  for (let passed = 0; passed <= CONFIG.updates.holdFor + 1; passed += CONFIG.updates.applyEvery) updates.apply();
+  assert.equal(game.updateNotice.active, false);
+});
+
+test('during a run a short message says once that an update is ready', () => {
+  const game = newRun('melee');
+  const updates = new AppUpdates(game);
+  updates.registration = { waiting: { postMessage: () => {} } };
+  updates.apply();
+  const { banner } = game.updateNotice;
+  assert.match(banner.text, /main menu/);
+  game.render();
+  banner.clear();
+  updates.apply();
+  assert.equal(banner.text, null);
+  assert.equal(game.updateNotice.active, false);
 });

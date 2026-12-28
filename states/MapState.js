@@ -27,6 +27,10 @@ import { SpawnSystem } from '../systems/SpawnSystem.js';
 import { BossEntrance } from '../world/BossEntrance.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { PathHint } from '../systems/PathHint.js';
+import { WorldTrip } from '../systems/WorldTrip.js';
+import { WorldName } from '../ui/WorldName.js';
+import { CROSSING } from '../data/crossing.js';
+import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { PATH_HINT_RULES } from '../data/pathHints.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { LOADING_TEXT } from '../data/loading.js';
@@ -83,6 +87,7 @@ export class MapState extends CombatState {
     this.pageNote = new PageNote();
     this.chapterCard = new ChapterCard();
     this.arriving = 0;
+    this.veil = 0;
     this.doorHinted = false;
     this.spots = new StorySpots(this);
     this.worldReady = false;
@@ -115,7 +120,7 @@ export class MapState extends CombatState {
   loadInfo() {
     const { run, tutorialProgress } = this.game;
     const { simpleMode } = tutorialProgress;
-    return { title: this.area.name, subtitle: TutorialText.pick(LOADING_TEXT.arrive, simpleMode), theme: this.area.grade, difficulty: run.difficulty, simple: simpleMode };
+    return { title: this.area.name, subtitle: WorldName.line(run.difficulty, simpleMode), theme: this.area.grade, difficulty: run.difficulty, simple: simpleMode };
   }
 
   get landmarks() {
@@ -414,7 +419,7 @@ export class MapState extends CombatState {
       map: this.map,
       player: this.player,
       title: this.area.name,
-      subtitle: run.difficultyName,
+      subtitle: WorldName.line(run.difficulty, tutorialProgress.simpleMode),
       simple: tutorialProgress.simpleMode,
       markers: () => this.mapMarkers(),
       pin: () => this.pin,
@@ -545,6 +550,7 @@ export class MapState extends CombatState {
 
   updateRealtime(realDt) {
     this.areaNotice.update(realDt);
+    this.veil = Math.max(0, this.veil - realDt);
     if (!this.paused) {
       if (!this.cinematic) this.subtitle.update(realDt);
       if (!this.cinematic) this.pageNote.update(realDt);
@@ -557,6 +563,7 @@ export class MapState extends CombatState {
 
   renderOverlay(ctx) {
     this.areaNotice.render(ctx);
+    CinematicOverlay.renderFill(ctx, CROSSING.fill, this.veil / CROSSING.arrivalFade);
     if (this.cinematic) return;
     this.subtitle.render(ctx);
     this.pageNote.render(ctx, this.game.tutorialProgress.simpleMode);
@@ -646,6 +653,8 @@ export class MapState extends CombatState {
     this.autosaveTimer = 0;
     this.clockOfHint = null;
     if (params.message) this.announce(params.message);
+    this.veil = params.arrival ? CROSSING.arrivalFade : 0;
+    if (params.arrival) this.areaNotice.queue(params.arrival.map((entry) => TutorialText.pick(entry, this.game.tutorialProgress.simpleMode, TutorialText.values())));
     const gate = snapshot?.area === 'dungeon' ? this.game.run.gates.find(snapshot.dungeon.gateId) : null;
     if (gate) this.game.changeState('Dungeon', { player: this.player, gate, snapshot });
     if (snapshot?.area === 'bossRoom') this.game.changeState('BossRoom', { player: this.player, snapshot });
@@ -791,7 +800,8 @@ export class MapState extends CombatState {
     this.player.resetMotion();
     this.drops.collectPermanent(this.player);
     this.sound('portalEnter');
-    if (this.game.run.bossDefeated && !StoryProgress.lastFight(this.game.run)) this.game.changeState('End', { result: 'win', player: this.player });
+    if (this.game.run.bossDefeated && WorldTrip.waits(this.game.run)) WorldTrip.begin(this.game, this.player);
+    else if (this.game.run.bossDefeated && !StoryProgress.lastFight(this.game.run)) this.game.changeState('End', { result: 'win', player: this.player });
     else this.game.changeState('BossRoom', { player: this.player });
   }
 

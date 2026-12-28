@@ -8,21 +8,40 @@ export class NoticeBanner {
     this.settings = settings;
     this.text = null;
     this.age = 0;
+    this.later = [];
+    this.waits = false;
+  }
+
+  queue(texts) {
+    const [first, ...later] = texts;
+    this.waits = false;
+    this.show(first);
+    this.later = later;
+    this.waits = true;
   }
 
   show(text) {
+    if (this.waits) {
+      this.later.push(text);
+      return;
+    }
     this.text = text;
     this.age = 0;
   }
 
   clear() {
+    this.waits = false;
+    this.later = [];
     this.text = null;
   }
 
   update(realDt) {
     if (!this.text) return;
     this.age += realDt;
-    if (this.age >= this.settings.duration) this.text = null;
+    if (this.age < this.settings.duration) return;
+    this.text = this.later.shift() ?? null;
+    this.waits = this.waits && this.text !== null;
+    this.age = 0;
   }
 
   opacity() {

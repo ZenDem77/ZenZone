@@ -11,6 +11,7 @@ import { BossRoomState } from './states/BossRoomState.js';
 import { DungeonState } from './states/DungeonState.js';
 import { EndingState } from './states/EndingState.js';
 import { EndState } from './states/EndState.js';
+import { CrossingState } from './states/CrossingState.js';
 import { SlotSelectState } from './states/SlotSelectState.js';
 import { SaveDetailState } from './states/SaveDetailState.js';
 import { MemoryState } from './states/MemoryState.js';
@@ -34,6 +35,7 @@ import { TouchMode } from './systems/TouchMode.js';
 import { TouchHud } from './ui/TouchHud.js';
 import { TurnPhone } from './ui/TurnPhone.js';
 import { OtherTab } from './ui/OtherTab.js';
+import { UpdateNotice } from './ui/UpdateNotice.js';
 import { LoadingScreen } from './ui/LoadingScreen.js';
 import { PortalDive } from './ui/PortalDive.js';
 import { UiSounds } from './ui/UiSounds.js';
@@ -92,6 +94,7 @@ export class Game {
     this.loading = new LoadingScreen();
     this.dive = new PortalDive();
     this.otherTab = new OtherTab();
+    this.updateNotice = new UpdateNotice();
     this.states = {
       Menu: new MenuState(this),
       ClassSelect: new ClassSelectState(this),
@@ -102,6 +105,7 @@ export class Game {
       BossRoom: new BossRoomState(this),
       Dungeon: new DungeonState(this),
       End: new EndState(this),
+      Crossing: new CrossingState(this),
       Ending: new EndingState(this),
       Memory: new MemoryState(this),
       Tutorial: new TutorialState(this),
@@ -265,6 +269,15 @@ export class Game {
     UiSounds.flush(this.audio);
   }
 
+  updateUpdateNotice() {
+    this.setPointer(this.updateNotice.isHovering(this.input.mouse));
+    const choice = this.updateNotice.choose(this.input);
+    this.input.endTick();
+    this.updatesThisSecond++;
+    if (choice) this.updateNotice.answer();
+    UiSounds.flush(this.audio);
+  }
+
   saveRun() {
     this.checkTab();
     if (this.otherTab.active) return false;
@@ -410,6 +423,11 @@ export class Game {
       this.updateOtherTab();
       return;
     }
+    this.updateNotice.banner.update(this.step);
+    if (this.updateNotice.active) {
+      this.updateUpdateNotice();
+      return;
+    }
     const stateBefore = this.currentState;
     const pausedBefore = Boolean(stateBefore.paused);
     this.runUpdate();
@@ -465,6 +483,8 @@ export class Game {
     Backdrop.render(ctx, this.currentState.backdrop ?? 'menu');
     this.currentState.render(ctx);
     if (TouchMode.on) this.touchHud.render(ctx, { ...this.touchLayout(), opacity: this.currentState.hudAlpha?.() ?? 1 });
+    if (!this.loading.active) this.updateNotice.banner.render(ctx);
+    if (this.updateNotice.active && !this.loading.active) this.updateNotice.render(ctx, this.input.mouse, this.tutorialProgress.simpleMode);
     if (this.otherTab.active && !this.loading.active) this.otherTab.render(ctx, this.input.mouse, this.tutorialProgress.simpleMode);
     if (updated) UiSounds.settleHover();
     if (this.loading.active) this.loading.render(ctx);

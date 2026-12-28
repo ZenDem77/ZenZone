@@ -202,8 +202,9 @@ test('gold focus starts anywhere the gold slash can reach', () => {
   assert.ok(!focus.inDanger(boss, playerAt(-radius / 2)));
 });
 
-const defeatZen = (classId = 'melee') => {
+const defeatZen = (classId = 'melee', difficulty = 3) => {
   const game = newRun(classId);
+  game.run.difficulty = difficulty;
   game.changeState('BossRoom', { player: game.run.player });
   const room = game.currentState;
   room.intro.finish(false);

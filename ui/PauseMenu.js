@@ -9,6 +9,7 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from './Button.js';
 import { SaveLabel } from './saves/SaveLabel.js';
 import { TextFit } from './TextFit.js';
+import { WorldName } from './WorldName.js';
 import { ThemePanel } from './ThemePanel.js';
 import { SettingsPanel } from './settings/SettingsPanel.js';
 
@@ -120,7 +121,7 @@ export class PauseMenu {
     const { path, level } = run.player;
     const lines = [
       SaveLabel.build({ classId: run.classId, classPath: path, level }),
-      `${run.difficultyName} · ${run.formattedPlaytime}`,
+      `${WorldName.line(run.difficulty, simple)} · ${run.formattedPlaytime}`,
     ];
     ClassLook.renderIcon(ctx, getClass(run.classId), path, x + hero.x, y + hero.y, hero.radius);
     ctx.textAlign = 'left';

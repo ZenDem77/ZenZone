@@ -81,6 +81,19 @@ test('leveling up reaches the target and loses no exp', () => {
   assert.equal(LevelPlanner.totalExp(player.inventory) + spentOnLevels(), before);
 });
 
+test('leveling up heals by the max HP it adds, and no more', () => {
+  const player = newRun().currentState.player;
+  player.inventory.add('core1', 5);
+  player.hp = player.maxHp - 10;
+  const { hp, maxHp } = player;
+  const target = LevelPlanner.highestReachable(player);
+  assert.ok(target > 2);
+  LevelSystem.levelUpWith(player, LevelPlanner.plan(player, target).materials);
+  assert.ok(player.maxHp > maxHp);
+  assert.ok(Math.abs(player.hp - hp - (player.maxHp - maxHp)) < 1e-6);
+  assert.ok(Math.abs(player.maxHp - player.hp - 10) < 1e-6);
+});
+
 test('checkpoints on Challenger and Apex follow the rules in config', () => {
   const levels = (difficulty, to) => Array.from({ length: to }, (_, index) => index + 1).filter((level) => CheckpointSystem.isCheckpointLevel(level, difficulty));
   assert.deepEqual(levels(2, 20), [3, 5, 8, 10, 13, 15, 18, 20]);
@@ -97,10 +110,10 @@ test('the seeded random repeats for the same seed', () => {
 
 test('enemy exp follows the difficulty multiplier', () => {
   const spawns = new SpawnSystem({ width: 4000, height: 3000 }, null);
-  const expected = [2, 2, 1.5];
+  const expected = [2, 2, 0.3];
   CONFIG.difficulty.levels.forEach((settings, index) => {
     spawns.setDifficulty(settings, index + 1);
     const enemy = spawns.createEnemy('elite', { x: 0, y: 0 }, 11);
-    assert.equal(enemy.exp, ENEMY_TIERS.elite.exp * 2 * expected[index]);
+    assert.ok(Math.abs(enemy.exp - ENEMY_TIERS.elite.exp * 2 * expected[index]) < 1e-9);
   });
 });

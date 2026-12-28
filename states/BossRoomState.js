@@ -1,4 +1,5 @@
 import { CombatState } from './CombatState.js';
+import { WorldTrip } from '../systems/WorldTrip.js';
 import { CONFIG } from '../data/config.js';
 import { LOADING_TEXT } from '../data/loading.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
@@ -519,7 +520,7 @@ export class BossRoomState extends CombatState {
     this.stopSound('charge');
     this.player.resetMotion();
     this.game.setPointer(false);
-    this.outro.start(enemy, this.crystalGained, this.boss.peaceful);
+    this.outro.start(enemy, this.crystalGained, this.boss.peaceful || WorldTrip.waits(this.game.run));
   }
 
   openGate() {
@@ -528,6 +529,10 @@ export class BossRoomState extends CombatState {
   }
 
   onOutroFinished() {
+    if (WorldTrip.waits(this.game.run)) {
+      WorldTrip.begin(this.game, this.player, this.crystalGained);
+      return;
+    }
     if (this.outro.leadsOn) {
       this.startEnding({ scenes: REMATCH_SCENES, armed: true });
       return;

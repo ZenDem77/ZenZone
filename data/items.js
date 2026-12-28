@@ -49,8 +49,8 @@ export const UPGRADE_CRYSTAL = {
   exp: 0,
   stackLimit: 99,
   permanent: true,
-  drop: { tier: 'legend', chance: 0.2, guaranteedAt: 7 },
-  lines: ['Legends drop one now and then.', 'It never vanishes from the ground.'],
+  drop: { tier: 'legend', difficulties: { 2: { chance: 0.1, guaranteedAt: 10 }, 3: { chance: 0.1, guaranteedAt: 8 } } },
+  lines: ['Legends past the first world drop one now and then.', 'It never vanishes from the ground.'],
   hint: 'Spend it on the Class page',
 };
 

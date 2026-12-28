@@ -7,6 +7,10 @@ export class AppUpdates {
     this.registration = null;
     this.switching = false;
     this.replaced = false;
+    this.found = null;
+    this.told = null;
+    this.offered = null;
+    this.waited = 0;
   }
 
   static get released() {
@@ -34,6 +38,7 @@ export class AppUpdates {
       if (!document.hidden) this.look();
     });
     setInterval(() => this.look(), CONFIG.updates.lookEvery * 1000);
+    this.apply();
     setInterval(() => this.apply(), CONFIG.updates.applyEvery * 1000);
   }
 
@@ -45,15 +50,52 @@ export class AppUpdates {
     this.registration.update().catch(() => {});
   }
 
+  tell() {
+    const { waiting } = this.registration;
+    const { game } = this;
+    if (!waiting || !game?.run || this.told === waiting || game.currentState.cinematic || game.currentState.paused) return;
+    this.told = waiting;
+    game.updateNotice.tell(game.tutorialProgress.simpleMode);
+  }
+
+  install() {
+    this.switching = true;
+    this.waited = 0;
+    this.registration.waiting?.postMessage('switch');
+  }
+
+  hold(installing) {
+    const { updateNotice } = this.game;
+    if (this.found !== installing) {
+      this.found = installing;
+      this.waited = 0;
+    }
+    this.waited += CONFIG.updates.applyEvery;
+    if (this.waited > CONFIG.updates.holdFor) updateNotice.close();
+    else if (!updateNotice.active) updateNotice.show('loading');
+  }
+
   apply() {
+    this.tell();
     if (!this.safe) return;
-    if (this.replaced) {
+    const { updateNotice } = this.game;
+    const { installing, waiting } = this.registration;
+    if (this.switching) this.waited += CONFIG.updates.applyEvery;
+    if (this.replaced || (this.switching && this.waited > CONFIG.updates.switchFor)) {
       this.replaced = false;
+      this.switching = false;
       location.reload();
       return;
     }
-    if (this.switching || !this.registration.waiting) return;
-    this.switching = true;
-    this.registration.waiting.postMessage('switch');
+    if (this.switching) return;
+    if (waiting) {
+      if (this.offered === waiting && updateNotice.active) return;
+      this.offered = waiting;
+      updateNotice.offer(() => this.install());
+    } else if (installing && navigator.serviceWorker?.controller) {
+      this.hold(installing);
+    } else if (updateNotice.active) {
+      updateNotice.close();
+    }
   }
 }

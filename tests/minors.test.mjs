@@ -11,7 +11,6 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 import { PathText } from '../ui/character/PathText.js';
 
-const { guaranteedAt } = UPGRADE_CRYSTAL.drop;
 
 const arena = (classId, path = [], rank = 0, level = 100) => {
   const game = newRun(classId);
@@ -38,20 +37,33 @@ const withRandom = (value, action) => {
 
 const penta = (player) => player.inventory.count(UPGRADE_CRYSTAL.id);
 
-test('only legends drop a Penta Crystal, by chance or on a guaranteed kill', () => {
+test('only Legends on Challenger and Apex drop a Penta Crystal, by chance or on a guaranteed kill', () => {
   const { game, state } = arena('melee');
   const roll = (tierId) => state.drops.rollCrystal({ tierId, x: 0, y: 0 }, game.run);
-  withRandom(0, () => {
-    assert.equal(roll('elite'), false);
-    assert.equal(roll('legend'), true);
-  });
-  withRandom(UPGRADE_CRYSTAL.drop.chance, () => {
-    for (let round = 0; round < 2; round++) {
-      for (let kill = 1; kill < guaranteedAt; kill++) assert.equal(roll('legend'), false);
+  for (const [difficulty, guaranteedAt] of [[2, 10], [3, 8]]) {
+    game.run.difficulty = difficulty;
+    state.drops.clear();
+    withRandom(0.099, () => {
+      assert.equal(roll('elite'), false);
       assert.equal(roll('legend'), true);
-    }
+    });
+    withRandom(0.1, () => {
+      for (let round = 0; round < 2; round++) {
+        for (let kill = 1; kill < guaranteedAt; kill++) assert.equal(roll('legend'), false);
+        assert.equal(roll('legend'), true);
+      }
+    });
+    assert.equal(state.drops.drops.length, 3);
+  }
+});
+
+test('Legends on Casual never drop a Penta Crystal and do not count toward one', () => {
+  const { game, state } = arena('melee');
+  game.run.difficulty = 1;
+  withRandom(0, () => {
+    for (let kill = 0; kill < 30; kill++) assert.equal(state.drops.rollCrystal({ tierId: 'legend', x: 0, y: 0 }, game.run), false);
   });
-  assert.equal(state.drops.drops.length, 3);
+  assert.equal(game.run.legendsSinceCrystal, 0);
 });
 
 test('a Penta Crystal never expires, survives a full floor and a saved moment', () => {

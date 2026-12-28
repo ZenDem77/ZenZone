@@ -433,8 +433,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Minor upgrades', simple: 'Small upgrades' },
         text: {
-          standard: 'Legends sometimes drop a [[Penta Crystal]]. Spend one on the Class page to learn the next [[minor upgrade]], which improves your [[passive]], [[heavy attack]] or [[class skill]].',
-          simple: 'Legends sometimes drop a [[Penta Crystal]]. Use it in your book for a small boost.',
+          standard: 'From {challengerName} on, Legends sometimes drop a [[Penta Crystal]]. Spend one on the Class page to learn the next [[minor upgrade]], which improves your [[passive]], [[heavy attack]] or [[class skill]].',
+          simple: 'From {challengerName} on, Legends can drop a [[Penta Crystal]]. Use it in your book for a small boost.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -524,8 +524,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'The fight', simple: 'The fight' },
         text: {
-          standard: '{bossName} uses every attack color, so watch for red and gold [[cue rings|cue ring]] and keep a [[dash]] ready. {bossName} returns every time you enter. After a win, walking in opens the Victory screen, where you can fight again or move up a [[difficulty]].',
-          simple: 'The boss uses every attack color. Win to move up.',
+          standard: '{bossName} uses every attack color, so watch for red and gold [[cue rings|cue ring]] and keep a [[dash]] ready. {bossName} returns every time you enter. In the first two worlds, a win takes you to the next [[difficulty]] for good. In the last one you can fight again.',
+          simple: 'The boss uses every attack color. Win to go to the next world.',
         },
         keys: [],
         scene: 'bossRoom',

@@ -1,3 +1,4 @@
+import { CROSSING_SOUNDS } from './crossing.js';
 import { BOSS_LOOPS, BOSS_SOUNDS } from './bossSounds.js';
 import { COMPANION_SOUNDS } from './companionSounds.js';
 import { STORY_SOUNDS } from './storySounds.js';
@@ -54,6 +55,7 @@ export const SOUNDS = {
   ...MAGE_SOUNDS,
   ...KATANA_SOUNDS,
   ...REAPER_SOUNDS,
+  ...CROSSING_SOUNDS,
   ...BEAST_SCENE_SOUNDS,
   ...MAGE_SCENE_SOUNDS,
   uiHover: { gain: 2.2, ...UI, yields: 0.12, gap: 0.05, vary: { pitch: 0.02, gain: 0.1 }, tones: [{ ...WOOD, from: NOTE.A5, decay: 0.025, peak: 0.045 }] },

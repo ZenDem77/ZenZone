@@ -45,8 +45,10 @@ export class DropSystem {
   }
 
   rollCrystal(enemy, run) {
-    const { tier, chance, guaranteedAt } = UPGRADE_CRYSTAL.drop;
-    if (enemy.tierId !== tier) return false;
+    const { tier, difficulties } = UPGRADE_CRYSTAL.drop;
+    const odds = difficulties[run.difficulty];
+    if (enemy.tierId !== tier || !odds) return false;
+    const { chance, guaranteedAt } = odds;
     run.legendsSinceCrystal++;
     if (run.legendsSinceCrystal < guaranteedAt && Math.random() >= chance) return false;
     run.legendsSinceCrystal = 0;

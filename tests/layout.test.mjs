@@ -24,12 +24,6 @@ test('every end screen sits in the middle with its buttons inside the panel', ()
         game.render();
       };
       check();
-      if (params.result === 'win' && difficulty < 3) {
-        state.showWarning();
-        check();
-        state.hideWarning();
-        check();
-      }
     }
   }
 });

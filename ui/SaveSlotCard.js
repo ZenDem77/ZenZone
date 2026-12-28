@@ -12,6 +12,7 @@ import { CompanionLog } from '../world/CompanionLog.js';
 import { SaveLabel } from './saves/SaveLabel.js';
 import { SealRenderer } from './saves/SealRenderer.js';
 import { TextFit } from './TextFit.js';
+import { WorldName } from './WorldName.js';
 import { ThemePanel } from './ThemePanel.js';
 import { UiSounds } from './UiSounds.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
@@ -121,7 +122,7 @@ export class SaveSlotCard {
     ctx.fillStyle = theme.accent;
     TextFit.fillLine(ctx, SaveLabel.build(data), textX, build.y, textWidth, build.size, { bold: true });
     ctx.fillStyle = theme.textMuted;
-    [Run.difficultyName(data.difficulty), SaveLabel.place(data, simple), Run.formatTime(data.playtime)].forEach((line, index) => {
+    [WorldName.line(data.difficulty, simple), SaveLabel.place(data, simple), Run.formatTime(data.playtime)].forEach((line, index) => {
       TextFit.fillLine(ctx, line, textX, detail.rows[index], textWidth, detail.size);
     });
     this.renderKeepsakes(ctx);

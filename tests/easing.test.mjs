@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TIERS } from '../data/enemies.js';
-import { newRun } from './helpers/headless.mjs';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
+import { DungeonSpawner } from '../systems/DungeonSpawner.js';
 import { SpawnSystem } from '../systems/SpawnSystem.js';
+import { StatSystem } from '../systems/StatSystem.js';
 
 const APEX = 3;
 const spawnerAt = (playerLevel, difficulty = APEX) => {
@@ -19,24 +20,32 @@ const levels = (spawner, tierId) => {
 };
 const at = { x: 0, y: 0 };
 
-test('below level 65 new Apex enemies come from the low end of their ranges', () => {
-  assert.deepEqual(levels(spawnerAt(50), 'common'), [40, 53]);
-  assert.deepEqual(levels(spawnerAt(52), 'common'), [42, 55]);
-  assert.deepEqual(levels(spawnerAt(52), 'elite'), [60, 65]);
-  assert.deepEqual(levels(spawnerAt(64), 'elite'), [64, 65]);
-  assert.deepEqual(levels(spawnerAt(52), 'legend'), [80, 100]);
-  const { levelRanges } = CONFIG.difficulty.levels[APEX - 1];
-  for (let player = 50; player < 65; player++) {
-    for (const [tierId, [min, max]] of Object.entries(levelRanges)) {
-      const [low, high] = levels(spawnerAt(player), tierId);
-      assert.ok(low >= min && high <= max, `${tierId} at ${player}`);
-    }
+test('Commons and Elites on Apex stay close to the player at every level', () => {
+  for (let player = 50; player <= 100; player++) {
+    const spawner = spawnerAt(player);
+    assert.deepEqual(levels(spawner, 'common'), [Math.min(80, player - 4), Math.min(80, player)], `commons at ${player}`);
+    assert.deepEqual(levels(spawner, 'elite'), [Math.min(90, player - 1), Math.min(90, player + 3)], `elites at ${player}`);
+    assert.deepEqual(levels(spawner, 'legend'), [Math.max(80, player), 100], `legends at ${player}`);
   }
 });
 
-test('from level 65 the full Apex ranges are back', () => {
-  assert.deepEqual(levels(spawnerAt(65), 'common'), [55, 60]);
-  assert.deepEqual(levels(spawnerAt(65), 'elite'), [65, 80]);
+test('Apex map Legends hit half as hard, and Legends in dungeons do not change', () => {
+  const full = StatSystem.enemyStats('legend', 90, APEX);
+  const legend = spawnerAt(90).createEnemy('legend', at, 90);
+  assert.ok(Math.abs(legend.damageValue / full.damage - 0.5) < 1e-9);
+  assert.equal(legend.maxHp, full.hp);
+  const run = { difficulty: APEX, settings: CONFIG.difficulty.levels[APEX - 1] };
+  assert.ok(Math.abs(DungeonSpawner.create('legend', at, 90, run).damageValue - full.damage) < 1e-9);
+});
+
+test('the Apex map gives a fifth of the exp, less than the same enemy in a dungeon', () => {
+  const settings = CONFIG.difficulty.levels[APEX - 1];
+  const run = { difficulty: APEX, settings };
+  for (const tierId of ['common', 'elite', 'legend']) {
+    const { exp } = spawnerAt(70).createEnemy(tierId, at, 80);
+    assert.ok(Math.abs(exp - StatSystem.killExp(ENEMY_TIERS[tierId], 80, settings) * 0.2) < 1e-6);
+    assert.ok(exp < DungeonSpawner.expFor(tierId, 80, run) / 2);
+  }
 });
 
 test('commons and elites are a little weaker below level 65, on Apex only', () => {
@@ -61,26 +70,4 @@ test('a saved elite keeps the strength it had, whatever level the player is now'
     assert.equal(loaded.maxHp, enemy.maxHp);
     assert.equal(loaded.hp, enemy.hp);
   }
-});
-
-test('the screen before Apex warns at every level, even at the Challenger cap', () => {
-  const game = newRun();
-  game.run.keepsakes.push('matt');
-  for (const simpleMode of [false, true]) {
-    for (const level of [40, 50]) {
-      game.run.difficulty = 2;
-      game.run.player.level = level;
-      game.tutorialProgress.simpleMode = simpleMode;
-      game.changeState('End', { result: 'win', player: game.run.player });
-      const state = game.currentState;
-      state.showWarning();
-      const { lines, ready } = state.apexWarning();
-      assert.equal(lines.length, 3);
-      assert.doesNotMatch([...lines, ready].join(' '), /[{}]|undefined|You are ready/);
-      assert.match(ready, /65/);
-      game.render();
-    }
-  }
-  game.run.difficulty = 1;
-  assert.equal(game.currentState.apexWarning(), null);
 });

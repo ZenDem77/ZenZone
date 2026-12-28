@@ -138,7 +138,19 @@ export default async (page) => {
   await scene('50-defeat', () => { window.play(); window.game.run.player.hp = 0; for (let i = 0; i < 600 && window.game.currentStateName !== 'End'; i++) window.game.update(); window.step(0.6); });
   await scene('51-victory', () => { const { player } = window.play(); window.game.changeState('End', { player, result: 'win' }); window.step(2); });
   await scene('52-other-tab', () => { window.play(); window.game.saveRun(); localStorage.setItem('zenzone.open.1', 'another'); window.game.checkTab(); window.step(0.1); });
-  await scene('60-tutorial', () => { window.game.otherTab.close(); window.game.run = null; window.game.changeState('Menu'); window.game.startTutorial(); window.step(2); });
+  await scene('53-update', () => { window.game.otherTab.close(); window.game.run = null; window.game.changeState('Menu'); window.game.updateNotice.offer(() => {}); window.step(1); });
+  for (const [name, from, seconds] of [['54-trip', 1, 2.3], ['55-trip-title', 2, 7]]) {
+    await scene(name, new Function(`
+      window.game.updateNotice.close();
+      window.play();
+      const { game } = window;
+      game.run.difficulty = ${from};
+      game.changeState('Crossing', { player: game.run.player, crystalGained: true });
+      window.step(${seconds});
+    `));
+  }
+  await scene('56-arrival', () => { window.step(2.2); });
+  await scene('60-tutorial', () => { window.game.updateNotice.close(); window.game.run = null; window.game.changeState('Menu'); window.game.startTutorial(); window.step(2); });
   await scene('61-glossary', () => { window.game.currentState.hub.showPage('glossary'); window.step(0.3); });
   await scene('62-lesson', () => { window.game.changeState('Tutorial', { lessonId: 'defend', classId: 'melee' }); window.step(2); });
   await scene('63-lesson-levels', () => { window.game.changeState('Tutorial', { lessonId: 'levels', classId: 'melee' }); window.step(2); });

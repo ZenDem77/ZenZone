@@ -35,6 +35,7 @@ export class LevelSystem {
     const result = LevelPlanner.outcome(player, materials);
     if (result.level <= player.level) return 0;
     const startLevel = player.level;
+    const { maxHp } = player;
     Object.entries(materials).forEach(([id, count]) => player.inventory.remove(id, count));
     Object.entries(result.refund).forEach(([id, count]) => player.inventory.add(id, count));
     while (player.level < result.level) {
@@ -42,6 +43,7 @@ export class LevelSystem {
       player.levelProgress = player.level === result.level ? result.progress : 0;
       CheckpointSystem.levelReached(player);
     }
+    player.heal(Math.max(0, player.maxHp - maxHp));
     return player.level - startLevel;
   }
 
