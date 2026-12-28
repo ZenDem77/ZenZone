@@ -43,6 +43,7 @@ import { StatusSystem } from '../systems/StatusSystem.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 import { PlayerSoulDeath } from '../effects/PlayerSoulDeath.js';
+import { PoisonBubbles } from '../effects/PoisonBubbles.js';
 import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { UltimateCinematic } from '../cinematics/ultimates/UltimateCinematic.js';
 import { Companion } from '../entities/Companion.js';
@@ -306,6 +307,7 @@ export class CombatState extends State {
 
   exit() {
     this.ultimateScene?.leave?.();
+    this.storyScene?.leave?.();
   }
 
   endUltimate() {
@@ -344,6 +346,7 @@ export class CombatState extends State {
   }
 
   resetCombat() {
+    this.player.poison.clear();
     this.sceneChanges = SceneMode.changes;
     this.paused = false;
     this.projectiles = [];
@@ -395,9 +398,10 @@ export class CombatState extends State {
     this.handleHudInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
     if (TouchMode.on) this.pickByTap(input, aimPoint);
-    this.water.update(dt, [this.player, ...this.nearEnemies()], this);
+    this.water.update(dt, [this.player, ...this.nearEnemies().filter(({ swims }) => !swims)], this);
     this.skillCluster.notePresses(input.play, this.player);
     this.player.update(dt, clock, input.play, aimPoint, this);
+    this.player.poison.update(this.player, clock);
     this.reachIndicator.update(dt, this.player, clock);
     this.footsteps.update(this, this.player, clock);
     this.updateEnemies(dt, clock);
@@ -1036,7 +1040,7 @@ export class CombatState extends State {
         if (Math.abs(dx) >= a.radius + b.radius || Math.abs(dy) >= a.radius + b.radius) continue;
         const distance = Math.hypot(dx, dy);
         const overlap = a.radius + b.radius - distance;
-        if (overlap <= 0 || a.intangible || b.intangible || distance === 0) continue;
+        if (overlap <= 0 || a.intangible || b.intangible || a.swims || b.swims || distance === 0) continue;
         const pushX = (dx / distance) * (overlap / 2);
         const pushY = (dy / distance) * (overlap / 2);
         a.x -= pushX;
@@ -1059,6 +1063,10 @@ export class CombatState extends State {
       const distance = Math.hypot(dx, dy);
       const minDistance = player.radius + enemy.radius;
       if (distance >= minDistance) continue;
+      if (enemy.swims) {
+        enemy.makeRoom(player, minDistance);
+        continue;
+      }
       const nx = distance === 0 ? 1 : dx / distance;
       const ny = distance === 0 ? 0 : dy / distance;
       player.x += nx * (minDistance - distance);
@@ -1087,8 +1095,9 @@ export class CombatState extends State {
   render(ctx) {
     const { clock } = this.game;
     const scene = this.ultimateScene;
-    if (scene?.covers) {
-      scene.renderCover(ctx);
+    const cover = [scene, this.storyScene].find((entry) => entry?.covers);
+    if (cover) {
+      cover.renderCover(ctx);
       this.renderFadingHud(ctx, clock);
       if (this.paused) this.renderPaused(ctx);
       return;
@@ -1105,7 +1114,7 @@ export class CombatState extends State {
     const dim = this.dimAmount(clock);
     const backdropDim = Math.max(0, this.cueFocus.opacity - dim);
     if (backdropDim > 0) this.renderDim(ctx, backdropDim);
-    this.water.render(ctx, this.dying ? enemies : [this.player, ...enemies]);
+    this.water.render(ctx, [...(this.dying ? [] : [this.player]), ...enemies.filter(({ swims }) => !swims)]);
     this.deathEffects.renderGround(ctx);
     this.drops.render(ctx, view);
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
@@ -1167,7 +1176,7 @@ export class CombatState extends State {
 
   renderEnemy(ctx, enemy, clock) {
     enemy.render(ctx, clock);
-    this.water.renderOver(ctx, enemy);
+    if (!enemy.swims) this.water.renderOver(ctx, enemy);
   }
 
   renderPlayer(ctx, clock) {
@@ -1178,6 +1187,7 @@ export class CombatState extends State {
     this.player.render(ctx, clock);
     ctx.restore();
     this.water.renderOver(ctx, this.player);
+    if (this.player.poison.doses > 0) PoisonBubbles.render(ctx, this.player, clock);
   }
 
   renderFeedback(ctx, clock) {
@@ -1206,9 +1216,14 @@ export class CombatState extends State {
     ctx.restore();
   }
 
+  renderBarSections(ctx) {
+    if (this.player.poison.doses > 0) PoisonBubbles.tint(ctx, this.healthBar, this.player);
+    this.spilledBar.render(ctx, this.healthBar, this.player);
+  }
+
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
-    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player), () => this.spilledBar.render(ctx, this.healthBar, this.player));
+    this.healthBar.render(ctx, this.player.hp / this.player.maxHp, StatSystem.hpText(this.player), () => this.renderBarSections(ctx));
     this.shieldOutline.render(ctx);
     const bar = this.healthBar;
     this.levelBadge.render(ctx, this.player.level, bar.centerX - bar.width / 2 - CONFIG.hud.levelBadge.gap, bar.y + bar.height / 2);

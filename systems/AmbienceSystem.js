@@ -25,6 +25,7 @@ export class AmbienceSystem {
       this.addEmitters(wanted, state, player);
       const wading = state.water.wading(player);
       if (wading > 0) wanted.wading = { level: wading };
+      this.addLair(wanted, state, player);
       const held = player.heldSound(clock);
       if (held) wanted[held.name] = { level: held.level };
       this.playDetails(realDt, area, state, player);
@@ -52,6 +53,12 @@ export class AmbienceSystem {
     const level = Math.max(floor, AmbienceSystem.closeness(nearest.distance, range));
     if (level > 0) wanted[name] = { level, at: nearest.source };
     return level;
+  }
+
+  addLair(wanted, { lair }, player) {
+    if (!lair) return;
+    ['pondLap', 'riverFlow', 'wading'].filter((name) => wanted[name]).forEach((name) => { wanted[name].level *= 1 - lair.hush; });
+    lair.beds(player).forEach(({ name, level, at }) => { wanted[name] = { level, at }; });
   }
 
   addEmitters(wanted, state, player) {
@@ -83,6 +90,7 @@ export class AmbienceSystem {
   }
 
   playDetails(realDt, area, state, player) {
+    if (state.lair?.omens.silent) return;
     for (const { sound, every, distance, calmOnly } of area.details) {
       if (!this.due(sound, every, realDt) || (calmOnly && !this.isCalm(state))) continue;
       const angle = Math.random() * Math.PI * 2;

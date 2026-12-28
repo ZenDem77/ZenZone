@@ -27,6 +27,9 @@ import { SpawnSystem } from '../systems/SpawnSystem.js';
 import { BossEntrance } from '../world/BossEntrance.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { PathHint } from '../systems/PathHint.js';
+import { KiyoSystem } from '../systems/KiyoSystem.js';
+import { PathfindingSystem } from '../systems/PathfindingSystem.js';
+import { FirstSight } from '../cinematics/kiyo/FirstSight.js';
 import { WorldTrip } from '../systems/WorldTrip.js';
 import { WorldName } from '../ui/WorldName.js';
 import { CROSSING } from '../data/crossing.js';
@@ -42,6 +45,7 @@ import { WORLD_MAP_TEXT } from '../data/worldmap.js';
 import { TouchWords } from '../tutorial/TouchWords.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { WaypointRenderer } from '../render/WaypointRenderer.js';
+import { BossPanel } from '../ui/BossPanel.js';
 import { Minimap } from '../ui/Minimap.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { WorldMap } from '../ui/WorldMap.js';
@@ -78,6 +82,8 @@ export class MapState extends CombatState {
     this.talk = new TalkCard();
     this.quests = null;
     this.errand = null;
+    this.lair = null;
+    this.bossPanel = new BossPanel();
     this.whistle = new WhistleSystem();
     this.campfire = null;
     this.charm = null;
@@ -96,8 +102,20 @@ export class MapState extends CombatState {
     this.observesGuide = true;
   }
 
+  exit() {
+    super.exit();
+    this.lair?.deep.free();
+  }
+
+  settleLair(den) {
+    this.map.shunned = this.lair.fear.strips;
+    this.pathfinding = new PathfindingSystem(this.map.forOutsiders);
+    Object.assign(den, { stirs: () => this.lair.stirs, renderDeep: (ctx, view) => this.lair.renderDeep(ctx, view, this), tossed: (pad) => this.lair.storm.tossed(pad) });
+  }
+
   loadArea(area) {
     if (this.area === area) return;
+    this.lair?.deep.free();
     this.area = area;
     const landscape = area.landscape ? new Landscape(area) : null;
     super.loadArea({ ...area, landscape, obstacles: TerrainLayout.obstacles(area, landscape) });
@@ -108,6 +126,9 @@ export class MapState extends CombatState {
     this.wildlife = landscape ? new WildlifeSystem(this.map, this.water) : null;
     this.weather = landscape ? new WeatherSystem(this.map, landscape.weather) : null;
     this.weatherView = landscape ? new WeatherRenderer(this.weather) : null;
+    const den = this.water.ponds.find(({ lair }) => lair);
+    this.lair = den ? new KiyoSystem(den, this.map) : null;
+    if (den) this.settleLair(den);
     this.biome = null;
     this.worldReady = false;
   }
@@ -208,6 +229,15 @@ export class MapState extends CombatState {
     const { pins } = this.game.run.discoveries;
     if (point) pins[this.area.id] = point;
     else delete pins[this.area.id];
+  }
+
+  get boss() {
+    return this.lair?.head ?? null;
+  }
+
+  resetCombat() {
+    this.lair?.clear(this);
+    super.resetCombat();
   }
 
   isFighting() {
@@ -509,7 +539,16 @@ export class MapState extends CombatState {
   }
 
   weatherBeds(player) {
-    return this.weather?.beds(player) ?? [];
+    const loudness = this.lair?.omens.loudness ?? 1;
+    return (this.weather?.beds(player) ?? []).map((bed) => ({ ...bed, level: bed.level * loudness }));
+  }
+
+  dread() {
+    return this.lair?.dread(this.player) ?? null;
+  }
+
+  renderScreenTint(ctx) {
+    this.lair?.lens.render(ctx);
   }
 
   updateBiome() {
@@ -557,6 +596,7 @@ export class MapState extends CombatState {
       if (!this.cinematic) this.chapterCard.update(realDt);
       this.wildlife?.update(realDt, this);
       this.weather?.update(realDt);
+      this.lair?.updateRealtime(realDt, this);
     }
     super.updateRealtime(realDt);
   }
@@ -571,6 +611,7 @@ export class MapState extends CombatState {
   }
 
   renderSkyLife(ctx) {
+    this.lair?.renderFront(ctx, this.camera.visibleBounds(), this);
     this.wildlife?.renderSky(ctx, this.camera.visibleBounds());
     this.waypointMarkers().filter((marker) => this.isOnScreen(marker)).forEach((marker) => WaypointRenderer.render(ctx, marker, this.map.visuals.time));
     this.weatherView?.render(ctx, this.camera.visibleBounds(), this.cueFocus.amount);
@@ -601,6 +642,7 @@ export class MapState extends CombatState {
     this.spawner.setDifficulty(settings, this.game.run.difficulty);
     this.game.run.gates.enterArea(this.area.id, this.game.run.difficulty);
     this.gates.reset();
+    this.lair?.reset(this);
     this.quests = this.settlements ? new QuestSystem(this.game.run) : null;
     this.quests?.reset();
     this.subtitle.clear();
@@ -704,7 +746,7 @@ export class MapState extends CombatState {
   snapshotWorld() {
     return {
       area: this.area.id,
-      enemies: this.enemies.filter((enemy) => enemy.alive && !enemy.quest).map(SnapshotSystem.captureEnemy),
+      enemies: this.enemies.filter((enemy) => enemy.alive && !enemy.quest && !enemy.swims).map(SnapshotSystem.captureEnemy),
       pending: this.spawner.snapshotPending(),
       ...(this.camps ? { camps: this.camps.snapshot() } : {}),
       drops: this.drops.drops.filter((drop) => drop.alive).map(SnapshotSystem.captureDrop),
@@ -712,7 +754,7 @@ export class MapState extends CombatState {
   }
 
   snapshot(player = this.player, atEntrance = false) {
-    const position = atEntrance ? this.entrance.exitPoint : player;
+    const position = atEntrance ? this.entrance.exitPoint : this.boss ? this.lair.nearestShore(player) : player;
     return { area: 'map', player: SnapshotSystem.capturePlayer(player, this.game.clock, position), map: this.snapshotWorld() };
   }
 
@@ -737,6 +779,10 @@ export class MapState extends CombatState {
 
   updateStory(dt) {
     const { run } = this.game;
+    if (this.lair?.waitsToBeSeen(this)) {
+      this.playScene(new FirstSight(this, this.lair));
+      return;
+    }
     if (this.quests && StoryProgress.doorOpensAtGate(run) && !this.isFighting()) {
       this.recallDoor();
       return;
@@ -777,6 +823,7 @@ export class MapState extends CombatState {
     if (this.campfire?.gone) this.campfire = null;
     this.updateStory(dt);
     if (this.storyScene || this.game.currentState !== this) return;
+    this.lair?.update(dt, this);
     if (this.quests) this.hintAtStory(dt);
     this.spots.update();
     this.spawner.update(dt, this.player, this.enemies);
@@ -837,6 +884,7 @@ export class MapState extends CombatState {
       mouse: this.game.input.mouse,
     }));
     this.renderQuestPanel(ctx);
+    if (this.boss) this.bossPanel.render(ctx, this.boss);
   }
 
   renderQuestPanel(ctx) {
@@ -915,6 +963,7 @@ export class MapState extends CombatState {
   }
 
   renderArea(ctx, clock) {
+    this.lair?.render(ctx, this.camera.visibleBounds(), this);
     if (this.camps) {
       const { visuals } = this.map;
       const view = this.camera.visibleBounds();

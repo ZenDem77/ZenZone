@@ -61,7 +61,7 @@ export class CasterPlayer extends EvadePlayer {
   }
 
   strikeCircle(point, radius, hit, clock, world, onHit = null) {
-    const near = world.enemies.filter((enemy) => enemy.alive && Math.hypot(enemy.x - point.x, enemy.y - point.y) < radius + enemy.radius);
+    const near = world.enemies.filter((enemy) => enemy.alive && CombatSystem.circlesOverlap({ x: point.x, y: point.y, radius }, enemy));
     return near.filter((enemy) => {
       const { outcome } = CombatSystem.resolveHit(this, enemy, { ...(typeof hit === 'function' ? hit(enemy) : hit), clock, world, direction: CombatSystem.directionBetween(point, enemy) });
       if (outcome === 'hit' && enemy.alive) onHit?.(enemy);

@@ -1,5 +1,6 @@
 export class WoundSystem {
   static open(enemy, lasts) {
+    if (enemy.isBody) return;
     enemy.wound = { until: enemy.time + lasts, lasts };
   }
 

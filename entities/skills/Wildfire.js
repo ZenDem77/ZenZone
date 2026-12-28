@@ -52,7 +52,7 @@ export class Wildfire extends ClassSkill {
   }
 
   within(world, reach) {
-    return world.enemies.filter((enemy) => enemy.alive && this.distanceTo(enemy) < reach + enemy.radius);
+    return world.enemies.filter((enemy) => enemy.alive && CombatSystem.anyPart(enemy, (part) => this.distanceTo(part) < reach + part.radius));
   }
 
   update(dt, clock, world) {

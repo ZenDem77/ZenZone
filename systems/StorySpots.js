@@ -32,6 +32,13 @@ export class StorySpots {
     return [...fires, ...night];
   }
 
+  get momentOnScreen() {
+    const { world } = this;
+    if (!world.quests) return false;
+    const { company } = world.quests.kinds.escort;
+    return [...StorySpots.open(world.game.run), ...(company ? [company] : [])].some((spot) => world.isOnScreen(spot));
+  }
+
   open(input) {
     const { near, world } = this;
     if (!near || !input.wasPressed(RESIDENT_RULES.key) || world.isFighting()) return false;

@@ -60,7 +60,7 @@ export class Drink {
 
   victims(world) {
     const { x, y } = this.center;
-    return world.enemies.filter((enemy) => enemy.alive && Math.hypot(enemy.x - x, enemy.y - y) < this.area + enemy.radius);
+    return world.enemies.filter((enemy) => enemy.alive && CombatSystem.circlesOverlap({ x, y, radius: this.area }, enemy));
   }
 
   cut(clock, world) {
@@ -70,7 +70,7 @@ export class Drink {
     const angle = this.turn + done * GOLDEN;
     this.done++;
     const enemies = this.victims(world);
-    const main = enemies.includes(this.target) ? this.target : enemies[0];
+    const main = enemies.includes(this.target) ? this.target : CombatSystem.leaders(enemies)[0];
     world.sound('drinkCut', { at: this.spot, pitch: 1 + done * cut.pitch });
     ReaperArt.drinkCut(this, enemies, angle, last, world);
     const wounded = enemies.some((enemy) => WoundSystem.isOpen(enemy));

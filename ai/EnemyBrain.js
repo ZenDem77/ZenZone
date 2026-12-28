@@ -365,7 +365,7 @@ export class EnemyBrain {
   keepSpacing(world) {
     const { enemy } = this;
     for (const other of world.enemies) {
-      if (other === enemy || !other.alive) continue;
+      if (other === enemy || !other.alive || other.swims) continue;
       const dx = enemy.x - other.x;
       const dy = enemy.y - other.y;
       const distance = Math.hypot(dx, dy);

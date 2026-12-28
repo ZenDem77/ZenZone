@@ -14,6 +14,7 @@ export class StatusSystem {
       ...(player.title?.statuses(clock) ?? []),
       player.totem?.status(clock, world),
       StatusSystem.stun(player, clock),
+      player.poison.status(clock),
       StatusSystem.wading(player, world),
       StatusSystem.chilled(player, world),
     ];
@@ -48,7 +49,7 @@ export class StatusSystem {
   }
 
   static wading(player, world) {
-    if (!world?.water?.inWater(player)) return null;
+    if (!world?.water?.inWater(player) || player.title?.waterEase() >= 1) return null;
     return { id: 'wading', values: { slowPct: StatusSystem.percent(1 - world.water.settings.waterSpeedMultiplier) } };
   }
 }

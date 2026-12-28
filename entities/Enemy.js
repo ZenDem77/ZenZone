@@ -60,6 +60,7 @@ export class Enemy {
     this.provoked = false;
     this.cowering = false;
     this.cowersSince = 0;
+    this.panic = null;
     this.wound = null;
     this.hunts = false;
     this.planAttack();
@@ -270,10 +271,10 @@ export class Enemy {
     const detects = seen.alive && !player.unseen?.hides(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
     this.foresight.update(world);
-    const cowers = Boolean(detects && player.dread?.holds(this));
-    if (cowers) player.dread.cower(this, dt, world);
+    const terror = this.terrorOf(player, detects, world);
+    if (terror) terror.cower(this, dt, world);
     else this.cowering = false;
-    if (!cowers && !this.brain?.heavyDodge.update(dt, clock, world)) {
+    if (!terror && !this.brain?.heavyDodge.update(dt, clock, world)) {
       switch (this.state) {
         case 'idle':
           if (detects) this.startAlert(seen, world);
@@ -318,9 +319,15 @@ export class Enemy {
     const fade = dt / CONFIG.regenGlow.fadeTime;
     this.regenGlow = Math.min(1, Math.max(0, this.regenGlow + (this.regenerating ? fade : -fade)));
     if (this.healAura.update(dt, this.regenGlow) && world.isOnScreen?.(this)) world.sound('healSparkleEnemy', { at: this });
+    world.lair?.fear.keepOut(this);
     world.map.resolveCircle(this);
     this.animator.track(this, world.map);
     this.expression.update(player);
+  }
+
+  terrorOf(player, detects, { lair }) {
+    if (lair?.fear.holds(this, player, detects)) return lair.fear;
+    return detects && player.dread?.holds(this) ? player.dread : null;
   }
 
   hasClearShot(player, world) {

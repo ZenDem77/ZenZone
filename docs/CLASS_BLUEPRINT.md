@@ -204,6 +204,8 @@ A class is not done until it plays well on a phone. Follow "Rules for new featur
 - Anything tappable in a menu registers with `TouchTargets`, and decoration that is costly to draw follows `Smoothness.look`.
 - `tests/touch.test.mjs` loops over `CLASSES` for attack, heavy attack and drag; add a test for anything the class does differently.
 
+- New attacks test their hits through `CombatSystem`, and pick a main target with `CombatSystem.leaders`, so Kiyo's body (GDD §9.5) counts once and never replaces the head. `tests/kiyoBody.test.mjs` loops over every class and final class.
+
 ## 10. Order of work
 
 Do one part, explain it briefly, say how to test it, and wait for approval before the next.

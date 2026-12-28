@@ -4,6 +4,7 @@ const one = (name) => [`${FOLDER}/${name}.wav`];
 const many = (name, count) => Array.from({ length: count }, (_, index) => `${FOLDER}/${name}-${index + 1}.wav`);
 
 const takes = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/reaper/${name}-${index + 1}.wav`);
+const lake = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/kiyo/${name}-${index + 1}.wav`);
 const blade = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/ronin/${name}-${index + 1}.wav`);
 
 export const CLIPS = {
@@ -30,6 +31,8 @@ export const CLIPS = {
   moonStrike: ['assets/audio/moonless/strike.wav'], moonBolt: ['assets/audio/moonless/bolt.wav'], deepThunder: ['assets/audio/moonless/thunder.wav'],
   reaperLaugh: takes('laugh', 3), reaperWild: takes('wild', 3), reaperGasp: ['assets/audio/reaper/gasp.wav'], reaperScream: takes('scream', 2), reaperGrowl: takes('growl', 3), reaperEffort: takes('effort', 3),
   clothSnap: ['assets/audio/moonless/cloth-1.wav', 'assets/audio/moonless/cloth-2.wav'], wetDrop: ['assets/audio/moonless/drop.wav'],
+  bigSplash: lake('splash', 3), waterRoll: lake('roll', 2), waterPour: ['assets/audio/kiyo/pour.wav'], waterGulp: ['assets/audio/kiyo/gulp.wav'], swimLoop: ['assets/audio/kiyo/swim-loop.wav'], bigBubbles: ['assets/audio/kiyo/bubbles.wav'],
+  snakeHiss: lake('hiss', 2), snakeHissLong: ['assets/audio/kiyo/hiss-long.wav'], snakeLunge: lake('lunge', 3), snakeSnarl: lake('snarl', 2), snakeBreath: lake('breath', 2),
   wetFall: ['assets/audio/moonless/fall-1.wav', 'assets/audio/moonless/fall-2.wav', 'assets/audio/moonless/fall-3.wav'],
 };
 

@@ -69,6 +69,10 @@ export class Projectile {
       if (!target.alive || this.passedThrough.has(target) || !this.sweptOverlap(previous, target)) continue;
       const direction = CombatSystem.directionBetween({ x: 0, y: 0 }, { x: this.vx, y: this.vy });
       const result = CombatSystem.resolveHit(this.owner, target, { attackType: this.attackType, clock, world, direction, multiplier: this.multiplierFor(target), shot: this });
+      if (target.isBody) {
+        this.passedThrough.add(target);
+        continue;
+      }
       if (result.outcome === 'avoided' || (result.outcome === 'defended' && target.skillConfig?.letsAttackPass)) {
         this.passedThrough.add(target);
         this.dodgeResolved = true;
@@ -97,6 +101,7 @@ export class Projectile {
   }
 
   sweptOverlap(previous, target) {
+    if (target.parts) return target.parts.some((part) => this.sweptOverlap(previous, part));
     const dx = this.x - previous.x;
     const dy = this.y - previous.y;
     const lengthSquared = dx * dx + dy * dy;

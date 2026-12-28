@@ -70,7 +70,7 @@ export class Flicker extends ClassSkill {
 
   behind({ x, y }, wanted, world) {
     const { player, settings } = this;
-    const inTheWay = world.enemies.filter(({ alive }) => alive).map((enemy) => {
+    const inTheWay = world.enemies.filter(({ alive, isBody }) => alive && !isBody).map((enemy) => {
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
       return { at: dx * x + dy * y, aside: Math.abs(dy * x - dx * y), room: enemy.radius + player.radius + settings.past };
@@ -88,7 +88,7 @@ export class Flicker extends ClassSkill {
     const targets = world.enemies.filter((enemy) => enemy.alive && CombatSystem.circleInLane(from, angle, lane, enemy));
     const { x, y } = player.aimPoint;
     const toCursor = (enemy) => Math.hypot(enemy.x - x, enemy.y - y);
-    const main = targets.reduce((best, enemy) => (best === null || toCursor(enemy) < toCursor(best) ? enemy : best), null);
+    const main = CombatSystem.leaders(targets).reduce((best, enemy) => (best === null || toCursor(enemy) < toCursor(best) ? enemy : best), null);
     const collapsed = targets.some((enemy) => enemy.collapsed);
     return { angle, along, from, main, collapsed, to: { x: from.x + along.x * distance, y: from.y + along.y * distance }, distance, targets };
   }

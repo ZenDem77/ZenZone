@@ -17,6 +17,7 @@ export class GameMap {
     this.indexed = null;
     this.index = null;
     this.ponds = [];
+    this.shunned = [];
     this.renderer = null;
     this.mapImage = null;
   }
@@ -72,7 +73,7 @@ export class GameMap {
   }
 
   get forOutsiders() {
-    return Object.create(this, { obstacles: { value: [...this.obstacles, ...this.sanctuaries] } });
+    return Object.create(this, { obstacles: { value: [...this.obstacles, ...this.sanctuaries, ...this.shunned] } });
   }
 
   blocksCircle(circle) {

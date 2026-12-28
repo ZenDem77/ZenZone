@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { CAMP_TYPES } from '../data/camps.js';
 import { SETTLEMENT_STYLES } from '../data/settlements.js';
 import { DecorPainter } from './DecorPainter.js';
+import { LakeArt } from './kiyo/LakeArt.js';
 
 export class TerrainPainter {
   constructor(map, look) {
@@ -27,6 +28,7 @@ export class TerrainPainter {
     landscape.ruins.forEach((ruin) => this.paintTiles(ctx, ruin));
     landscape.settlements.forEach((settlement) => this.paintPavement(ctx, settlement));
     this.paintWater(ctx);
+    this.bodies.filter(({ lair }) => lair).forEach((lake) => LakeArt.paint(ctx, lake));
     this.paintShadows(ctx, landscape.props);
     ctx.restore();
   }

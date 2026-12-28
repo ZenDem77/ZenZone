@@ -8,7 +8,7 @@ export class WildfireHeart extends ClassPassive {
     if (stacks === 0 || !this.player.alive) return;
     const { spread, radius } = this.settings;
     const far = (other) => Math.hypot(other.x - enemy.x, other.y - enemy.y);
-    const near = world.enemies.filter((other) => other !== enemy && other.alive && !other.sheltered && far(other) <= radius + other.radius).sort((a, b) => far(a) - far(b)).slice(0, spread);
+    const near = world.enemies.filter((other) => other !== enemy && !other.isBody && other.alive && !other.sheltered && far(other) <= radius + other.radius).sort((a, b) => far(a) - far(b)).slice(0, spread);
     if (near.length === 0) return;
     const { elements } = this.player;
     near.forEach((other) => {

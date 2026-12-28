@@ -169,7 +169,7 @@ export class MeleePlayer extends Player {
     const laneHalf = this.radius + dash.lanePadding / 2;
     for (const enemy of world.enemies) {
       if (!enemy.alive || state.hit.has(enemy)) continue;
-      if (this.distanceToPath(move, enemy) >= laneHalf + enemy.radius) continue;
+      if (!CombatSystem.anyPart(enemy, (part) => this.distanceToPath(move, part) < laneHalf + part.radius)) continue;
       state.hit.add(enemy);
       this.heavyHit(enemy, this.laneKnockbackDirection(move, enemy), clock, world);
     }

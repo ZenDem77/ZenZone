@@ -12,6 +12,7 @@ import { ClassSystem } from '../systems/ClassSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { TargetLock } from '../systems/TargetLock.js';
+import { Poison } from './Poison.js';
 import { TouchAim } from './TouchAim.js';
 import { SkillAim } from './SkillAim.js';
 import { Inventory } from '../systems/Inventory.js';
@@ -69,6 +70,7 @@ export class Player {
     this.invincibleUntil = -Infinity;
     this.guardUntil = -Infinity;
     this.captor = null;
+    this.poison = new Poison();
     this.forcedMove = null;
     this.squash = null;
     this.moveInput = { x: 0, y: 0 };

@@ -5,6 +5,7 @@ import { QuestLog } from './QuestLog.js';
 import { TitleBook } from './TitleBook.js';
 import { CompanionLog } from './CompanionLog.js';
 import { StoryLog } from './StoryLog.js';
+import { KiyoLog } from './KiyoLog.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { KEEPSAKE_IDS } from '../data/keepsakes.js';
 import { GuideRecord } from '../guide/GuideRecord.js';
@@ -30,6 +31,7 @@ export class Run {
     this.titles = new TitleBook();
     this.companion = new CompanionLog();
     this.story = new StoryLog();
+    this.kiyo = new KiyoLog();
     this.keepsakes = [];
     this.waystone = null;
   }
@@ -51,6 +53,7 @@ export class Run {
     run.titles = new TitleBook(data.titles);
     run.companion = new CompanionLog(data.companion);
     run.story = new StoryLog(data.story);
+    run.kiyo = new KiyoLog(data.kiyo);
     run.keepsakes = KEEPSAKE_IDS.filter((id) => Array.isArray(data.keepsakes) && data.keepsakes.includes(id));
     run.waystone = Run.cleanWaystone(data.waystone);
     if (!data.companion) BondSystem.credit(run);

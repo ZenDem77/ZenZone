@@ -57,7 +57,7 @@ export class ClassSkill {
   }
 
   enemiesWithin(world, point, radius) {
-    return world.enemies.filter((enemy) => enemy.alive && Math.hypot(enemy.x - point.x, enemy.y - point.y) < radius + enemy.radius);
+    return world.enemies.filter((enemy) => enemy.alive && CombatSystem.circlesOverlap({ x: point.x, y: point.y, radius }, enemy));
   }
 
   activate() {}

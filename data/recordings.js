@@ -8,6 +8,7 @@ import { MAGE_SCENE_RECORDINGS } from './mage/sceneRecordings.js';
 import { MAGE_RECORDINGS } from './mage/recordings.js';
 import { KATANA_RECORDINGS } from './katana/recordings.js';
 import { REAPER_RECORDINGS } from './reaper/recordings.js';
+import { KIYO_LOOP_RECORDINGS, KIYO_RECORDINGS } from './kiyo/recordings.js';
 import { CROSSING_RECORDINGS } from './crossingRecordings.js';
 
 const PLAYER = {
@@ -132,6 +133,7 @@ const CUTSCENES = {
 };
 
 const LOOPS = {
+  ...KIYO_LOOP_RECORDINGS,
   sunBeamBurn: record(1, 0.6, clip('fireLoop', 0.7, { rate: 0.8 }), clip('fireLoop', 0.5, { rate: 1.13 })),
   sandDig: record(1, 0.5, clip('sandLoop', 0.7, { rate: 0.9 }), clip('sandLoop', 0.5, { rate: 1.37 })),
   frostPresence: record(1, 0.8, clip('coldWind', 0.6)),
@@ -139,6 +141,6 @@ const LOOPS = {
   morningFire: record(1, 0.6, clip('fireLoop', 0.6, { rate: 0.7 })),
 };
 
-export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, reaper: REAPER_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: { ...CUTSCENES, ...CROSSING_RECORDINGS } };
+export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, reaper: REAPER_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, kiyo: KIYO_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: { ...CUTSCENES, ...CROSSING_RECORDINGS } };
 export const RECORDINGS = Object.assign({}, ...Object.values(RECORDING_GROUPS));
 export const LOOP_RECORDINGS = LOOPS;

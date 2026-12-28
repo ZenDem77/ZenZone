@@ -12,6 +12,7 @@ import { MAGE_SCENE_SOUNDS } from './mage/sceneSounds.js';
 import { MAGE_SOUNDS } from './mage/sounds.js';
 import { KATANA_LOOPS, KATANA_SOUNDS } from './katana/sounds.js';
 import { REAPER_LOOPS, REAPER_SOUNDS } from './reaper/sounds.js';
+import { KIYO_LOOPS, KIYO_SOUNDS } from './kiyo/sounds.js';
 import { AAH, OOH, VOID } from './soundParts.js';
 
 const NOTE = {
@@ -33,7 +34,7 @@ const UI = { bus: 'ui' };
 const SOFT = { pitch: 0.06, gain: 0.15 };
 const LIVELY = { pitch: 0.12, gain: 0.25 };
 
-export const TIER_PITCH = { common: 1.25, elite: 1, legend: 0.74, boss: 0.56, shieldbearer: 0.95, bomber: 1.2, mender: 1.15, burrower: 0.82, splitter: 0.9, summoner: 0.88, spawnling: 1.45, matt: 0.75, qyrie: 0.95, moonTwin: 0.95, terence: 0.88, frank: 0.82 };
+export const TIER_PITCH = { common: 1.25, elite: 1, legend: 0.74, boss: 0.56, shieldbearer: 0.95, bomber: 1.2, mender: 1.15, burrower: 0.82, splitter: 0.9, summoner: 0.88, spawnling: 1.45, matt: 0.75, qyrie: 0.95, moonTwin: 0.95, terence: 0.88, frank: 0.82, kiyo: 0.7 };
 
 export const ATTACK_SUFFIX = { normal: '', red: 'Red', gold: 'Gold', blue: '' };
 
@@ -55,6 +56,7 @@ export const SOUNDS = {
   ...MAGE_SOUNDS,
   ...KATANA_SOUNDS,
   ...REAPER_SOUNDS,
+  ...KIYO_SOUNDS,
   ...CROSSING_SOUNDS,
   ...BEAST_SCENE_SOUNDS,
   ...MAGE_SCENE_SOUNDS,
@@ -313,6 +315,7 @@ export const LOOPS = {
   ...BOSS_LOOPS,
   ...KATANA_LOOPS,
   ...REAPER_LOOPS,
+  ...KIYO_LOOPS,
   stunLoop: { fadeIn: 0.02, fadeOut: 0.15, tones: [{ from: 1100, level: 0.05, pulse: { rate: 6, depth: 1 } }, { from: 825, level: 0.02, pulse: { rate: 4, depth: 1 } }] },
   heavyHold: { fadeIn: 0.12, fadeOut: 0.08, tones: [{ type: 'triangle', from: NOTE.D4, level: 0.055, pulse: { rate: 7, depth: 0.6 } }, { from: NOTE.A4, level: 0.04, wobble: { rate: 5, depth: 4 } }, { from: NOTE.D2, level: 0.09, pulse: { rate: 7, depth: 0.5 } }], noises: [{ filter: 'bandpass', from: 3200, q: 3, level: 0.03, sweep: { rate: 2.4, depth: 900 } }] },
   meadowWind: { bus: 'ambience', fadeIn: 1.5, fadeOut: 0.8, noises: [{ filter: 'bandpass', from: 420, q: 0.6, level: 0.11, sweep: { rate: 0.07, depth: 170 }, pulse: { rate: 0.11, depth: 0.6 } }, { filter: 'highpass', from: 3800, level: 0.01, pulse: { rate: 0.17, depth: 0.9 } }] },

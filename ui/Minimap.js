@@ -118,7 +118,7 @@ export class Minimap {
     ctx.strokeStyle = enemyOutline.color;
     ctx.lineWidth = enemyOutline.width;
     for (const enemy of enemies) {
-      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) > this.worldRadius) continue;
+      if (enemy.isBody || Math.hypot(enemy.x - player.x, enemy.y - player.y) > this.worldRadius) continue;
       const point = this.toScreen(player, enemy.x, enemy.y);
       const dot = enemy.tier.mapDot;
       ctx.fillStyle = dot.color;

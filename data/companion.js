@@ -20,6 +20,7 @@ export const COMPANION = {
   fallen: { x: 26, y: 6, ease: 1.4 },
   greet: { time: 3.2, lift: 40 },
   point: { every: 20, time: 2, lean: 44 },
+  dread: { whimper: 11 },
   laugh: { gap: 90, chance: 0.4, face: 1.5 },
   blink: { period: 3.7, duration: 0.13 },
 };

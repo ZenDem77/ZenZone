@@ -99,7 +99,7 @@ export class ElementSystem {
   add(enemy, stacks, world) {
     const { rules } = this;
     const { kind, max, time, sound, pitch } = rules;
-    if (!enemy.alive || enemy.element?.kind === 'ice') return;
+    if (!enemy.alive || enemy.isBody || enemy.element?.kind === 'ice') return;
     const held = ElementSystem.stacks(enemy, kind);
     const total = Math.min(max, held + stacks);
     enemy.element = { ...(held > 0 ? enemy.element : ElementSystem.fresh(kind, 0, 0)), stacks: total, age: total > held ? 0 : enemy.element.age };
