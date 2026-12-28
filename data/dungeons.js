@@ -1,5 +1,5 @@
 export const DUNGEON_RANKS = {
-  C: { name: 'C', portal: 'rankC', color: '#6fd6b0', rooms: 4, budget: 6, levelOffset: 0, levels: [20, 45], chestLegends: 2 },
+  C: { name: 'C', portal: 'rankC', color: '#6fd6b0', rooms: 4, budget: 6, levelOffset: 0, levels: [10, 45], chestLegends: 2 },
   B: { name: 'B', portal: 'rankB', color: '#7fb8ff', rooms: 4, budget: 7, levelOffset: 1, levels: [30, 60], chestLegends: 2.5 },
   A: { name: 'A', portal: 'rankA', color: '#cf9dff', rooms: 5, budget: 9, levelOffset: 3, levels: [50, 90], chestLegends: 3, crystal: 'octaCrystal' },
   S: { name: 'S', portal: 'rankS', color: '#ffae70', rooms: 6, budget: 11, levelOffset: 5, levels: [75, 100], chestLegends: 4, crystal: 'pentaCrystal' },

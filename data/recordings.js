@@ -8,6 +8,7 @@ import { MAGE_SCENE_RECORDINGS } from './mage/sceneRecordings.js';
 import { MAGE_RECORDINGS } from './mage/recordings.js';
 import { KATANA_RECORDINGS } from './katana/recordings.js';
 import { REAPER_RECORDINGS } from './reaper/recordings.js';
+import { CROSSING_RECORDINGS } from './crossingRecordings.js';
 
 const PLAYER = {
   bowDraw: record(0.08, 0.5, clip('bowString', 1, { rate: 0.8 })),
@@ -138,6 +139,6 @@ const LOOPS = {
   morningFire: record(1, 0.6, clip('fireLoop', 0.6, { rate: 0.7 })),
 };
 
-export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, reaper: REAPER_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: CUTSCENES };
+export const RECORDING_GROUPS = { player: PLAYER, summoner: SUMMON_RECORDINGS, mage: MAGE_RECORDINGS, ronin: KATANA_RECORDINGS, reaper: REAPER_RECORDINGS, enemies: ENEMIES, bosses: BOSS_RECORDINGS, zen: ZEN_RECORDINGS, ultimates: { ...ULTIMATE_RECORDINGS, ...BEAST_SCENE_RECORDINGS, ...MAGE_SCENE_RECORDINGS }, cutscenes: { ...CUTSCENES, ...CROSSING_RECORDINGS } };
 export const RECORDINGS = Object.assign({}, ...Object.values(RECORDING_GROUPS));
 export const LOOP_RECORDINGS = LOOPS;

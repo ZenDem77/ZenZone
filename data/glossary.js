@@ -263,8 +263,8 @@ export const GLOSSARY_TERMS = [
     id: 'max hp',
     term: { standard: 'Max HP', simple: 'Max HP' },
     definition: {
-      standard: 'The most health you can have. Leveling up raises it but does not refill your HP; use [[heal]] for that. If your HP reaches 0 you fall (see [[checkpoint]]).',
-      simple: 'Your most health. It grows each level.',
+      standard: 'The most health you can have. Leveling up raises it and heals you by the same amount; use [[heal]] for the rest. If your HP reaches 0 you fall (see [[checkpoint]]).',
+      simple: 'Your most health. It grows each level, and you heal by that much.',
     },
   },
   {
@@ -375,8 +375,8 @@ export const GLOSSARY_TERMS = [
     id: 'difficulty',
     term: { standard: 'Difficulty', simple: 'Difficulty' },
     definition: {
-      standard: 'How hard the run is: {casualName}, {challengerName} or {apexName}. Beating {bossName} lets you move up. Harder difficulties have stronger enemies, more exp and a higher level cap.',
-      simple: 'How hard the game is. Beat the boss to go harder.',
+      standard: 'The game has {worldTotal} worlds, each with its own difficulty: {casualName}, {challengerName} and {apexName}. Beating {bossName} takes you to the next one for good. Each has stronger enemies, better materials and a higher level cap.',
+      simple: 'There are {worldTotal} worlds. Beat {bossName} to go to the next one.',
     },
   },
   {
@@ -447,10 +447,10 @@ export const GLOSSARY_TERMS = [
     id: 'penta crystal',
     term: { standard: 'Penta Crystal', simple: 'Penta Crystal' },
     definition: {
-      katana: { standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes. Use it for small class upgrades.' },
-      scythe: { standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes. Use it for small class upgrades.' },
-      standard: 'A rare crystal with a {pentaChancePct}% chance to drop from a [[legend]], and a sure drop on the {pentaGuarantee}th without one. It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
-      simple: 'Legends drop it sometimes. Use it for small class upgrades, or save {switchCost} to switch your path.',
+      katana: { standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades.' },
+      scythe: { standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades.' },
+      standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
+      simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades, or save {switchCost} to switch your path.',
     },
   },
   {

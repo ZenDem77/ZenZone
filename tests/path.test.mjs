@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { WorldTrip } from '../systems/WorldTrip.js';
 import assert from 'node:assert/strict';
 import { run } from './helpers/headless.mjs';
 import { onMap, until } from './helpers/adventure.mjs';
@@ -98,18 +99,16 @@ test('on Challenger the door stays quiet until Matt’s keepsake is found, and e
   assert.equal(game.currentStateName, 'BossRoom');
 });
 
-test('the Victory screen cannot be used to walk past them, and Apex asks for nothing', () => {
+test('an old win cannot be used to walk past them, and Apex asks for nothing', () => {
   for (const [difficulty, meet] of [[1, (journey) => { journey.companion.found = true; }], [2, (journey) => BondSystem.keep(journey, 'matt')]]) {
     const { game, player } = onMap(difficulty);
     game.run.markBossDefeated();
-    game.changeState('End', { result: 'win', player });
-    game.currentState.showWarning();
+    WorldTrip.begin(game, player);
     assert.equal(game.currentStateName, 'Map');
     assert.equal(game.run.difficulty, difficulty);
     meet(game.run);
-    game.changeState('End', { result: 'win', player });
-    game.currentState.showWarning();
-    game.currentState.continueRun();
+    WorldTrip.begin(game, player);
+    assert.equal(game.currentStateName, 'Crossing');
     assert.equal(game.run.difficulty, difficulty + 1);
   }
   const apex = onMap(3, 80);

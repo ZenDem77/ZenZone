@@ -119,7 +119,7 @@ test('a cleared camp opens its chest once, then refills only when you are far aw
   run(game, 0.5);
   assert.equal(camp.status, 'opened');
   const exp = scattered.reduce((sum, [id, count]) => sum + getItem(id).exp * count, 0);
-  const smallest = Math.min(...scattered.map(([id]) => getItem(id).exp));
+  const smallest = Math.min(...scattered.map(([id]) => getItem(id).exp).filter((worth) => worth > 0));
   assert.ok(Math.abs(exp - total * CAMP_RULES.chest.expShare) <= smallest, `${exp} of ${total}`);
   assert.ok(scattered.length <= CAMP_RULES.chest.maxPieces);
   camp.timer = CAMP_RULES.refillTime;

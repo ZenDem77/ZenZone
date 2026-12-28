@@ -87,12 +87,13 @@ test('the true ending needs Apex, the name and the finished story', () => {
     { difficulty: 3, named: true, story: true, ending: true },
     { difficulty: 3, named: false, story: true, step: 'pages' },
     { difficulty: 3, named: true, story: false, step: 'pages' },
-    { difficulty: 2, named: true, story: true },
+    { difficulty: 2, named: true, story: true, next: 'Crossing' },
   ];
-  for (const { difficulty, named, story, ending = false, step = null } of cases) {
+  for (const { difficulty, named, story, ending = false, step = null, next = 'End' } of cases) {
     const visit = zenRoom(difficulty);
     const { game, state } = visit;
     readyForEnding(game, { named, story });
+    game.run.keepsakes.push('matt');
     if (ending) {
       reachMercy(visit);
       layWeaponDown(visit);
@@ -102,8 +103,8 @@ test('the true ending needs Apex, the name and the finished story', () => {
     assert.equal(state.ending !== null, ending);
     assert.equal(game.run.story.ended, ending);
     assert.equal(game.run.keepsakes.includes('zen'), ending);
-    assert.ok(until(game, () => game.currentStateName === 'End', 100));
-    assert.equal(game.currentState.storyStep?.id ?? null, step);
+    assert.ok(until(game, () => game.currentStateName === next, 100));
+    if (next === 'End') assert.equal(game.currentState.storyStep?.id ?? null, step);
     game.render();
   }
 });

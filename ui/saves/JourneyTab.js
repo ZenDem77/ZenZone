@@ -3,6 +3,7 @@ import { JOURNEY_TEXT, SAVE_TEXT } from '../../data/menuText.js';
 import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
+import { WorldName } from '../WorldName.js';
 import { CharacterTab } from '../character/CharacterTab.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
@@ -68,7 +69,7 @@ export class JourneyTab extends CharacterTab {
     const { rows } = CONFIG.menus.saveBook;
     [
       [JOURNEY_TEXT.place, SaveLabel.place(data, simple)],
-      [JOURNEY_TEXT.difficulty, run.difficultyName],
+      [JOURNEY_TEXT.difficulty, WorldName.line(run.difficulty, simple)],
       [JOURNEY_TEXT.playtime, run.formattedPlaytime],
       [JOURNEY_TEXT.lastPlayed, SaveLabel.ago(data.savedAt, now, simple)],
     ].forEach(([label, value], index) => this.pair(ctx, pick(label), value, rect.x, rect.y + rows.y + index * rows.height, rect.width));

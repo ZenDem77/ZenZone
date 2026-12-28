@@ -12,7 +12,7 @@ export const CRYSTAL_TEXT = {
       standard: 'Pays for minor upgrades, {minorCost} each. From the second class upgrade on, {switchCost} can switch your path.',
       simple: 'Buys small upgrades. Save {switchCost} to switch your path.',
     },
-    source: { standard: 'Legends have a {pentaChancePct}% chance to drop one, and the {pentaGuarantee}th in a row without one always does. Rank S dungeons on {apexName} and some quests give them too.', simple: 'Beat Legends. Rank S dungeons and some quests on {apexName} give them too.' },
+    source: { standard: 'Legends have a {pentaChancePct}% chance on {challengerName}, and the {pentaGuarantee}th in a row always drops one. On {apexName} it is {pentaApexChancePct}% and the {pentaApexGuarantee}th. Rank S dungeons and some quests there give them too.', simple: 'Beat Legends on {challengerName} or {apexName}. Rank S dungeons and some quests on {apexName} give them too.' },
   },
   octaCrystal: {
     about: { standard: 'Unlocks your final class and its ultimate at level {finalLevel}. It costs {finalCost}.', simple: '{finalCost} of these unlock your final class at level {finalLevel}.' },

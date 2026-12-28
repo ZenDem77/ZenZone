@@ -275,6 +275,17 @@ test('the lesson about levels shows the book button', () => {
   assert.equal(state.characterScreen.active, true);
 });
 
+test('a finger can install an update', () => {
+  const { game, show, tap } = start();
+  game.run = null;
+  game.changeState('Menu');
+  let installed = 0;
+  game.updateNotice.offer(() => { installed++; });
+  show();
+  tap(game.updateNotice.firstButton);
+  assert.equal(installed, 1);
+});
+
 test('a finger can choose in the window for a save opened in another tab', () => {
   const { game, show, tap } = start();
   game.saveRun();

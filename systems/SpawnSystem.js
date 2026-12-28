@@ -131,7 +131,9 @@ export class SpawnSystem {
     const level = fixedLevel ?? this.randomLevel(tierId, tier);
     const stats = StatSystem.enemyTier(tierId, tier, level, this.difficulty);
     const scale = eased ? this.settings.easing?.statScale[tierId] : null;
-    if (scale) Object.assign(stats, { hp: Math.round(stats.hp * scale.hp), damage: stats.damage * scale.damage });
+    [this.settings.overworld?.statScale[tierId], scale].filter(Boolean).forEach(({ hp, damage }) => {
+      Object.assign(stats, { hp: Math.round(stats.hp * hp), damage: stats.damage * damage });
+    });
     const enemy = new Enemy(tierId, stats, level, position.x, position.y);
     enemy.eased = Boolean(scale);
     enemy.exp = this.expFor(tier, level);
@@ -145,24 +147,22 @@ export class SpawnSystem {
   }
 
   highestLevel(kind) {
-    const lead = this.settings.levelLeads?.[kind];
-    return lead === undefined ? Infinity : this.playerLevel + lead;
+    const { levelLeads, levelCeilings } = this.settings;
+    return Math.min(levelCeilings?.[kind] ?? Infinity, this.playerLevel + (levelLeads?.[kind] ?? Infinity));
   }
 
   randomLevel(tierId, tier) {
     const [rangeMin, rangeMax] = this.levelRange(tierId, tier);
     const floorOffset = this.settings.levelFloors?.[tierId];
     const floor = floorOffset === undefined ? rangeMin : this.playerLevel + floorOffset;
-    const ceiling = Math.min(this.settings.levelCeilings?.[tierId] ?? this.levelCap, this.levelCap);
-    const minLevel = Math.min(Math.max(1, rangeMin, floor), ceiling);
-    const lead = this.easing?.lead[tierId];
-    const top = Math.min(rangeMax, this.highestLevel(tierId), this.easing?.tops[tierId] ?? rangeMax, lead === undefined ? rangeMax : this.playerLevel + lead);
-    const maxLevel = Math.min(Math.max(top, minLevel), ceiling);
+    const minLevel = Math.min(Math.max(1, rangeMin, floor), this.levelCap, this.settings.levelCeilings?.[tierId] ?? Infinity);
+    const top = Math.min(rangeMax, this.highestLevel(tierId));
+    const maxLevel = Math.min(Math.max(top, minLevel), this.levelCap);
     return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
   }
 
   expFor(tier, level) {
-    return StatSystem.killExp(tier, level, this.settings);
+    return StatSystem.killExp(tier, level, this.settings) * (this.settings.overworld?.expShare ?? 1);
   }
 
   isReserved(point, settlementMargin = SETTLEMENT_RULES.spawnMargin) {

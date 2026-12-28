@@ -1,5 +1,4 @@
 export const LOADING_TEXT = {
-  arrive: { standard: 'Crossing into another world', simple: 'Going to a new place' },
   travel: { standard: 'Following the starlight', simple: 'On the way' },
   boss: { standard: 'The portal is closing behind you', simple: 'The door is closing' },
 };
