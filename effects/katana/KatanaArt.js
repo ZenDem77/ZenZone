@@ -87,6 +87,10 @@ export class KatanaArt {
     for (let at = 0; at < distance; at += GUST.gap) world.effects.gust(from.x + along.x * at, from.y + along.y * at, GUST.radius, GUST.time);
   }
 
+  static flickerAgain({ from, to }, world) {
+    KatanaArt.line(to, from, LINE_CUTS.flickerAgain, world, { night: true, dust: FLICKER_SCENE.open.dust * 3 });
+  }
+
   static leaveGhost(player, world) {
     const { x, y } = player.dashOrigin;
     world.effects.add(new MoonGhost(player, { x, y, life: 0.6, opacity: 0.85, wait: 0, cut: Math.random() * 1.2 - 0.6, clock: world.game.clock }));

@@ -83,11 +83,11 @@ export class DungeonProps {
     ctx.closePath();
   }
 
-  static exit(ctx, { time, progress }) {
+  static exit(ctx, { time, opening, progress }) {
     const { scale, ring } = DUNGEON_VIEW.exit;
     const spot = DUNGEON_ROOM.exit;
-    WorldPortal.render(ctx, spot, scale, time, 'leave');
-    GateRenderer.ring(ctx, spot, progress, '#bdf7ec', ring);
+    WorldPortal.render(ctx, spot, scale * (1 - (1 - opening) ** 3), time, 'leave');
+    if (opening === 1) GateRenderer.ring(ctx, spot, progress, '#bdf7ec', ring);
   }
 
   static exitLabel(ctx, simple) {

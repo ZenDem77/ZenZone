@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLADEMASTER, arena, flicker, foe, strike, tap, wait } from './helpers/ronin.mjs';
+import { BLADEMASTER, arena, flicker, foe, hold, release, strike, tap, wait } from './helpers/ronin.mjs';
+import { bossRoom } from './helpers/bossRoom.mjs';
+import { zenRoom } from './helpers/zenRoom.mjs';
 import { MOON } from '../data/katana/moon.js';
 import { KATANA_SLASHES } from '../data/katana/slashes.js';
 import { KatanaArt } from '../effects/katana/KatanaArt.js';
+import { DamageSystem } from '../systems/DamageSystem.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 
 const slip = (setup, enemy) => {
@@ -19,12 +22,14 @@ const listen = ({ state }) => {
   return heard;
 };
 
-test('slipping through a hit gives two more uses for half damage within 3s, then the full cooldown', () => {
+test('slipping through a hit doubles its damage and gives two more uses within 3s, then the full cooldown', () => {
   const setup = arena(BLADEMASTER);
   const { player, game, moon } = setup;
   const enemy = foe(setup, 100);
-  slip(setup, enemy);
+  setup.player.x = enemy.x - 100;
+  flicker(setup);
   const start = enemy.maxHp - enemy.hp;
+  strike(setup, enemy, 'red');
   assert.deepEqual([extra(setup).left, extra(setup).count], [2, 2]);
   const { until } = player.pathSkill.chain;
   slip(setup, enemy);
@@ -35,8 +40,164 @@ test('slipping through a hit gives two more uses for half damage within 3s, then
   assert.equal(player.pathSkill.isReady(game.clock), false);
   assert.ok(Math.abs(player.pathSkill.cooldownRemaining(game.clock) - 14) < 0.1);
   const share = player.passive.settings.share;
-  assert.ok(Math.abs((enemy.maxHp - enemy.hp) / start - (1 + (1 + share) / 2 + (1 + share * 2) / 2)) < 0.01, `each extra use deals half`);
+  assert.ok(Math.abs((enemy.maxHp - enemy.hp) / start - (1 + (1 + share) * 2 + (1 + share * 2))) < 0.01, 'a slip adds a second cut, an extra use never does');
   assert.ok(moon.full);
+});
+
+const draw = (setup, enemy) => {
+  setup.player.x = enemy.x - 100;
+  hold(setup);
+  while (setup.player.heavy.phase(setup.game.clock) < 0) wait(setup, 1 / 60);
+  release(setup);
+};
+
+test('a Moon Draw that hits after the first extra use gives it back and adds 1s, once', () => {
+  const setup = arena(BLADEMASTER);
+  const { player, game } = setup;
+  const enemy = foe(setup, 100);
+  const heard = listen(setup);
+  const goals = [];
+  player.scroll.onPhrase = () => goals.push(game.clock);
+  slip(setup, enemy);
+  draw(setup, enemy);
+  assert.equal(extra(setup).left, 2, 'too early: no use is missing yet');
+  assert.equal(heard.includes('flickerReturn'), false);
+  player.x = enemy.x - 100;
+  flicker(setup);
+  assert.equal(extra(setup).left, 1);
+  const { until } = player.pathSkill.chain;
+  draw(setup, enemy);
+  assert.equal(extra(setup).left, 2);
+  assert.ok(Math.abs(player.pathSkill.chain.until - until - 1) < 1e-6);
+  assert.equal(heard.filter((name) => name === 'flickerReturn').length, 1);
+  player.x = enemy.x - 100;
+  flicker(setup);
+  draw(setup, enemy);
+  assert.equal(extra(setup).left, 1, 'only once');
+  assert.equal(goals.length, 0);
+  player.x = enemy.x - 100;
+  flicker(setup);
+  assert.equal(extra(setup), null);
+  assert.equal(goals.length, 1);
+  assert.ok(player.pathSkill.cooldownRemaining(game.clock) > 13.9);
+});
+
+const facing = ({ game, state, player, boss }) => {
+  player.setPath(BLADEMASTER, 0);
+  Object.assign(boss, { maxHp: 1e9, hp: 1e9, update() {} });
+  state.enemies.splice(0, state.enemies.length, boss);
+  return { game, state, player, moon: player.moon };
+};
+const cut = (setup, boss) => {
+  const { player, game } = setup;
+  Object.assign(player, { x: boss.x - 100, y: boss.y, aimAngle: 0, aimPoint: { x: boss.x, y: boss.y } });
+  const before = boss.hp;
+  const damage = DamageSystem.calculate(player, boss, 'normal');
+  player.pathSkill.use(game.clock, setup.state, { x: 0, y: 0 });
+  while (setup.state.ultimateScene) wait(setup, 1 / 60);
+  wait(setup, 0.15);
+  return (before - boss.hp) / damage;
+};
+const matt = () => bossRoom('matt', { classId: 'katana' });
+
+test('Flicker on a collapsed boss counts like a slip: second cut, extra uses, moon and Unbroken', () => {
+  const calm = matt();
+  const plain = cut(facing(calm), calm.boss);
+  assert.ok(plain > 0);
+  const room = matt();
+  const { boss, player, game, state } = room;
+  const setup = facing(room);
+  boss.collapse(state);
+  const first = cut(setup, boss);
+  const { share } = player.passive.settings;
+  assert.ok(Math.abs(first / plain / (1 + boss.vulnerable.bonus) - (2 + share)) < 0.02, `${first / plain}`);
+  assert.equal(player.passive.stacks, 1);
+  assert.equal(setup.moon.points, MOON.gains.flicker + MOON.gains.dodge);
+  assert.deepEqual([extra(setup).left, extra(setup).count, extra(setup).drawn], [2, 2, false]);
+  const { until } = player.pathSkill.chain;
+  cut(setup, boss);
+  assert.equal(extra(setup).left, 1, 'an extra use opens nothing new');
+  assert.ok(Math.abs(player.pathSkill.chain.until - until) < 1e-6);
+  assert.ok(setup.moon.full, 'ready for a full Moon Draw');
+  draw(setup, boss);
+  assert.equal(extra(setup).left, 2);
+  assert.ok(Math.abs(player.pathSkill.chain.until - until - 1) < 1e-6);
+  cut(setup, boss);
+  cut(setup, boss);
+  assert.equal(extra(setup), null);
+  assert.ok(player.pathSkill.cooldownRemaining(game.clock) > 13.7);
+});
+
+test('a hit slipped on the way into a collapsed boss does not count twice', () => {
+  const room = matt();
+  const { boss, player, game, state } = room;
+  const setup = facing(room);
+  boss.collapse(state);
+  Object.assign(player, { x: boss.x - 100, y: boss.y, aimAngle: 0, aimPoint: { x: boss.x, y: boss.y } });
+  flicker(setup);
+  const before = boss.hp;
+  strike(setup, boss, 'red');
+  const second = before - boss.hp;
+  assert.ok(second > 0);
+  wait(setup, 0.4);
+  assert.equal(before - boss.hp, second);
+  assert.equal(player.passive.stacks, 1);
+  assert.equal(setup.moon.points, MOON.gains.flicker + MOON.gains.dodge);
+});
+
+test('no other stun counts: not on a boss, not on Zen, not on a common enemy', () => {
+  [matt, () => zenRoom(3, { classId: 'katana' })].forEach((open) => {
+    const room = open();
+    const setup = facing(room);
+    room.boss.startStun(4);
+    assert.ok(cut(setup, room.boss) > 0);
+    assert.equal(extra(setup), null);
+    assert.equal(setup.moon.points, MOON.gains.flicker);
+  });
+  const setup = arena(BLADEMASTER);
+  const enemy = foe(setup, 100);
+  enemy.startStun(4);
+  flicker(setup);
+  wait(setup, 0.2);
+  assert.ok(enemy.hp < enemy.maxHp);
+  assert.equal(extra(setup), null);
+});
+
+test('a Moon Draw that misses, or one without a slip before it, gives nothing back', () => {
+  const setup = arena(BLADEMASTER);
+  const enemy = foe(setup, 100);
+  slip(setup, enemy);
+  setup.player.x = enemy.x - 100;
+  flicker(setup);
+  setup.player.x = enemy.x - 2000;
+  hold(setup);
+  wait(setup, 0.4);
+  release(setup);
+  assert.equal(extra(setup).left, 1);
+  const other = arena(BLADEMASTER);
+  const target = foe(other, 100);
+  other.player.x = target.x - 100;
+  flicker(other);
+  draw(other, target);
+  assert.equal(extra(other), null);
+});
+
+test('the returned use cannot be earned twice by saving and loading', () => {
+  const setup = arena(BLADEMASTER);
+  const enemy = foe(setup, 100);
+  slip(setup, enemy);
+  flicker(setup);
+  draw(setup, enemy);
+  setup.player.x = enemy.x - 100;
+  flicker(setup);
+  const saved = JSON.parse(JSON.stringify(SnapshotSystem.capturePlayer(setup.player, setup.game.clock)));
+  const other = arena(BLADEMASTER);
+  SnapshotSystem.restorePlayer(other.player, saved, other.game.clock);
+  assert.equal(extra(other).left, 1);
+  assert.ok(Math.abs(extra(other).time - extra(setup).time) < 1e-6);
+  const target = foe(other, 100);
+  draw(other, target);
+  assert.equal(extra(other).left, 1);
 });
 
 test('unused uses run out after 3s, and the cooldown starts there', () => {

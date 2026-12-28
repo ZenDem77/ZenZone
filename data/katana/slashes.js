@@ -25,6 +25,7 @@ export const LINE_CUTS = {
   passPerfect: { over: 1, wait: 0, line: 0.2, open: 0.06, close: 0.34, thick: 20 },
   lunge: { over: 1, wait: 0, line: 0.03, open: 0.03, close: 0.16, thick: 9 },
   flicker: { over: 1, wait: 0, line: 0, open: 0.05, close: 0.44, thick: 78, stars: 46 },
+  flickerAgain: { over: 1, wait: 0, line: 0.05, open: 0.05, close: 0.34, thick: 52, stars: 30 },
   shot: { over: 1, wait: 0, line: 0.06, open: 0.04, close: 0.16, thick: 10 },
 };
 

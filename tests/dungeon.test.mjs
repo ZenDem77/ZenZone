@@ -199,24 +199,104 @@ test('dungeon enemies give 1.2x the exp of the same enemy outside on Challenger'
   assert.ok(Math.abs(enemy.exp / outside.exp - DUNGEON_RULES.expBonus) < 0.02);
 });
 
-test('leaving keeps cleared rooms and ends the blessings, and coming back continues there', () => {
+const toBoss = ({ gate, state }) => {
+  const { rooms } = DUNGEON_RANKS[gate.rank];
+  Object.assign(gate.progress, { floor: rooms, picks: Array(rooms + 1).fill(0), cleared: false, fallen: [], looted: false });
+  state.loadRoom();
+  state.intro = null;
+};
+
+test('there is no way out before the boss falls, and then a portal opens that ends the blessings', () => {
   const visit = inside();
   const { game, gate, state, player } = visit;
+  useExit(visit);
+  assert.equal(game.currentStateName, 'Dungeon', 'with enemies left');
   slay(visit);
   pickAll(visit);
+  useExit(visit);
+  run(game, 3);
+  assert.equal(game.currentStateName, 'Dungeon', 'in a cleared room');
+  assert.equal(state.exitOpening, 0);
   assert.equal(Object.values(gate.progress.held).reduce((sum, count) => sum + count, 0), 1);
   takeDoor(visit);
   assert.equal(gate.progress.floor, 1);
-  assert.equal(gate.progress.cleared, state.room.enemies.length === 0);
+  toBoss(visit);
+  useExit(visit);
+  assert.equal(game.currentStateName, 'Dungeon', 'during the boss fight');
+  const heard = [];
+  const { sound } = state;
+  state.sound = (name, options) => { heard.push(name); return sound.call(state, name, options); };
+  Object.assign(player, DUNGEON_ROOM.spawn);
+  slay(visit);
+  run(game, 3);
+  assert.equal(state.exitOpening, 1);
+  assert.equal(heard.filter((name) => name === 'portalOpen').length, 1);
   useExit(visit);
   assert.equal(game.currentStateName, 'Map');
   assert.equal(player.blessings, null);
-  assert.deepEqual(gate.progress.held, {});
   assert.equal(player.modifiers?.some(({ source }) => Object.values(BLESSINGS).some(({ name }) => name.standard === source)) ?? false, false);
   assert.ok(Math.hypot(player.x - gate.x, player.y - gate.y) < 200);
-  assert.ok(game.run.gates.find(gate.id));
-  game.changeState('Dungeon', { player, gate });
-  assert.equal(state.progress.floor, 1);
+});
+
+test('leaving the world or closing the game anywhere in a dungeon comes back to the same room', () => {
+  const moments = {
+    fighting: () => {},
+    choosing: (visit) => { slay(visit); run(visit.game, 2); assert.ok(visit.state.picker.active); },
+    cleared: (visit) => { slay(visit); pickAll(visit); },
+    'next room': (visit) => { slay(visit); pickAll(visit); takeDoor(visit); },
+    'boss intro': (visit) => { toBoss(visit); visit.state.loadRoom(); assert.ok(visit.state.intro); },
+    boss: (visit) => { toBoss(visit); run(visit.game, 1); },
+    yard: (visit) => { visit.game.openYard({ id: 'combo', page: 0 }); },
+  };
+  for (const [name, prepare] of Object.entries(moments)) {
+    for (const leave of [(game) => game.exitRun(true), (game) => { game.saveRun(); game.exitRun(false); }]) {
+      const visit = inside('B', { classId: 'katana' });
+      prepare(visit);
+      const { floor, cleared } = visit.gate.progress;
+      Object.assign(visit.player, { x: 700, y: 640 });
+      leave(visit.game);
+      assert.equal(visit.game.currentStateName, 'Menu', name);
+      assert.equal(visit.game.continueRun(1), true);
+      assert.equal(visit.game.currentStateName, 'Dungeon', name);
+      const { progress, player } = visit.game.currentState;
+      assert.deepEqual([progress.floor, progress.cleared], [floor, cleared], name);
+      assert.ok(Math.hypot(player.x - 700, player.y - 640) < 1, name);
+      Object.assign(player, DUNGEON_ROOM.exit);
+      player.guard(visit.game.clock, Infinity);
+      run(visit.game, GATE_RULES.dwell.time + 0.2);
+      assert.equal(visit.game.currentStateName, 'Dungeon', name);
+    }
+  }
+});
+
+test('a save with the boss down but the room not cleared yet still names it and opens the way out', () => {
+  const visit = inside();
+  const { game, state, gate } = visit;
+  toBoss(visit);
+  const { name } = state.boss.tier;
+  gate.progress.fallen = [0];
+  state.enemies = [];
+  game.exitRun(true);
+  game.continueRun(1);
+  const back = game.currentState;
+  const said = [];
+  back.banner.show = (text) => said.push(text);
+  run(game, 3);
+  assert.ok(said.some((text) => text.startsWith(name)), said.join());
+  assert.equal(back.exitOpening, 1);
+});
+
+test('coming back after the boss fell finds the portal open', () => {
+  const visit = inside();
+  const { game } = visit;
+  toBoss(visit);
+  slay(visit);
+  game.exitRun(true);
+  game.continueRun(1);
+  assert.equal(game.currentStateName, 'Dungeon');
+  assert.equal(game.currentState.exitOpening, 1);
+  useExit({ game, player: game.run.player });
+  assert.equal(game.currentStateName, 'Map');
 });
 
 for (const [rank, crystal] of [['A', 'octaCrystal'], ['S', 'pentaCrystal'], ['B', null]]) {
@@ -228,6 +308,7 @@ for (const [rank, crystal] of [['A', 'octaCrystal'], ['S', 'pentaCrystal'], ['B'
     state.loadRoom();
     assert.deepEqual(state.enemies.map((enemy) => enemy.tierId), [DUNGEON_THEMES[gate.theme].boss]);
     slay(visit);
+    run(game, 2);
     useExit(visit);
     assert.equal(game.currentStateName, 'Map');
     assert.equal(game.run.gates.find(gate.id), null);
@@ -448,6 +529,7 @@ test('random play through every rank never throws', () => {
       if (floor < DUNGEON_RANKS[rank].rooms) takeDoor(visit, state.doors.length - 1);
     }
     assert.equal(GateBoard.isBeaten(gate), true);
+    run(game, 2);
     useExit(visit);
     assert.equal(game.currentStateName, 'Map');
   }

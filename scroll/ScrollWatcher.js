@@ -81,6 +81,10 @@ export class ScrollWatcher extends PageWatcher {
     this.score('slip');
   }
 
+  onPhrase() {
+    this.score('phrase');
+  }
+
   onNight(clock) {
     this.nightAt = clock;
   }

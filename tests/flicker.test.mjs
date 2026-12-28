@@ -45,7 +45,7 @@ test('the damage, the moon and the numbers arrive together when the blade clicks
   assert.equal(moon.points, 0);
   assert.ok(player.x > from + 200, 'he already stands behind them');
   wait(setup, 0.06);
-  near(lost(setup, enemy), 2.2, 'one hit', 1e-6);
+  near(lost(setup, enemy), 1.1, 'one hit', 1e-6);
   assert.equal(moon.points, MOON.gains.flicker);
   assert.ok(player.pathSkill.cooldownRemaining(setup.game.clock) > 13);
 });

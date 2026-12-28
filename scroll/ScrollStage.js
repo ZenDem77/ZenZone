@@ -1,5 +1,6 @@
 import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { CONFIG } from '../data/config.js';
+import { COMBO_STRIP } from '../data/katana/comboPage.js';
 import { STAGE } from '../data/katana/scrollScenes.js';
 import { bookOf } from '../data/scrollBooks.js';
 import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
@@ -69,6 +70,10 @@ export class ScrollStage {
 
   get foe() {
     return this.enemies.find(({ state }) => state === 'windup') ?? null;
+  }
+
+  get pressed() {
+    return this.scene.script.slice(0, this.step).filter(([, act]) => COMBO_STRIP.presses.includes(act)).length;
   }
 
   get timeToHit() {

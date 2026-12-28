@@ -264,6 +264,7 @@ export class KatanaPlayer extends Player {
     const targets = world.enemies.filter((enemy) => enemy.alive && CombatSystem.circleInArc(this, angle, range, arcDegrees, enemy));
     const hit = this.slice(targets, { attackType, multiplier, angle, mark: 0.12, heavy: phase > 0, late: phase > 1 }, clock, world);
     if (hit.length > 0 || always) world.playHeavyImpact({ hitStop: stop, shake });
+    if (hit.length > 0) this.pathSkill?.onDraw(clock, world);
     if (zoom) world.camera.zoomPunch(zoom);
     if (hit.length > 0 && phase > 0) for (const enemy of hit.filter(({ alive }) => alive)) enemy.applyKnockback(CombatSystem.directionBetween(this, enemy), { ...push, distance: push.distance * phase });
     this.scroll?.onDraw(phase, hit.length, clock, this.petal?.takeDraw());
@@ -327,6 +328,10 @@ export class KatanaPlayer extends Player {
     this.scroll?.onDodge(attackType);
     this.zanshin?.onDefense();
     this.pathSkill?.onSlip(clock, world);
+    this.gainDodgeMoon(clock, world);
+  }
+
+  gainDodgeMoon(clock, world) {
     if (clock - this.moonDodgeAt < MOON.dodgeGap) return;
     this.moonDodgeAt = clock;
     this.gainMoon(MOON.gains.dodge, clock, world);
@@ -384,7 +389,8 @@ export class KatanaPlayer extends Player {
     const phase = this.heavy.charging ? this.heavy.phase(clock) : -1;
     if (phase > this.pushed) {
       this.body.glint();
-      world.sound(this.heavy.settings.phases[phase].push.sound);
+      const { sound, gain = 1 } = this.heavy.settings.phases[phase].push;
+      world.sound(sound, { gain });
     }
     this.pushed = phase;
   }

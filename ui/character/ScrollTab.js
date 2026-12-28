@@ -14,6 +14,7 @@ import { TimingBar } from '../TimingBar.js';
 import { UiSounds } from '../UiSounds.js';
 import { CharacterTab } from './CharacterTab.js';
 import { ComboPage } from './ComboPage.js';
+import { ComboStrip } from './ComboStrip.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 
 const inside = ({ x, y, width, height }, point) => point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
@@ -202,8 +203,8 @@ export class ScrollTab extends CharacterTab {
     const { size, chosen, dot, first, rest } = SCROLL_PAGE.signs;
     for (const { id, x, y } of signs) {
       const { chapters, combos } = this.book;
-      const list = id === combos?.id;
       const order = chapters.findIndex((chapter) => chapter.id === id);
+      const list = id === combos?.id || chapters[order].listed === true;
       const active = id === this.chapterId;
       const lit = first + ((1 - first) * order) / (chapters.length - 1);
       ctx.save();
@@ -244,6 +245,10 @@ export class ScrollTab extends CharacterTab {
     const { top, height } = SCROLL_PAGE.bar;
     const box = { x: left + 6, y: sheet.y + top, width: width - 46, height };
     const { stage, book } = this;
+    if (bar === 'combo') {
+      ComboStrip.render(ctx, { left, width, sheet }, { player, stage, simple, colors: book.colors, family: this.font });
+      return;
+    }
     if (bar === 'blood') {
       SpilledBar.renderPage(ctx, { ...box, width: width - 12 }, stage.player, book.colors);
       return;

@@ -6,7 +6,7 @@ import { TutorialText } from '../tutorial/TutorialText.js';
 export class TimingBar {
   static kindOf(attackType, chapterId) {
     if (attackType !== 'red' && attackType !== 'gold') return null;
-    if (chapterId === 'flicker') return 'slip';
+    if (chapterId === 'flicker' || chapterId === 'combo') return 'slip';
     return attackType === 'red' ? 'dodge' : 'both';
   }
 

@@ -56,7 +56,7 @@ test('everyone but the main target takes less from cuts and Moon Draw', () => {
 });
 
 test('Moon Draw spends exactly the phase the charge reached and reaches farther with every phase', () => {
-  const cases = [[0, 0.37, NONE, 0], [2, 0.37, CRESCENT, 0], [3, 0.37, CRESCENT, 1], [4, 0.37, CRESCENT, 2], [4, 0.62, HALF, 0], [6, 0.37, CRESCENT, 4], [6, 0.62, HALF, 2], [6, 0.87, FULL, 0]];
+  const cases = [[0, 0.32, NONE, 0], [2, 0.32, CRESCENT, 0], [3, 0.32, CRESCENT, 1], [4, 0.32, CRESCENT, 2], [4, 0.5, HALF, 0], [6, 0.32, CRESCENT, 4], [6, 0.5, HALF, 2], [6, 0.68, FULL, 0]];
   for (const [moon, held, multiplier, left] of cases) {
     const setup = arena([], { moon });
     const enemy = foe(setup, 120);
@@ -80,11 +80,20 @@ test('Moon Draw spends exactly the phase the charge reached and reaches farther 
   });
 });
 
+test('each moon reached while charging clicks once, twice as loud as in the scenes', () => {
+  const setup = arena([], { moon: 6 });
+  const heard = [];
+  setup.state.sound = (name, options) => { if (name.startsWith('moonPush')) heard.push([name, options.gain]); };
+  hold(setup);
+  wait(setup, 1);
+  assert.deepEqual(heard, [['moonPush1', 2], ['moonPush2', 2], ['moonPush3', 2]]);
+});
+
 test('letting go early gives a cut, and dashing keeps the charge', () => {
   const setup = arena([], { moon: 6 });
   const enemy = foe(setup, 100);
   hold(setup);
-  wait(setup, 0.3);
+  wait(setup, 0.25);
   release(setup);
   wait(setup, 0.2);
   near(lost(setup, enemy), CUT);
@@ -268,8 +277,8 @@ test('Flicker crosses toward the cursor, cuts the main target fully and others f
   const from = player.x;
   flicker(setup);
   assert.ok(player.x > inside[0].x && player.x - from <= 260);
-  near(lost(setup, inside[0]), 2.2);
-  near(lost(setup, inside[1]), 2.2 * 0.45);
+  near(lost(setup, inside[0]), 1.1);
+  near(lost(setup, inside[1]), 1.1 * 0.45);
   assert.equal(lost(setup, outside), 0);
   assert.ok(player.pathSkill.cooldownRemaining(game.clock) > 13);
   strike(setup, inside[0], 'red');
@@ -288,8 +297,8 @@ test('Flicker hits the enemy closest to the cursor fully, wherever he lands', ()
     aim(setup, reach);
     const enemies = [foe(setup, 90, 20), foe(setup, 230, -20)];
     flicker(setup);
-    near(lost(setup, enemies[aimed]), 2.2);
-    if (aimed) near(lost(setup, enemies[0]), 2.2 * 0.45);
+    near(lost(setup, enemies[aimed]), 1.1);
+    if (aimed) near(lost(setup, enemies[0]), 1.1 * 0.45);
   });
 });
 
@@ -300,7 +309,7 @@ test('Flicker aimed at an enemy lands behind them, never inside, and keeps to it
     const enemies = spots.map((x) => foe(setup, x));
     const from = setup.player.x;
     flicker(setup);
-    near(Math.max(...enemies.map((enemy) => lost(setup, enemy))), 2.2);
+    near(Math.max(...enemies.map((enemy) => lost(setup, enemy))), 1.1);
     return { went: setup.player.x - from, room: enemies[0].radius + setup.player.radius };
   };
   const one = crossed(140, 140);
@@ -350,7 +359,7 @@ test('Bright Moon raises only a full draw, and every minor changes its number', 
   near(lost(setup, enemy), 5);
   const { player } = arena(KENSEI, { minors: 4 });
   assert.equal(player.pathSkill.settings.distance, 330);
-  assert.equal(player.pathSkill.settings.multiplier, 2.8);
+  assert.equal(player.pathSkill.settings.multiplier, 1.4);
   assert.equal(player.passive.settings.share, 0.04);
   assert.equal(total(player.heavy.settings.phases.map(({ multiplier }) => multiplier)), total(KATANA_HEAVY.phases.map(({ multiplier }) => multiplier)));
 });

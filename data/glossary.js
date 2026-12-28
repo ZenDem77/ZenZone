@@ -505,8 +505,8 @@ export const GLOSSARY_TERMS = [
     id: 'dungeon gate',
     term: { standard: 'Dungeon gate', simple: 'Dungeon gate' },
     definition: {
-      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp on {challengerName} and less on {apexName}, and a gate more than {gateGrace} levels below you gives even less. You can leave any time and keep your cleared rooms, but falling resets them. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
-      simple: 'Stand in it to enter a dungeon. Beat the boss to close it. A new one opens later.',
+      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp on {challengerName} and less on {apexName}, and a gate more than {gateGrace} levels below you gives even less. There is no way out until its boss falls, and falling yourself resets its rooms. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
+      simple: 'Stand in it to enter a dungeon. Beat the boss to get out. A new one opens later.',
     },
   },
   {

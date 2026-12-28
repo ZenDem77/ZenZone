@@ -7,6 +7,8 @@ import { getClass } from '../data/classes.js';
 import { MOON } from '../data/katana/moon.js';
 import { SCROLL_CHAPTERS, SCROLL_FLOW, SCROLL_TEXT } from '../data/katana/scrollChapters.js';
 import { SCROLL_SCENES, STAGE } from '../data/katana/scrollScenes.js';
+import { KATANA_COMBO } from '../data/katana/comboPage.js';
+import { KatanaNotes } from '../scroll/KatanaNotes.js';
 import { ScrollRecord } from '../scroll/ScrollRecord.js';
 import { ScrollStage } from '../scroll/ScrollStage.js';
 import { ScrollText } from '../scroll/ScrollText.js';
@@ -80,7 +82,7 @@ test('chapters open one at a time with a pause between them', () => {
   assert.deepEqual(at(2 + SCROLL_FLOW.gap - 0.1), []);
   const order = [];
   for (let clock = 2; clock < 60; clock += 0.5) order.push(...at(clock).map(({ id }) => id));
-  assert.deepEqual([...order].sort(), ['flicker', 'gold', 'moon', 'night', 'patience', 'unbroken', 'unseen']);
+  assert.deepEqual([...order].sort(), ['combo', 'flicker', 'gold', 'moon', 'night', 'patience', 'unbroken', 'unseen']);
   assert.deepEqual(record.waiting, []);
 });
 
@@ -97,12 +99,13 @@ test('every chapter opens from its own event', () => {
     unseen: null,
     petal: (watcher) => watcher.onDrift(),
     flicker: null,
+    combo: null,
     night: null,
     breath: (watcher) => { watcher.onDodge('red'); watcher.onParry(true); watcher.onDraw(3, 1, 0); },
   };
   assert.deepEqual(Object.keys(events), ALL);
   for (const id of ALL) {
-    const path = { unbroken: DUELIST, unseen: DUELIST, flicker: BLADEMASTER, night: KENSEI, breath: KENSEI }[id] ?? [];
+    const path = { unbroken: DUELIST, unseen: DUELIST, flicker: BLADEMASTER, combo: BLADEMASTER, night: KENSEI, breath: KENSEI }[id] ?? [];
     const { record, watcher, at } = watch(opened(...ALL.filter((other) => other !== id)), path);
     if (id === 'losing') { watcher.onWound('normal', 0); watcher.onWound('gold', 0); at(1); assert.ok(!record.isOpen(id)); }
     if (id === 'breath') { watcher.onDodge('red'); watcher.onParry(false); watcher.onDraw(3, 1, 0); at(1); assert.ok(!record.isOpen(id)); }
@@ -338,7 +341,7 @@ test('the yard button is locked while fighting', () => {
 
 test('every drawing plays from start to end for every look that can see it', () => {
   const ctx = canvasContext();
-  const needs = { unbroken: 1, flicker: 2, night: 3, breath: 3 };
+  const needs = { unbroken: 1, flicker: 2, combo: 2, night: 3, breath: 3 };
   for (const chapter of SCROLL_CHAPTERS) {
     for (let rank = needs[chapter.id] ?? 0; rank <= 3; rank++) {
       for (const { scene } of chapter.pages) {
@@ -359,6 +362,34 @@ test('every drawing plays from start to end for every look that can see it', () 
       }
     }
   }
+});
+
+test('the combo drawing plays all five steps in order and really gives back a use', () => {
+  for (const minorRank of [0, 4]) {
+    const stage = new ScrollStage(SCROLL_SCENES.flickerCombo, { classDef: getClass('katana'), path: BLADEMASTER, minorRank, level: 60 }, STAGE);
+    const { player } = stage;
+    const finished = [];
+    const drawn = [];
+    player.scroll = new Proxy({}, { get: (target, name) => (name === 'onPhrase' ? () => finished.push(stage.time) : name === 'onDraw' ? (phase, hits) => drawn.push([phase, hits]) : () => {}) });
+    let pressed = 0;
+    while (stage.endedAt === null && stage.time < 15) {
+      stage.update(1 / 60);
+      assert.ok(stage.pressed === pressed || stage.pressed === pressed + 1);
+      pressed = stage.pressed;
+    }
+    for (let tick = 0; tick < 20; tick++) stage.update(1 / 60);
+    assert.equal(pressed, KATANA_COMBO.keys.length);
+    assert.deepEqual(drawn, [[3, 1]], 'one full Moon Draw that hits');
+    assert.equal(finished.length, 1);
+    assert.equal(player.pathSkill.extraUses(stage.clock), null);
+  }
+});
+
+test('the combo page shows the damage the whole combo really does', () => {
+  [[0, 10], [4, 12]].forEach(([minors, total]) => {
+    const { player } = arena(BLADEMASTER, { minors });
+    assert.ok(Math.abs(KatanaNotes.comboTotal(player) - total) < 1e-9);
+  });
 });
 
 test('every drawing a page names exists, and every drawing is used', () => {

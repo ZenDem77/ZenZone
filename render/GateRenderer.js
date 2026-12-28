@@ -17,7 +17,7 @@ export class GateRenderer {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const lines = [gate.story ? DUNGEON_TEXT.gate.story : DUNGEON_TEXT.gate.name, ...(near ? [DUNGEON_TEXT.gate.label, DUNGEON_TEXT.gate.enter] : [])];
+    const lines = [gate.story ? DUNGEON_TEXT.gate.story : DUNGEON_TEXT.gate.name, ...(near ? [DUNGEON_TEXT.gate.label, DUNGEON_TEXT.gate.locked, DUNGEON_TEXT.gate.enter] : [])];
     const top = gate.y - labelLift - (lines.length - 1) * subGap;
     lines.forEach((line, index) => {
       OutlinedText.render(ctx, TutorialText.pick(line, simple, { rank: gate.rank, level: gate.level, rooms }), gate.x, top + index * subGap, index === 0 ? labelSize : subSize);

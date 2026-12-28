@@ -43,6 +43,7 @@ export const DUNGEON_RULES = {
   chestPieces: 14,
   restHeal: 0.5,
   touch: 54,
+  exit: { delay: 0.8, opens: 0.7 },
   pickDelay: 0.8,
   fade: 0.4,
   spawnClear: { fromBottom: 420, wall: 90, gap: 34, tries: 80 },

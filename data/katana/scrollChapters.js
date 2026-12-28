@@ -124,14 +124,25 @@ export const SCROLL_CHAPTERS = [
     title: { standard: 'Flicker', simple: 'Flicker' },
     pages: [
       { scene: 'flicker', text: { standard: 'Press E to blink up to {flickerReach}px toward your target, or the cursor when you have none. Your target is cut for x{flickerCut}, others for less, and a hit gives two drops of light.', simple: 'Press E to jump through enemies and cut them. A hit gives your moon two drops.' } },
-      { scene: 'flickerSlip', bar: 'slip', text: { standard: 'Slip through a red or gold hit with it, and for {flickerWindow}s Flicker can be used {flickerUses} more times, each for {flickerExtraPct}% damage.', simple: 'Jump away from red or gold with E, and you can use E {flickerUses} more times. Those hits are weaker.' } },
+      { scene: 'flickerSlip', bar: 'slip', text: { standard: 'Slip through red or gold, or hit a collapsed boss, to cut twice for x{flickerSlipCut} and get {flickerUses} more uses for {flickerWindow}s.', simple: 'Use E through red or gold, or on a boss that fell down, to hit twice and get {flickerUses} more E.' } },
     ],
     goal: { event: 'slip', count: 3, text: { standard: 'Slip through {count} hits with Flicker', simple: 'Dodge {count} hits with E' } },
     yard: { attack: { types: ['red', 'gold'], style: 'slash' }, cooldown: 3 },
     extra: [
       { minor: 'Long Shadow', text: { standard: 'Long Shadow: Flicker now reaches {flickerReach}px.', simple: 'Long Shadow: E goes farther now.' } },
-      { minor: 'Clean Cut', text: { standard: 'Clean Cut: Flicker now cuts for x{flickerCut}.', simple: 'Clean Cut: E hits harder now.' } },
+      { minor: 'Clean Cut', text: { standard: 'Clean Cut: Flicker now cuts for x{flickerCut}, or x{flickerSlipCut} when you slip.', simple: 'Clean Cut: E hits harder now.' } },
     ],
+  },
+  {
+    id: 'combo',
+    opens: 'blademaster',
+    listed: true,
+    title: { standard: 'Combo', simple: 'Combo' },
+    pages: [
+      { scene: 'flickerCombo', bar: 'combo', text: { standard: 'Flicker through a red or gold hit, or into a collapsed boss, then Flicker again. Hit with a Moon Draw before the next one: it gives back one use and adds {flickerAdded}s. Then Flicker twice more.', simple: 'Use E on red or gold, or on a boss that fell down, then E again. Hit with a moon cut to get one more E. Then use E two more times.' } },
+    ],
+    goal: { event: 'phrase', count: 2, text: { standard: 'Finish the whole combo {count} times', simple: 'Do the whole combo {count} times' } },
+    yard: { attack: { types: ['red', 'gold'], style: 'slash' }, cooldown: 3 },
   },
   {
     id: 'night',

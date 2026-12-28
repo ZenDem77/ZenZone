@@ -61,7 +61,7 @@ export class SnapshotSystem {
     player.ultimate?.resume({ charge: Math.min(1, number(data.ultimateCharge)), readyAt: clock + number(data.ultimateCooldown) });
     for (const source of BUFF_SOURCES) {
       const buff = data.buffs?.[source];
-      if (buff) player[source]?.restoreBuff({ left: number(buff.left), shield: number(buff.shield), stacks: number(buff.stacks), place: SnapshotSystem.place(buff.place) }, clock);
+      if (buff) player[source]?.restoreBuff({ left: number(buff.left), shield: number(buff.shield), stacks: number(buff.stacks), spent: buff.spent === true, place: SnapshotSystem.place(buff.place) }, clock);
     }
     player.beasts?.restore(data.beasts, clock);
     player.moon?.set(number(data.moon));

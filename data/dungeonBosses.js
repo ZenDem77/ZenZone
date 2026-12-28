@@ -1,5 +1,5 @@
 export const BOSS_BREAK = {
-  gains: { heavy: 0.12, parry: 0.16, dodge: 0.11, strikeBack: 0.25, crash: 0.2 },
+  gains: { heavy: 0.12, parry: 0.2, dodge: 0.11, strikeBack: 0.25, crash: 0.2 },
   dodgeGap: 0.3,
   collapse: 4,
   vulnerable: 0.3,
