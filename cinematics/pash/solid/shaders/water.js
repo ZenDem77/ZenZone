@@ -23,8 +23,8 @@ export const WATER_FRAGMENT = `${HEAD}
 in vec3 vPoint;
 out vec4 oColor;
 uniform vec3 uEye, uRight, uForward, uGlowColor, uHotColor, uDeepColor, uSkyLow, uSkyHigh, uRimColor;
-uniform sampler2D uGround, uMirror;
-uniform vec4 uPatch, uMirrorSet, uRings[${RINGS}], uPool, uStir;
+uniform sampler2D uGround, uMirror, uPalm;
+uniform vec4 uPalmPatch, uPatch, uMirrorSet, uRings[${RINGS}], uPool, uStir;
 uniform float uUnder;
 ${NOISE}${FLAT_SHARE}${LIGHT}${PLATES}
 vec3 ringed(vec2 at) {
@@ -47,14 +47,11 @@ vec3 mirrored(vec2 at, float rough, float turn) {
   }
   return sum / total;
 }
-vec3 starry(vec2 at) {
-  vec2 i = floor(at), r = hash3(vec3(i, 5.)).xy;
-  float l = length(at - i - .2 - r * .6);
-  return vec3(.8, .88, 1.) * smoothstep(.09, .0, l) * step(.62, hash3(vec3(i, 9.)).x) * (.4 + r.x);
-}
 void main() {
   vec3 base = texture(uGround, (vPoint.xz - uPatch.xy) / uPatch.zw).rgb;
   if (uPlain > .999) { oColor = vec4(base, 1.); return; }
+  vec4 stone = texture(uPalm, (vPoint.xz - uPalmPatch.xy) / uPalmPatch.zw);
+  if (uUnder < .5 && stone.a < .5 && uPlain < .5) discard;
   vec3 to = uEye - vPoint, view = normalize(to);
   float far = length(to), turn = speckle(gl_FragCoord.xy) * 6.2832, near = smoothstep(70., 6., far), side = uUnder > .5 ? -1. : 1.;
   vec3 ring = ringed(vPoint.xz);
@@ -89,13 +86,16 @@ void main() {
   } else {
     if (hole > .5 && uPlain < .5) discard;
     vec3 down = refract(-view, wave, .75);
-    vec2 deep_ = vPoint.xz + down.xz / max(-down.y, .12) * 7.;
-    float cloud = layered(vec3(deep_ * .09, uTime * .03), 3);
-    vec3 body = mix(uDeepColor * .75, uGlowColor * .34, exp(-dot(deep_ - uPool.xy, deep_ - uPool.xy) / (uPool.z * uPool.z * .5)) * (.35 + cloud)) + starry(deep_ * .8) * near * .5;
-    body = mix(uDeepColor * .28, body, pool);
+    vec2 deep_ = vPoint.xz + down.xz / max(-down.y, .3) * .5 * pool;
+    vec4 under = texture(uPalm, (deep_ - uPalmPatch.xy) / uPalmPatch.zw);
+    float grain = layered(vec3(vPoint.xz * 1.4, 3.), 4);
+    vec3 rock = under.rgb / max(under.a, .5) * (.62 + .76 * grain);
+    rock = mix(vec3(dot(rock, vec3(.3, .55, .15))) * vec3(1.02, .98, 1.08), rock, .38);
+    float net = pow(1. - abs(noise(vec3(vPoint.xz * .9 + tilt * 3., uTime * .4)) * 2. - 1.), 6.);
+    vec3 body = mix(rock * .95, rock * vec3(.46, .45, .56) + uDeepColor * .3 + uGlowColor * net * .05 * near, pool);
     float sunny = keyShade(vPoint, vec3(0., 1., 0.), turn), rest = restShade(vPoint);
     body *= (.5 + .5 * sunny) * mix(.45, 1., rest);
-    float strength = mix(.36, .97, pow(grazing, 2.6)) * uMirrorSet.w * mix(.7, 1., pool);
+    float strength = mix(.24, .95, pow(grazing, 2.6)) * uMirrorSet.w * mix(.12, 1., pool);
     vec2 bend = vec2(dot(wave, uRight), dot(wave, ahead)) * vec2(.30, .52) / (1. + far * .05);
     vec3 r = reflect(-view, wave), plain = mix(uSkyLow, uSkyHigh, smoothstep(0., .5, r.y));
     vec3 seen = uMirrorSet.z > 0. ? mirrored(gl_FragCoord.xy * uMirrorSet.xy + bend, mix(.05, .008, pool), turn) : plain;

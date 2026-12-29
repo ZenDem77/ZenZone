@@ -56,6 +56,12 @@ export class DungeonBoss extends BossBase {
     world.sound(name, { at: this });
   }
 
+  get announced() {
+    if (this.state !== 'windup' || !this.move?.name) return null;
+    const { name, type, lands = type } = this.move;
+    return { name, type: lands, at: this.windupStartedAt, fires: this.hitAt };
+  }
+
   windupVoice(world) {
     const sounds = this.voices.moves[this.moveId];
     if (sounds) this.voice(sounds[0], world);

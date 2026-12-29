@@ -1,6 +1,8 @@
 import { clip, record } from '../clips.js';
 
 export const PASH_RECORDINGS = {
+  palmCurl: record(0.85, 0.8, clip('stoneGrind', 0.9, { rate: 0.5, length: 3 }), clip('rockFall', 0.6, { rate: 0.7, start: 1.1 }), clip('gust', 0.5, { rate: 0.55, length: 2.4 })),
+  palmGust: record(0.35, 0.7, clip('gust', 0.6, { rate: 0.7, attack: 0.7, length: 2 })),
   pashCoil: record(0.5, 0.7, clip('clothSnap', 0.8, { rate: 1.1 }), clip('airRise', 0.4, { rate: 1.3, length: 0.6 })),
   pashLong: record(0.7, 0.7, clip('airSweep', 1, { rate: 1.15 }), clip('gust', 0.5, { rate: 1.2, length: 0.8 })),
   pashTurn: record(0.55, 0.8, clip('airRise', 0.7, { rate: 0.75, length: 1 }), clip('clothSnap', 0.4, { rate: 0.7 })),

@@ -83,9 +83,10 @@ export const ARENA_PANEL = {
   text: { x: 350, width: 496, nameY: 56, name: 38, levelY: 94, level: 23, hintY: 120, hintHeight: 62, hint: 24, minSize: 20 },
   star: { y: 212, gap: 56, size: 15, text: 24, lit: '#c98a14', dark: '#c3ac86', fresh: '#e2560f', light: { first: 0.7, gap: 0.55, pop: 0.35, grow: 0.9, notes: [{ sound: 'starLit1' }, { sound: 'starLit2' }, { sound: 'starLit3' }] } },
   record: { y: 388, gap: 32, size: 22 },
+  reward: { cardY: 372, width: 300, size: 23, icon: 15, gap: 10 },
   button: { bottom: 26, height: 78, fontSize: 27, fight: 300, close: 210, gap: 24 },
   dots: { y: 672, gap: 24, radius: 4 },
-  result: { width: 800, height: 520, y: 104, titleY: 60, title: 40, lineY: 106, line: 24, timeY: 152, time: 26, star: 212, stars: 52, button: { width: 226, gap: 20 } },
+  result: { width: 800, height: 520, y: 104, titleY: 60, title: 40, lineY: 106, line: 24, timeY: 152, time: 26, star: 212, stars: 52, rewardY: 370, button: { width: 226, gap: 20 } },
   open: 7,
 };
 
@@ -104,6 +105,21 @@ export const STAR_PANEL = {
   block: 60,
   state: { gap: 14, size: 20 },
   touch: { width: 440, height: 520, title: { y: 50, size: 34 }, first: 98, gap: 134, text: 25, block: 68, state: { gap: 16, size: 23 } },
+};
+
+export const MOVE_SIGN = {
+  size: 30,
+  line: 6,
+  lift: 82,
+  drop: 74,
+  top: 92,
+  side: 12,
+  enter: 0.14,
+  least: 0.7,
+  leave: 0.3,
+  slide: 26,
+  text: '#fff8e8',
+  rule: { drop: 23, over: 14, width: 4 },
 };
 
 export const ARENA_STUN = {

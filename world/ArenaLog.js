@@ -1,4 +1,5 @@
 const STARS = 3;
+const RULES = 2;
 const amount = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
 
 export class ArenaLog {
@@ -7,7 +8,8 @@ export class ArenaLog {
     this.visited = data?.visited === true;
     const { bosses } = data ?? {};
     const entries = bosses && typeof bosses === 'object' && !Array.isArray(bosses) ? Object.entries(bosses) : [];
-    this.bosses = new Map(entries.map(([id, record]) => [id, ArenaLog.clean(record)]));
+    const kept = data?.rules === RULES ? {} : { stars: [], rewarded: false };
+    this.bosses = new Map(entries.map(([id, record]) => [id, ArenaLog.clean({ ...record, ...kept })]));
   }
 
   static clean(record) {
@@ -47,6 +49,6 @@ export class ArenaLog {
   }
 
   serialize() {
-    return { seen: this.seen, visited: this.visited, bosses: Object.fromEntries([...this.bosses].map(([id, record]) => [id, { ...record, stars: [...record.stars] }])) };
+    return { rules: RULES, seen: this.seen, visited: this.visited, bosses: Object.fromEntries([...this.bosses].map(([id, record]) => [id, { ...record, stars: [...record.stars] }])) };
   }
 }

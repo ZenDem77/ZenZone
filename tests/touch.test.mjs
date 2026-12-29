@@ -202,7 +202,7 @@ test('the pause button pauses, and a tap on Resume goes on', () => {
   touch.end(1);
   run(game, TICK * 2);
   assert.equal(state.paused, true);
-  const { x, y, width, height } = state.pauseMenu.resumeButton;
+  const { x, y, width, height } = state.pauseMenu.button('resume');
   touch.start(2, { x: x + width / 2, y: y + height / 2 });
   touch.end(2);
   run(game, TICK * 2);

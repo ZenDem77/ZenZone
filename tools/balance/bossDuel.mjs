@@ -49,7 +49,7 @@ const ROOMS = {
   },
 };
 
-export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', limit = 420, level }) => {
+export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', limit = 420, level, careful = false }) => {
   seedRandom(seed);
   const { game, state, player, foe } = ROOMS[name](classId, path, seed, level);
   let turn = seed * 7919;
@@ -92,7 +92,8 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
   for (let guard = limit * 120; guard > 0 && game.clock - start < limit; guard--) {
     if ((state.lair && state.lair.head !== foe) || state.storyScene || foe.hp <= 1 || !foe.alive || game.currentState !== state) break;
     if (!state.cinematic) {
-      bot.tick();
+      if (careful && foe.storm) game.input.mouse.buttons.clear();
+      else bot.tick();
       if (state.lair && !state.lair.lake.contains(player, 110)) {
         const home = Math.atan2(state.lair.lake.y - player.y, state.lair.lake.x - player.x);
         player.x += Math.cos(home) * 4.5;

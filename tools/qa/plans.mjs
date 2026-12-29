@@ -141,7 +141,11 @@ const mutate = (random, value, depth = 0) => {
   return pick(random, odd);
 };
 
-const belongings = ({ run }) => JSON.stringify([run.player.levelProgress, run.player.level, run.player.inventory, run.player.totem.held, run.titles, run.quests]);
+const belongings = ({ run }) => {
+  const { totem = 0, ...bag } = run.player.inventory.stacks;
+  const gifts = ARENA_BOSSES.filter((entry) => entry.reward === 'totem' && run.arena.record(entry.id).rewarded).length;
+  return JSON.stringify([run.player.levelProgress, run.player.level, bag, totem - gifts, run.titles, run.quests]);
+};
 
 const arenaProblem = (game, kept) => {
   const { currentState: state, currentStateName } = game;
@@ -265,7 +269,7 @@ export const PLANS = {
       if (game.currentState !== state) return arenaProblem(game);
       if (state.result && random() < 0.05) {
         const next = random();
-        if (next < 0.5) state.again();
+        if (next < 0.5) state.fight({ intro: false });
         else state.leave({ list: next < 0.75 });
         return null;
       }

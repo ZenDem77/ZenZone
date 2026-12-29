@@ -30,7 +30,7 @@ const begin = (phase, short) => {
   const state = window.game.currentState;
   state.intro?.skip();
   window.step(0.1);
-  state.again();
+  state.fight({ intro: false });
   const { foe: boss, player, map } = state;
   boss.brain.restUntil = Infinity;
   Object.assign(boss, { x: map.center.x, y: map.center.y - 60, phase, robed: phase === 1 });

@@ -60,7 +60,7 @@ const switchInPause = ({ game, state }) => {
   change(game, panel, 'cinematics');
   click(game, panel.doneButton);
   assert.equal(state.paused, true);
-  click(game, state.pauseMenu.resumeButton);
+  click(game, state.pauseMenu.button('resume'));
   assert.equal(state.paused, false);
 };
 

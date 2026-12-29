@@ -2,6 +2,7 @@ const RULES = {
   win: { lasts: true, state: () => 'open' },
   time: { lasts: true, state: ({ need }, { time }) => (time > need ? 'failed' : 'open') },
   unhit: { lasts: true, state: ({ need }, { hitBy }) => (hitBy.has(need) ? 'failed' : 'open') },
+  breath: { lasts: true, state: (_, { breaths }) => (breaths > 0 ? 'failed' : 'open') },
   defends: { count: ({ defends }) => defends },
   stunHits: { count: ({ stunHits }) => stunHits },
 };
@@ -11,7 +12,7 @@ export class ArenaStars {
     this.list = stars;
     this.player = player;
     this.before = player.counters.defends;
-    this.facts = { time: 0, defends: 0, stunHits: 0, hitBy: new Set() };
+    this.facts = { time: 0, defends: 0, stunHits: 0, breaths: 0, hitBy: new Set() };
   }
 
   update({ time, stun }) {
@@ -23,6 +24,10 @@ export class ArenaStars {
 
   noteHit(moveId) {
     this.facts.hitBy.add(moveId);
+  }
+
+  noteBreath() {
+    this.facts.breaths += 1;
   }
 
   count(index) {

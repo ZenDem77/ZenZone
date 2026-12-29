@@ -457,7 +457,7 @@ export const GLOSSARY_TERMS = [
     id: 'totem',
     term: { standard: 'Totem', simple: 'Totem' },
     definition: {
-      standard: 'A reward from some [[quest]] givers in {apexName}. A deadly hit breaks one instead of you: you keep {totemSharePct}% HP, nothing hurts you for {totemGuard}s and enemies nearby are pushed away. It works once per boss fight, and every {totemRestMinutes} minutes elsewhere. Falling still costs a [[level]]. You can carry {totemLimit}.',
+      standard: 'A reward from some [[quest]] givers in {apexName}, and for three stars at Moonglass. A deadly hit breaks one instead of you: you keep {totemSharePct}% HP, nothing hurts you for {totemGuard}s and enemies nearby are pushed away. It works once per boss fight, and every {totemRestMinutes} minutes elsewhere. Falling still costs a [[level]]. You can carry {totemLimit}.',
       simple: 'A deadly hit breaks it, and you stay alive. You can carry {totemLimit}.',
     },
   },

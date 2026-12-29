@@ -150,7 +150,7 @@ test('Again starts with fresh conditions', () => {
   state.foe.moveId = 'hands';
   strike(fight);
   fallOver(fight);
-  state.again();
+  state.fight({ intro: false });
   assert.deepEqual(state.stars.status(), ['open', 'open', 'open']);
 });
 
@@ -176,7 +176,7 @@ test('a condition that fails says so once, and never for a star already earned',
   assert.ok(said[0].includes('120'));
   assert.equal(names.filter((name) => name === 'starMissed').length, 1);
   game.run.arena.noteWin('matt', { time: 100, stars: [true, true, false] });
-  state.again();
+  state.fight({ intro: false });
   state.foe.update = () => {};
   state.time = 121;
   run(game, 1);
@@ -215,7 +215,7 @@ test('three stars are celebrated once per boss, also after another win and a rel
   fighter.counters.defends += 8;
   winNow(fight);
   assert.deepEqual([times, state.result.allStars, game.run.arena.record('matt').rewarded], [1, true, true]);
-  state.again();
+  state.fight({ intro: false });
   fighter.counters.defends += 8;
   winNow(fight);
   assert.deepEqual([times, state.result.allStars], [1, false]);

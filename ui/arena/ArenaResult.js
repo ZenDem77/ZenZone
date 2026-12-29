@@ -1,6 +1,7 @@
 import { ARENA_PANEL } from '../../data/arena.js';
 import { ARENA_TEXT } from '../../data/arenaText.js';
 import { CONFIG } from '../../data/config.js';
+import { ArenaReward } from '../../systems/ArenaReward.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Button } from '../Button.js';
@@ -8,6 +9,7 @@ import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
 import { BossCard } from './BossCard.js';
+import { RewardLine } from './RewardLine.js';
 import { StarRow } from './StarRow.js';
 
 const ACTIONS = ['again', 'other', 'leave'];
@@ -55,12 +57,21 @@ export class ArenaResult {
     return age < 0 || age > pop ? 1 : 1 + grow * Math.sin((Math.PI * age) / pop);
   }
 
+  rewardAge() {
+    const { first, gap } = ARENA_PANEL.star.light;
+    return this.age - first - this.news.result.newStars.length * gap;
+  }
+
   update(dt) {
-    const { newStars } = this.news.result;
+    const { newStars, reward } = this.news.result;
+    const { notes } = ARENA_PANEL.star.light;
+    const early = this.rewardAge() < 0;
     const waiting = newStars.filter((index) => this.lightAge(index) < 0);
     this.age += dt;
     this.shown = Math.min(1, this.shown + dt * ARENA_PANEL.open * 0.5);
-    return waiting.filter((index) => this.lightAge(index) >= 0).map((index) => newStars.indexOf(index) + 1);
+    const lit = waiting.filter((index) => this.lightAge(index) >= 0).map((index) => notes[newStars.indexOf(index)].sound);
+    const gained = reward === 'given' && early && this.rewardAge() >= 0;
+    return gained ? [...lit, ArenaReward.item(this.news.entry).sound] : lit;
   }
 
   isHovering(mouse) {
@@ -98,6 +109,7 @@ export class ArenaResult {
     ctx.fillStyle = theme.text;
     TextFit.fillLine(ctx, say(result.bestTime ? ARENA_TEXT.newBest : ARENA_TEXT.time, { time }), middle, y + look.timeY, width - 80, look.time, { bold: true });
     StarRow.render(ctx, entry, record, { x: x + 130, y: y + look.star, width: width - 220, gap: look.stars, simple, fresh: result.newStars, lit, grown: (index) => this.grown(index) });
+    if (result.reward && this.rewardAge() >= 0) RewardLine.render(ctx, entry, result.reward === 'given' ? 'rewardWon' : 'rewardFull', { x: middle, y: y + look.rewardY, width: width - 80, simple, bright: result.reward === 'given' });
     this.buttons.forEach((button) => {
       button.label = say(ARENA_TEXT[button.action]);
       button.render(ctx, mouse);

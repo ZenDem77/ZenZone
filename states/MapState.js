@@ -70,6 +70,7 @@ import { StorySpots } from '../systems/StorySpots.js';
 import { MoonglassSystem } from '../systems/MoonglassSystem.js';
 import { MoonglassSight } from '../cinematics/MoonglassSight.js';
 import { ArenaSink } from '../cinematics/ArenaSink.js';
+import { ArenaReward } from '../systems/ArenaReward.js';
 import { ArenaVisit } from '../systems/ArenaVisit.js';
 import { BossList } from '../ui/arena/BossList.js';
 import { ChapterCard } from '../ui/ChapterCard.js';
@@ -482,6 +483,15 @@ export class MapState extends CombatState {
     this.game.input.suppressHeld();
     this.game.input.takeWheel();
     this.bossList.open({ at });
+    this.claimRewards();
+  }
+
+  claimRewards() {
+    const { game } = this;
+    const given = this.bossList.entries.filter((entry) => ArenaReward.claim(entry, game.run) === 'given');
+    if (given.length === 0) return;
+    this.sound(ArenaReward.item(given[0]).sound);
+    game.saveRun();
   }
 
   updateBossList() {

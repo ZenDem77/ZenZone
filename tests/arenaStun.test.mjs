@@ -205,7 +205,7 @@ test('dungeon bosses still fall for 4s and protect nobody', () => {
 
 test('Again and Leave end the safety', () => {
   const first = stunned();
-  first.state.again();
+  first.state.fight({ intro: false });
   assert.equal(first.player.beyondHarm, false);
   const second = stunned();
   second.state.leave();

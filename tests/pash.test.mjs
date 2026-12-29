@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { press, seedRandom } from './helpers/headless.mjs';
-import { until } from './helpers/moonglass.mjs';
+import { arenaFight, until } from './helpers/moonglass.mjs';
 import { awake, frames, hitsOn, order, pashFight, stand } from './helpers/pash.mjs';
 import { BossBrain } from '../ai/BossBrain.js';
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
@@ -39,8 +39,8 @@ test('Pash is on the list at level 75 with a 9s stun bar', () => {
   assert.equal(ArenaRoster.shown(false)[0].id, 'pash');
 });
 
-test('a released game does not show him yet', () => {
-  assert.equal(ArenaRoster.shown(true).some(({ id }) => id === 'pash'), false);
+test('a released game shows him and only him', () => {
+  assert.deepEqual(ArenaRoster.shown(true).map(({ id }) => id), ['pash']);
 });
 
 test('his name can be written in the intro', () => {
@@ -451,4 +451,19 @@ test('his red and gold hits stun half as long as those of others', () => {
     assert.ok(times.length > 0, id);
     times.forEach((time) => assert.ok(Math.abs(time - stagger / 2) < 1e-9, `${id} ${time}`));
   });
+});
+
+test('his red hits deal 100% and his gold hits 150%, and other bosses keep 150% and 300%', () => {
+  const taken = (state, player, type) => {
+    Object.assign(player, { guardUntil: -Infinity, hp: player.maxHp });
+    return DamageSystem.deal(state.foe, player, { attackType: type, clock: 1000, world: state });
+  };
+  const { state, player } = pashFight();
+  const [normal, red, gold] = ['normal', 'red', 'gold'].map((type) => taken(state, player, type));
+  assert.ok(Math.abs(gold / normal - 1.5) < 0.01, `${gold / normal}`);
+  assert.ok(Math.abs(red / normal - 1) < 0.01, `${red / normal}`);
+  const other = arenaFight({ id: 'matt' });
+  const [plain, strong, strongest] = ['normal', 'red', 'gold'].map((type) => taken(other.state, other.player, type));
+  assert.ok(Math.abs(strong / plain - 1.5) < 0.01);
+  assert.ok(Math.abs(strongest / plain - 3) < 0.01);
 });

@@ -35,7 +35,7 @@ export const meet = () => {
 
 const moment = ({ kind, at, phase = 1, distance = 220 }) => {
   const state = window.game.currentState;
-  state.again();
+  state.fight({ intro: false });
   const { foe: boss, player, map } = state;
   boss.dormantUntil = -Infinity;
   Object.assign(boss, { x: map.center.x, y: map.center.y - 60, angle: Math.PI / 2, state: 'chasing' });
@@ -70,7 +70,7 @@ const order = ({ move, distance, at, turn = Math.PI / 2, phase = 1 }) => {
   state.intro?.skip();
   window.step(0.1);
   const { foe, player, map } = state;
-  state.again();
+  state.fight({ intro: false });
   const boss = state.foe;
   boss.dormantUntil = -Infinity;
   Object.assign(boss, { x: map.center.x, y: map.center.y - 60, angle: turn, state: 'chasing' });

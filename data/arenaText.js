@@ -19,6 +19,7 @@ export const ARENA_TEXT = {
   newBest: both('Time: {time} · New best', 'Time: {time} · New best'),
   newStar: both('new', 'new'),
   again: same('Again'),
+  retry: same('Retry'),
   other: both('Other boss', 'Other boss'),
   leave: same('Leave'),
   leaveWater: both('Leave the water', 'Leave'),
@@ -33,5 +34,10 @@ export const ARENA_TEXT = {
   starCount: both('{count} of {need}', '{count} of {need}'),
   starMissed: both('Star missed in this fight: {star}', 'Star missed: {star}'),
   allStars: both('All three stars are yours.', 'You have all three stars!'),
+  rewardOpen: both('All three stars: 1 {item}', 'All stars: 1 {item}'),
+  rewardWaits: both('Your {item} waits: bag full', 'Bag full: {item} waits'),
+  rewardGiven: both('{item} received', 'You got the {item}'),
+  rewardWon: both('You receive 1 {item}', 'You get 1 {item}!'),
+  rewardFull: both('You carry {limit} {item}s already. This one waits at Moonglass.', 'Your bag is full. The {item} waits here.'),
   firstVisit: both('Nothing is lost here. Fall as often as you like.', 'You lose nothing here. Just have fun.'),
 };

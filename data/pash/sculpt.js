@@ -14,6 +14,28 @@ export const PASH_SCULPT = {
   hand: 0.4,
   face: { cell: 256, columns: 3, rows: 2, ids: ['calm', 'inhaling', 'gentle', 'determined', 'laughing', 'surprised'], reach: 0.8, size: 0.5 },
   parts: {
+    phalanx: {
+      from: [-1.3, -1.3, -1.3], to: [1.3, 2.3, 1.3], step: 0.1,
+      shapes: [
+        { kind: 'limb', from: [0, 0, 0, 1], to: [0, 1, 0, 0.93] },
+        { kind: 'ball', at: [0, 0.62, 0.3], size: [0.86, 0.5, 0.86], soft: 0.3 },
+        { kind: 'hoop', at: [0, 0.16, 0], reach: 1.02, thick: 0.05, cut: true, soft: 0.06 },
+      ],
+    },
+    stump: {
+      from: [-1.3, -1.3, -1.3], to: [1.3, 2.3, 1.3], step: 0.1,
+      shapes: [
+        { kind: 'limb', from: [0, 0, 0, 1], to: [0, 1, 0, 0.95] },
+        { kind: 'hoop', at: [0, 0.16, 0], reach: 1.02, thick: 0.05, cut: true, soft: 0.06 },
+        { kind: 'box', at: [-0.7, 1.75, 0.2], half: [0.75, 0.75, 1.4], round: 0.05, cut: true, soft: 0.05 },
+        { kind: 'box', at: [0.6, 1.95, -0.3], half: [0.8, 0.6, 1.5], round: 0.05, cut: true, soft: 0.05 },
+        { kind: 'box', at: [0.1, 1.55, 0.95], half: [0.5, 0.5, 0.5], round: 0.05, cut: true, soft: 0.05 },
+      ],
+    },
+    mound: {
+      from: [-1.2, -1.2, -1.2], to: [1.2, 1.2, 1.2], step: 0.12,
+      shapes: [{ kind: 'ball', at: [0, 0, 0], size: [1, 1, 1] }],
+    },
     head: {
       from: [-1, -0.2, -1.05], to: [1, 1.45, 0.95], step: 0.05,
       shapes: [

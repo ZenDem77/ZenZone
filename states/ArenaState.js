@@ -1,5 +1,5 @@
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
-import { ARENA_FLOOR, ARENA_PANEL, ARENA_STUN, MOONGLASS_VIEW, STUN_COUNTER } from '../data/arena.js';
+import { ARENA_FLOOR, ARENA_STUN, MOONGLASS_VIEW, STUN_COUNTER } from '../data/arena.js';
 import { ARENA_TEXT } from '../data/arenaText.js';
 import { CONFIG } from '../data/config.js';
 import { BOSS_CAMERA } from '../data/dungeonBosses.js';
@@ -9,7 +9,9 @@ import { PashRehearsal } from '../cinematics/pash/PashRehearsal.js';
 import { BreathSet } from '../cinematics/pash/solid/BreathSet.js';
 import { ThroughMirror } from '../cinematics/pash/ThroughMirror.js';
 import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
+import { MoveSign } from '../effects/MoveSign.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
+import { ArenaReward } from '../systems/ArenaReward.js';
 import { ArenaRoster } from '../systems/ArenaRoster.js';
 import { ArenaStars } from '../systems/ArenaStars.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
@@ -21,16 +23,19 @@ import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { ArenaMap } from '../world/ArenaMap.js';
 import { CombatState } from './CombatState.js';
 
+const ARENA_OPTIONS = ['resume', 'retry', 'settings', 'leave'];
+
 export class ArenaState extends CombatState {
   constructor(game) {
     super(game, new ArenaMap());
     this.allowsCharacterScreen = false;
     this.allowsJournal = false;
-    this.pauseMenu.leavable = true;
+    this.pauseMenu.options = ARENA_OPTIONS;
     this.pauseMenu.attach(new StarPanel(this));
     this.bossPanel = new BossPanel();
     this.banner = new NoticeBanner(CONFIG.worldMap.notice);
     this.resultView = new ArenaResult();
+    this.moveSign = new MoveSign();
     this.look = { x: 0, y: 0 };
     this.entry = null;
     this.visit = null;
@@ -64,7 +69,7 @@ export class ArenaState extends CombatState {
   }
 
   get soundscape() {
-    return 'moonglass';
+    return this.entry?.place ?? 'moonglass';
   }
 
   get mirror() {
@@ -85,7 +90,7 @@ export class ArenaState extends CombatState {
 
   enter({ player, entry, snapshot, visit }) {
     Object.assign(this, { player, entry, visit, saved: snapshot });
-    this.map.visuals.look = entry.floor;
+    this.map.dress(entry);
     this.titleCard.clear();
     this.banner.clear();
     this.notice.clear();
@@ -127,6 +132,8 @@ export class ArenaState extends CombatState {
     const { clock, run } = this.game;
     const { spawn, delay, guard } = ARENA_FLOOR;
     this.stopStunLoop();
+    this.moveSign.reset();
+    map.visuals.settle();
     this.enemies = [];
     this.drops.clear();
     this.visit.prepare(clock);
@@ -153,8 +160,11 @@ export class ArenaState extends CombatState {
     boss.scenesSeen.add(kind);
   }
 
-  again() {
-    this.fight({ intro: false });
+  retry() {
+    const switched = this.scenesSwitched;
+    this.paused = false;
+    this.fight({ intro: true });
+    if (switched) this.prepareScenes();
     this.game.input.suppressHeld();
     this.game.setPointer(false);
   }
@@ -210,6 +220,8 @@ export class ArenaState extends CombatState {
   }
 
   updateArea(dt) {
+    this.moveSign.update(this.foe);
+    this.map.visuals.rouse(this.foe, this);
     const wanted = this.wantedLook();
     const share = 1 - Math.exp(-BOSS_CAMERA.ease * dt);
     this.look.x += (wanted.x - this.look.x) * share;
@@ -241,6 +253,10 @@ export class ArenaState extends CombatState {
 
   noteBossHit(moveId) {
     this.stars.noteHit(moveId);
+  }
+
+  noteBreath() {
+    this.stars.noteBreath();
   }
 
   updateRealtime(realDt) {
@@ -290,17 +306,17 @@ export class ArenaState extends CombatState {
     const news = arena.noteWin(entry.id, { time, stars: this.stars.result(true) });
     const { stars, rewarded } = arena.record(entry.id);
     const allStars = stars.every(Boolean) && !rewarded;
-    if (allStars) this.onThreeStars(entry);
+    const reward = allStars ? this.onThreeStars(entry) : null;
     this.farewell = this.foe.farewell?.(this) ?? null;
-    this.ending = { wait: Math.max(ARENA_FLOOR.ending, this.farewell?.length ?? 0), result: { won: true, time, allStars, ...news } };
+    this.ending = { wait: Math.max(ARENA_FLOOR.ending, this.farewell?.length ?? 0), result: { won: true, time, allStars, reward, ...news } };
     this.projectiles = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     player.guard(game.clock, ARENA_FLOOR.ending * 4);
     if (!player.alive) player.hp = 1;
     game.saveRun();
   }
 
-  onThreeStars({ id }) {
-    this.game.run.arena.noteReward(id);
+  onThreeStars(entry) {
+    return ArenaReward.claim(entry, this.game.run);
   }
 
   onPlayerDefeated() {
@@ -325,10 +341,10 @@ export class ArenaState extends CombatState {
       return;
     }
     const { input } = this.game;
-    this.resultView.update(this.game.step).forEach((order) => this.sound(ARENA_PANEL.star.light.notes[order - 1].sound));
+    this.resultView.update(this.game.step).forEach((name) => this.sound(name));
     this.game.setPointer(this.resultView.isHovering(input.mouse));
     const action = this.resultView.handleInput(input);
-    if (action === 'again') this.again();
+    if (action === 'again') this.retry();
     if (action === 'other') this.leave({ list: true });
     if (action === 'leave') this.leave();
   }
@@ -349,6 +365,7 @@ export class ArenaState extends CombatState {
 
   renderLabels(ctx) {
     this.boss?.renderLabels(ctx, this.simple, this.camera);
+    if (!this.cinematic) this.moveSign.render(ctx, this.foe, this.camera.visibleBounds(), this.simple);
   }
 
   renderHud(ctx) {

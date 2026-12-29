@@ -7,11 +7,15 @@ uniform vec3 uGlowColor, uHotColor, uDeepColor, uSkyLow, uSkyHigh, uMoonDir;
 uniform vec4 uMoon, uPool, uBreak;
 uniform float uUnder;
 ${CAMERA}${NOISE}${STARS}
-float giant(vec2 q, float phase, out float eyes) {
-  float body = length((q - vec2(0., .30)) / vec2(.29 + .05 * smoothstep(.5, .0, q.y), .42)) - 1.;
-  float head = (length(q - vec2(0., .83)) - .115) * 3.;
-  eyes = smoothstep(.022, .008, length(vec2(abs(q.x) - .042, q.y - .84))) * (.5 + .4 * sin(uTime * .5 + phase));
-  return min(body, head);
+vec3 cloudSea(vec3 dir, float near) {
+  float t = (-30. - max(uEye.y, 0.)) / dir.y;
+  vec2 at = dir.xz * t + uEye.xz;
+  vec3 spot = vec3(at * .034, uTime * .03);
+  spot.x += uTime * .02;
+  float thick = layered(spot, 5), toward = layered(spot + vec3(uMoonDir.xz * .28, 0.), 4);
+  float lit = clamp((thick - toward) * 3.2 + .42, 0., 1.), body = smoothstep(.30, .62, thick);
+  vec3 c = mix(uDeepColor * .5, mix(uSkyLow * 1.1, uGlowColor * .42 + uSkyLow, lit * (.45 + .55 * near)), body);
+  return mix(uSkyLow * 1.25 + uGlowColor * .06 * near, c, exp(-t * .0028));
 }
 void main() {
   vec3 dir = lookThrough(vSpot);
@@ -21,6 +25,9 @@ void main() {
     oColor = vec4(mix(uDeepColor * .05, uDeepColor * .85 + uGlowColor * .06, pow(up, 1.5)) * (.55 + murk), 1.);
     return;
   }
+  float turned = max(dot(normalize(dir.xz), normalize(uMoonDir.xz)), 0.);
+  vec2 hit = uEye.xz - dir.xz * uEye.y / min(dir.y, -.0001);
+  if (dir.y < -.002 && !(uEye.y > 0. && length(hit - uPool.xy) < uPool.z)) { oColor = vec4(cloudSea(dir, turned), 1.); return; }
   if (dir.y < -.002) {
     float murk = layered(vec3(dir.xz * 3., uTime * .2), 3);
     oColor = vec4(uDeepColor * (.10 + murk * .3) + uGlowColor * .10 * pow(murk, 2.), 1.);
@@ -43,18 +50,12 @@ void main() {
   float drift = layered(vec3(dir.xz / max(dir.y + .22, .1) * .9 + uTime * .012, 2.), 4);
   float veil = smoothstep(.42, .72, drift) * smoothstep(.02, .25, dir.y) * (1. - smoothstep(.45, .9, dir.y));
   c = mix(c, mix(uSkyLow * .7, uGlowColor * .5, pow(near, 7.)), veil * .34 * uMoon.z);
-  vec2 way = dir.xz, start = uEye.xz - uPool.xy;
-  float a = dot(way, way) + 1e-6, b = dot(start, way), reach = uPool.z + 3.4, inside = b * b - a * (dot(start, start) - reach * reach);
-  if (inside > 0. && uPool.w > 0.) {
-    float t = (-b + sqrt(inside)) / a;
-    vec3 p = uEye + dir * t;
-    float angle = atan(p.z - uPool.y, p.x - uPool.x), part = angle / 6.28318 * 8. + .5, id = floor(part);
-    float tall = 10.6 + 1.6 * sin(id * 2.3), eyes;
-    float body = giant(vec2((fract(part) - .5) * 6.28318 / 8. * reach / tall, p.y / tall), id * 1.7, eyes);
-    float shown = smoothstep(.03, -.03, body), rim = exp(-abs(body) * 16.) * step(body, .03);
-    vec3 dark = uDeepColor * (.16 + .5 * exp(-p.y * .35)) + uGlowColor * rim * (.10 + .5 * pow(near, 3.));
-    c = mix(c, dark, shown * uPool.w * .94) + uHotColor * eyes * 1.4 * uPool.w;
-  }
+  vec2 round_ = normalize(dir.xz);
+  float ridge = .035 + .15 * pow(noise(vec3(round_ * 3.1, 2.)), 2.2) + .022 * layered(vec3(round_ * 13., 6.), 3), peak = smoothstep(.004, -.004, dir.y - ridge);
+  float snow = smoothstep(.55, .95, dir.y / ridge + (noise(vec3(round_ * 40., dir.y * 60.)) - .5) * .4);
+  c = mix(c, mix(uSkyLow * .62, uSkyLow * 1.3 + uGlowColor * .16 * (.3 + turned), snow), peak * .85);
+  float bank = .012 + .07 * layered(vec3(round_ * 5. + uTime * .006, 9.), 4);
+  c = mix(c, uSkyLow * 1.35 + uGlowColor * .10 * (.4 + turned), smoothstep(.02, -.02, dir.y - bank) * .8);
   c = mix(c, uSkyLow * 1.2 + uGlowColor * .05, exp(-high * 16.) * .55);
   oColor = vec4(c, 1.);
 }`;

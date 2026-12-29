@@ -110,6 +110,24 @@ test('switching Cinematics during the visit loads or frees the 3D', () => solidl
   assert.equal(state.breath.isReady(state), true);
 }));
 
+test('Retry after switching Cinematics in the pause menu prepares his scenes once', () => solidly(() => {
+  const { game, state } = pashFight();
+  load(state.loadSteps());
+  const asked = [];
+  game.showLoading = (steps) => { asked.push(steps.length); load(steps); };
+  SceneMode.toggle();
+  state.retry();
+  assert.equal(asked.length, 1);
+  assert.ok(state.breath.picture === null);
+  SceneMode.toggle();
+  state.retry();
+  assert.equal(asked.length, 2);
+  assert.equal(state.breath.isReady(state), true);
+  assert.equal(state.cinematic, true);
+  state.retry();
+  assert.equal(asked.length, 2);
+}));
+
 test('first and last frame match the fight', () => solidly(() => {
   for (const [phase] of KINDS) for (const [seen, turn] of [[false, 0], [false, 2.4], [true, 1.1], [true, 4]]) {
     const fight = staged({ phase, seen, turn, distance: 300 });

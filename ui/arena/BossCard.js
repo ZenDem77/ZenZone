@@ -5,12 +5,15 @@ import { DUNGEON_TIERS } from '../../data/enemies.js';
 import { GlowDisc } from '../../effects/GlowDisc.js';
 import { BossPicture } from '../../render/BossPicture.js';
 import { MoonglassRenderer } from '../../render/MoonglassRenderer.js';
+import { ArenaReward } from '../../systems/ArenaReward.js';
 import { WholeNumber } from '../../systems/WholeNumber.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { TextFit } from '../TextFit.js';
+import { RewardLine } from './RewardLine.js';
 import { StarRow } from './StarRow.js';
 
 const TAU = Math.PI * 2;
+const REWARD_WORDS = { open: 'rewardOpen', waiting: 'rewardWaits', given: 'rewardGiven' };
 
 export class BossCard {
   static name({ kind }) {
@@ -20,7 +23,9 @@ export class BossCard {
   static render(ctx, entry, { x, y, run, simple, time }) {
     const record = run.arena.record(entry.id);
     BossCard.renderPortrait(ctx, entry, x + ARENA_PANEL.portrait.x, y + ARENA_PANEL.portrait.y, run, time);
-    const { text, star, record: marks } = ARENA_PANEL;
+    const { portrait, reward, text, star, record: marks } = ARENA_PANEL;
+    const prize = ArenaReward.state(entry, run.arena);
+    if (prize) RewardLine.render(ctx, entry, REWARD_WORDS[prize], { x: x + portrait.x, y: y + reward.cardY, width: reward.width, simple });
     const left = x + text.x;
     const say = (words, values) => TutorialText.pick(words, simple, values);
     ctx.save();

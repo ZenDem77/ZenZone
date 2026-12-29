@@ -183,7 +183,7 @@ export default async (page) => {
   await scene('46-moonglass-pash-breath', () => {
     const state = window.game.currentState;
     if (state.entry.id !== 'pash') throw new Error('Another boss');
-    state.again();
+    state.fight({ intro: false });
     Object.assign(state.foe, { dormantUntil: -Infinity, state: 'chasing' });
     state.foe.brain.restUntil = Infinity;
     window.step(0.5);

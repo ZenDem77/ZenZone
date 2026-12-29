@@ -92,7 +92,7 @@ export default async (page) => {
   await scene('08-won-result', fall, true);
   await scene('08-won-lit', () => window.step(2.2));
   await scene('09-again', () => {
-    window.game.currentState.again();
+    window.game.currentState.fight({ intro: false });
     window.step(0.5);
   });
   await scene('10-fell', fall, false);

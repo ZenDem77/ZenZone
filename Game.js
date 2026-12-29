@@ -86,6 +86,7 @@ export class Game {
     Comfort.apply(settings);
     SceneMode.apply(settings);
     Smoothness.apply(settings);
+    Fullscreen.apply(settings);
     this.audio = new AudioSystem(settings);
     this.music = new MusicSystem(this.audio);
     this.ambience = new AmbienceSystem(this.audio);
@@ -134,12 +135,15 @@ export class Game {
       }
     });
     window.addEventListener('pointerdown', () => this.audio.unlock());
-    window.addEventListener('pointerup', () => this.audio.unlock());
+    window.addEventListener('pointerup', () => {
+      this.audio.unlock();
+      Fullscreen.greet();
+    });
     window.addEventListener('keydown', () => this.audio.unlock());
   }
 
   saveSettings() {
-    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings });
+    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings, ...Fullscreen.settings });
   }
 
   start() {

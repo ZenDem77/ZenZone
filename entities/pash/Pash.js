@@ -49,12 +49,21 @@ export class Pash extends DungeonBoss {
     return PASH_VOICES;
   }
 
+  get announced() {
+    if (!this.storm) return super.announced;
+    return { name: this.moves.storm.name, type: 'red', at: this.stormAt, fires: this.stormAt + this.kit.storm.warn };
+  }
+
   get storm() {
     return this.script?.name === 'storm' ? this.lane : null;
   }
 
   get sheltered() {
     return this.time < this.calmUntil;
+  }
+
+  get ownMultipliers() {
+    return this.kit.multipliers;
   }
 
   get stunShare() {
@@ -245,6 +254,7 @@ export class Pash extends DungeonBoss {
   releaseSurge(clock, world) {
     const { player } = world;
     this.surge = null;
+    world.noteBreath?.();
     if (!player.alive || player.sheltered || world.ultimateScene) return;
     this.surgeVoice(world);
     world.startBreath(this);
@@ -410,6 +420,7 @@ export class Pash extends DungeonBoss {
   onScriptStart(name, world) {
     if (name !== 'storm') return;
     this.lane = new Storm(this, this.kit.storm, world);
+    this.stormAt = this.time;
     world.sound('pashStormCall', { at: this });
   }
 

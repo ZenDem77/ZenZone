@@ -19,7 +19,7 @@ test('every boss entry is complete', () => {
     assert.ok([entry.hint, ...entry.stars.map(({ text }) => text)].every((text) => text.standard && text.simple), entry.id);
   }
   assert.deepEqual(ArenaRoster.shown(false).map(({ id }) => id), ['pash', 'matt', 'frank']);
-  assert.deepEqual(ArenaRoster.shown(true), []);
+  assert.deepEqual(ArenaRoster.shown(true).map(({ id }) => id), ['pash']);
 });
 
 const blows = (level) => {
@@ -159,12 +159,12 @@ test('when both fall at once the player wins, once', () => {
   assert.equal(player.alive, true);
 });
 
-test('Again twice starts one fight, without the intro', () => {
+test('starting twice makes one fight', () => {
   const fight = arenaFight();
   const { state, player } = fight;
   fallOver(fight);
-  state.again();
-  state.again();
+  state.fight({ intro: false });
+  state.fight({ intro: false });
   assert.equal(state.enemies.length, 1);
   assert.ok(state.time < 0.05);
   assert.equal(state.cinematic, false);
@@ -177,7 +177,7 @@ test('leaving from the pause menu counts as nothing', () => {
   const { game, state, player } = fight;
   run(game, 1);
   state.pause();
-  assert.equal(state.pauseMenu.leavable, true);
+  assert.deepEqual(state.pauseMenu.options, ['resume', 'retry', 'settings', 'leave']);
   state.leave();
   assert.equal(state.result, null);
   assert.deepEqual(game.run.arena.serialize().bosses, {});
@@ -214,7 +214,7 @@ for (const { id } of CLASSES) {
     game.render();
     fallOver(fight);
     game.render();
-    state.again();
+    state.fight({ intro: false });
     run(game, 1);
     winNow(fight);
     game.render();
@@ -307,7 +307,7 @@ test('choosing a boss sinks the player first, and Again does not', () => {
   assert.equal(game.currentStateName, 'Map');
   assert.ok(until(game, () => game.currentStateName === 'Arena', 3));
   const arena = game.currentState;
-  arena.again();
+  arena.fight({ intro: false });
   assert.equal(arena.cinematic, false);
   arena.leave();
   assert.equal(state.storyScene.down, false);
@@ -328,4 +328,21 @@ test('the result is fully visible within half a second', () => {
   fallOver(fight);
   run(fight.game, 0.5);
   assert.equal(fight.state.resultView.shown, 1);
+});
+
+test('Retry starts the fight over with the intro', () => {
+  const { game, state } = arenaFight({ id: 'pash' });
+  const { foe } = state;
+  run(game, 1);
+  state.pause();
+  const { input } = game;
+  const retry = state.pauseMenu.button('retry');
+  Object.assign(input.mouse, { x: retry.x + 5, y: retry.y + 5 });
+  input.pressed.push({ code: 'Mouse0', time: game.clock });
+  game.update();
+  assert.equal(state.paused, false);
+  assert.notEqual(state.foe, foe);
+  assert.ok(state.intro);
+  assert.equal(state.time, 0);
+  assert.equal(state.result, null);
 });

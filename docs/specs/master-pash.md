@@ -1,6 +1,6 @@
 # Spec: Master Pash, the first boss of Moonglass
 
-**Status:** approved 2026-12-29. Parts 1 to 7 are built; the stars and the reward are open. The rules for every Moonglass boss are in `docs/specs/boss-arena.md`.
+**Status:** finished 2026-12-29: all parts are built and approved by the user, and he shows in released games. The rules for every Moonglass boss are in `docs/specs/boss-arena.md`.
 
 - **Agreed** marks what the user decided. Everything else is a proposal.
 - All numbers without that mark are first values, to be measured and played.
@@ -19,7 +19,7 @@
 - **Name (agreed):** Master Pash. Title: The Far Fist.
 - **Look:** a thin old man, drawn as a circle like the residents, with a white beard, a topknot, an open robe and wrapped hands. His hands are drawn apart from the body, so every punch can be read.
 - **Nature:** calm and kind, a teacher testing a student. He bows before the fight. When stunned he drops to one knee and laughs. When beaten he bows again and sinks into the mirror.
-- **The place:** the mirror floor of Moonglass, pale gold light and slow drifting mist that his punches tear open.
+- **The place:** the Stone Palm, the open palm of a giant stone hand high above the clouds, with old fist marks in the stone and thin water on it. In his second phase the fingers slowly close, never over the floor. It has pale gold light and slow drifting mist that his punches tear open.
 
 ## 3. Numbers
 
@@ -52,7 +52,7 @@ Air fists are drawn as fists of wind with a clear outline in the color of the at
 
 | Type | Attack | First sign | What happens | Answer |
 |---|---|---|---|---|
-| Red | Long Fist | One fist drawn back to the hip | One big fist crosses the room | Dash or sidestep |
+| Red | Long Fist | One fist drawn back to the hip | One big fist crosses the room, at 450 px/s (halved by the user) | Dash or sidestep |
 | Red | Close Door | Both fists crossed on the chest | A short blast all around him, only when the player is close | Dash |
 | Red | Falling Palm | One open hand raised | A giant palm slams down where the player stands | Dash |
 | Red | Closing Hands | Arms spread wide | Two fists rush in from the left and the right | Dash |
@@ -63,6 +63,8 @@ Air fists are drawn as fists of wind with a clear outline in the color of the at
 | Blue | Deep Breath | He breathes in with open arms | See §5 | 5 hits in 3s |
 
 **Signature, Hundred Fists (red):** a storm of air fists in a wide lane for about 4s. He turns slowly after the player, who circles around him. Each touch is a small part of a red hit, at most one every 0.6s. It ends with one Mountain Fist.
+
+**Damage:** his red hits deal 100% and his gold hits 150%, instead of the usual 150% and 300%, because nearly all his attacks are red or gold (user, 2026-12-29).
 
 **The edge of the arena:** Long Fist, Mountain Fist and Hundred Fists burst when they reach the edge, 120 px wide, so standing with the back to the edge is a bad place. The burst is shown on the ground before it comes.
 
@@ -127,6 +129,7 @@ Every attack needs an answer now, so the rhythm has to leave room:
 - **Damage:** 3 normal hits. With more than half their HP the player keeps at least 1 HP. Below that it can end the fight.
 - The game clock stands still, so no cooldown and no time for a star is lost.
 - Afterwards nobody can be hurt for 1s, and he waits 1.5s. All dashes are ready again.
+- Both scenes stand on the Stone Palm, in 2D and in 3D, with the fingers as far closed as in the fight (user, 2026-12-29: "update the two 3D scenes").
 - 2D and 3D have the same beats, damage and end positions. If the 3D fails at any moment, the 2D goes on from there.
 - They start and end on the exact view of the fight, with the player's real class, look and weapon.
 - At most 3 full flashes in a second, also with Reduced Flashes. Nothing covers the player at the hit.
@@ -170,6 +173,7 @@ For the scenes, the grab rules of Zen (`entities/zen/`) and the scene rules of F
 | 6. The scenes in 3D | The same two, at Morning grade |
 | 7. Balance and bug hunt | All classes, computer and phone |
 | 8. Stars and reward | Discussed with the user after playing him |
+| 9. The Stone Palm | His own arena, in both phases |
 
 ## 11. Measured
 
@@ -188,8 +192,8 @@ The last three columns are for decent play. The table is for a player of level 7
 
 - **Goals:** the slowest class needs 1.41 times the fastest (at most 1.5), the first stun comes within 25s, and nobody won before the third stun. The Ronin ends 8s under the 90s goal: more HP would push the Swordsman and the Mage over 120s.
 - **Deep Breath:** decent bots break 86 to 94% of them with every class (10 fights each), bad ones 56 to 95% (6 fights each).
-- **Above 75** (8 fights per class): from level 85 decent bots need 90s with the Swordsman, 87s Mage, 79s Archer, 77s Summoner, 76s Reaper and 65s Ronin, with 2.4 to 3.6 stuns. The Ronin and the Summoner sometimes win after only two stuns. At level 100 one Long Fist takes 3 to 5% of the HP.
-- **Below 75** one Long Fist takes 20 to 29% of the HP at level 70, 38 to 55% at 65 and 62 to 91% at 60, instead of 10 to 15%. At 60 no bot won, and nothing broke.
+- **Above 75** (8 fights per class): from level 85 decent bots need 90s with the Swordsman, 87s Mage, 79s Archer, 77s Summoner, 76s Reaper and 65s Ronin, with 2.4 to 3.6 stuns. The Ronin and the Summoner sometimes win after only two stuns. At level 100 one Long Fist takes 2 to 3% of the HP.
+- **Below 75** one Long Fist takes 13 to 20% of the HP at level 70, 25 to 37% at 65 and 42 to 61% at 60, instead of 7 to 10%. Before his damage was lowered no bot won at 60, and nothing broke.
 
 ## 12. The list of boss-arena.md §6
 
@@ -198,14 +202,28 @@ The last three columns are for decent play. The table is for a player of level 7
 | Idea, name, level, colors, stun method and time | Decided by the user, §1 to §3 |
 | Own first sign for every move, signature, second phase | `tests/pashLook.test.mjs`, screenshots of every attack (`tools/scenes/pash.mjs`) |
 | Stun rules, own fall and getting up | `tests/arenaStun.test.mjs`, `tests/pashLook.test.mjs` |
+| An arena of his own | The Stone Palm: `tests/stonePalm.test.mjs`, `tools/scenes/pashPlace.mjs` |
 | Every class reaches him | He never walks and pulls players in; `tests/pashStun.test.mjs` |
 | Body, floor, intro, defeat, ultimates, sounds, credits | Parts 4 to 6, looked at in screenshots |
 | All classes win and stun him about equally often | §11 |
 | Every combo fits into 9s, unhurt, target in reach | `tests/pashStun.test.mjs`; The Long Way in `tests/arenaStun.test.mjs` |
 | Phone sizes | `tools/scenes/phone.mjs`: 0 texts and buttons too small; every attack seen at 667x375 |
 | Bug hunt | 297 bot fights in a row without a problem, with both scenes in 2D and 3D, leaving, pausing, resizing and 3D failures |
-| Played by the user, stars, reward | **Open**, part 8 |
+| Stars and reward | `tests/pashStars.test.mjs`: every class earns every star with a bot at level 90; the Totem is given once, saved, and waits when the bag is full |
+| Approved by the user | 2026-12-29, after the Stone Palm and the lower damage |
 
 ## 13. Open
 
-1. His 3 star conditions and the first 3-star reward, after he is built.
+Nothing. Decided by the user on 2026-12-29:
+
+1. **Stars:** never let him finish a Deep Breath; no touch from the Hundred Fists; win within 150s (first 90s, raised by the user the same day). All three need a win and may come from different fights. A finished breath fails its star even when it hits nothing.
+2. **Reward for all three:** 1 Totem, once per run.
+
+Bots, 10 fights per class while keeping out of the storm, breath / Hundred Fists / 90s:
+
+| Skill and level | Swordsman | Archer | Summoner | Mage | Ronin | Reaper |
+|---|---|---|---|---|---|---|
+| Decent, 75 | 8 / 7 / 0 | 10 / 3 / 0 | 6 / 10 / 0 | 10 / 10 / 0 | 10 / 10 / 0 | 7 / 10 / 0 |
+| Very good, 75 | 10 / 9 / 0 | 10 / 4 / 0 | 10 / 10 / 3 | 10 / 10 / 0 | 10 / 9 / 5 | 10 / 10 / 0 |
+| Decent, 90 | 9 / 8 / 0 | 10 / 3 / 8 | 8 / 10 / 5 | 10 / 10 / 0 | 10 / 10 / 10 | 9 / 10 / 5 |
+| Very good, 90 | 10 / 9 / 8 | 10 / 1 / 10 | 10 / 10 / 10 | 10 / 10 / 8 | 10 / 9 / 10 | 10 / 10 / 10 |

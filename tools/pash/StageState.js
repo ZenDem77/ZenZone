@@ -44,7 +44,7 @@ export class StageState extends ArenaState {
   pose(kind = KINDS[0]) {
     const { map, player } = this;
     this.paused = false;
-    this.again();
+    this.fight({ intro: false });
     const { foe: boss } = this;
     const first = kind === KINDS[0];
     boss.brain.restUntil = Infinity;

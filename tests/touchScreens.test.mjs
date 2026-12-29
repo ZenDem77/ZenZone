@@ -406,7 +406,7 @@ test('with only fingers: open the list, swipe to a boss, fight, and leave from t
   assert.equal(arena.paused, true);
   const { buttons } = arena.pauseMenu;
   buttons.forEach(({ height, y }) => assert.ok(height >= 60 && y + height <= 700));
-  tap(arena.pauseMenu.leaveButton);
+  tap(arena.pauseMenu.button('leave'));
   assert.equal(game.currentStateName, 'Map');
   assert.equal(state.paused, false);
   [...state.bossList.buttons, ...arena.resultView.buttons].forEach(({ width, height }) => assert.ok(Math.min(width, height) >= 60));

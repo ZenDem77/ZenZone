@@ -349,6 +349,7 @@ export const AMBIENCE = {
   highland: { bed: 'nightWind', step: 'stepGrass', details: [{ sound: 'owl', every: [14, 30], distance: [320, 640], calmOnly: true }, { sound: 'cricket', every: [2.5, 7], distance: [160, 520], calmOnly: true }, { sound: 'leafGust', every: [9, 18], distance: [80, 400] }] },
   snow: { bed: 'frostWind', step: 'stepSnow', details: [{ sound: 'iceChime', every: [7, 15], distance: [200, 520], calmOnly: true }, { sound: 'owl', every: [18, 36], distance: [320, 640], calmOnly: true }] },
   desert: { bed: 'desertWind', step: 'stepSand', details: [{ sound: 'sandGust', every: [6, 13], distance: [80, 400] }, { sound: 'cricket', every: [5, 12], distance: [200, 520], calmOnly: true }] },
+  stonePalm: { bed: 'palmWind', step: 'moonglassStep', details: [{ sound: 'palmGust', every: [6, 13], distance: [250, 550] }] },
   moonglass: { bed: 'arenaDeep', step: 'moonglassStep', details: [{ sound: 'arenaChime', every: [7, 14], distance: [200, 500] }] },
   arena: { bed: 'arenaDrone', step: 'stepArena', details: [{ sound: 'arenaChime', every: [6, 12], distance: [200, 500] }] },
 };

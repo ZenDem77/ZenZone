@@ -1,16 +1,26 @@
 import { ARENA_FLOOR } from '../data/arena.js';
+import { StonePalm } from '../render/arena/StonePalm.js';
 import { MirrorFloor } from '../render/MirrorFloor.js';
 import { GameMap } from './GameMap.js';
+
+const PLACES = { mirror: MirrorFloor, stonePalm: StonePalm };
 
 export class ArenaMap extends GameMap {
   constructor() {
     super({ width: ARENA_FLOOR.size, height: ARENA_FLOOR.size, grade: 'arena', obstacles: [] });
     this.floor = ARENA_FLOOR.floor;
+    this.place = 'mirror';
+    this.renderers = {};
   }
 
   get visuals() {
-    this.renderer ??= new MirrorFloor(this);
-    return this.renderer;
+    this.renderers[this.place] ??= new PLACES[this.place](this);
+    return this.renderers[this.place];
+  }
+
+  dress({ place = 'mirror', floor }) {
+    this.place = place;
+    this.visuals.look = floor;
   }
 
   get isBuilt() {

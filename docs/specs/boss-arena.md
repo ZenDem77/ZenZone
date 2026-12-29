@@ -1,6 +1,6 @@
 # Moonglass, the boss arena
 
-**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. Parts 1 to 3 of §8 are built, with Matt and Frank as stand-ins. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
+**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. The place is finished, and so is its first boss, Master Pash (`docs/specs/master-pash.md`). Matt and Frank stay as stand-ins for testing only. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
 
 - **Agreed** marks what the user decided. **Proposed** marks a suggestion that still needs a yes. Everything without a mark is proposed.
 - All numbers are first values, to be measured and played.
@@ -29,7 +29,7 @@
 2. Each boss has a card with its portrait, name, 3 stars with their conditions, and best time. The player picks one and presses Fight. Its standing stone glows, its shape appears in the pool, and the player sinks through.
 3. A short intro plays, then the fight starts. Enter or a tap skips the intro.
 4. **After a win:** the time, the stars earned now and before, and the buttons Again, Other boss and Leave.
-5. **After a defeat:** the same buttons. Again starts at once, without the intro.
+5. **After a defeat:** the same buttons. Again starts over with the intro, like Retry (user, 2026-12-29).
 
 - **When it opens:** as soon as the player reaches Apex. It is for fun, so nobody should have to earn it.
 - **Boss strength (agreed):** each boss has its own fixed level, chosen when it is created. Its card shows it as the recommended level. There is no difficulty to choose. **Agreed (changed 2026-12-29):** levels count as everywhere else, so a player above that level hits harder and takes less damage. An old boss gets easier as the player levels up.
@@ -92,14 +92,14 @@
 ## 4. Stars
 
 - Star conditions are visible on the boss card and in the pause menu before and during the fight.
-- **Proposed:** the first star of every boss is winning. The other two belong to that boss and teach or celebrate its fight.
+- Every star needs a win. All three belong to that boss and teach or celebrate its fight (decided with Master Pash, 2026-12-29; a plain "win" star is possible but not required).
 - **Proposed:** a star is kept for good once it is earned, and the three do not have to come from the same fight.
 - A condition must be possible for every class, on a computer and on a phone, without luck.
 - A failed condition is shown at once, small and quiet, so the player can decide whether to go on.
 - **Learned from the stand-ins:** measure every number with bots first (`node tools/balance/arena.mjs`). In a 6s stun the Swordsman lands at most 9 hits and the Reaper 31, so a hit count is only fair as a low number.
 - Good kinds of conditions: a time, answering a special attack a number of times, never being hit by one attack, or something done during a stun.
 - Stars, best times and rewards already given are saved with the run and are never lost, also not after a fall elsewhere.
-- **The 3-star reward** is given once per boss. It should fit "just for fun": something to look at, hear or keep, not power.
+- **The 3-star reward** is given once per boss. It should fit "just for fun". The user chose 1 Totem for Master Pash: a single gift, never repeated.
 
 ## 5. How the bosses fight
 
@@ -216,7 +216,8 @@ A boss stays out of the list until **every** line is done.
 
 **Picture and sound**
 - [ ] Body, faces and every attack drawn with canvas shapes
-- [ ] An arena floor and mood of its own
+- [ ] **An arena of its own (required by the user, 2026-12-29):** its own place with its own ground, surroundings and edge, not the shared mirror floor in other colors. It is only for looks, so nothing gets in the way of combos
+- [ ] A name for every move, shown when it starts (`MoveSign`)
 - [ ] Intro, defeat scene and portrait for its card
 - [ ] It looks right in all 2D and 3D ultimates and in Flicker. A body that is not one round shape needs its own 3D model, as Kiyo did
 - [ ] Its own sounds for every attack, the break, the stun, getting up and the defeat, with free recordings listed in `CREDITS.md`

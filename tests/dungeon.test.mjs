@@ -123,7 +123,7 @@ test('dungeon exp is cut on Apex, and again for gates far below the player', () 
   state.loadRoom();
   const chest = state.chestExp();
   const [enemy] = state.enemies;
-  assert.ok(Math.abs(enemy.exp - StatSystem.killExp(enemy.tier, enemy.level, state.game.run.settings) * DUNGEON_RULES.expBonus * 0.4) < 1e-6);
+  assert.ok(Math.abs(enemy.exp - StatSystem.killExp(enemy.tier, enemy.level, state.game.run.settings) * DUNGEON_RULES.expBonus * state.game.run.settings.dungeonExpShare) < 1e-6);
   player.level = 100;
   state.loadRoom();
   assert.ok(Math.abs(state.enemies[0].exp / enemy.exp - least) < 1e-9);

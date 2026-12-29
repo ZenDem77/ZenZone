@@ -4,7 +4,7 @@ const EASY = { at: [0.72, 0.5, -0.42], aim: [-0.15, -0.35, -1], kind: 'palm' };
 const EASY_LEFT = { ...EASY, at: [-0.72, 0.5, -0.42], aim: [0.15, -0.35, -1] };
 
 export const PASH_SOLID = {
-  units: { mirror: 14 },
+  units: { mirror: 14, palm: 12 },
   levels: [
     { ...RICH, size: 1.5, shade: 2048, limit: 0.0125 },
     { ...RICH, size: 1.25, shade: 2048, limit: 0.0135 },
@@ -20,7 +20,7 @@ export const PASH_SOLID = {
   light: { key: [1.9, 1.62, 1.2], ambient: [0.16, 0.15, 0.27], bounce: [0.13, 0.1, 0.11], rim: [1.25, 0.95, 0.55], face: [0.5, 0.42, 0.36], haze: { color: [0.034, 0.03, 0.08], rate: 0.0075 } },
   underLight: { key: [1.5, 1.3, 0.95], ambient: [0.1, 0.12, 0.24], bounce: [0.03, 0.04, 0.1], rim: [0.9, 0.75, 0.5], face: [0.24, 0.24, 0.34], haze: { color: [0.02, 0.026, 0.075], rate: 0.022 } },
   shade: { half: 15, range: 80, spread: 0.05, least: 0.03 },
-  pool: { reach: 24, giants: 1 },
+  palm: { heights: [-1.4, 5, 11, 15.4], closed: [-1.4, 5.6, 11.4, 13], room: 0.6, samples: 24, mound: { size: [1.35, 1.5, 4], out: -0.4 }, tones: { stone: '#8d8fa6', dark: '#4b4d66', moss: '#4a5a4a' }, tall: [0.92, 1.12, 1.02, 1, 0.74] },
   shake: { rate: 29, turn: 0.55 },
   ring: { life: 1.5, speed: 6.5, power: 0.9 },
   crown: { least: 0.5, life: 0.75, reach: 1.15, tall: 1.5, steps: 96, rows: 8 },

@@ -281,8 +281,16 @@ export class CombatState extends State {
     return this.ultimateSteps();
   }
 
+  get scenesSwitched() {
+    return this.sceneChanges !== SceneMode.changes;
+  }
+
   refreshScenes() {
-    if (this.sceneChanges === SceneMode.changes || this.cinematic || this.dying) return false;
+    if (!this.scenesSwitched || this.cinematic || this.dying) return false;
+    return this.prepareScenes();
+  }
+
+  prepareScenes() {
     this.sceneChanges = SceneMode.changes;
     const steps = this.sceneSteps();
     this.game.showLoading(steps, { subtitle: TutorialText.pick(SCENE_TEXT.loading, this.game.tutorialProgress.simpleMode), minTime: CONFIG.loading.shortTime });
@@ -709,6 +717,7 @@ export class CombatState extends State {
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
+    if (action === 'retry') this.retry();
     if (action === 'leave') this.leave();
     if (action === 'tutorial') this.openHub();
     if (action === 'save') this.game.exitRun(true);

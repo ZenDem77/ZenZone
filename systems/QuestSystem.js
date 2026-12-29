@@ -59,7 +59,9 @@ export class QuestSystem {
     const { exp, expPerLevel } = ENEMY_TIERS.legend;
     const legend = exp * settings.expMultiplier * (1 + expPerLevel * (player.level - 1));
     const { bonus } = TRUST.ranks[quests.rank(QuestText.home(quest))];
-    return Math.round(QUEST_TYPES[QUESTS[quest.id].type].worth * legend * (1 + bonus) * (quest.twist && quest.done ? QUEST_RULES.twistBonus : 1) * (1 + run.titles.total('questExp')));
+    const { type, story } = QUESTS[quest.id];
+    const { exp: share } = QUEST_RULES;
+    return Math.round(QUEST_TYPES[type].worth * (story ? share.story : share.other) * legend * (1 + bonus) * (quest.twist && quest.done ? QUEST_RULES.twistBonus : 1) * (1 + run.titles.total('questExp')));
   }
 
   conversation(resident, world) {

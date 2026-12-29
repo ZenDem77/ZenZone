@@ -1,6 +1,8 @@
 const FULL_CIRCLE = { arcDegrees: 360, sweepDuration: 0.12, visualDuration: 0.24 };
 const FAR = { reach: Infinity, blind: true };
 
+const named = (text) => ({ standard: text, simple: text });
+
 export const PASH = {
   title: 'The Far Fist',
   colors: { glow: '#f4e6c0', rage: '#d98f5a', shot: '#fff4d6' },
@@ -8,18 +10,19 @@ export const PASH = {
   rules: { opening: 1.4 },
   gap: 0.45,
   stunShare: 0.5,
+  multipliers: { red: 1, gold: 1.5 },
   moves: {
-    surge: { style: 'surge', type: 'blue', ...FAR, pace: { first: 15, cooldown: 25 } },
-    long: { style: 'projectile', type: 'red', windup: 0.75, ...FAR, speed: 900, radius: 34, burst: 60 },
-    mountain: { style: 'projectile', type: 'gold', windup: 1.1, ...FAR, speed: 380, radius: 62, burst: 60, sentBack: { speed: 1100 } },
-    twins: { style: 'projectile', type: 'gold', windup: 0.9, ...FAR, speed: 420, radius: 56, count: 2, every: 0.6, sentBack: { speed: 1100 } },
-    returning: { style: 'projectile', type: 'gold', windup: 0.8, ...FAR, speed: 760, radius: 44, turn: { beside: 130, behind: 260, back: 560, hang: 0.2, notice: 0.65 } },
-    door: { style: 'slash', type: 'red', windup: 0.8, reach: 190, radius: 210, ...FULL_CIRCLE, instead: 'palm' },
-    palm: { style: 'cast', type: 'normal', lands: 'red', windup: 0.5, ...FAR, cast: 'fallingPalm', radius: 115, delay: 0.75 },
-    hands: { style: 'cast', type: 'normal', lands: 'red', windup: 0.6, ...FAR, cast: 'closingHands', from: 420, delay: 0.8, linger: 0.25, radius: 40 },
-    step: { style: 'lunge', type: 'gold', windup: 0.95, reach: 300, maxDistance: 190, travelDuration: 0.2, punch: 70, instead: 'mountain' },
-    rising: { style: 'cast', type: 'normal', lands: 'red', windup: 0.6, ...FAR, cast: 'risingFist', radius: 105, delay: 1, alone: true },
-    storm: { style: 'script', type: 'normal', ...FAR, script: 'storm' },
+    surge: { name: named('Deep Breath'), style: 'surge', type: 'blue', ...FAR, pace: { first: 15, cooldown: 25 } },
+    long: { name: named('Long Fist'), style: 'projectile', type: 'red', windup: 0.75, ...FAR, speed: 450, radius: 34, burst: 60 },
+    mountain: { name: named('Mountain Fist'), style: 'projectile', type: 'gold', windup: 1.1, ...FAR, speed: 380, radius: 62, burst: 60, sentBack: { speed: 1100 } },
+    twins: { name: named('Twin Mountains'), style: 'projectile', type: 'gold', windup: 0.9, ...FAR, speed: 420, radius: 56, count: 2, every: 0.6, sentBack: { speed: 1100 } },
+    returning: { name: named('Returning Fist'), style: 'projectile', type: 'gold', windup: 0.8, ...FAR, speed: 760, radius: 44, turn: { beside: 130, behind: 260, back: 560, hang: 0.2, notice: 0.65 } },
+    door: { name: named('Close Door'), style: 'slash', type: 'red', windup: 0.8, reach: 190, radius: 210, ...FULL_CIRCLE, instead: 'palm' },
+    palm: { name: named('Falling Palm'), style: 'cast', type: 'normal', lands: 'red', windup: 0.5, ...FAR, cast: 'fallingPalm', radius: 115, delay: 0.75 },
+    hands: { name: named('Closing Hands'), style: 'cast', type: 'normal', lands: 'red', windup: 0.6, ...FAR, cast: 'closingHands', from: 420, delay: 0.8, linger: 0.25, radius: 40 },
+    step: { name: named('One Step'), style: 'lunge', type: 'gold', windup: 0.95, reach: 300, maxDistance: 190, travelDuration: 0.2, punch: 70, instead: 'mountain' },
+    rising: { name: named('Rising Fist'), style: 'cast', type: 'normal', lands: 'red', windup: 0.6, ...FAR, cast: 'risingFist', radius: 105, delay: 1, alone: true },
+    storm: { name: named('Hundred Fists'), style: 'script', type: 'normal', ...FAR, script: 'storm' },
   },
   combos: [
     { intent: 'pressure', weight: 2, suits: ['far'], moves: ['long', 'mountain'] },

@@ -46,16 +46,12 @@ export class MirrorFloor {
   }
 
   render(ctx, camera, actors) {
-    const { map, look } = this;
-    const { center, floor } = map;
+    const { center, floor } = this.map;
     const view = camera.visibleBounds();
     const eye = { x: (view.left + view.right) / 2 - center.x, y: (view.top + view.bottom) / 2 - center.y };
     ctx.save();
-    ctx.fillStyle = '#04060f';
-    ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
     ctx.translate(center.x, center.y);
-    this.renderGiants(ctx);
-    GlowDisc.render(ctx, 0, 0, floor * 1.25, look.glow, 0.5);
+    this.renderAround(ctx, eye, { left: view.left - center.x, right: view.right - center.x, top: view.top - center.y, bottom: view.bottom - center.y });
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, floor, 0, TAU);
@@ -68,6 +64,17 @@ export class MirrorFloor {
     this.renderRim(ctx);
     ctx.restore();
   }
+
+  renderAround(ctx, eye, view) {
+    ctx.fillStyle = '#04060f';
+    ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
+    this.renderGiants(ctx);
+    GlowDisc.render(ctx, 0, 0, this.map.floor * 1.25, this.look.glow, 0.5);
+  }
+
+  settle() {}
+
+  rouse() {}
 
   renderCanopy() {}
 

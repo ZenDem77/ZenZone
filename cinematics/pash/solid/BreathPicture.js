@@ -1,7 +1,9 @@
 import { ARENA_FLOOR } from '../../../data/arena.js';
 import { CONFIG } from '../../../data/config.js';
+import { STONE_PALM } from '../../../data/pash/palm.js';
 import { PASH_SOLID } from '../../../data/pash/solid.js';
 import { SOLID_ULTIMATE } from '../../../data/ultimates/solid.js';
+import { PalmStone } from '../../../render/arena/PalmStone.js';
 import { SeededRandom } from '../../../render/SeededRandom.js';
 import { CAST_FRAGMENT } from '../../morning/solid/shaders/casts.js';
 import { FOCUS, SOFTEN } from '../../morning/solid/shaders/air.js';
@@ -25,16 +27,18 @@ import { SOLID_VERTEX, STREAK_FRAGMENT, STREAK_VERTEX } from '../../worldEnd/sol
 import { Rocks } from '../../worldEnd/solid/shapes/Rocks.js';
 import { Streaks } from '../../worldEnd/solid/shapes/Streaks.js';
 import { FistModel } from './FistModel.js';
+import { HandModel } from './HandModel.js';
 import { OneFingerPlay } from './OneFingerPlay.js';
 import { PashModel } from './PashModel.js';
 import { BREATH_AIR } from './shaders/air.js';
 import { NIGHT_FRAGMENT } from './shaders/night.js';
 import { PASH_FRAGMENT, PASH_VERTEX, SHARD_FRAGMENT, WIND_FRAGMENT } from './shaders/pash.js';
 import { SPLASH_FRAGMENT, SPLASH_VERTEX } from './shaders/splash.js';
+import { STONE_FRAGMENT } from './shaders/stone.js';
 import { RINGS, WATER_FRAGMENT } from './shaders/water.js';
 import { ThroughMirrorPlay } from './ThroughMirrorPlay.js';
 
-const { units, levels, colors: COLORS, under: UNDER, shade, crown: CROWN, mirrored: MIRRORED, motion: MOTIONS, rays: SHINE, pool: POOL, view: VIEW, lens: LENS } = PASH_SOLID;
+const { units, levels, colors: COLORS, under: UNDER, shade, crown: CROWN, mirrored: MIRRORED, motion: MOTIONS, rays: SHINE, view: VIEW, lens: LENS } = PASH_SOLID;
 const { unit, view, base, noiseSeed } = SOLID_ULTIMATE;
 const PLAYS = { oneFinger: OneFingerPlay, throughMirror: ThroughMirrorPlay };
 const DEGREES = Math.PI / 180;
@@ -50,6 +54,7 @@ export class BreathPicture extends UltimateSolid {
       night: [SCREEN_VERTEX, NIGHT_FRAGMENT],
       water: [GROUND_VERTEX, WATER_FRAGMENT],
       pash: [PASH_VERTEX, PASH_FRAGMENT],
+      stone: [PASH_VERTEX, STONE_FRAGMENT],
       wind: [PASH_VERTEX, WIND_FRAGMENT],
       hero: [SOLID_VERTEX, HERO_FRAGMENT],
       shard: [SOLID_VERTEX, SHARD_FRAGMENT],
@@ -77,7 +82,7 @@ export class BreathPicture extends UltimateSolid {
 
   settle() {
     if (!super.settle()) return false;
-    Object.values(this.programs).forEach((program) => program.use({ uMirror: { unit: units.mirror } }));
+    Object.values(this.programs).forEach((program) => program.use({ uMirror: { unit: units.mirror }, uPalm: { unit: units.palm } }));
     return true;
   }
 
@@ -87,6 +92,7 @@ export class BreathPicture extends UltimateSolid {
     this.pash = new PashModel(shelf);
     this.other = this.pash.twin();
     this.fists = new FistModel(shelf);
+    this.hand = new HandModel(shelf);
     this.crown = shelf.mesh(BreathPicture.crownShape(), { parts: [2], places: null });
     this.pebbles = new Rocks(gl, noiseSeed);
     this.pebbles.mesh.fill(BreathPicture.plate());
@@ -97,6 +103,17 @@ export class BreathPicture extends UltimateSolid {
     this.textures.paint = new Texture(gl, SOLID_ULTIMATE.units.paint);
     this.textures.ground = new Texture(gl, SOLID_ULTIMATE.units.ground);
     this.textures.rest = new Texture(gl, SOLID_ULTIMATE.units.ground);
+    this.textures.palm = new Texture(gl, units.palm).fill(BreathPicture.paintPalm());
+  }
+
+  static paintPalm() {
+    const { half, scale: { low } } = STONE_PALM;
+    const canvas = BattleGround.canvas(Math.round(half * 2 * low), Math.round(half * 2 * low));
+    const ctx = canvas.getContext('2d');
+    ctx.scale(low, low);
+    ctx.translate(half, half);
+    PalmStone.paint(ctx, { dressed: false });
+    return canvas;
   }
 
   sow() {}
@@ -147,7 +164,10 @@ export class BreathPicture extends UltimateSolid {
     if (this.painted !== boss.tier) this.textures.foes.fill(PashModel.paintFaces(boss.tier.face), { premultiplied: true });
     this.painted = boss.tier;
     const [x, , z] = this.ground.place(state.map.center);
-    this.pool = [x, z, ARENA_FLOOR.floor / unit, POOL.giants];
+    const half = STONE_PALM.half / unit;
+    this.pool = [x, z, ARENA_FLOOR.floor / unit, 0];
+    this.palmPatch = [x - half, z - half, half * 2, half * 2];
+    this.hand.shape([x, 0, z], state.mirror.bent ?? 0);
     this.play = new PLAYS[scene.kind](PASH_SOLID[scene.kind], scene, this.ground);
     return this.play;
   }
@@ -179,6 +199,7 @@ export class BreathPicture extends UltimateSolid {
     Object.assign(this, { time, eye, framing, below });
     hero.ready(play.hero(time, top));
     this.pash.ready(play.pash(time, top));
+    this.hand.ready(play, time, Math.max(0.02, 1 - top));
     const echo = play.echo(time, below);
     this.echo = echo ? this.other.ready(echo) : null;
     Object.entries(this.textures).filter(([name]) => name !== (late ? 'ground' : 'rest')).forEach(([, texture]) => texture.bind());
@@ -228,7 +249,7 @@ export class BreathPicture extends UltimateSolid {
     const { size: wide, power } = play.script.moon;
     const shown = level.mirror && plain < 0.98;
     return {
-      uUnder: below ? 1 : 0, uMoonDir: play.moonWay(), uMoon: [wide, power, 1, 0], uPool: this.pool, uBreak: [play.spot[0], play.spot[2], size, hole], uRings: { each: 4, all },
+      uUnder: below ? 1 : 0, uMoonDir: play.moonWay(), uMoon: [wide, power, 1, 0], uPool: this.pool, uPalmPatch: this.palmPatch, uBreak: [play.spot[0], play.spot[2], size, hole], uRings: { each: 4, all },
       uStir: [below ? 0.09 : 0.035, below ? 0.12 : 0.17, light, 0], uMirrorSet: [1 / canvas.width, 1 / canvas.height, shown ? 1 : 0, MIRRORED.strength],
     };
   }
@@ -250,8 +271,10 @@ export class BreathPicture extends UltimateSolid {
   }
 
   renderActors(settings, { edged, away = this.below }) {
-    const { gl, programs, hero, pash, echo, below, pebbles } = this;
+    const { gl, programs, hero, pash, echo, below, pebbles, hand } = this;
     hero.render(programs.hero, settings);
+    gl.disable(gl.CULL_FACE);
+    if (!below && settings.uPlain < 0.98) hand.render(programs.stone, settings);
     if (!away) pash.render(gl, programs.pash, settings, { edged });
     if (echo && below) echo.render(gl, programs.pash, settings, { edged });
     gl.disable(gl.CULL_FACE);
@@ -313,6 +336,7 @@ export class BreathPicture extends UltimateSolid {
       canvas.reflect(() => {
         gl.frontFace(gl.CCW);
         pash.render(gl, programs.pash, glass, { edged: false });
+        this.hand.render(programs.stone, glass);
         this.renderNight(glass);
       });
       return;

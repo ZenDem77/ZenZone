@@ -393,7 +393,7 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
@@ -404,6 +404,7 @@ export class SaveSystem {
         hideCompanion: data?.hideCompanion === true,
         strongLanguage: data?.strongLanguage !== false,
         flatScenes: data?.flatScenes === true,
+        fullscreen: data?.fullscreen !== false,
         scenesTold: data?.scenesTold === true,
         graphics: SMOOTH.modes.includes(data?.graphics) ? data.graphics : defaults.graphics,
         graphicsAdvice: SMOOTH.levels[data?.graphicsAdvice] ? data.graphicsAdvice : defaults.graphicsAdvice,

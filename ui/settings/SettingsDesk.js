@@ -20,7 +20,7 @@ export class SettingsDesk {
       cinematics: { get: () => !SceneMode.flat, set: () => SceneMode.toggle() },
       shake: { get: () => Comfort.shake, set: (value) => { Comfort.shake = value; } },
       flashes: { get: () => Comfort.reduceFlashes, set: () => Comfort.toggleFlashes() },
-      fullscreen: { get: () => Fullscreen.active, set: () => { Fullscreen.toggle(); }, shows: () => Fullscreen.supported },
+      fullscreen: { get: () => Fullscreen.active, set: () => { Fullscreen.wanted = !Fullscreen.active; Fullscreen.toggle(); }, shows: () => Fullscreen.supported },
       simple: { get: () => tutorialProgress.simpleMode, set: (value) => tutorialProgress.setSimpleMode(value) },
       companion: { get: () => !Comfort.hideCompanion, set: () => Comfort.toggleCompanion() },
       language: { get: () => Comfort.strongLanguage, set: () => Comfort.toggleLanguage(), shows: () => getClass(game.run?.classId)?.talks === true },

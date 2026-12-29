@@ -55,7 +55,8 @@ export class DamageSystem {
       rules.levelFactorMax,
     );
     const mitigation = DamageSystem.mitigation(target.stat('defense'), attacker.stat('penetration'), target.level);
-    const raw = attacker.stat('damage') * rules.multipliers[attackType] * multiplier * levelFactor * mitigation;
+    const share = attacker.ownMultipliers?.[attackType] ?? rules.multipliers[attackType];
+    const raw = attacker.stat('damage') * share * multiplier * levelFactor * mitigation;
     return Math.max(rules.minDamage, raw);
   }
 }

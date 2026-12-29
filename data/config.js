@@ -1496,7 +1496,7 @@ export const CONFIG = {
     costBase: 10,
     costExponent: 1.3,
     lateCurve: { startLevel: 76, endLevel: 100, endCost: 9000, firstStep: 50 },
-    combatGrace: 5.0,
+    combatGrace: 1,
     combatStates: ['alerted', 'chasing', 'windup', 'recovery', 'staggered', 'busy'],
   },
   characterScreen: {
@@ -1885,9 +1885,7 @@ export const CONFIG = {
       dividerY: 184,
       button: { width: 336, height: 52, y: 208, spacing: 63, fontSize: 24 },
       unsaved: { y: 476, size: 15 },
-      leavable: { panel: { height: 563 }, button: {}, unsaved: { y: 540 } },
       touch: {
-        leavable: { panel: { height: 690 }, button: { height: 76, spacing: 86, y: 200 }, unsaved: { y: 664 } },
         panel: { width: 560, height: 640 },
         title: { y: 40 },
         hero: { x: 92, y: 106, radius: 26 },
@@ -2023,7 +2021,7 @@ export const CONFIG = {
         levelCap: 100,
         enemyScale: 5,
         expMultiplier: 1.5,
-        dungeonExpShare: 0.4,
+        dungeonExpShare: 0.44,
         maxLevelLoss: 0.7,
         enemyStatScale: {
           boss: { hp: 0.9, damage: 0.8 },
