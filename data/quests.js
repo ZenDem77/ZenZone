@@ -3,6 +3,7 @@ export const QUEST_RULES = {
   maxActive: 3,
   twistChance: 0.34,
   twistBonus: 1.4,
+  exp: { story: 1.2, other: 1.1 },
   rest: 240,
   abandonRest: 45,
   spawnRange: 1150,

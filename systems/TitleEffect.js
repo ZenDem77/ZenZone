@@ -7,6 +7,7 @@ export class TitleEffect {
     this.player = player;
     this.book = book;
     this.ready = true;
+    this.off = false;
   }
 
   static source(id) {
@@ -19,7 +20,7 @@ export class TitleEffect {
   }
 
   static isBoss({ tierId }) {
-    return tierId === 'boss' || tierId === 'kiyo' || tierId in DUNGEON_BOSSES;
+    return tierId === 'boss' || tierId === 'kiyo' || tierId === 'pash' || tierId in DUNGEON_BOSSES;
   }
 
   total(bonus) {
@@ -27,7 +28,7 @@ export class TitleEffect {
   }
 
   count(deed) {
-    this.book.count(deed);
+    if (!this.off) this.book.count(deed);
   }
 
   refresh() {
@@ -64,7 +65,7 @@ export class TitleEffect {
   }
 
   noteCombat(clock) {
-    if (clock - this.player.lastCombatAt > TITLES.untouchable.restAfter) this.ready = true;
+    if (!this.off && clock - this.player.lastCombatAt > TITLES.untouchable.restAfter) this.ready = true;
   }
 
   get canStand() {
@@ -73,6 +74,7 @@ export class TitleEffect {
   }
 
   survive(amount, clock, world) {
+    if (this.off) return amount;
     this.noteCombat(clock);
     if (amount > 0 && this.ready && this.book.wears('untouchable')) return this.shrugOff(clock, world);
     if (amount < this.player.hp || !this.canStand) return amount;
@@ -104,6 +106,7 @@ export class TitleEffect {
   }
 
   statuses(clock) {
+    if (this.off) return [];
     const active = [this.isRested(clock) && 'untouchable', this.canStand && 'lastOneStanding'].filter(Boolean);
     return active.map((id) => {
       const { glyph, name, status } = TITLES[id];

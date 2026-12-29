@@ -140,6 +140,7 @@ export class BossBase extends Enemy {
         hits: 'player',
         color: this.shotColor,
         attackType: this.attackType,
+        moveId: this.moveId,
       }));
     }
   }

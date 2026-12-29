@@ -5,6 +5,7 @@ import { QuestLog } from './QuestLog.js';
 import { TitleBook } from './TitleBook.js';
 import { CompanionLog } from './CompanionLog.js';
 import { StoryLog } from './StoryLog.js';
+import { ArenaLog } from './ArenaLog.js';
 import { KiyoLog } from './KiyoLog.js';
 import { BondSystem } from '../systems/BondSystem.js';
 import { KEEPSAKE_IDS } from '../data/keepsakes.js';
@@ -32,6 +33,7 @@ export class Run {
     this.companion = new CompanionLog();
     this.story = new StoryLog();
     this.kiyo = new KiyoLog();
+    this.arena = new ArenaLog();
     this.keepsakes = [];
     this.waystone = null;
     this.lucky = false;
@@ -55,6 +57,7 @@ export class Run {
     run.companion = new CompanionLog(data.companion);
     run.story = new StoryLog(data.story);
     run.kiyo = new KiyoLog(data.kiyo);
+    run.arena = new ArenaLog(data.arena);
     run.keepsakes = KEEPSAKE_IDS.filter((id) => Array.isArray(data.keepsakes) && data.keepsakes.includes(id));
     run.waystone = Run.cleanWaystone(data.waystone);
     run.lucky = data.lucky === true;

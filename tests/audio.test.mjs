@@ -12,6 +12,7 @@ import { DEEP } from '../data/kiyo/deep.js';
 import { KIYO_LAKE } from '../data/kiyo/lake.js';
 import { KIYO_VOICES } from '../data/kiyo/sounds.js';
 import { BOSS_VOICES } from '../data/bossSounds.js';
+import { PASH_VOICES } from '../data/pash/sounds.js';
 import { ZEN_VOICES } from '../data/zenSounds.js';
 import { FLICKER_SCENE } from '../data/katana/flicker.js';
 import { ELEMENTS } from '../data/mage/elements.js';
@@ -69,7 +70,7 @@ const usedNames = () => {
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
   ['tripLeave', 'tripVoid', 'tripHoop', 'tripStep', ...Object.values(TRIP_SOUNDS).flatMap(({ land, theme }) => [land, theme])].forEach((name) => names.add(name));
   Object.values(AMBIENCE).forEach(({ step, details }) => [step, ...details.map((entry) => entry.sound)].forEach((name) => names.add(name)));
-  Object.values(BOSS_VOICES).forEach(({ roar, impact, chip, moves, twin = {} }) => [roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
+  [...Object.values(BOSS_VOICES), PASH_VOICES].forEach(({ greet, roar, impact, chip, moves, twin = {} }) => [...(greet ? [greet] : []), roar, impact, chip, ...Object.values(moves).flat(), ...Object.values(twin).flat()].forEach((name) => names.add(name)));
   [KIYO_VOICES.roar, KIYO_VOICES.impact, ...KIYO_VOICES.breath, ...Object.values(KIYO_VOICES.body), ...Object.values(KIYO_VOICES.land), KIYO_LAKE.fear.sound, ...Object.values(KIYO_VOICES.moves).flat()].forEach((name) => names.add(name));
   Object.values(ZEN_VOICES).flat().forEach((name) => names.add(name));
   for (const base of ['enemySlash', 'enemyShot']) Object.values(ATTACK_SUFFIX).forEach((suffix) => names.add(base + suffix));

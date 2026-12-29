@@ -65,7 +65,7 @@ globalThis.localStorage = {
   removeItem: (key) => store.delete(key),
 };
 globalThis.window = { addEventListener() {}, innerWidth: 1280, innerHeight: 720 };
-globalThis.document = { addEventListener() {}, createElement: createCanvas, hidden: false };
+globalThis.document = { addEventListener() {}, createElement: createCanvas, querySelector: () => null, hidden: false };
 globalThis.requestAnimationFrame = () => {};
 globalThis.Path2D = class { constructor() { return anything(); } };
 

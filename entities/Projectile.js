@@ -3,7 +3,7 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { CueRing } from '../ui/CueRing.js';
 
 export class Projectile {
-  constructor({ x, y, angle, speed, radius, lifetime, owner, hits, color, attackType = 'normal' }) {
+  constructor({ x, y, angle, speed, radius, lifetime, owner, hits, color, attackType = 'normal', moveId = null }) {
     this.x = x;
     this.y = y;
     this.vx = Math.cos(angle) * speed;
@@ -15,6 +15,7 @@ export class Projectile {
     this.hits = hits;
     this.color = color;
     this.attackType = attackType;
+    this.moveId = moveId;
     this.multiplier = 1;
     this.flashing = false;
     this.cueRemaining = Infinity;
@@ -57,7 +58,7 @@ export class Projectile {
     const previous = { x: this.x, y: this.y };
     this.advance(dt);
 
-    const blocked = world.map.blocksCircle(this);
+    const blocked = this.isBlocked(world.map);
     if (this.age >= this.lifetime - CONFIG.loop.timeEpsilon || blocked) {
       this.alive = false;
       this.onExpire(world, blocked);
@@ -96,8 +97,16 @@ export class Projectile {
     if (this.flashing) this.cueShown = true;
     if (this.cueShown && this.cueRemaining === Infinity && !this.dodgeResolved) {
       this.dodgeResolved = true;
-      CombatSystem.resolveMiss(this.attackType, world.player, { clock, world });
+      this.onMissed(clock, world);
     }
+  }
+
+  isBlocked(map) {
+    return map.blocksCircle(this);
+  }
+
+  onMissed(clock, world) {
+    CombatSystem.resolveMiss(this.attackType, world.player, { clock, world });
   }
 
   sweptOverlap(previous, target) {
@@ -133,8 +142,10 @@ export class Projectile {
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    if (this.flashing) {
-      CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining);
-    }
+    this.renderCue(ctx);
+  }
+
+  renderCue(ctx) {
+    if (this.flashing) CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining);
   }
 }

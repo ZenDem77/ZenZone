@@ -30,6 +30,7 @@ export class FootstepSystem {
   }
 
   step(world, player) {
+    if (world.mirror?.step(player, world)) return;
     if (world.water.inWater(player)) {
       world.sound('stepWater');
       return;

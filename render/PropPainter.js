@@ -1,4 +1,5 @@
 import { SETTLEMENT_STYLES } from '../data/settlements.js';
+import { MoonstonePainter } from './MoonstonePainter.js';
 import { TownPainter } from './TownPainter.js';
 
 const TAU = Math.PI * 2;
@@ -12,7 +13,8 @@ export class PropPainter {
       const style = SETTLEMENT_STYLES[prop.style];
       ctx.strokeStyle = style.outline;
       TownPainter[prop.kind](ctx, style, prop.variant);
-    } else if (prop.kind === 'tree') PropPainter[prop.species](ctx, look.trees[prop.species], look, prop.variant);
+    } else if (prop.kind === 'moonstone') MoonstonePainter.paint(ctx, prop.variant);
+    else if (prop.kind === 'tree') PropPainter[prop.species](ctx, look.trees[prop.species], look, prop.variant);
     else PropPainter[prop.kind](ctx, look.palette, prop.variant ?? 0);
   }
 

@@ -457,8 +457,24 @@ export const GLOSSARY_TERMS = [
     id: 'totem',
     term: { standard: 'Totem', simple: 'Totem' },
     definition: {
-      standard: 'A reward from some [[quest]] givers in {apexName}. A deadly hit breaks one instead of you: you keep {totemSharePct}% HP, nothing hurts you for {totemGuard}s and enemies nearby are pushed away. It works once per boss fight, and every {totemRestMinutes} minutes elsewhere. Falling still costs a [[level]]. You can carry {totemLimit}.',
+      standard: 'A reward from some [[quest]] givers in {apexName}, and for three stars at Moonglass. A deadly hit breaks one instead of you: you keep {totemSharePct}% HP, nothing hurts you for {totemGuard}s and enemies nearby are pushed away. It works once per boss fight, and every {totemRestMinutes} minutes elsewhere. Falling still costs a [[level]]. You can carry {totemLimit}.',
       simple: 'A deadly hit breaks it, and you stay alive. You can carry {totemLimit}.',
+    },
+  },
+  {
+    id: 'safe stun',
+    term: { standard: 'Safe stun', simple: 'Safe stun' },
+    definition: {
+      standard: 'In [[Moonglass|moonglass]] a stunned boss lies still for a long time, and nothing can hurt you until it ends, so play your longest combo. The bar under its HP shows the time left. It trembles in the last {safeStunWarning}s, then pushes you away. Each boss is stunned in its own way, shown on its card.',
+      simple: 'In Moonglass a stunned boss cannot hurt you. Hit it as much as you can. It shakes before it wakes.',
+    },
+  },
+  {
+    id: 'moonglass',
+    term: { standard: 'Moonglass', simple: 'Moonglass' },
+    definition: {
+      standard: 'A still pool in the far northeast of {apexName}. Look in from its edge to choose a boss and fight it as often as you like, purely for fun. Bosses drop nothing there, a fall costs nothing, and you come back as you went in. Each boss has its own fixed [[level]], so a higher level hits it harder and takes less damage. Each boss has 3 stars to earn.',
+      simple: 'A pool in {apexName}. Choose a boss and fight for fun. You lose nothing.',
     },
   },
   {

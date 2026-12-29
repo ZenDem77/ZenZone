@@ -107,7 +107,7 @@ test('the keys C and B open the two screens and switch between them', () => {
 test('the lessons are opened from the pause menu, and closing them leads back there', () => {
   const { state, show, tap, key } = start();
   key('Escape', 0.2);
-  tap(state.pauseMenu.tutorialButton);
+  tap(state.pauseMenu.button('tutorial'));
   show(0.2);
   assert.equal(state.hubOpen, true);
   key('Escape', 0.2);

@@ -281,8 +281,16 @@ export class CombatState extends State {
     return this.ultimateSteps();
   }
 
+  get scenesSwitched() {
+    return this.sceneChanges !== SceneMode.changes;
+  }
+
   refreshScenes() {
-    if (this.sceneChanges === SceneMode.changes || this.cinematic || this.dying) return false;
+    if (!this.scenesSwitched || this.cinematic || this.dying) return false;
+    return this.prepareScenes();
+  }
+
+  prepareScenes() {
     this.sceneChanges = SceneMode.changes;
     const steps = this.sceneSteps();
     this.game.showLoading(steps, { subtitle: TutorialText.pick(SCENE_TEXT.loading, this.game.tutorialProgress.simpleMode), minTime: CONFIG.loading.shortTime });
@@ -531,7 +539,7 @@ export class CombatState extends State {
     this.skillCast = null;
     if (this.ultimateScene) this.endUltimate();
     const settings = CONFIG.deathEffects.player;
-    this.game.recordDeath();
+    this.recordFall();
     this.sound('playerDeath');
     this.stopStunLoop();
     this.stopSound('charge');
@@ -546,6 +554,12 @@ export class CombatState extends State {
     this.dying = { effect: new PlayerSoulDeath(this.player, this.game.clock, this), waited: 0 };
     this.game.setPointer(false);
   }
+
+  recordFall() {
+    this.game.recordDeath();
+  }
+
+  leave() {}
 
   clearTimeEffects() {
     this.game.time.clear();
@@ -703,6 +717,8 @@ export class CombatState extends State {
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
+    if (action === 'retry') this.retry();
+    if (action === 'leave') this.leave();
     if (action === 'tutorial') this.openHub();
     if (action === 'save') this.game.exitRun(true);
   }
@@ -1194,7 +1210,7 @@ export class CombatState extends State {
     scene?.renderUnder(ctx);
     this.skillCast?.renderUnder(ctx, this.camera.visibleBounds());
     if (this.showsReachIndicator && !this.dying && !scene && this.hudAlpha() > 0.5) this.reachIndicator.render(ctx, this.player, this, clock);
-    if (!this.dying) this.player.renderHeavyPreview(ctx, clock, this);
+    if (!this.dying && !scene?.hidesMarks) this.player.renderHeavyPreview(ctx, clock, this);
     this.effects.renderUnder(ctx);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');

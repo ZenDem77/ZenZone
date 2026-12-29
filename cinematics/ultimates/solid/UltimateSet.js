@@ -35,12 +35,12 @@ export class UltimateSet {
     return !SceneMode.flat && !this.trouble;
   }
 
-  static stagesOf({ player }) {
+  stagesOf({ player }) {
     return [player?.ultimate?.settings, player?.pathSkill?.settings.scene?.stage].filter((settings) => settings?.solid);
   }
 
-  static lookOf(state) {
-    return UltimateSet.stagesOf(state).length ? [state.player.classDef.id, ...state.player.path].join('-') : null;
+  lookOf(state) {
+    return this.stagesOf(state).length ? [state.player.classDef.id, ...state.player.path].join('-') : null;
   }
 
   static firstLevel(levels, scale) {
@@ -48,7 +48,7 @@ export class UltimateSet {
   }
 
   isReady(state) {
-    return !SceneMode.flat && this.picture !== null && this.waiting === 0 && !this.picture.lost && this.look === UltimateSet.lookOf(state);
+    return !SceneMode.flat && this.picture !== null && this.waiting === 0 && !this.picture.lost && this.look === this.lookOf(state);
   }
 
   get sharpness() {
@@ -57,12 +57,19 @@ export class UltimateSet {
 
   steps(state) {
     this.followChoice();
-    const look = UltimateSet.lookOf(state);
+    const look = this.lookOf(state);
     if (!this.isWanted || !look || this.isReady(state)) return [];
-    const stages = UltimateSet.stagesOf(state);
+    const work = this.work(state, this.stagesOf(state));
+    return work.map((step, index) => () => {
+      if (index === 0) this.restart(look, state.game.screenScale, work.length);
+      return this.attempt(step);
+    });
+  }
+
+  work(state, stages) {
     const [settings] = stages;
     const { picture: Picture = UltimateSolid, script } = settings.solid;
-    const work = [
+    return [
       () => {
         (settings.solid.scores ?? [settings.solid.score]).forEach((score) => this.scores.prepare(score));
         this.picture = new Picture(UltimateSet.firstLevel(Picture.levels, this.scale), settings);
@@ -75,10 +82,6 @@ export class UltimateSet {
       ...stages.flatMap((stage) => this.tryOut(state, stage)),
       () => this.warmHud(state),
     ];
-    return work.map((step, index) => () => {
-      if (index === 0) this.restart(look, state.game.screenScale, work.length);
-      return this.attempt(step);
-    });
   }
 
   restart(look, scale, waiting) {
@@ -91,7 +94,7 @@ export class UltimateSet {
     if (state.cinematic) return;
     this.followChoice();
     if (!this.isWanted) return;
-    const look = UltimateSet.lookOf(state);
+    const look = this.lookOf(state);
     if (!look) return;
     if (this.isReady(state)) return;
     if (this.queue.length === 0 || this.queueLook !== look) {

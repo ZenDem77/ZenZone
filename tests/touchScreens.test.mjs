@@ -1,6 +1,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
+import { apexVisit, standAt, until } from './helpers/moonglass.mjs';
 import { CONFIG } from '../data/config.js';
 import { SETTINGS_TABS } from '../data/settingsMenu.js';
 import { TOUCH } from '../data/touch.js';
@@ -367,4 +368,46 @@ test('new items are used from the bag with taps, and a gate key asks first', () 
   show(1);
   assert.equal(player.inventory.count('meatBait'), 0);
   assert.ok(state.bait.meat);
+});
+
+test('with only fingers: open the list, swipe to a boss, fight, and leave from the pause menu', () => {
+  const visit = apexVisit();
+  TouchMode.on = true;
+  const { game, state, place } = visit;
+  standAt(visit, place.edge);
+  const { touch } = game.input;
+  const show = (seconds = TICK * 2) => {
+    run(game, seconds);
+    game.render();
+  };
+  const tap = ({ x, y, width = 0, height = 0 }) => {
+    touch.start(1, { x: x + width / 2, y: y + height / 2 });
+    show();
+    touch.end(1);
+    show();
+  };
+  show();
+  tap(state.touchButtons().find(({ slot }) => slot === 'action'));
+  assert.equal(state.bossListOpen, true);
+  touch.start(1, { x: 800, y: 300 });
+  for (let step = 1; step <= 10; step++) {
+    touch.move(1, { x: 800 - step * 30, y: 300 });
+    run(game, TICK);
+  }
+  touch.end(1);
+  show();
+  assert.equal(state.bossList.entry.id, 'matt');
+  tap(state.bossList.fightButton);
+  assert.ok(until(game, () => game.currentStateName === 'Arena'));
+  const arena = game.currentState;
+  arena.intro.skip();
+  show(0.5);
+  tap(arena.pauseButton.spot);
+  assert.equal(arena.paused, true);
+  const { buttons } = arena.pauseMenu;
+  buttons.forEach(({ height, y }) => assert.ok(height >= 60 && y + height <= 700));
+  tap(arena.pauseMenu.button('leave'));
+  assert.equal(game.currentStateName, 'Map');
+  assert.equal(state.paused, false);
+  [...state.bossList.buttons, ...arena.resultView.buttons].forEach(({ width, height }) => assert.ok(Math.min(width, height) >= 60));
 });

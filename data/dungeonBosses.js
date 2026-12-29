@@ -149,7 +149,7 @@ export const DUNGEON_BOSSES = {
 
 export const HAZARD_VIEW = {
   linger: 0.4,
-  colors: { normal: '#ffffff', red: '#ff3030' },
+  colors: { normal: '#ffffff', red: '#ff3030', gold: '#ffc21a' },
   floor: 0.12,
   fill: 0.3,
   line: 3,

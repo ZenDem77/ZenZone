@@ -88,7 +88,7 @@ export class MoveState extends PracticeState {
 
   get isLoaded() {
     const { ultimates } = this.game;
-    return ultimates.isReady(this) || ultimates.trouble !== null || UltimateSet.lookOf(this) === null;
+    return ultimates.isReady(this) || ultimates.trouble !== null || ultimates.lookOf(this) === null;
   }
 
   renew() {

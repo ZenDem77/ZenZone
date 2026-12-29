@@ -61,6 +61,10 @@ export class KatanaPlayer extends Player {
     for (const id of ['zanshin', 'unseen', 'petal']) this[id] = extras[id] ? new extras[id].type(extras[id], this) : null;
   }
 
+  midCombo(clock) {
+    return super.midCombo(clock) || Boolean(this.pathSkill?.chainOpen?.(clock));
+  }
+
   driftsPast(attackType, direction, clock, world) {
     return this.petal?.drift(attackType, direction, clock, world) ?? false;
   }
@@ -179,13 +183,13 @@ export class KatanaPlayer extends Player {
     return CombatSystem.leaders(targets).reduce((best, enemy) => (best === null || off(enemy) < off(best) ? enemy : best), null);
   }
 
-  slice(targets, { attackType, multiplier, angle, mark = 0, line: fixed = null, heavy = false, late = false, others = this.attackConfig.others, main = this.mainTarget(targets, angle) }, clock, world) {
+  slice(targets, { attackType, multiplier, angle, mark = 0, line: fixed = null, heavy = false, late = false, others = this.attackConfig.others, countsAs, main = this.mainTarget(targets, angle) }, clock, world) {
     return targets.filter((enemy) => {
       const share = enemy === main ? 1 : others;
       const direction = CombatSystem.directionBetween(this, enemy);
       const line = fixed ?? Math.atan2(direction.y, direction.x) + Math.PI / 2 + mark;
       KatanaArt.aimCut(enemy, line);
-      const { outcome } = CombatSystem.resolveHit(this, enemy, { attackType, clock, world, multiplier: multiplier * share, direction });
+      const { outcome } = CombatSystem.resolveHit(this, enemy, { attackType, clock, world, multiplier: multiplier * share, direction, countsAs });
       if (outcome === 'hit') KatanaArt.sliced(enemy, line, { heavy, late, main: enemy === main }, world);
       else KatanaArt.forgetCut(enemy);
       return outcome === 'hit';
@@ -266,7 +270,7 @@ export class KatanaPlayer extends Player {
     world.sound(sound);
     KatanaArt.moonDraw(this, { angle, reach: range, arcDegrees, phase }, world);
     const targets = world.enemies.filter((enemy) => enemy.alive && CombatSystem.circleInArc(this, angle, range, arcDegrees, enemy));
-    const hit = this.slice(targets, { attackType, multiplier, angle, mark: 0.12, heavy: phase > 0, late: phase > 1 }, clock, world);
+    const hit = this.slice(targets, { attackType, countsAs: 'heavy', multiplier, angle, mark: 0.12, heavy: phase > 0, late: phase > 1 }, clock, world);
     if (hit.length > 0 || always) world.playHeavyImpact({ hitStop: stop, shake });
     if (hit.length > 0) this.pathSkill?.onDraw(clock, world);
     if (zoom) world.camera.zoomPunch(zoom);

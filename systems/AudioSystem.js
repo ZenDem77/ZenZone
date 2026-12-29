@@ -258,6 +258,16 @@ export class AudioSystem {
     gain.linearRampToValueAtTime(level * CONFIG.audio.buses.game, now + duration);
   }
 
+  hush(level, duration) {
+    if (!this.buses) return;
+    const now = this.context.currentTime;
+    this.duck(level, duration);
+    const { gain } = this.buses.music;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(level * CONFIG.audio.buses.music * this.music.level, now + duration);
+  }
+
   channel({ bus = 'game', reverb = 0 }, pan = 0) {
     const input = this.context.createGain();
     input.gain.value = CONFIG.audio.synthGain;

@@ -9,6 +9,7 @@ import { MapState } from './states/MapState.js';
 import { PictureShelf } from './render/PictureShelf.js';
 import { BossRoomState } from './states/BossRoomState.js';
 import { DungeonState } from './states/DungeonState.js';
+import { ArenaState } from './states/ArenaState.js';
 import { EndingState } from './states/EndingState.js';
 import { EndState } from './states/EndState.js';
 import { CrossingState } from './states/CrossingState.js';
@@ -85,6 +86,7 @@ export class Game {
     Comfort.apply(settings);
     SceneMode.apply(settings);
     Smoothness.apply(settings);
+    Fullscreen.apply(settings);
     this.audio = new AudioSystem(settings);
     this.music = new MusicSystem(this.audio);
     this.ambience = new AmbienceSystem(this.audio);
@@ -104,6 +106,7 @@ export class Game {
       Map: new MapState(this),
       BossRoom: new BossRoomState(this),
       Dungeon: new DungeonState(this),
+      Arena: new ArenaState(this),
       End: new EndState(this),
       Crossing: new CrossingState(this),
       Ending: new EndingState(this),
@@ -132,12 +135,15 @@ export class Game {
       }
     });
     window.addEventListener('pointerdown', () => this.audio.unlock());
-    window.addEventListener('pointerup', () => this.audio.unlock());
+    window.addEventListener('pointerup', () => {
+      this.audio.unlock();
+      Fullscreen.greet();
+    });
     window.addEventListener('keydown', () => this.audio.unlock());
   }
 
   saveSettings() {
-    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings });
+    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings, ...Fullscreen.settings });
   }
 
   start() {

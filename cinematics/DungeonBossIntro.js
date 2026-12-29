@@ -6,6 +6,8 @@ import { Comfort } from '../systems/Comfort.js';
 import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
 
+const SPACE = 0.4;
+
 export class DungeonBossIntro {
   constructor(state, boss) {
     this.state = state;
@@ -32,23 +34,24 @@ export class DungeonBossIntro {
 
   layout() {
     const { height, spacing } = BOSS_INTRO.letter;
-    const letters = [...this.boss.tier.name.toUpperCase()].map((letter) => BOSS_LETTERS[letter]);
+    const letters = [...this.boss.tier.name.toUpperCase()].map((letter) => BOSS_LETTERS[letter] ?? { width: SPACE, lines: null });
     const total = letters.reduce((sum, { width }) => sum + width * height, 0) + spacing * (letters.length - 1);
     let left = -total / 2;
-    return letters.map(({ width, lines }) => {
-      const placed = lines.map((line) => line.map(([x, y]) => [left + x * height, (y - 0.5) * height]));
+    return letters.flatMap(({ width, lines }) => {
+      const placed = lines?.map((line) => line.map(([x, y]) => [left + x * height, (y - 0.5) * height]));
       left += width * height + spacing;
-      return placed;
+      return placed ? [placed] : [];
     });
   }
 
   update(realDt) {
     this.time += realDt;
     this.boss.expression.changedAt = -Infinity;
+    this.boss.introduce?.(this, realDt);
     if (!this.slammed && this.time >= BOSS_INTRO.slam.at + BOSS_INTRO.slam.time) {
       this.slammed = true;
       this.state.sound('bossName', { at: this.boss });
-      this.boss.voice(this.boss.voices.roar, this.state);
+      this.boss.voice(this.boss.voices.greet ?? this.boss.voices.roar, this.state);
       this.state.camera.shake(BOSS_INTRO.shake);
     }
     this.frame();

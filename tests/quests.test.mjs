@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, press, run, storage } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
+import { ENEMY_TIERS } from '../data/enemies.js';
 import { QUESTS, QUEST_RULES, QUEST_TYPES, TRUST } from '../data/quests.js';
 import { QUEST_STORIES } from '../data/questText.js';
 import { RESIDENTS } from '../data/residents.js';
@@ -16,6 +17,7 @@ const onApex = (seed = 1) => {
   const game = newRun('melee', seed);
   game.run.difficulty = 3;
   game.run.player.level = 60;
+  game.run.kiyo.seen = true;
   game.changeState('Map', { resume: true, rescale: true, player: game.run.player });
   const state = game.currentState;
   state.enemies = [];
@@ -342,5 +344,19 @@ test('only the marked quests give a Totem, one regular quest in each town', () =
     setup.state.quests.finish(id, giver(setup.state, id), setup.state);
     setup.state.drops.collectPermanent(setup.player);
     assert.equal(setup.player.inventory.count('totem'), id === 'runner' ? 1 : 0);
+  }
+});
+
+test('the five main story quests pay 20% more on Apex, all others 10%', () => {
+  const { game } = onApex();
+  const { run: journey } = game;
+  const { exp, expPerLevel } = ENEMY_TIERS.legend;
+  const legend = exp * journey.settings.expMultiplier * (1 + expPerLevel * (journey.player.level - 1));
+  const story = Object.keys(QUESTS).filter((id) => QUESTS[id].story);
+  assert.equal(story.length, 5);
+  for (const id of Object.keys(QUESTS)) {
+    const paid = QuestSystem.expFor({ id, home: QUESTS[id].giver }, journey);
+    const wanted = QUEST_TYPES[QUESTS[id].type].worth * legend * (QUESTS[id].story ? 1.2 : 1.1);
+    assert.ok(Math.abs(paid - wanted) <= 1, `${id} ${paid} ${wanted}`);
   }
 });

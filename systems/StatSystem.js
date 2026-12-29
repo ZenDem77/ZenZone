@@ -60,6 +60,11 @@ export class StatSystem {
     return Object.fromEntries(['damage', 'maxHp', 'defense', 'penetration'].map((key) => [key, StatSystem.levelValue(typical, key, level)]));
   }
 
+  static referenceHit(level, defense) {
+    const { damage, penetration } = StatSystem.referenceStats(level);
+    return damage * CONFIG.damage.multipliers.normal * DamageSystem.mitigation(defense, penetration, level);
+  }
+
   static enemyStats(tierId, level, difficulty) {
     const targets = ENEMY_STAT_TARGETS[tierId];
     if (!targets) return {};
@@ -69,7 +74,7 @@ export class StatSystem {
     const scale = StatSystem.enemyScale(tierId, level, difficulty);
     const stats = { defense };
     if (targets.playerHitsToKill) {
-      const hit = reference.damage * normal * DamageSystem.mitigation(defense, reference.penetration, level);
+      const hit = StatSystem.referenceHit(level, defense);
       stats.hp = Math.max(1, Math.round(targets.playerHitsToKill * hit * scale.hp));
     }
     if (targets.enemyHitsToKill) {

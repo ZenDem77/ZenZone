@@ -176,6 +176,7 @@ export class SpawnSystem {
     const { landscape } = this.map;
     if (!landscape) return false;
     if (landscape.settlements.some((settlement) => settlement.contains(point, settlementMargin))) return true;
+    if (landscape.moonglass?.contains(point, ENEMY_SPAWNS.placementPadding)) return true;
     const near = (radius) => (spot) => Math.hypot(spot.x - point.x, spot.y - point.y) < radius;
     return landscape.camps.some(near(CAMP_RULES.spawnClearRadius)) || landscape.waypoints.some(near(ENEMY_SPAWNS.waypointExclusion));
   }

@@ -1,5 +1,7 @@
-import { newRun, storage } from '../../tests/helpers/headless.mjs';
+import { graphics, newRun, storage } from '../../tests/helpers/headless.mjs';
+import { fakeGl } from '../../tests/helpers/fakeGl.mjs';
 import { CLASSES } from '../../data/classes.js';
+import { ARENA_BOSSES } from '../../data/arenaBosses/index.js';
 import { CONFIG } from '../../data/config.js';
 import { ENEMY_TIERS } from '../../data/enemies.js';
 import { DUNGEON_RANKS, DUNGEON_THEMES } from '../../data/dungeons.js';
@@ -8,6 +10,8 @@ import { ITEMS } from '../../data/items.js';
 import { DamageSystem } from '../../systems/DamageSystem.js';
 import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { PhoneSizes } from '../../systems/PhoneSizes.js';
+import { SceneMode } from '../../systems/SceneMode.js';
+import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 import { Bot, randomFrom } from './Bot.mjs';
@@ -51,7 +55,7 @@ const reload = (game) => {
   if (!game.continueRun(1)) return 'a fresh save does not load';
   game.saveRun();
   const after = comparable(storage.get(KEY));
-  for (const key of ['classId', 'classPath', 'minorRank', 'level', 'levelProgress', 'inventory', 'difficulty', 'bossesDefeated', 'quests', 'titles', 'companion', 'story', 'keepsakes', 'waystone', 'discoveries', 'crystalsClaimed']) {
+  for (const key of ['classId', 'classPath', 'minorRank', 'level', 'levelProgress', 'inventory', 'difficulty', 'bossesDefeated', 'quests', 'titles', 'companion', 'story', 'keepsakes', 'waystone', 'discoveries', 'crystalsClaimed', 'arena']) {
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) return `reload changes ${key}: ${JSON.stringify(before[key])?.slice(0, 160)} to ${JSON.stringify(after[key])?.slice(0, 160)}`;
   }
   return null;
@@ -137,6 +141,56 @@ const mutate = (random, value, depth = 0) => {
   return pick(random, odd);
 };
 
+const belongings = ({ run }) => {
+  const { totem = 0, ...bag } = run.player.inventory.stacks;
+  const gifts = ARENA_BOSSES.filter((entry) => entry.reward === 'totem' && run.arena.record(entry.id).rewarded).length;
+  return JSON.stringify([run.player.levelProgress, run.player.level, bag, totem - gifts, run.titles, run.quests]);
+};
+
+const arenaProblem = (game, kept) => {
+  const { currentState: state, currentStateName } = game;
+  const { player } = state;
+  if (!player) return null;
+  if (player.beyondHarm && !(currentStateName === 'Arena' && state.foe.stun.active) && !(currentStateName === 'Arena' && !state.foe.alive)) return 'the player stays beyond harm after a stun';
+  if (currentStateName !== 'Arena') return player.totem?.off || player.title?.off ? 'the arena rules stay on outside' : null;
+  if (state.enemies.length > 1) return `${state.enemies.length} enemies in the arena`;
+  if (state.drops.drops.length) return 'something dropped in the arena';
+  if (state.map.reach(player) > state.map.floor) return 'the player left the floor';
+  if (state.result && !state.paused) return 'the world moves behind the result';
+  if (player.captor && player.captor !== state.ultimateScene) return 'the player is held outside a scene';
+  if (state.mirror.staged && state.mirror.staged !== state.ultimateScene) return 'the mirror stays staged after a scene';
+  if (!state.ultimateScene && state.foe.figure?.staged) return 'the boss keeps the pose of a scene';
+  if (state.map.reach(state.foe) > state.map.floor) return 'the boss left the floor';
+  if (![state.camera.x, state.camera.y, state.camera.baseZoom, state.time].every(Number.isFinite)) return 'the camera or the time is not a number';
+  if (state.result?.won && state.foe.alive) return 'won against a living boss';
+  return kept && kept !== belongings(game) ? `the arena changed ${kept.slice(0, 200)} to ${belongings(game).slice(0, 200)}` : null;
+};
+
+const loadScenes = (state) => state.breath?.steps(state).forEach((step) => {
+  for (let i = 0; i < 80 && step() === LoadingScreen.WAIT; i++);
+});
+
+const sceneActs = (game, random) => {
+  const { currentState: state } = game;
+  const { foe, ultimateScene: scene } = state;
+  if (foe.scenesSeen && !state.cinematic && !state.paused && foe.alive && !foe.stun.active && state.player.alive && !state.dying && random() < 0.004) {
+    if (random() < 0.5) Object.assign(foe, { phase: 2, robed: false });
+    if (random() < 0.5) foe.scenesSeen.clear();
+    else ['oneFinger', 'throughMirror'].forEach((kind) => foe.scenesSeen.add(kind));
+    state.startBreath(foe);
+    return;
+  }
+  if (!scene?.beats || random() > 0.03) return;
+  pick(random, [
+    () => state.pause(),
+    () => { game.focused = false; },
+    () => { Object.assign(window, { innerWidth: 300 + random() * 1800, innerHeight: 300 + random() * 900 }); game.resize(); },
+    () => { if (scene.view) scene.view.picture.render = () => { throw new Error('stopped on purpose'); }; },
+    () => { if (random() < 0.4) state.leave({ list: random() < 0.3 }); },
+    () => { if (random() < 0.3) state.player.hp = 1; },
+  ])();
+};
+
 export const PLANS = {
   map: (seed) => {
     const setup = begin(seed);
@@ -178,6 +232,48 @@ export const PLANS = {
       if (i % 400 === 399 && game.currentStateName === 'Dungeon' && !state.boss) state.enemies.forEach((enemy) => { enemy.hp = 0; });
       if (i % 400 === 200 && game.currentStateName === 'Dungeon' && state.doorsOpen && !state.paused && !state.cinematic && state.doors.length) Object.assign(state.player, { x: state.doors[0].x, y: state.doors[0].y });
       return null;
+    } }) };
+  },
+  arena: (seed) => {
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    game.run.difficulty = 3;
+    Object.assign(player, { levelCap: 100, level: 1 + Math.floor(random() * 100) });
+    player.hp = player.maxHp;
+    game.run.arena.seen = true;
+    const solid = random() < 0.4;
+    graphics.make = () => (solid ? fakeGl() : null);
+    SceneMode.apply({ scenesTold: true });
+    game.changeState('Map', { resume: true, rescale: true, player });
+    setup.about += ` arena lv${player.level}${solid ? ' 3D' : ''}`;
+    let kept = null;
+    return { setup, go: () => play(setup, { ticks: 4200, immortal: 0.4, bot: { menus: 0.002 }, each: (i) => {
+      const state = game.currentState;
+      if (game.currentStateName === 'Map' && i % 200 === 0 && state.moonglass && state.player.alive && !state.cinematic && !state.paused && !state.dying) {
+        Object.assign(state.player, state.moonglass.place.edge);
+        state.moonglass.standHere(state.player);
+        if (random() < 0.5) state.openBossList();
+        else state.enterArena(pick(random, ARENA_BOSSES));
+      }
+      if (game.currentStateName !== 'Arena') {
+        kept = null;
+        if (solid && random() < 0.002) SceneMode.toggle();
+        return arenaProblem(game);
+      }
+      if (solid && kept === null) loadScenes(state);
+      kept ??= belongings(game);
+      if (random() < 0.004 && !state.cinematic && !state.paused && state.foe.alive && !state.foe.collapsed) state.foe.collapse(state);
+      if (random() < 0.002 && !state.cinematic && !state.paused) state.foe.hp = 1;
+      if (random() < 0.0015 && !state.cinematic && !state.paused) state.player.hp = 1;
+      sceneActs(game, random);
+      if (game.currentState !== state) return arenaProblem(game);
+      if (state.result && random() < 0.05) {
+        const next = random();
+        if (next < 0.5) state.fight({ intro: false });
+        else state.leave({ list: next < 0.75 });
+        return null;
+      }
+      return arenaProblem(game, kept);
     } }) };
   },
   kiyo: (seed) => {

@@ -102,7 +102,7 @@ export class GateSystem {
   static freeBlocked(world) {
     const { open } = world.game.run.gates;
     for (const gate of open) {
-      if (!world.map.blocksCircle({ x: gate.x, y: gate.y, radius: world.player.radius }) && !world.settlements?.at(gate)) continue;
+      if (!world.map.blocksCircle({ x: gate.x, y: gate.y, radius: world.player.radius }) && !world.settlements?.at(gate) && !world.map.landscape?.moonglass?.contains(gate)) continue;
       Object.assign(gate, GateSystem.findSpot(world, open.filter((other) => other !== gate)) ?? {});
     }
   }

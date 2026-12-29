@@ -23,6 +23,6 @@ export const change = (game, panel, id, value) => {
 export const pauseSettings = (game) => {
   const { pauseMenu } = game.currentState;
   if (!game.currentState.paused) game.currentState.pause();
-  clickAt(game, middle(pauseMenu.settingsButton));
+  clickAt(game, middle(pauseMenu.button('settings')));
   return pauseMenu.settingsPanel;
 };

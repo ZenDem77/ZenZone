@@ -29,6 +29,10 @@ export class HeavyCharge {
     return clock >= this.cooldownEndsAt - CONFIG.loop.timeEpsilon;
   }
 
+  makeReady() {
+    this.cooldownEndsAt = -Infinity;
+  }
+
   press(time) {
     this.holdStartedAt = time;
     this.chargeStartedAt = null;

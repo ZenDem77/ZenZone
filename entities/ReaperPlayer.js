@@ -85,6 +85,10 @@ export class ReaperPlayer extends Player {
     this.body?.wear(id);
   }
 
+  midCombo(clock) {
+    return super.midCombo(clock) || this.chain.open || this.drinking !== null;
+  }
+
   isWild(clock) {
     return this.ultimate?.isActive?.(clock) ?? false;
   }
@@ -169,7 +173,7 @@ export class ReaperPlayer extends Player {
     const own = id === LAST_CUT ? this.pathSkill.settings.lastCut : CHAIN_CUTS[id].multiplier;
     const cut = { ...CHAIN_CUTS[id], multiplier: own + (carries ? CHAIN_CUTS[carries].multiplier : 0) };
     if (last) this.chain.finishRoute();
-    this.strike(cut, { attackType: 'skill', route, finishes: last, earns, title, steps, bleeds: true, carries, id }, clock, world);
+    this.strike(cut, { attackType: 'skill', route, finishes: last, earns, title, steps, bleeds: true, carries, id, countsAs: 'normal' }, clock, world);
   }
 
   get attackConfigBase() {
@@ -233,12 +237,12 @@ export class ReaperPlayer extends Player {
     if (plan.finishes) this.finish(plan, clock, world);
   }
 
-  slice(targets, { attackType, multiplier, angle, mark = 0, others = this.attackConfig.others }, clock, world) {
+  slice(targets, { attackType, multiplier, angle, mark = 0, others = this.attackConfig.others, countsAs }, clock, world) {
     const main = targets.includes(this.lock.target) ? this.lock.target : CombatSystem.leaders(targets).reduce((best, enemy) => (best === null || TargetLock.gap(this, enemy) < TargetLock.gap(this, best) ? enemy : best), null);
     return targets.filter((enemy) => {
       const direction = CombatSystem.directionBetween(this, enemy);
       const line = angle + Math.PI / 2 + mark;
-      const { outcome } = CombatSystem.resolveHit(this, enemy, { attackType, clock, world, multiplier: multiplier * (enemy === main ? 1 : others), direction });
+      const { outcome } = CombatSystem.resolveHit(this, enemy, { attackType, clock, world, multiplier: multiplier * (enemy === main ? 1 : others), direction, countsAs });
       if (outcome === 'hit') ReaperArt.sliced(this, enemy, line, { main: enemy === main, heavy: attackType !== 'normal' }, world);
       return outcome === 'hit';
     });
@@ -347,7 +351,7 @@ export class ReaperPlayer extends Player {
     const shape = settings.phases[phase];
     this.nextAttackAt = Math.max(this.nextAttackAt, clock + (shape.gone ?? 0) + settings.recovery);
     if (phase === 0) {
-      this.strike({ ...this.attackConfig.cuts[0], multiplier, wild: this.attackConfig.cuts[0].wild }, { attackType: 'normal' }, clock, world);
+      this.strike({ ...this.attackConfig.cuts[0], multiplier, wild: this.attackConfig.cuts[0].wild }, { attackType: 'normal', countsAs: 'heavy' }, clock, world);
       return;
     }
     this.strikes = [];

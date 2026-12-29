@@ -198,6 +198,17 @@ export class FaceRenderer {
     ctx.fill();
   }
 
+  static laughMouth(ctx, { size, time }) {
+    const open = size * (0.2 + 0.16 * Math.abs(Math.sin(time * 17)));
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.34, -size * 0.06);
+    ctx.lineTo(size * 0.34, -size * 0.06);
+    ctx.quadraticCurveTo(size * 0.26, open * 1.4, 0, open * 1.4);
+    ctx.quadraticCurveTo(-size * 0.26, open * 1.4, -size * 0.34, -size * 0.06);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   static openMouth(ctx, { size }) {
     ctx.beginPath();
     ctx.ellipse(0, size * 0.1, size * 0.17, size * 0.24, 0, 0, TAU);

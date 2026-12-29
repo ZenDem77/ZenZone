@@ -1,4 +1,5 @@
 import { BossBrain } from '../../ai/BossBrain.js';
+import { ARENA_STUN } from '../../data/arena.js';
 import { BOSS_VOICES } from '../../data/bossSounds.js';
 import { CONFIG } from '../../data/config.js';
 import { BOSS_BREAK, BOSS_PHASE, BOSS_RANKS, DUNGEON_BOSSES } from '../../data/dungeonBosses.js';
@@ -17,6 +18,8 @@ export class DungeonBoss extends BossBase {
     this.phase = 1;
     this.gauge = new BreakGauge();
     this.collapseEndsAt = -Infinity;
+    this.collapseTime = BOSS_BREAK.collapse;
+    this.stun = null;
     this.caller = null;
     this.presence = 1;
   }
@@ -27,8 +30,9 @@ export class DungeonBoss extends BossBase {
     this.weakestHit = caller.weakestHit;
   }
 
-  landHit(world) {
-    super.landHit(world);
+  landHit(world, hit) {
+    super.landHit(world, hit);
+    if (hit?.amount > 0) world.noteBossHit?.(hit.moveId);
     if (this.caller) this.caller.hitsLanded++;
   }
 
@@ -50,6 +54,12 @@ export class DungeonBoss extends BossBase {
 
   voice(name, world) {
     world.sound(name, { at: this });
+  }
+
+  get announced() {
+    if (this.state !== 'windup' || !this.move?.name) return null;
+    const { name, type, lands = type } = this.move;
+    return { name, type: lands, at: this.windupStartedAt, fires: this.hitAt };
   }
 
   windupVoice(world) {
@@ -83,7 +93,7 @@ export class DungeonBoss extends BossBase {
   }
 
   get collapseLeft() {
-    return this.collapsed ? (this.collapseEndsAt - this.time) / BOSS_BREAK.collapse : 0;
+    return this.collapsed ? Math.min(1, (this.collapseEndsAt - this.time) / this.collapseTime) : 0;
   }
 
   createBrain() {
@@ -126,6 +136,7 @@ export class DungeonBoss extends BossBase {
   }
 
   startAction(world) {
+    if (this.stun && this.gauge.full) return false;
     if (this.phase > 1 || this.rules.phases < 2 || this.hp > this.maxHp * BOSS_PHASE.at) return false;
     this.startRoar(world);
     return true;
@@ -133,8 +144,11 @@ export class DungeonBoss extends BossBase {
 
   update(dt, clock, world) {
     const before = this.time;
+    if (!this.collapsed) this.gauge.watchBoss(this);
+    this.stun?.update(dt, clock, world);
     super.update(dt, clock, world);
     if (!this.alive || this.time <= before) return;
+    if (this.stun?.active && !this.collapsed) this.stun.end(world);
     if (this.collapsed) {
       this.gauge.seen = null;
       return;
@@ -143,13 +157,14 @@ export class DungeonBoss extends BossBase {
     if (this.gauge.full && !this.intangible) this.collapse(world);
   }
 
-  collapse(world) {
-    const { collapse, vulnerable, color, burst } = BOSS_BREAK;
+  collapse(world, seconds = this.stun?.time ?? BOSS_BREAK.collapse) {
+    const { vulnerable, color, burst } = BOSS_BREAK;
     this.gauge.reset();
     this.script = null;
     this.clearHazards();
-    this.collapseEndsAt = this.time + collapse;
-    this.startStun(collapse);
+    this.collapseTime = seconds;
+    this.collapseEndsAt = this.time + seconds;
+    this.startStun(seconds);
     this.planAttack();
     this.vulnerable = { bonus: vulnerable, until: this.collapseEndsAt };
     this.brain.interrupted();
@@ -157,11 +172,23 @@ export class DungeonBoss extends BossBase {
     world.effects.ring(this.x, this.y, color, burst.ring);
     world.effects.sparks(this.x, this.y, this.kit.colors.glow, burst.sparks);
     world.camera.shake(burst.shake);
+    this.stun?.begin(world);
   }
 
-  struck(attackType, clock, world) {
-    super.struck(attackType, clock, world);
-    if (attackType === 'heavy' && !this.collapsed) this.gauge.add('heavy', this.time);
+  applyKnockback(direction, settings) {
+    if (!this.stun?.active) super.applyKnockback(direction, settings);
+  }
+
+  trembleOffset() {
+    if (!this.stun?.trembling) return super.trembleOffset();
+    const { rate, size: [least, most] } = ARENA_STUN.shiver;
+    const size = most - ((most - least) * this.stun.left) / ARENA_STUN.tremble;
+    return { x: Math.sin(this.time * rate) * size, y: Math.cos(this.time * rate * 1.37) * size * 0.5 };
+  }
+
+  struck(attackType, clock, world, countsAs) {
+    super.struck(attackType, clock, world, countsAs);
+    if (attackType !== 'parry' && !this.collapsed) this.gauge.add(attackType, this.time);
   }
 
   onSurgeBroken() {
@@ -217,7 +244,7 @@ export class DungeonBoss extends BossBase {
   renderStatus() {}
 
   renderLabels(ctx, simple) {
-    if (!this.collapsed) return;
+    if (!this.collapsed || this.stun?.age > ARENA_STUN.label) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     OutlinedText.render(ctx, TutorialText.pick(DUNGEON_TEXT.broken, simple), this.x, this.y + this.radius + BOSS_BREAK.label.drop, BOSS_BREAK.label.size);

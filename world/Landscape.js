@@ -2,6 +2,8 @@ import { CONFIG } from '../data/config.js';
 import { CAMP_TYPES } from '../data/camps.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { Biome } from './Biome.js';
+import { ArenaRoster } from '../systems/ArenaRoster.js';
+import { MoonglassPlace } from './MoonglassPlace.js';
 import { River } from './River.js';
 import { Settlement } from './Settlement.js';
 import { SETTLEMENT_RULES } from '../data/settlements.js';
@@ -15,6 +17,7 @@ export class Landscape {
     this.lakes = spec.lakes;
     this.camps = spec.camps;
     this.waypoints = spec.waypoints;
+    this.plannedWaypoints = spec.waypoints;
     this.settlements = (spec.settlements ?? []).map((settlement) => new Settlement(settlement));
     this.regions = spec.regions;
     this.wildlife = spec.wildlife;
@@ -26,7 +29,21 @@ export class Landscape {
     this.ruins = spec.ruins.map((ruin) => this.createRuin(ruin));
     this.props = [...this.campProps(), ...this.ruins.flatMap((ruin) => ruin.pillars), ...this.waypointProps(), ...this.settlementProps()];
     this.trees = this.createTrees(spec.trees);
+    this.moonglass = spec.moonglass ? new MoonglassPlace(spec.moonglass) : null;
+    if (this.moonglass) this.openClearing();
     this.props.push(...this.trees);
+  }
+
+  openClearing() {
+    const { waypoint } = this.moonglass;
+    this.trees = this.trees.filter((tree) => !this.moonglass.contains(tree));
+    this.waypoints = [...this.waypoints, waypoint];
+    this.props.push(this.prop('waypoint', waypoint.x, waypoint.y, { id: waypoint.id }));
+    const bosses = ArenaRoster.shown();
+    this.moonglass.stoneSpots(bosses.length).forEach(({ x, y }, index) => {
+      const { id, sign, color } = bosses[index];
+      this.props.push(this.prop('moonstone', x, y, { boss: id, sign, color, variant: [sign, color, '000'] }));
+    });
   }
 
   get settings() {
@@ -115,7 +132,7 @@ export class Landscape {
     const near = (target, reach) => Math.hypot(target.x - point.x, target.y - point.y) < reach + margin;
     if (near({ x: area.width / 2, y: area.height / 2 }, clear.start) || near(area.bossEntrance, clear.entrance)) return false;
     if (this.settlements.some((settlement) => settlement.contains(point, margin + SETTLEMENT_RULES.treeMargin))) return false;
-    if (this.camps.some((camp) => near(camp, clear.camp)) || this.waypoints.some((waypoint) => near(waypoint, clear.waypoint))) return false;
+    if (this.camps.some((camp) => near(camp, clear.camp)) || this.plannedWaypoints.some((waypoint) => near(waypoint, clear.waypoint))) return false;
     if (this.ruins?.some((ruin) => near(ruin, ruin.radius)) || this.lakes.some((lake) => near(lake, lake.radius * clear.lakeScale))) return false;
     if (this.rivers.some((river) => river.bankDistance(point) < Math.min(margin + clear.river, this.settings.river.indexPad))) return false;
     if (this.falls.some((fall) => point.x > fall.x - margin - clear.falls && point.x < fall.x + fall.width + margin + clear.falls && point.y > fall.y - margin - clear.falls && point.y < fall.y + fall.height + margin + clear.falls)) return false;
@@ -132,7 +149,7 @@ export class Landscape {
   growsAt(point) {
     const { earth, path } = this.settings;
     if (this.camps.some((camp) => Math.hypot(camp.x - point.x, camp.y - point.y) < earth.radius * earth.bare)) return false;
-    if (this.settlements.some((settlement) => settlement.contains(point))) return false;
+    if (this.settlements.some((settlement) => settlement.contains(point)) || this.moonglass?.isBare(point)) return false;
     return this.pathDistance(point) > path.width / 2 + path.edge;
   }
 

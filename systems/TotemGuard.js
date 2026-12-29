@@ -6,6 +6,7 @@ export class TotemGuard {
   constructor(player) {
     this.player = player;
     this.readyAt = -Infinity;
+    this.off = false;
   }
 
   get held() {
@@ -13,7 +14,7 @@ export class TotemGuard {
   }
 
   canBreak(clock, world) {
-    if (this.held === 0) return false;
+    if (this.off || this.held === 0) return false;
     return world?.boss ? !world.boss.totemSpent : clock >= this.readyAt;
   }
 
@@ -53,7 +54,7 @@ export class TotemGuard {
   }
 
   status(clock, world) {
-    if (this.held === 0) return null;
+    if (this.off || this.held === 0) return null;
     if (this.canBreak(clock, world)) return { id: 'totem', values: { count: this.held, totemSharePct: Math.round(TOTEM_BREAK.share * 100) } };
     if (world?.boss) return null;
     return { id: 'totemRest', remaining: this.readyAt - clock, duration: TOTEM_BREAK.rest };

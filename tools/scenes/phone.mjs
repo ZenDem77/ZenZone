@@ -156,6 +156,59 @@ export default async (page) => {
     window.step(1.5);
   });
   await scene('42-blessings', () => { const state = window.game.currentState; state.progress.pending = 1; state.pickWait = 9; state.updatePick(1); window.step(1.2); if (!state.picker.active) throw new Error('No blessings'); });
+  await scene('45-moonglass', () => {
+    const state = window.play('melee', ['barbarian', 'berserker'], 85);
+    window.game.run.arena.seen = true;
+    Object.assign(state.player, state.moonglass.place.edge);
+    window.step(0.5);
+    state.openBossList();
+    window.step(0.5);
+  });
+  await scene('46-moonglass-fight', () => {
+    const state = window.game.currentState;
+    state.bossList.close();
+    state.paused = false;
+    state.sinkInto(state.bossList.entry);
+    window.game.currentState.intro.skip();
+    window.step(1);
+  });
+  await scene('46-moonglass-stun', () => {
+    const state = window.game.currentState;
+    window.game.run.arena.noteStun(state.entry.id, 90000);
+    state.foe.dormantUntil = -Infinity;
+    state.foe.collapse(state);
+    window.step(1);
+    if (!state.foe.stun.active) throw new Error('No stun');
+  });
+  await scene('46-moonglass-pash-breath', () => {
+    const state = window.game.currentState;
+    if (state.entry.id !== 'pash') throw new Error('Another boss');
+    state.fight({ intro: false });
+    Object.assign(state.foe, { dormantUntil: -Infinity, state: 'chasing' });
+    state.foe.brain.restUntil = Infinity;
+    window.step(0.5);
+    state.foe.perform('surge', 0, state);
+    window.step(1.5);
+  });
+  await scene('46-moonglass-pash-scene', () => {
+    const state = window.game.currentState;
+    for (let index = 0; index < 60 && !state.ultimateScene; index++) window.step(0.1);
+    window.step(state.ultimateScene.beats.hit + 0.2);
+  });
+  await scene('46-moonglass-pash-after', () => {
+    const state = window.game.currentState;
+    window.step(4);
+    if (state.ultimateScene) throw new Error('The scene never ends');
+  });
+  await scene('47-moonglass-pause', () => { window.key('Escape'); window.step(0.3); });
+  await scene('48-moonglass-result', () => {
+    const state = window.game.currentState;
+    state.paused = false;
+    state.player.hp = 0;
+    for (let index = 0; index < 80 && !state.result; index++) window.step(0.1);
+    window.step(0.6);
+    if (!state.result) throw new Error('No result');
+  });
   await scene('50-defeat', () => { window.play(); window.game.run.player.hp = 0; for (let i = 0; i < 600 && window.game.currentStateName !== 'End'; i++) window.game.update(); window.step(0.6); });
   await scene('51-victory', () => { const { player } = window.play(); window.game.changeState('End', { player, result: 'win' }); window.step(2); });
   await scene('52-other-tab', () => { window.play(); window.game.saveRun(); localStorage.setItem('zenzone.open.1', 'another'); window.game.checkTab(); window.step(0.1); });

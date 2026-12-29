@@ -67,6 +67,12 @@ import { QUESTS } from '../data/quests.js';
 import { SONG_RULES } from '../data/song.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
 import { StorySpots } from '../systems/StorySpots.js';
+import { MoonglassSystem } from '../systems/MoonglassSystem.js';
+import { MoonglassSight } from '../cinematics/MoonglassSight.js';
+import { ArenaSink } from '../cinematics/ArenaSink.js';
+import { ArenaReward } from '../systems/ArenaReward.js';
+import { ArenaVisit } from '../systems/ArenaVisit.js';
+import { BossList } from '../ui/arena/BossList.js';
 import { ChapterCard } from '../ui/ChapterCard.js';
 import { STORY_HINTS } from '../data/storyQuest.js';
 import { PageNote } from '../ui/PageNote.js';
@@ -84,6 +90,8 @@ export class MapState extends CombatState {
     this.quests = null;
     this.errand = null;
     this.lair = null;
+    this.moonglass = null;
+    this.bossList = new BossList(game);
     this.bossPanel = new BossPanel();
     this.whistle = new WhistleSystem();
     this.bait = new BaitSystem();
@@ -131,6 +139,7 @@ export class MapState extends CombatState {
     const den = this.water.ponds.find(({ lair }) => lair);
     this.lair = den ? new KiyoSystem(den, this.map) : null;
     if (den) this.settleLair(den);
+    this.moonglass = landscape?.moonglass ? new MoonglassSystem(landscape) : null;
     this.biome = null;
     this.worldReady = false;
   }
@@ -252,7 +261,7 @@ export class MapState extends CombatState {
       this.openMap();
       return;
     }
-    if (!this.dying && this.spots.open(input)) return;
+    if (!this.dying && (this.spots.open(input) || this.moonglass?.open(input, this))) return;
     if (this.wantsToTalk(input)) {
       this.openTalk(this.hovered ?? this.settlements.listener);
       return;
@@ -270,7 +279,7 @@ export class MapState extends CombatState {
   }
 
   get touchAction() {
-    return Boolean(this.settlements?.current && this.settlements.listener) || (this.spots.near !== null && !this.isFighting());
+    return Boolean(this.settlements?.current && this.settlements.listener) || ((this.spots.near !== null || this.moonglass?.near) && !this.isFighting());
   }
 
   wantsToTalk(input) {
@@ -460,7 +469,70 @@ export class MapState extends CombatState {
     });
   }
 
+  get bossListOpen() {
+    return this.bossList.active;
+  }
+
+  get mirror() {
+    return this.moonglass;
+  }
+
+  openBossList(at = null) {
+    this.paused = true;
+    this.stopStunLoop();
+    this.game.input.suppressHeld();
+    this.game.input.takeWheel();
+    this.bossList.open({ at });
+    this.claimRewards();
+  }
+
+  claimRewards() {
+    const { game } = this;
+    const given = this.bossList.entries.filter((entry) => ArenaReward.claim(entry, game.run) === 'given');
+    if (given.length === 0) return;
+    this.sound(ArenaReward.item(given[0]).sound);
+    game.saveRun();
+  }
+
+  updateBossList() {
+    const { input } = this.game;
+    this.bossList.update(this.game.step);
+    this.game.setPointer(this.bossList.isHovering(input.mouse));
+    const action = this.bossList.handleInput(input);
+    if (!action) return;
+    this.bossList.close();
+    this.paused = false;
+    this.game.setPointer(false);
+    input.suppressHeld();
+    if (action.fight) this.enterArena(action.fight);
+  }
+
+  enterArena(entry) {
+    this.playScene(new ArenaSink(this, { down: true, entry, onEnd: () => this.sinkInto(entry) }));
+  }
+
+  sinkInto(entry) {
+    const { player, game } = this;
+    const { edge } = this.moonglass.place;
+    this.drops.collectPermanent(player);
+    Object.assign(player, edge);
+    const snapshot = this.snapshot();
+    const visit = new ArenaVisit(player, game.clock, edge);
+    game.changeState('Arena', { player, entry, snapshot, visit });
+    game.saveRun();
+  }
+
+  wakeAtPool({ entry, list }) {
+    this.moonglass.standHere(this.player);
+    if (list) this.openBossList(entry.id);
+    else this.playScene(new ArenaSink(this, { down: false }));
+  }
+
   updatePaused() {
+    if (this.bossList.active && !this.game.guide.showingCard) {
+      this.updateBossList();
+      return;
+    }
     if (this.talk.active) {
       this.updateTalk();
       return;
@@ -479,7 +551,8 @@ export class MapState extends CombatState {
   }
 
   renderPaused(ctx) {
-    if (this.talk.active) this.talk.render(ctx, this.game.input.mouse);
+    if (this.bossList.active) this.bossList.render(ctx, this.game.input.mouse);
+    else if (this.talk.active) this.talk.render(ctx, this.game.input.mouse);
     else if (this.worldMap.active) this.worldMap.render(ctx, this.game.input.mouse);
     else super.renderPaused(ctx);
   }
@@ -615,6 +688,7 @@ export class MapState extends CombatState {
 
   renderSkyLife(ctx) {
     this.lair?.renderFront(ctx, this.camera.visibleBounds(), this);
+    this.moonglass?.renderFront(ctx, this);
     this.wildlife?.renderSky(ctx, this.camera.visibleBounds());
     this.waypointMarkers().filter((marker) => this.isOnScreen(marker)).forEach((marker) => WaypointRenderer.render(ctx, marker, this.map.visuals.time));
     this.weatherView?.render(ctx, this.camera.visibleBounds(), this.cueFocus.amount);
@@ -639,6 +713,7 @@ export class MapState extends CombatState {
 
   enter(params) {
     this.worldMap.active = false;
+    this.bossList.close();
     this.talk.close();
     const { settings } = this.game.run;
     this.loadArea(areaFor(this.game.run.difficulty));
@@ -646,6 +721,7 @@ export class MapState extends CombatState {
     this.game.run.gates.enterArea(this.area.id, this.game.run.difficulty);
     this.gates.reset();
     this.lair?.reset(this);
+    this.moonglass?.reset(this);
     this.quests = this.settlements ? new QuestSystem(this.game.run) : null;
     this.quests?.reset();
     this.subtitle.clear();
@@ -706,7 +782,20 @@ export class MapState extends CombatState {
     if (snapshot?.area === 'bossRoom') this.game.changeState('BossRoom', { player: this.player, snapshot });
   }
 
+  clearMoonglass() {
+    const { moonglass } = this.map.landscape ?? {};
+    if (!moonglass) return;
+    const { active } = this.game.run.quests;
+    active.filter(({ site }) => site && moonglass.contains(site)).forEach((quest) => { quest.site = null; });
+    const here = this.enemies.filter((enemy) => !enemy.swims && (moonglass.contains(enemy) || moonglass.contains(enemy.home)));
+    here.filter(({ camp }) => camp).forEach((enemy) => Object.assign(enemy, { x: enemy.home.x, y: enemy.home.y }));
+    const gone = here.filter(({ camp }) => !camp);
+    gone.filter(({ quest, called }) => !quest && !called).forEach((enemy) => this.spawner.queueRespawn(enemy));
+    this.enemies = this.enemies.filter((enemy) => !gone.includes(enemy));
+  }
+
   clearSettledGround() {
+    this.clearMoonglass();
     this.player.sheltered = Boolean(this.settlements?.at(this.player));
     if (!this.settlements) return;
     this.map.resolveCircle(this.player);
@@ -787,6 +876,10 @@ export class MapState extends CombatState {
       this.playScene(new FirstSight(this, this.lair));
       return;
     }
+    if (this.moonglass?.waitsToBeSeen(this)) {
+      this.playScene(new MoonglassSight(this, this.moonglass));
+      return;
+    }
     if (this.quests && StoryProgress.doorOpensAtGate(run) && !this.isFighting()) {
       this.recallDoor();
       return;
@@ -829,6 +922,7 @@ export class MapState extends CombatState {
     this.updateStory(dt);
     if (this.storyScene || this.game.currentState !== this) return;
     this.lair?.update(dt, this);
+    this.moonglass?.update(dt, this);
     if (this.quests) this.hintAtStory(dt);
     this.spots.update();
     this.spawner.update(dt, this.player, this.enemies);
@@ -933,6 +1027,7 @@ export class MapState extends CombatState {
     this.entrance.renderLabel(ctx);
     this.campfire?.renderBar(ctx);
     this.spots.renderLabels(ctx, tutorialProgress.simpleMode);
+    this.moonglass?.renderLabels(ctx, this, tutorialProgress.simpleMode);
     if (this.quests) QuestRenderer.renderLabels(ctx, this, tutorialProgress.simpleMode);
     if (!this.talk.active) this.renderTalkLabel(ctx, tutorialProgress.simpleMode);
     this.visibleGates().filter((gate) => this.showsLabel(gate)).forEach((gate) => GateRenderer.renderLabel(ctx, gate, { near: gate === near, simple: tutorialProgress.simpleMode }));
@@ -974,11 +1069,13 @@ export class MapState extends CombatState {
   renderPlayer(ctx, clock) {
     ctx.save();
     this.campfire?.pose(ctx, this.player);
+    this.storyScene?.posePlayer?.(ctx, this.player);
     super.renderPlayer(ctx, clock);
     ctx.restore();
   }
 
   renderArea(ctx, clock) {
+    this.moonglass?.render(ctx, this);
     this.lair?.render(ctx, this.camera.visibleBounds(), this);
     if (this.camps) {
       const { visuals } = this.map;

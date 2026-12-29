@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 import { TOUCH_TEXT } from '../data/touch.js';
 import { getClass } from '../data/classes.js';
+import { ARENA_TEXT } from '../data/arenaText.js';
 import { MENU_TEXT, PAUSE_TEXT } from '../data/menuText.js';
 import { ClassLook } from '../render/ClassLook.js';
 import { TouchMode } from '../systems/TouchMode.js';
@@ -13,9 +14,29 @@ import { WorldName } from './WorldName.js';
 import { ThemePanel } from './ThemePanel.js';
 import { SettingsPanel } from './settings/SettingsPanel.js';
 
+const OPTIONS = ['resume', 'settings', 'tutorial', 'save'];
+const SOUNDS = { resume: 'uiClose', retry: 'uiPress', settings: 'uiOpen', tutorial: 'uiOpen', leave: 'uiClose', save: null };
+const LABELS = { resume: PAUSE_TEXT.resume, retry: ARENA_TEXT.retry, settings: MENU_TEXT.settings, tutorial: MENU_TEXT.tutorial, leave: ARENA_TEXT.leaveWater, save: PAUSE_TEXT.saveExit };
+
 export class PauseMenu {
   constructor(game) {
     this.settingsPanel = new SettingsPanel(game);
+    this.shown = OPTIONS;
+    this.side = null;
+    this.build();
+  }
+
+  get options() {
+    return this.shown;
+  }
+
+  set options(ids) {
+    this.shown = ids;
+    this.build();
+  }
+
+  attach(side) {
+    this.side = side;
     this.build();
   }
 
@@ -23,21 +44,20 @@ export class PauseMenu {
     this.touch = TouchMode.on;
     const { width, height } = CONFIG.canvas;
     const { panel, button } = this.settings;
-    this.panel = { x: (width - panel.width) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
-    const createButton = (label, index, sound) => new Button({
-      x: (width - button.width) / 2,
+    const side = this.side?.constructor.size();
+    const across = panel.width + (side ? side.apart + side.width : 0);
+    this.panel = { x: (width - across) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
+    this.sidePlace = side ? { x: this.panel.x + panel.width + side.apart, y: (height - side.height) / 2, width: side.width, height: side.height } : null;
+    this.buttons = this.options.map((action, index) => Object.assign(new Button({
+      x: this.panel.x + (panel.width - button.width) / 2,
       y: this.panel.y + button.y + index * button.spacing,
       width: button.width,
       height: button.height,
-      label,
+      label: '',
       fontSize: button.fontSize,
       quiet: index > 0,
-      sound,
-    });
-    this.resumeButton = createButton('Resume', 0, 'uiClose');
-    this.settingsButton = createButton('Settings', 1, 'uiOpen');
-    this.tutorialButton = createButton('Tutorial', 2, 'uiOpen');
-    this.saveButton = createButton('Save & Exit', 3, null);
+      sound: SOUNDS[action],
+    }), { action }));
   }
 
   open() {
@@ -53,8 +73,8 @@ export class PauseMenu {
     return TouchMode.fit(CONFIG.menus.pause);
   }
 
-  get buttons() {
-    return [this.resumeButton, this.settingsButton, this.tutorialButton, this.saveButton];
+  button(id) {
+    return this.buttons.find(({ action }) => action === id);
   }
 
   isHovering(mouse) {
@@ -64,10 +84,9 @@ export class PauseMenu {
 
   handleInput(input) {
     this.settingsPanel.desk.handleKeys(input);
-    if (this.settingsButton.isClicked(input)) this.settingsPanel.open();
-    if (this.resumeButton.isClicked(input)) return 'resume';
-    if (this.tutorialButton.isClicked(input)) return 'tutorial';
-    if (this.saveButton.isClicked(input)) return 'save';
+    const action = this.buttons.find((button) => button.isClicked(input))?.action ?? null;
+    if (action !== 'settings') return action;
+    this.settingsPanel.open();
     return null;
   }
 
@@ -94,11 +113,11 @@ export class PauseMenu {
     ctx.fillText(pick(PAUSE_TEXT.title), centerX, y + title.y);
     this.renderHero(ctx, run, simple);
     ThemePanel.divider(ctx, centerX, y + dividerY, width - 80);
-    this.resumeButton.label = pick(PAUSE_TEXT.resume);
-    this.settingsButton.label = pick(MENU_TEXT.settings);
-    this.tutorialButton.label = pick(MENU_TEXT.tutorial);
-    this.saveButton.label = pick(leavesUnsaved ? PAUSE_TEXT.leave : PAUSE_TEXT.saveExit);
-    this.buttons.forEach((button) => button.render(ctx, mouse));
+    this.buttons.forEach((button) => {
+      button.label = pick(button.action === 'save' && leavesUnsaved ? PAUSE_TEXT.leave : LABELS[button.action]);
+      button.render(ctx, mouse);
+    });
+    this.side?.render(ctx, this.sidePlace, simple);
     if (TouchMode.on && !saveFailed) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

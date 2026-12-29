@@ -1,3 +1,4 @@
+import { MOONGLASS } from './arena.js';
 import { CONFIG } from './config.js';
 
 const entranceAt = (x) => ({ ...CONFIG.map.bossEntrance, x });
@@ -136,6 +137,7 @@ export const AREAS = [
         { name: 'Evermoor', x: 5820, y: 3800 }, { name: 'Frosthollow', x: 1250, y: 1950 }, { name: 'Sandrest', x: 7480, y: 5540 }, { name: 'Zen’s Threshold', x: 4500, y: 500 },
       ],
       weather: 'rain',
+      moonglass: MOONGLASS,
       biomes: [
         { id: 'snow', name: 'Frostveil Reach', x: 0, y: 0, radiusX: 3900, radiusY: 3300, seed: 3 },
         { id: 'desert', name: 'Sunscar Dunes', x: 9000, y: 6750, radiusX: 3000, radiusY: 3000, seed: 8 },

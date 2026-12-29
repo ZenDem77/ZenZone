@@ -44,6 +44,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Map | Main play area with enemies and obstacles |
 | Boss Room | Locked arena with the boss |
 | Dungeon | A chain of rooms behind a gate, on Challenger and Apex (§10.1) |
+| Arena | A fight inside Moonglass on Apex (§10.7). The run waits unchanged at the edge of the pool until the player leaves |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character screen and Journal are blocked. In a tutorial lesson HP refills instead. |
 | Crossing | The trip to the next world after beating Zen on Casual or Challenger (§12). No input, cannot be skipped, then opens the Map |
 | End Screen | Shows defeat on any difficulty and victory on Apex, with playtime and world; after a win offers Stay, Fight Zen again, or End, after a loss offers Revive or Main Menu |
@@ -506,7 +507,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 
 - Difficulties are named Casual (difficulty 1), Challenger (difficulty 2) and Apex (difficulty 3); players see them as three worlds: the place name is large and "World 2 of 3 · Challenger" is the small label (ui/WorldName.js), on the loading screen, the world map, the save cards, the pause menu, the Save Book, the trip and the end screen. The HUD shows the difficulty name. Level caps: 20 at Casual, 50 at Challenger, 100 at Apex. Apex is the cap for now.
 - Leveling (one step): press C or click the character button to open the character screen, which pauses the game. It opens on the Level page when a level is affordable and no lock applies, otherwise on the last page used. The Level page shows a target level (start: the next level) chosen with − / +, Max or the mouse wheel, and LevelPlanner (systems/LevelPlanner.js) picks the materials to spend: largest first without going over, then the smallest single stack that covers the rest. Clicking a material chip adds one, right-clicking or Take back removes one, never below what the target needs. Level Up (or Enter) spends them and reaches the target at once. Exp beyond what the levels cost is kept as level progress toward the next level and shown on the progress bar; at the level cap the leftover is refunded as materials, largest first. If the target cannot be reached, the page shows how much more exp is needed. Cost up to level 76 = round(10 × level^1.3): 10 at level 1, 460 at level 19 and 2,739 from 75 to 76; about 4,000 exp in total to reach level 20, 34,000 to reach 50 and 88,000 to reach 75. From level 76 a late curve takes over (leveling.lateCurve: startLevel 76, endLevel 100, endCost 9,000, firstStep 50): each level costs more than the one before by a step that itself grows about 12.4% every level (+50, +56, +63 … +654, +735), solved so that reaching level 100 costs exactly 9,000. Levels 75 to 100 cost about 115,600 exp (203,500 in total from level 1). Since stats stop growing at 75, these levels only add level factor, so there is little to gain from grinding past 75. The curve is left for players to discover: no tutorial or glossary text mentions it, and the level progress glossary entry no longer shows the cost formula.
-- Leveling is locked at the level cap, in the boss room, for 5s after dealing or taking damage (combatGrace), and while any enemy is chasing, winding up, recovering or staggered. The Level Up button shows the reason and the time left.
+- Leveling is locked at the level cap, in the boss room, for 1s after dealing or taking damage (combatGrace), and while any enemy is chasing, winding up, recovering or staggered. The Level Up button shows the reason and the time left.
 - A level-up raises max HP and heals by the same amount, so 14 / 24 becomes 17 / 27 when max HP grows by 3. The rest still needs the Heal skill. On the Level page the level number pops, an ink splash ring grows from 40 to 220 px over 0.5s, ink flecks burst, "LEVEL UP!" is stamped in gold ink (scale 1.6 → 1.0 over 0.15s with ease-in, then a 3 px shake over 0.1s), the stat rows count up with green +X gains held for 6s, the character pops 1.0x → 1.15x → 1.0x over 0.3s with a soft green glow, and the level-up sounds play. When the screen closes, if any level was gained while it was open, the heal effect plays around the player in the world for 0.8s. The game saves after every level-up.
 
 - Hexa Crystals are kept in the same inventory (up to 3), are never used for leveling, and are spent on class upgrades (§4.1).
@@ -566,7 +567,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 | Detection range (px) | 250 | 350 | 450 | Whole room |
 | Exp given, before the difficulty multiplier (×4 / ×8 / ×1.5) | 10 (+10% per level) | 35 (+10% per level) | 150 (+10% per level) | — |
 
-Attack multipliers are normal ×1, red ×1.5, and gold ×3. Enemy and Zen HP, damage and defense are not fixed numbers: StatSystem derives them at runtime from the hit targets above (ENEMY_STAT_TARGETS in data/enemies.js), measured against a reference player of the enemy's level (statGrowth.reference in data/config.js: ×1.025 damage, ×1.025 HP and ×1 defense, without penetration, so a new class never changes the enemies), so every fight keeps the same pace at every level and difficulty. Enemy damage is ×0.7 on Casual (difficultyEnemyDamageMultiplier). Casual also scales the HP and damage of map enemies (enemyStatScale): Common ×0.5, Elite ×0.5 and Legend ×0.8, on top of the ×0.7 damage. On Challenger, enemy levels follow the player from entry to the cap (levelRanges, levelFloors and levelLeads on the Challenger entry of difficulty.levels): Commons from 4 levels below the player up to the player's level, Elites from 1 below to 3 above, Legends from the player's level to 2 above, never past level 50. Challenger also has a soft start (softStart): enemies are weaker at level 20 and grow evenly to full strength at level 45, by the enemy's own level. At level 20, Commons and Elites have ×0.7 HP and ×0.55 damage, Legends ×0.75 and ×0.5, and dungeon enemies and dungeon bosses ×0.75 and ×0.6. Zen is not part of it. Enemies in older saves keep their level unless it is above these limits; then they come down to the limit. On Apex, Commons and Elites follow the player the same way, Commons from 4 levels below the player up to the player's level but never above 80, Elites from 1 below to 3 above but never above 90 (levelCeilings). Until the player reaches level 65 (the easing setting) both also have ×0.85 HP and damage. Legends stay at 80–100, never below the player's level. On the Apex map they deal ×0.5 damage (overworld.statScale); Legends in dungeons do not change. The player's level is read when each enemy spawns, so enemies already on the map keep their level. The roaming legend stays at 99. Zen's stats come from level 18 on Casual, 45 on Challenger and 90 on Apex. He has ×0.8 HP and damage on Casual (on top of the ×0.7) and ×0.85 HP and damage on Challenger (enemyStatScale.boss). On Apex he has ×0.9 HP and ×0.8 damage and fights as level 105 (§9.3). Dungeon bosses on Apex have ×1.2 HP and ×0.5 damage, and Qyrie’s copies ×0.5 damage (enemyStatScale), so their fights are long but forgiving.
+Attack multipliers are normal ×1, red ×1.5, and gold ×3. A boss can have its own (`multipliers` in its data): Master Pash's red hits deal ×1 and his gold hits ×1.5. Enemy and Zen HP, damage and defense are not fixed numbers: StatSystem derives them at runtime from the hit targets above (ENEMY_STAT_TARGETS in data/enemies.js), measured against a reference player of the enemy's level (statGrowth.reference in data/config.js: ×1.025 damage, ×1.025 HP and ×1 defense, without penetration, so a new class never changes the enemies), so every fight keeps the same pace at every level and difficulty. Enemy damage is ×0.7 on Casual (difficultyEnemyDamageMultiplier). Casual also scales the HP and damage of map enemies (enemyStatScale): Common ×0.5, Elite ×0.5 and Legend ×0.8, on top of the ×0.7 damage. On Challenger, enemy levels follow the player from entry to the cap (levelRanges, levelFloors and levelLeads on the Challenger entry of difficulty.levels): Commons from 4 levels below the player up to the player's level, Elites from 1 below to 3 above, Legends from the player's level to 2 above, never past level 50. Challenger also has a soft start (softStart): enemies are weaker at level 20 and grow evenly to full strength at level 45, by the enemy's own level. At level 20, Commons and Elites have ×0.7 HP and ×0.55 damage, Legends ×0.75 and ×0.5, and dungeon enemies and dungeon bosses ×0.75 and ×0.6. Zen is not part of it. Enemies in older saves keep their level unless it is above these limits; then they come down to the limit. On Apex, Commons and Elites follow the player the same way, Commons from 4 levels below the player up to the player's level but never above 80, Elites from 1 below to 3 above but never above 90 (levelCeilings). Until the player reaches level 65 (the easing setting) both also have ×0.85 HP and damage. Legends stay at 80–100, never below the player's level. On the Apex map they deal ×0.5 damage (overworld.statScale); Legends in dungeons do not change. The player's level is read when each enemy spawns, so enemies already on the map keep their level. The roaming legend stays at 99. Zen's stats come from level 18 on Casual, 45 on Challenger and 90 on Apex. He has ×0.8 HP and damage on Casual (on top of the ×0.7) and ×0.85 HP and damage on Challenger (enemyStatScale.boss). On Apex he has ×0.9 HP and ×0.8 damage and fights as level 105 (§9.3). Dungeon bosses on Apex have ×1.2 HP and ×0.5 damage, and Qyrie’s copies ×0.5 damage (enemyStatScale), so their fights are long but forgiving.
 
 ### 9.2 Dungeon enemies
 
@@ -779,7 +780,7 @@ A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in
 | A | 5 | Player's level +3, 50 to 90 | 3 Legends, 1 Octa Crystal |
 | S | 6 | Player's level +5, 75 to 100 | 4 Legends, 1 Penta Crystal |
 
-- **Exp:** dungeon enemies and chests give ×1.2 exp on Challenger. Apex keeps 40% of that (dungeonExpShare in difficulty.levels), so ×0.48. A gate more than 5 levels below the player gives 4% less for each further level, down to 20% (DUNGEON_RULES.lowGate). Crystals and items are not reduced.
+- **Exp:** dungeon enemies and chests give ×1.2 exp on Challenger. Apex keeps 44% of that (dungeonExpShare in difficulty.levels), so ×0.53. A gate more than 5 levels below the player gives 4% less for each further level, down to 20% (DUNGEON_RULES.lowGate). Crystals and items are not reduced.
 - A gate's level follows the player until the first enemy inside falls, and never passes the level cap.
 - **Rooms** are 1440 × 900 px, planned from the gate's seed (world/DungeonPlan.js), so a dungeon is the same every visit. The first room is a fight, the middle one a Legend fight, and the last before the boss a choice between a spring and a Legend fight. The others offer two doors, whose icons show what is behind them.
 
@@ -827,9 +828,10 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 | Defend | Stand at the war banner outside a town, then hold it through two waves | A third wave with a Legend comes from the side |
 
 - **Limits:** 3 at once. One is tracked: a panel under the minimap shows its goal and distance, and its mark stays on the minimap's edge. All active quests show on the world map.
+- **Exp:** quests pay 10% more than their base, the five main story quests 20% (QUEST_RULES.exp).
 - **Twists:** 34% of quests, never announced in advance; they pay 40% more and 1 extra trust.
 - **Rewards:** exp materials worth 0.8–1.8 Legends at the player's level, dropped at the resident's feet, plus 1 Penta Crystal on the trust 2 quests that say so. Some quests also give usable items (§10.5; ITEM_DROPS.gifts in data/usableItems.js, systems/QuestGifts.js), named in their reward text.
-- **Totems:** four quests give 1 Totem each time: Wick’s and Sunniva’s rescues, Zahra’s rank A dungeon (all three need Friend), and once in the story, step 3. With 3 already held, it waits on the ground.
+- **Totems:** four quests give 1 Totem each time: Wick’s and Sunniva’s rescues, Zahra’s rank A dungeon (all three need Friend), and once in the story, step 3. All three stars of Master Pash at Moonglass give one more, once (§10.7). With 3 already held, it waits on the ground.
 - **Trust** grows per place by 1–3 per quest: Stranger 0, Friend 2, Trusted 7, Family 15. It opens better quests and raises that place's rewards by 0 / 10 / 20 / 30%.
 - **Repeats:** a finished quest returns after 4 minutes, a given-up one after 45s.
 - **Defend:** raiders drain the banner by 3.5% per second each while they stand at it without fighting. If it falls, or the player goes more than 1500 px away, the raid resets and can be tried again.
@@ -970,6 +972,58 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 - **Violet charm:** after The Gate Without a Number and the naming, her charm glows violet once, and she is no longer afraid.
 - **Mending (systems/MendingSystem.js):** after the true ending, the Companion page mends the charm for 1 Hexa Crystal. It stays disabled while a class upgrade still needs that crystal. Soulbound gives her small wings, a longer trail and the title Two Walked Out.
 
+### 10.7 Moonglass, the boss arena (Apex)
+
+A still pool in the far northeast (7800, 1100) that shows the bosses of the past. It is purely for fun: no farming, no rewards for repeating, nothing lost. The full design is in docs/specs/boss-arena.md. The place and its first boss, Master Pash, are finished.
+
+- **The place (world/MoonglassPlace.js, numbers in data/arena.js):** a round pool in a ring of broken moonstone, in a clearing kept free of rocks, trees, camps, gates and spawns. The water is a mirror you walk on without slowing down. It is always night and never raining inside it. One standing stone per boss shows its sign and the stars earned.
+- **First sight:** once per world, a 9s scene that cannot be skipped. The mirror shows giants, then the player, then the name.
+- **Looking in:** F at the edge, or the hand button on a phone. Touching the water does nothing.
+- **The list (ui/arena/):** one boss at a time with its picture, recommended level, how it is stunned, 3 stars, best time and best stun. Arrows, A and D, the wheel or a swipe change the boss; Enter or Fight starts, Escape or Close leaves.
+- **The fight (states/ArenaState.js):** a round floor with a radius of 640 px over a dark mirror. The player starts with full HP, both dashes and every skill ready, and an empty ultimate. Levels count as everywhere else: each boss has a fixed level, so a higher player hits harder (up to 30% more, from 10 levels above) and is hurt less (down to 30%, from 24 levels above), and a lower one the other way round.
+- **Every real boss has a place of its own:** its entry names it (`place`), and world/ArenaMap.js picks the renderer. It is only for looks: the floor stays round, 640 px wide from the middle, and nothing stands on it. Matt and Frank, the stand-ins, keep the plain mirror.
+  - **The Stone Palm (Master Pash; render/arena/, numbers in data/pash/palm.js):** the open palm of a giant stone hand high above the clouds, with old fist marks in the stone and a thin layer of water that still mirrors both fighters. Four fingers, one of them broken off, and a thumb rise around the edge, with a small pine, a lantern and a strip of cloth. In his second phase the fingers slowly close within 3.4s, with falling dust, a small shake and grinding stone; they never reach over the floor, and a new try opens them again.
+- **The safe stun (entities/arena/, numbers in ARENA_STUN in data/arena.js):** every boss has its own stun time and way to get stunned, set in its entry.
+  - **Ways:** a bar (BarStun.js) filled like a dungeon break bar, plus a little from normal hits, or moments (MomentStun.js) at fixed HP marks shown on the HP bar. A mark passed during a stun waits until 4s after it. Matt has a bar and a 12s stun, Frank is stunned at 75%, 50% and 25% HP for 6s.
+  - **During it:** the boss lies still, cannot be pushed and takes the usual 30% more damage. The E skill is ready at once, but nothing else about it changes: the Ronin's extra uses only open when a Flicker hits the stunned boss, and the Reaper's Payback still needs a perfect dodge or a hook. Nothing can hurt the player until it ends. A boss with a full bar starts no new attack, and its projectiles vanish.
+  - **Ending:** it trembles for the last 2s, then a wave pushes a player within 220 px back by 90 px. A combo still running stretches the stun by up to 1s. The boss waits at least 1.5s before its next attack.
+  - **Counter (ui/arena/StunCounter.js):** hits, damage and the best stun so far, at the left edge. A better total is saved.
+  - **Measured with bots (tools/balance/arena.mjs, 20 fights per class):** Matt 72 to 121s with a first stun after 15 to 20s, Frank 84 to 116s with a first stun after 25 to 31s.
+- **Nothing counts (systems/ArenaVisit.js):** no exp, drops, titles or quest progress, and totems and titles do not save the player. Leaving gives back the exact HP, cooldowns and place from before. Closing the game during a fight loads the save at the edge of the pool.
+- **Falling** opens the result, not the End Screen, and costs nothing. Again starts over with the intro, which can be skipped; Other boss opens the list; Leave wakes the player at the edge. The pause menu has its own four choices: Resume, Retry (from the start, with the intro), Settings and Leave the water.
+- **Winning** is saved at once. If both fall together, the player wins.
+- **Stars:** 1 to 3 per boss, each with its own condition, and they may come from different fights. A fall earns none.
+  - **Conditions (systems/ArenaStars.js):** win, a time limit, a number of parries or evades, never being hit by one named attack, never letting the boss finish a Deep Breath, or a number of hits in one stun. Every star also needs a win. Matt: win, within 120s, 2 parries or evades. Frank: win, never hit by his turning beams, 7 hits in one stun. The numbers were lowered from 8 and 20 after bots showed that no class could reach 8, the Reaper wins after 2 at most, and the Swordsman lands 9 hits at most.
+  - **During the fight:** a condition that fails shows one small notice, unless that star is already owned. The pause menu lists all three beside its buttons: earned, done, still possible, how far, or missed (ui/arena/StarPanel.js). Time in the pause menu and in ultimate scenes does not count.
+  - **Names of attacks (effects/MoveSign.js, MOVE_SIGN in data/arena.js):** when a boss starts a move, its name appears above his head with a line in the color of the attack, stays at least 0.7s and fades once it fired or was broken. Near the top of the screen it moves below him, so it never covers his face. Every move of a real boss needs a name.
+  - **Result:** new stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). The stand-ins give no reward; each real boss brings its own.
+  - **Reward (systems/ArenaReward.js):** a boss entry can name one item, given once per run when all three stars are owned. The boss card and the result show it. With a full bag it waits, and is handed over the next time the player looks into the water with room for it.
+- **Bosses (data/arenaBosses/):** level 75 and up, HP measured in player hits. Master Pash (docs/specs/master-pash.md) is the first finished one. Matt and Frank are stand-ins for testing: an entry with `finished: false` never shows in a release; without any boss the list says "The water shows nothing yet."
+
+#### Master Pash, The Far Fist
+
+An old martial artist whose punches fly as fists of air. Level 75, 262 player hits of HP, a stun bar and a 9s stun. He has only red, gold and blue attacks. Numbers are in data/pash/fight.js, his stun in data/arenaBosses/pash.js. The whole fight, his look, faces and sounds, the mist, his bows and his two scenes in 3D and 2D are built.
+
+- **Stars:** win without letting him finish a Deep Breath, win without a touch from his Hundred Fists, and win within 150s.
+- **Long Fist** flies at 450 px/s, half as fast as at first, after the user found it too hard to dodge.
+- **Reward:** 1 Totem for all three stars, once per run.
+
+- **Reading him:** closed fists with a red edge are red and must be dashed. Open palms with a gold edge are gold and must be parried or evaded. Each gives a ring and a sound 0.5s before it lands, also while it is flying. Two answers are never closer than 0.45s. His hits stun the player half as long as usual: 0.35s for red and 0.7s for gold (stunShare). His red hits deal 100% and his gold hits 150%, instead of the usual 150% and 300%, because nearly all his attacks are red or gold. A fist that reaches the edge bursts there in a small circle.
+- **Red:** Long Fist (fast, straight), Closing Door (a circle of 210 px around him), Falling Palm (lands where the player stood after 0.75s), Closing Hands (two fists from both sides), Rising Fist (second phase only: a dark ring of 105 px where the player stood, and 1s later his reflection punches up through the floor; no other attack ever lands within 0.45s of it), and Fist Storm (a lane 230 px wide for 4s that slowly follows; step out of it).
+- **Gold:** Mountain Fist (big and slow), Twin Mountains (two, 0.6s apart), Returning Fist (passes by, turns and comes back from behind), and Mountain Step (he steps in and hits). A parry or evade sends a Mountain Fist back at him, which fills his bar by 16%.
+- **Deep Breath (blue):** he breathes in for 3s and slowly pulls the player closer, first after 15s and then at most every 25s. Five marks break it: a normal hit counts 1, a charged attack or an E skill 3, each quick cut of the Reaper 1, an ultimate all. One charged attack counts once, however many small hits it lands, and also when the Ronin's moon or the Reaper's blood is empty. The heavy attack is ready the moment he starts. Beasts and side hits do not count. Broken, he is stunned for 1s and his bar rises by 30%. Not broken, he hits for three normal hits, a dash does not help, and a player above half HP keeps at least 1 HP. This hit is one of two scenes that take hold of the player.
+- **Second phase:** at 50% HP he bows for 1.6s and throws off his robe with a shout, never during a stun. His combos get longer, Rising Fist can open them, and Fist Storm ends in Twin Mountains. From now on his reflection is dark, with glowing eyes, holds its own pose and drifts away from him; it is gone while a Rising Fist is on its way.
+- **The two scenes (cinematics/pash/, numbers in data/pash/scenes.js):** they play when Deep Breath is not broken, 3.6s the first time in a fight and 2s after that. They cannot be skipped, but pausing holds them. The game clock and all cooldowns stand still, and shots in the air wait. Afterwards the player cannot be hurt for 1s and has all dashes, and he waits 1.5s.
+  - **One Finger (first phase):** the air drags the player to him, then everything stops and goes silent. He puts one finger on the player's chest, smiles and taps. A fist as big as the room bursts out behind the player, who skips across the mirror three times, each time lower and softer, like a flat stone.
+  - **Through the Mirror (second phase):** the player floats up while his dark reflection looks up from below. A giant fist punches the player through the floor. In the quiet world under the mirror the reflection punches them back up, the mirror bursts, and they fly past the moon and land.
+  - The lock-on mark is hidden, and the weapon points away from his face. Reduced Flashes and Screen Shake apply. Both scenes are drawn once while the first fight loads (cinematics/pash/PashRehearsal.js).
+  - **In 3D (cinematics/pash/solid/, numbers in data/pash/solid.js):** both scenes play in 3D with the player's real class, look and weapon, at the same moments and with the same damage and end as in 2D. The camera starts and ends exactly on the view of the fight. The 3D is built while his fight loads, only for him, and freed on leaving. It has seven quality levels and picks one that the device draws fast enough. If the 3D fails at any moment, the 2D goes on from there; Cinematics set to 2D never builds it.
+  - **His 3D body (data/pash/sculpt.js):** made of round shapes that melt into each other, with a robed and a bare version and six faces. The mirror is real: everything above it is drawn a second time upside down, and in the second phase his reflection has its own pose and glowing eyes.
+- **Look (data/pash/look.js, render/bosses/PashArt.js):** a thin old man with a white beard, a topknot, an open robe and wrapped hands that float apart from his body. Every attack has its own first pose of the hands. Hands, beard, topknot and cloth move on springs, so they follow late and settle (entities/pash/PashFigure.js). He is calm in the first phase and determined in the second, breathes in with round cheeks, coughs when his breath is broken, and kneels and laughs during his stun.
+- **Mist:** thin mist drifts over his floor. Flying fists tear holes in it that close within 2.5s (render/FloorMist.js).
+- **Bows:** he bows in the intro. Beaten, he bows with a sad smile and sinks through the mirror in 2.4s (cinematics/pash/PashBow.js). The win counts the moment he is beaten, also when the player leaves during the bow.
+- **Measured with bots (20 fights per class, decent play):** 82s for the Ronin to 116s for the Swordsman and the Mage, first stun after 17 to 21s, then one every 23 to 26s, never a win before the third stun. They break 86 to 94% of his breaths. These numbers are for level 75. From level 85 fights last 65 to 90s, and at 100 his hits do 30% of the damage; below 75 he quickly gets too strong (docs/specs/master-pash.md §11).
+
 ## 11. Difficulty and End Screen
 
 - Difficulty starts at 1 and increases by 1 each time the player beats Zen, up to difficulty 3 for now.
@@ -1023,6 +1077,9 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **Scythe (data/reaper/scythe.js):** black iron with a dark red cutting edge, a shaft and blade back built like a spine, and a long curved blade. It grows with each class: worn and chipped with few bones, then longer with small thorns, then red cracks and a second small blade, and at last thorns almost to the tip, dripping blood and a red eye in the joint. Blood fills the blade from the tip while the heavy attack charges. Its look never changes the attack range.
   - **Blood** is near-black crimson with an ink outline, always below attack warnings, and never a ring or a filled area, so it cannot be mistaken for a red attack. Wounds and stains, but no organs and no severed limbs.
   - **Drink:** a stretched smear toward the target, one thin cut per hit at its own angle, then he lands crouched and the blood bursts from all cuts at once.
+- **The Stone Palm (render/arena/):** StonePalm.js builds on MirrorFloor.js, so reflections, rings, mist and the bright stun work the same. CloudSea.js draws the drifting clouds and peaks far below, PalmStone.js paints the stone once and keeps the picture (smaller on phones), and PalmFingers.js draws the fingers live, leaning with the camera so they look tall. Weak devices show fewer clouds and no glints. His two 3D scenes stand on the same hand (cinematics/pash/solid/HandModel.js, shaders/stone.js): real stone fingers around the water, as open or closed as in the fight, the painted palm below the water, and clouds and peaks instead of the shadow giants. A finger that would stand between the camera and the fighters is left out of that shot.
+- **Moonglass (render/MoonglassRenderer.js, render/MirrorFloor.js):** the pool reflects the moon, the standing stones, the player and now and then a boss. Choosing a boss plays a 1.6s scene: its stone glows, its shape rises, the player sinks. Inside, the floor takes the boss's colors, with a huge moon below, flipped reflections of both fighters and faint giants around the edge. During a stun it turns bright and still in 0.4s. Weak devices show fewer stars and no reflections.
+- **Master Pash's scenes in 3D (cinematics/pash/solid/, data/pash/solid.js):** a violet night against one warm moon. Fists are made of moving wind with bright edges and tear apart as they fade. The hit is always seen from the side, so nothing covers the player. Under the mirror the light falls through the broken plates into deep blue water. Researched first: water with reflections and refractions ([GPU Gems 2](https://developer.nvidia.com/gpugems/GPUGems2/gpugems2_chapter19.html), [jbouny/ocean](https://www.github.com/jbouny/ocean/blob/master/water-material.js), [WebGL water](https://levelup.gitconnected.com/implementing-animated-water-with-reflections-and-refractions-in-webgl-1104b556d5c1), [OpenMW](https://sources.debian.org/src/openmw/0.47.0-3/files/shaders/water_fragment.glsl)), light under water ([Renou](https://medium.com/@martinRenou/real-time-rendering-of-water-caustics-59cda1d74aa), [Ameye](https://alexanderameye.github.io/notes/realtime-caustics/), [Babylon.js forum](https://forum.babylonjs.com/t/chilling-undersea/56478)), melted shapes ([fast-surface-nets](https://docs.rs/fast-surface-nets), [SignedDistanceFieldJS](https://github.com/codegonite/SignedDistanceFieldJS)) and wind ([Real Time VFX](https://realtimevfx.com/t/wind-effect-breaking-sonic-barrier-need-help-with-the-texture/27462), [80.lv](https://80.lv/articles/check-out-this-stylized-ribbon-vfx-made-in-unreal-engine-5), [dissolve](https://gamedeveloper.com/programming/the-great-disappearing-act-creating-dissolve-vfx-with-unity-surface-shaders)).
 - **HUD: a diep.io-like flat theme. HP bar at the bottom center, a slim line of 250 × 12 px, 24 px above the edge (310 × 18 px and 22 px on a phone), after the one in Genshin Impact: long enough to read, too thin to hide an enemy. Its text lies over it and rounds both current and max HP up, with commas, so a full bar reads 1,250 / 1,250. The level (Lv N) stands to its left as plain outlined text without a box, the skill display at the bottom right, three round-cornered buttons at the top right (Pause, Character with a pulsing gold dot when a level is affordable, and Journal with a dot when a page has something new; ui/TopButton.js, glyphs in data/topGlyphs.js; with a mouse, pointing at one shows its name and key, ui/TopLabel.js), difficulty and playtime under them, and Zen's HP bar at the top of the boss room. Every boss bar (Zen, dungeon bosses and Kiyo) shows the boss's level after its name, like KIYO · Lv 85. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
 - **Character screen (ui/character/CharacterScreen.js, numbers in data/characterScreen.js): one design for computer and phone, built like the character screens of Genshin Impact, Honkai: Star Rail, Wuthering Waves and Zenless Zone Zero. Press C or the character button; the game pauses underneath, and Esc, C or the red X at the top right closes it. It cannot open during the boss intro. The night sky of the menus fills the screen. Top left: the class name, level / cap and difficulty. Left: the pages as large named buttons with a dot when one has something new. Middle: the character, drawn large with the real player renderer over a round stage with an HP bar, always in view; it breathes, follows the mouse, attacks only when clicked itself, wears the look chosen on the Class page and glows on a level-up. Top right: the three class crystals with their counts; pointing at one or tapping it tells what it is for and where it comes from. Right: a parchment panel with the chosen page. It opens on Class when an upgrade is affordable, on Level when a level is, on the scroll when a chapter is unread, and otherwise on the page used last.**
   - **Stats:** six tiles; clicking one shows its breakdown below (base, level growth, titles and class).
@@ -1199,7 +1256,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Graphics quality:** Auto (the default), High, Medium or Low. Auto measures the game, picks what this device can run and remembers it for next time; the row shows its pick. High, Medium and Low stay as chosen. What each level leaves out is in §16, Speed.
 - **Volume:** a master volume (5 steps) and mute, in Settings (slide the bar, press the speaker, or press M, −, = there or in the pause menu). Every sound and loop follows it. Music has its own row under it, 70% at first. Audio starts on the first click or key press.
 - **Comfort:** two rows in Settings. Screen shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Softer flashes dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
-- **Fullscreen:** a switch in Settings. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the switch, and the choice is not saved, because a browser only allows fullscreen after a click. Built in systems/Fullscreen.js.
+- **Fullscreen:** a switch in Settings. On a phone it is on by default: the first tap opens it, because browsers only allow it after a touch, and turning it off is remembered. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the switch. Built in systems/Fullscreen.js.
 - **Cinematics (Big scenes in Simple Mode):** a switch in Settings that picks 3D (the default) or 2D for the scenes that have both: the class ultimates, Zen's ultimate and Morning. Damage and rules never depend on it, though Zen's 3D ultimate lasts longer than his 2D one.
   - Kiyo's ending follows the switch too. Its 3D is built in the background, one step per frame, from the moment its shadow circles the player; if it is not ready in time or the device is too slow for it, the 2D version plays and the other 3D scenes stay as they are.
   - **When it changes:** after leaving the pause menu, a short loading screen builds what the new choice needs. A scene that is already playing finishes first.
@@ -1207,6 +1264,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - The choice and the device's state live in systems/SceneMode.js, the texts in data/sceneText.js. It is saved with the other settings.
 
 - **Kiyo (data/kiyo/sounds.js, data/kiyo/recordings.js):** water under everything. A low hum near the lake after the first sight, moving water that grows with its speed, and a water sound for the first sign and the hit of every attack. Over the water lies the snake itself: real recordings of hisses, a snarl, lunges and long breaths, slowed down, for its signs, bites, pain, anger, tongue and idle breathing (entities/kiyo/KiyoVoice.js). The storm, falling trees, the whirlpool, being under water and the ending have their own sounds. On land its body scrapes and thuds instead of splashing, waiting at the shore and bursting out have a sign and a hit of their own, and it leaves with one long breath and sinking water. Clips and their sources are in assets/audio/kiyo/CREDITS.md.
+- **Moonglass (data/arenaSounds.js, data/arenaRecordings.js):** glass and still water. A low hum near the pool, a glass note under each step on the mirror, single tones for the first sight, a deep gulp when sinking, rising water when waking, and a quiet slow bed inside the fight. Winning rises, falling sinks, both without drums. A stun starts with a glass crack (a real recording), its last 2s have a rising tone, and it ends with a soft wave of water. Master Pash (data/pash/sounds.js, data/pash/recordings.js) is air and cloth: a first sign and a release of its own for every attack, and a wind bed during Fist Storm. His breath, laugh and cough are real recordings of an old voice (assets/audio/pash/CREDITS.md), and the falling robe, the bow, the breaking floor of Rising Fist and his sinking have their own sounds. One Finger goes fully silent until the tap, then has the loudest hit of the fight and three skips that rise in tone and fade. Through the Mirror has its own sound for the lift, the falling fist, the breaking mirror, the quiet below, the punch back up, the burst and the landing. The Stone Palm has its own high wind with single gusts, and grinding stone when the hand closes. New stars ring three glass notes, each higher than the last, and a missed one two quiet falling notes.
 
 #### Big-moment sound
 
@@ -1328,6 +1386,7 @@ A second guide, only for special classes and only inside a run. Each such class 
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/moves/index.html is the move lab: it plays the Ronin's and the Reaper's moves at full, half and frame-by-frame speed, with sound, beside another class.
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
+- tools/pash/index.html plays Master Pash's two scenes without fighting him, with every class, in 3D or 2D, long or short, also in slow motion, and can stop the 3D on purpose. It works with fingers on a phone held sideways. `tools/scenes/pash3d.mjs` takes pictures of their key moments.
 - tools/kiyo/index.html plays Kiyo's first sight, the fight and both lengths of the ending in 3D or 2D, and can stop the 3D on purpose.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
 - tools/qa/ holds the quality checks: random bots, real input in Chrome and Edge, storage, offline play, terrain, text overlap, memory and speed. docs/qa/QA_REPORT.md lists the commands, results and open issues.
@@ -1363,6 +1422,8 @@ ai/
   EnemyBrain.js
   CompanionBrain.js
   KiyoBrain.js
+  PashBrain.js
+  PashExpression.js
   ZenExpression.js
   behaviors/
     ApproachBehavior.js
@@ -1381,10 +1442,38 @@ cinematics/
   CinematicOverlay.js
   DungeonBossIntro.js
   Easing.js
+  ArenaSink.js
+  MoonglassSight.js
   crossing/
     CrossingTitle.js
     WorldCrossing.js
   CharmWake.js
+  pash/
+    BreathArt.js
+    BreathScene.js
+    OneFinger.js
+    PashBow.js
+    PashRehearsal.js
+    ThroughMirror.js
+    UnderMirror.js
+    solid/
+      BreathPicture.js
+      BreathPlay.js
+      BreathSet.js
+      BreathView.js
+      FistModel.js
+      HandModel.js
+      OneFingerPlay.js
+      PashModel.js
+      Sculpt.js
+      ThroughMirrorPlay.js
+      shaders/
+        air.js
+        night.js
+        pash.js
+        splash.js
+        stone.js
+        water.js
   MemoryScene.js
   SceneRehearsals.js
   SceneTrouble.js
@@ -1785,6 +1874,10 @@ data/
   song.js
   storySounds.js
   storyText.js
+  arena.js
+  arenaRecordings.js
+  arenaSounds.js
+  arenaText.js
   kiyo/
     body.js
     deep.js
@@ -1908,8 +2001,23 @@ data/
     slashes.js
     sounds.js
     yard.js
+  arenaBosses/
+    frank.js
+    index.js
+    matt.js
+    pash.js
+  pash/
+    fight.js
+    look.js
+    palm.js
+    recordings.js
+    scenes.js
+    sculpt.js
+    solid.js
+    sounds.js
 effects/
   CalloutText.js
+  MoveSign.js
   CrystalReward.js
   Critters.js
   FishLeap.js
@@ -1934,6 +2042,7 @@ effects/
   HeavyChargeVisual.js
   LegendExplosion.js
   PuddleDeathEffect.js
+  RobeFall.js
   RuinDust.js
   RuinScar.js
   RimAfterimageEffect.js
@@ -1998,6 +2107,10 @@ entities/
   Campfire.js
   Charm.js
   Companion.js
+  arena/
+    ArenaStun.js
+    BarStun.js
+    MomentStun.js
   dungeon/
     Bomber.js
     BreakGauge.js
@@ -2064,6 +2177,14 @@ entities/
     KiyoWake.js
     KiyoWatcher.js
     Snag.js
+  pash/
+    AirFist.js
+    CountedSurge.js
+    Pash.js
+    PashFigure.js
+    PashPoses.js
+    RisingFist.js
+    Storm.js
   passives/
     BloodScent.js
     Bloodrage.js
@@ -2187,10 +2308,24 @@ render/
   KeyGateRenderer.js
   LuckLeaf.js
   MeatRenderer.js
+  BossPicture.js
+  FloorMist.js
+  GiantShade.js
+  MirrorFloor.js
+  MoonSign.js
+  MoonglassRenderer.js
+  MoonstonePainter.js
+  arena/
+    CloudSea.js
+    PalmFingers.js
+    PalmStone.js
+    StonePalm.js
   bosses/
     BossBody.js
+    FistArt.js
     FrostArt.js
     MoonArt.js
+    PashArt.js
     RootArt.js
     SunArt.js
   kiyo/
@@ -2307,6 +2442,7 @@ states/
   MemoryState.js
   PracticeState.js
   YardState.js
+  ArenaState.js
 systems/
   CampSystem.js
   ElementSystem.js
@@ -2392,6 +2528,11 @@ systems/
   WholeNumber.js
   WoundSystem.js
   WorldTrip.js
+  ArenaReward.js
+  ArenaRoster.js
+  ArenaStars.js
+  ArenaVisit.js
+  MoonglassSystem.js
 tutorial/
   BossPreview.js
   CheckpointTrack.js
@@ -2530,6 +2671,14 @@ ui/
     ComboPage.js
     ComboStrip.js
     ScrollTab.js
+  arena/
+    ArenaResult.js
+    BossCard.js
+    BossList.js
+    StarPanel.js
+    RewardLine.js
+    StarRow.js
+    StunCounter.js
 world/
   Biome.js
   Discoveries.js
@@ -2551,6 +2700,9 @@ world/
   Run.js
   CompanionLog.js
   StoryLog.js
+  ArenaLog.js
+  ArenaMap.js
+  MoonglassPlace.js
 ```
 
 ## 14. Build Order
@@ -2618,7 +2770,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
-- **Boss arena:** a place on Apex to choose bosses and fight them for first-win rewards and medals. Draft in `docs/specs/boss-arena.md`; the bosses and four questions are open.
+- **Moonglass (§10.7):** the place and Master Pash, the first boss, are finished. Open: the next boss, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
 
@@ -2679,6 +2831,7 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
   - Buttons and readouts at the left and right edges stay clear of the camera notch: they start from ScreenFit.edge and ScreenFit.right.
   - Zen's room and the lesson rooms stay 1280 wide in the middle, with their scenery around them.
   - `node tools/shot.mjs <scenario> <folder> --phone=1560x720x90` takes pictures at a phone's width, height and notch.
+- **Moonglass:** the hand button looks into the water, a swipe or the arrows change the boss, and every button in the list, the result and the pause menu is at least 76 px high.
 - **Closer camera** (systems/PlayView.js, numbers in PHONE_VIEW in data/phoneSizes.js): on phones only, characters and enemies are drawn 1.4 times bigger on the map and in dungeons, and up to 1.25 times in Zen's room.
   - The view steps back, to no less than 1.1 (1.0 in Zen's room), while the target being fought, an attacking enemy or a boss would be outside it, and comes closer again a moment after they are near. In Zen's room it also looks at the middle between the player and Zen, and shows the whole room during his skills and ultimate.
   - Lessons keep the normal distance, because their panel covers part of the screen.

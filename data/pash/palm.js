@@ -1,0 +1,51 @@
+const DEGREES = Math.PI / 180;
+const finger = (angle, width, reach, more = {}) => ({ angle: angle * DEGREES, width, reach, ...more });
+
+export const STONE_PALM = {
+  seed: 7611,
+  half: 1210,
+  scale: { high: 0.9, low: 0.6 },
+  colors: {
+    ink: '#1d1a2c', side: '#2d2b42', stone: '#666a82', light: '#9a9cb0', dark: '#474a62', broken: '#a9a7b4', shine: '#ffe9bd',
+    moss: '#5d7a5c', mossDark: '#3f5a49', cloth: '#efe4cd', clothDark: '#b9a98f', wood: '#4a3432', water: '#131a36', lantern: '#ffca7a',
+    skyTop: '#1b2146', skyLow: '#4a4672', cloud: '#a9a8cf', cloudLight: '#e6dff0', cloudDark: '#5d5b8a', peak: '#2b2d52', snow: '#cfd2ea',
+  },
+  outline: [
+    [-150, 772], [-134, 742], [-122, 766], [-110, 748], [-98, 782], [-86, 756], [-74, 776], [-62, 744], [-50, 752], [-30, 728], [-8, 738], [14, 756], [36, 776], [56, 800], [66, 880],
+    [70, 1100], [72, 1420], [108, 1420], [110, 1100], [114, 880], [126, 806], [144, 800], [162, 812], [180, 806], [196, 790],
+  ].map(([angle, reach]) => [Math.cos(angle * DEGREES) * reach, Math.sin(angle * DEGREES) * reach]),
+  thick: 54,
+  mounds: [[-420, 350, 330, 260, -0.7], [430, 330, 260, 300, 0.4], [-330, -470, 170, 110, -0.5], [-80, -570, 170, 100, -0.1], [180, -550, 160, 100, 0.25], [430, -430, 150, 100, 0.6]],
+  creases: [
+    [[-640, -170], [-330, -260], [-60, 40], [-120, 640]],
+    [[-650, -150], [-260, -190], [120, 0], [560, 150]],
+    [[650, -210], [330, -90], [-10, -230], [-140, -470]],
+    [[60, 640], [90, 330], [40, 60], [90, -210]],
+  ],
+  crease: { width: 13, light: 4 },
+  marks: [[250, -270, 88, 0.4], [-300, 90, 70, -0.5], [120, 330, 62, 1.2], [-140, -330, 52, 2.4], [430, 120, 56, -1.1], [-430, -230, 46, 0.9], [-90, 540, 48, -0.3], [470, 430, 40, 2]],
+  mark: { cracks: [6, 9], reach: [1.3, 2.4] },
+  cracks: { count: 13, steps: [5, 10], step: [26, 60], turn: 0.6 },
+  patches: 90,
+  specks: 520,
+  moss: 46,
+  groove: { reach: 672, width: 9, gaps: 0.16, parts: 44 },
+  pine: { x: -628, y: 470, size: 1 },
+  lantern: { x: 640, y: 455, glow: 150 },
+  shore: { points: 72, wave: 7, foam: 5, glow: 60 },
+  water: { opacity: 0.5, glints: 26, stars: 60, calm: 0.3, warm: '#ffdf9e' },
+  fingers: [
+    finger(-122, 186, [742, 884, 958, 906]),
+    finger(-98, 196, [750, 904, 976, 914]),
+    finger(-74, 186, [744, 890, 962, 908], { cloth: true }),
+    finger(-49, 154, [728, 838], { broken: true }),
+    finger(188, 206, [756, 896, 964, 922]),
+  ],
+  heights: [0, 0.5, 1, 1.2],
+  curled: [0, -28, -84, -178],
+  lean: 0.13,
+  taper: [1, 0.94, 0.86, 0.72],
+  curl: { time: 3.4, sway: 0.03, rate: 0.5, dust: 3.2, shake: { magnitude: 4, duration: 1.6, decay: true } },
+  clouds: { layers: [{ count: 16, size: [260, 420], depth: 0.62, speed: 9, opacity: 0.55 }, { count: 13, size: [320, 560], depth: 0.38, speed: 17, opacity: 0.8 }], span: 1700, hurry: 2.2 },
+  peaks: [[-930, -560, 150], [960, -700, 190], [1010, 330, 130], [-1020, 180, 110], [560, 1010, 150], [-700, 980, 120]],
+};

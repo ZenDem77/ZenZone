@@ -1,7 +1,9 @@
 import { BOSS_BREAK } from '../../data/dungeonBosses.js';
 
 export class BreakGauge {
-  constructor() {
+  constructor(gains = BOSS_BREAK.gains) {
+    this.gains = gains;
+    this.marks = [];
     this.value = 0;
     this.seen = null;
     this.gainedAt = -Infinity;
@@ -12,9 +14,13 @@ export class BreakGauge {
   }
 
   add(kind, time) {
-    this.value = Math.min(1, this.value + BOSS_BREAK.gains[kind]);
+    const gain = this.gains[kind];
+    if (!gain) return;
+    this.value = Math.min(1, this.value + gain);
     this.gainedAt = time;
   }
+
+  watchBoss() {}
 
   reset() {
     this.value = 0;
