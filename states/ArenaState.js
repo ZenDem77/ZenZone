@@ -4,6 +4,9 @@ import { ARENA_TEXT } from '../data/arenaText.js';
 import { CONFIG } from '../data/config.js';
 import { BOSS_CAMERA } from '../data/dungeonBosses.js';
 import { DUNGEON_RULES } from '../data/dungeons.js';
+import { OneFinger } from '../cinematics/pash/OneFinger.js';
+import { PashRehearsal } from '../cinematics/pash/PashRehearsal.js';
+import { ThroughMirror } from '../cinematics/pash/ThroughMirror.js';
 import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
 import { ArenaRoster } from '../systems/ArenaRoster.js';
@@ -92,7 +95,7 @@ export class ArenaState extends CombatState {
   }
 
   loadSteps() {
-    return [() => this.render(this.game.ctx), ...this.ultimateSteps()];
+    return [() => this.render(this.game.ctx), ...this.ultimateSteps(), ...(this.foe.scenesSeen ? PashRehearsal.steps(this) : [])];
   }
 
   loadInfo() {
@@ -128,6 +131,13 @@ export class ArenaState extends CombatState {
     this.look = this.wantedLook();
     this.camera.follow(this.cameraTarget(), map, CONFIG.mapVisuals.cameraEdgeMargin);
     this.intro = intro ? new DungeonBossIntro(this, this.foe) : null;
+  }
+
+  startBreath(boss) {
+    const [kind, Scene] = boss.phase > 1 ? ['throughMirror', ThroughMirror] : ['oneFinger', OneFinger];
+    this.holdFight();
+    this.ultimateScene = new Scene(this, boss, { kind, short: boss.scenesSeen.has(kind) });
+    boss.scenesSeen.add(kind);
   }
 
   again() {

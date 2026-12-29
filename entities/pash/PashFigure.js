@@ -17,6 +17,7 @@ export class PashFigure {
     this.blow = null;
     this.bow = 0;
     this.last = null;
+    this.staged = null;
   }
 
   get punching() {
@@ -24,6 +25,7 @@ export class PashFigure {
   }
 
   get pose() {
+    if (this.staged) return this.staged;
     return this.echo ? PashPoses.echo(this.boss) : PashPoses.at(this.boss, this);
   }
 

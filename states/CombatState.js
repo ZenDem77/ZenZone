@@ -1201,7 +1201,7 @@ export class CombatState extends State {
     scene?.renderUnder(ctx);
     this.skillCast?.renderUnder(ctx, this.camera.visibleBounds());
     if (this.showsReachIndicator && !this.dying && !scene && this.hudAlpha() > 0.5) this.reachIndicator.render(ctx, this.player, this, clock);
-    if (!this.dying) this.player.renderHeavyPreview(ctx, clock, this);
+    if (!this.dying && !scene?.hidesMarks) this.player.renderHeavyPreview(ctx, clock, this);
     this.effects.renderUnder(ctx);
     const focus = dim > 0 ? this.slow.focus : null;
     const playerArrows = this.projectiles.filter((projectile) => projectile.hits === 'enemies');

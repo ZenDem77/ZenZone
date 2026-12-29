@@ -32,6 +32,8 @@ export class Pash extends DungeonBoss {
     this.robed = true;
     this.fellApart = true;
     this.coughAt = -Infinity;
+    this.calmUntil = -Infinity;
+    this.scenesSeen = new Set();
     this.laughed = 0;
     this.figure = new PashFigure(this);
     this.other = new PashFigure(this, { echo: true });
@@ -49,6 +51,10 @@ export class Pash extends DungeonBoss {
 
   get storm() {
     return this.script?.name === 'storm' ? this.lane : null;
+  }
+
+  get sheltered() {
+    return this.time < this.calmUntil;
   }
 
   get stunShare() {
@@ -237,13 +243,11 @@ export class Pash extends DungeonBoss {
   }
 
   releaseSurge(clock, world) {
-    const { ring, shake } = CONFIG.combat.blue.blast;
+    const { player } = world;
     this.surge = null;
-    this.figure.strike('surge');
+    if (!player.alive || player.sheltered || world.ultimateScene) return;
     this.surgeVoice(world);
-    world.effects.ring(this.x, this.y, CONFIG.theme.telegraph.blue, ring);
-    world.camera.shake(shake);
-    this.landBreath(clock, world);
+    world.startBreath(this);
   }
 
   landBreath(clock, world) {

@@ -210,7 +210,7 @@ test('broken: he is stunned for 1s and the bar rises by strikeBack', () => {
 test('not broken: three normal hits, and more than half HP keeps 1 HP', () => {
   const fight = breath();
   const hits = hitsOn(fight.player);
-  frames(fight, 3.2);
+  frames(fight, 5.5);
   assert.equal(hits.length, 1);
   assert.ok(Math.abs(hits[0].amount - normalHit(fight) * 3) < 0.01);
   for (const [share, lives] of [[1, true], [0.51, true], [0.4, false]]) {
@@ -218,7 +218,7 @@ test('not broken: three normal hits, and more than half HP keeps 1 HP', () => {
     const { player, boss } = deadly;
     player.hp = player.maxHp * share;
     boss.damageValue *= 40;
-    frames(deadly, 3.2);
+    frames(deadly, 5.5);
     assert.equal(player.alive, lives, `${share}`);
     if (lives) assert.ok(Math.abs(player.hp - 1) < 1e-6, `${player.hp}`);
   }
@@ -229,7 +229,7 @@ test('a dash does not escape it, and it leaves the dashes alone', () => {
   const hits = hitsOn(fight.player);
   until(fight.game, () => fight.boss.cueRemaining() < 0.05, 4);
   fight.player.guardUntil = fight.game.clock + 1;
-  frames(fight, 0.3);
+  frames(fight, 3.8);
   assert.deepEqual([hits.length, fight.player.dashCharges], [1, CONFIG.dash.charges]);
 });
 
@@ -254,4 +254,14 @@ test('never during a combo, a signature or a stun, first after 15s', () => {
     assert.ok(at[0] >= PASH.moves.surge.pace.first && at.length >= 2 && at.length <= 4, at.join());
     at.slice(1).forEach((time, index) => assert.ok(time - at[index] >= PASH.moves.surge.pace.cooldown - 0.01));
   }
+});
+
+test('an ultimate cast in the last moment stops the scene from starting', () => {
+  const fight = breath();
+  const hits = hitsOn(fight.player);
+  until(fight.game, () => fight.boss.cueRemaining() < 0.05, 4);
+  const cast = { update() {}, finished: false, hudAlpha: () => 1 };
+  fight.state.ultimateScene = cast;
+  fight.boss.releaseSurge(fight.game.clock, fight.state);
+  assert.deepEqual([fight.state.ultimateScene, fight.boss.surge, hits.length], [cast, null, 0]);
 });

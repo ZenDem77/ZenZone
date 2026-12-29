@@ -1,13 +1,13 @@
-const enter = () => {
+export const enter = (classId = 'melee', path = ['barbarian', 'berserker']) => {
   const { game } = window;
-  game.startRun('melee', 1);
+  game.startRun(classId, 1);
   game.run.guide.skipped = true;
   game.guide.reset();
   game.currentState.closeGuide?.();
   game.run.difficulty = 3;
   const { player } = game.run;
   Object.assign(player, { levelCap: 100, level: 85 });
-  player.setPath(['barbarian', 'berserker'], 4);
+  player.setPath(path, 4);
   player.hp = player.maxHp;
   game.run.companion.found = true;
   game.run.story.violet = true;
@@ -23,7 +23,7 @@ const enter = () => {
   window.step(0.4);
 };
 
-const meet = () => {
+export const meet = () => {
   const state = window.game.currentState;
   const { entry } = state.bossList;
   state.bossList.close();

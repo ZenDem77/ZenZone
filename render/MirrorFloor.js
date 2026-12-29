@@ -16,6 +16,7 @@ export class MirrorFloor {
     this.look = PLAIN;
     this.calm = 0;
     this.clock = 0;
+    this.staged = null;
     this.rings = [];
     this.haze = new FloorMist(map.floor);
     this.grass = { hasPlantNear: () => false, pinwheelNear: () => null };
@@ -135,7 +136,7 @@ export class MirrorFloor {
   }
 
   renderReflections(ctx, actors) {
-    if (!Smoothness.look.glitter) return;
+    if (this.staged || !Smoothness.look.glitter) return;
     const { center } = this.map;
     ctx.save();
     ctx.translate(-center.x, -center.y);

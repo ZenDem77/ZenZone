@@ -997,13 +997,17 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
 
 #### Master Pash, The Far Fist
 
-An old martial artist whose punches fly as fists of air. Level 75, 262 player hits of HP, a stun bar and a 9s stun. He has only red, gold and blue attacks. Numbers are in data/pash/fight.js, his stun in data/arenaBosses/pash.js. Built so far: the whole fight, his look, faces and sounds, the mist, and his bows. Still to come: his two scenes, and his real stars and reward.
+An old martial artist whose punches fly as fists of air. Level 75, 262 player hits of HP, a stun bar and a 9s stun. He has only red, gold and blue attacks. Numbers are in data/pash/fight.js, his stun in data/arenaBosses/pash.js. Built so far: the whole fight, his look, faces and sounds, the mist, his bows, and his two scenes in 2D. Still to come: the scenes in 3D, and his real stars and reward.
 
 - **Reading him:** closed fists with a red edge are red and must be dashed. Open palms with a gold edge are gold and must be parried or evaded. Each gives a ring and a sound 0.5s before it lands, also while it is flying. Two answers are never closer than 0.45s. His hits stun the player half as long as usual: 0.35s for red and 0.7s for gold (stunShare). A fist that reaches the edge bursts there in a small circle.
 - **Red:** Long Fist (fast, straight), Closing Door (a circle of 210 px around him), Falling Palm (lands where the player stood after 0.75s), Closing Hands (two fists from both sides), Rising Fist (second phase only: a dark ring of 105 px where the player stood, and 1s later his reflection punches up through the floor; no other attack ever lands within 0.45s of it), and Fist Storm (a lane 230 px wide for 4s that slowly follows; step out of it).
 - **Gold:** Mountain Fist (big and slow), Twin Mountains (two, 0.6s apart), Returning Fist (passes by, turns and comes back from behind), and Mountain Step (he steps in and hits). A parry or evade sends a Mountain Fist back at him, which fills his bar by 16%.
-- **Deep Breath (blue):** he breathes in for 3s and slowly pulls the player closer, first after 15s and then at most every 25s. Five marks break it: a normal hit counts 1, a charged attack or an E skill 3, each quick cut of the Reaper 1, an ultimate all. One charged attack counts once, however many small hits it lands, and also when the Ronin's moon or the Reaper's blood is empty. The heavy attack is ready the moment he starts. Beasts and side hits do not count. Broken, he is stunned for 1s and his bar rises by 30%. Not broken, he hits for three normal hits, a dash does not help, and a player above half HP keeps at least 1 HP. The scenes One Finger and Through the Mirror will replace this hit.
+- **Deep Breath (blue):** he breathes in for 3s and slowly pulls the player closer, first after 15s and then at most every 25s. Five marks break it: a normal hit counts 1, a charged attack or an E skill 3, each quick cut of the Reaper 1, an ultimate all. One charged attack counts once, however many small hits it lands, and also when the Ronin's moon or the Reaper's blood is empty. The heavy attack is ready the moment he starts. Beasts and side hits do not count. Broken, he is stunned for 1s and his bar rises by 30%. Not broken, he hits for three normal hits, a dash does not help, and a player above half HP keeps at least 1 HP. This hit is one of two scenes that take hold of the player.
 - **Second phase:** at 50% HP he bows for 1.6s and throws off his robe with a shout, never during a stun. His combos get longer, Rising Fist can open them, and Fist Storm ends in Twin Mountains. From now on his reflection is dark, with glowing eyes, holds its own pose and drifts away from him; it is gone while a Rising Fist is on its way.
+- **The two scenes (cinematics/pash/, numbers in data/pash/scenes.js):** they play when Deep Breath is not broken, 3.6s the first time in a fight and 2s after that. They cannot be skipped, but pausing holds them. The game clock and all cooldowns stand still, and shots in the air wait. Afterwards the player cannot be hurt for 1s and has all dashes, and he waits 1.5s.
+  - **One Finger (first phase):** the air drags the player to him, then everything stops and goes silent. He puts one finger on the player's chest, smiles and taps. A fist as big as the room bursts out behind the player, who skips across the mirror three times, each time lower and softer, like a flat stone.
+  - **Through the Mirror (second phase):** the player floats up while his dark reflection looks up from below. A giant fist punches the player through the floor. In the quiet world under the mirror the reflection punches them back up, the mirror bursts, and they fly past the moon and land.
+  - The lock-on mark is hidden, and the weapon points away from his face. Reduced Flashes and Screen Shake apply. Both scenes are drawn once while the first fight loads (cinematics/pash/PashRehearsal.js).
 - **Look (data/pash/look.js, render/bosses/PashArt.js):** a thin old man with a white beard, a topknot, an open robe and wrapped hands that float apart from his body. Every attack has its own first pose of the hands. Hands, beard, topknot and cloth move on springs, so they follow late and settle (entities/pash/PashFigure.js). He is calm in the first phase and determined in the second, breathes in with round cheeks, coughs when his breath is broken, and kneels and laughs during his stun.
 - **Mist:** thin mist drifts over his floor. Flying fists tear holes in it that close within 2.5s (render/FloorMist.js).
 - **Bows:** he bows in the intro. Beaten, he bows with a sad smile and sinks through the mirror in 2.4s (cinematics/pash/PashBow.js). The win counts the moment he is beaten, also when the player leaves during the bow.
@@ -1247,7 +1251,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - The choice and the device's state live in systems/SceneMode.js, the texts in data/sceneText.js. It is saved with the other settings.
 
 - **Kiyo (data/kiyo/sounds.js, data/kiyo/recordings.js):** water under everything. A low hum near the lake after the first sight, moving water that grows with its speed, and a water sound for the first sign and the hit of every attack. Over the water lies the snake itself: real recordings of hisses, a snarl, lunges and long breaths, slowed down, for its signs, bites, pain, anger, tongue and idle breathing (entities/kiyo/KiyoVoice.js). The storm, falling trees, the whirlpool, being under water and the ending have their own sounds. On land its body scrapes and thuds instead of splashing, waiting at the shore and bursting out have a sign and a hit of their own, and it leaves with one long breath and sinking water. Clips and their sources are in assets/audio/kiyo/CREDITS.md.
-- **Moonglass (data/arenaSounds.js, data/arenaRecordings.js):** glass and still water. A low hum near the pool, a glass note under each step on the mirror, single tones for the first sight, a deep gulp when sinking, rising water when waking, and a quiet slow bed inside the fight. Winning rises, falling sinks, both without drums. A stun starts with a glass crack (a real recording), its last 2s have a rising tone, and it ends with a soft wave of water. Master Pash (data/pash/sounds.js, data/pash/recordings.js) is air and cloth: a first sign and a release of its own for every attack, and a wind bed during Fist Storm. His breath, laugh and cough are real recordings of an old voice (assets/audio/pash/CREDITS.md), and the falling robe, the bow, the breaking floor of Rising Fist and his sinking have their own sounds. New stars ring three glass notes, each higher than the last, and a missed one two quiet falling notes.
+- **Moonglass (data/arenaSounds.js, data/arenaRecordings.js):** glass and still water. A low hum near the pool, a glass note under each step on the mirror, single tones for the first sight, a deep gulp when sinking, rising water when waking, and a quiet slow bed inside the fight. Winning rises, falling sinks, both without drums. A stun starts with a glass crack (a real recording), its last 2s have a rising tone, and it ends with a soft wave of water. Master Pash (data/pash/sounds.js, data/pash/recordings.js) is air and cloth: a first sign and a release of its own for every attack, and a wind bed during Fist Storm. His breath, laugh and cough are real recordings of an old voice (assets/audio/pash/CREDITS.md), and the falling robe, the bow, the breaking floor of Rising Fist and his sinking have their own sounds. One Finger goes fully silent until the tap, then has the loudest hit of the fight and three skips that rise in tone and fade. Through the Mirror has its own sound for the lift, the falling fist, the breaking mirror, the quiet below, the punch back up, the burst and the landing. New stars ring three glass notes, each higher than the last, and a missed one two quiet falling notes.
 
 #### Big-moment sound
 
@@ -1431,7 +1435,13 @@ cinematics/
     WorldCrossing.js
   CharmWake.js
   pash/
+    BreathArt.js
+    BreathScene.js
+    OneFinger.js
     PashBow.js
+    PashRehearsal.js
+    ThroughMirror.js
+    UnderMirror.js
   MemoryScene.js
   SceneRehearsals.js
   SceneTrouble.js
@@ -1968,6 +1978,7 @@ data/
     fight.js
     look.js
     recordings.js
+    scenes.js
     sounds.js
 effects/
   CalloutText.js
@@ -2716,7 +2727,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
-- **Moonglass (§10.7):** parts 1 to 3 and the fight, look and sounds of Master Pash are built and wait for the user's playtest. Open: his two scenes, stars and reward, whether old bosses join the list, and who built the place
+- **Moonglass (§10.7):** parts 1 to 3 and the fight, look and sounds of Master Pash are built and wait for the user's playtest. His two scenes are built in 2D. Open: the scenes in 3D, stars and reward, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
 

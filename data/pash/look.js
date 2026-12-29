@@ -25,7 +25,6 @@ export const PASH_POSES = {
     hands: { hands: [[1.2, -0.18], [1.2, 0.18]], open: [0, 0], lean: 0.1, time: 0.36 },
     step: { hands: [[-0.5, -0.9], [2, 0.1]], open: [1, 1], lean: 0.26, time: 0.3 },
     rising: { hands: [[0.5, -0.85], [0.5, 0.85]], open: [0, 0], raise: 0.9, lift: -0.12, time: 0.4 },
-    surge: { hands: [[1.8, -0.3], [1.8, 0.3]], open: [1, 1], lean: 0.3, squash: 0.94, time: 0.5 },
   },
   storm: { near: 0.75, far: 1.3, across: 0.42, rate: 32, lean: 0.12, lift: 0.08 },
   breath: { swell: 0.1, shake: 0.05, late: 0.7, rate: 46, high: 0.45 },
