@@ -6,6 +6,7 @@ import { BOSS_CAMERA } from '../data/dungeonBosses.js';
 import { DUNGEON_RULES } from '../data/dungeons.js';
 import { OneFinger } from '../cinematics/pash/OneFinger.js';
 import { PashRehearsal } from '../cinematics/pash/PashRehearsal.js';
+import { BreathSet } from '../cinematics/pash/solid/BreathSet.js';
 import { ThroughMirror } from '../cinematics/pash/ThroughMirror.js';
 import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
@@ -34,6 +35,7 @@ export class ArenaState extends CombatState {
     this.entry = null;
     this.visit = null;
     this.foe = null;
+    this.breath = null;
     this.stars = null;
     this.missed = new Set();
     this.saved = null;
@@ -88,6 +90,7 @@ export class ArenaState extends CombatState {
     this.banner.clear();
     this.notice.clear();
     this.fight({ intro: true });
+    this.breath = this.foe.scenesSeen ? new BreathSet() : null;
     this.fadeAge = 0;
     const { arena } = this.game.run;
     if (!arena.visited) this.banner.queue([TutorialText.pick(ARENA_TEXT.firstVisit, this.simple)]);
@@ -95,7 +98,17 @@ export class ArenaState extends CombatState {
   }
 
   loadSteps() {
-    return [() => this.render(this.game.ctx), ...this.ultimateSteps(), ...(this.foe.scenesSeen ? PashRehearsal.steps(this) : [])];
+    return [() => this.render(this.game.ctx), ...this.sceneSteps(), ...(this.foe.scenesSeen ? PashRehearsal.steps(this) : [])];
+  }
+
+  sceneSteps() {
+    return [...super.sceneSteps(), ...(this.breath?.steps(this) ?? [])];
+  }
+
+  exit() {
+    super.exit();
+    this.breath?.free();
+    this.breath = null;
   }
 
   loadInfo() {

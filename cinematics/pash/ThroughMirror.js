@@ -69,7 +69,7 @@ export class ThroughMirror extends BreathScene {
     if (time < punch) this.pose(boss.other, 'looking');
     else if (time < burst) this.pose(boss.other, time < hit ? 'drawn' : 'thrust', { angle: 0, quick: time >= hit });
     else boss.other.staged = null;
-    player.aimAngle = this.covers ? Math.PI + PASH_SCENES.carry : this.way + PASH_SCENES.carry;
+    player.aimAngle = this.flatCovers ? Math.PI + PASH_SCENES.carry : this.way + PASH_SCENES.carry;
     boss.expression.id = slam ? 'determined' : 'gentle';
     if (time < punch) {
       const up = Easing.inOut(this.share(0, punch * 0.8));
@@ -104,7 +104,7 @@ export class ThroughMirror extends BreathScene {
     ];
   }
 
-  get covers() {
+  get flatCovers() {
     return this.time >= this.beats.under && this.time < this.beats.burst;
   }
 
@@ -163,7 +163,7 @@ export class ThroughMirror extends BreathScene {
     BreathArt.fist(ctx, { x: start.x, y: start.y - 40 - 520 * (1 - down) }, FIST.slam * (1.7 - 0.7 * down), Math.PI / 2, { opacity: 1 - gone, age: time, trail: 2.2 });
   }
 
-  renderCover(ctx) {
+  renderFlatCover(ctx) {
     const { width, height } = CONFIG.canvas;
     ctx.save();
     ctx.beginPath();
@@ -171,12 +171,12 @@ export class ThroughMirror extends BreathScene {
     ctx.clip();
     UnderMirror.render(ctx, this);
     ctx.restore();
-    this.renderScreen(ctx);
+    this.renderBars(ctx);
   }
 
   renderScreen(ctx) {
     const { under } = this.beats;
-    if (this.time < under) CinematicOverlay.renderFill(ctx, COLORS.deep, Easing.in(this.share(under - 0.2, under)));
+    if (!this.isSolid && this.time < under) CinematicOverlay.renderFill(ctx, COLORS.deep, Easing.in(this.share(under - 0.2, under)));
     super.renderScreen(ctx);
   }
 }

@@ -1008,6 +1008,8 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **One Finger (first phase):** the air drags the player to him, then everything stops and goes silent. He puts one finger on the player's chest, smiles and taps. A fist as big as the room bursts out behind the player, who skips across the mirror three times, each time lower and softer, like a flat stone.
   - **Through the Mirror (second phase):** the player floats up while his dark reflection looks up from below. A giant fist punches the player through the floor. In the quiet world under the mirror the reflection punches them back up, the mirror bursts, and they fly past the moon and land.
   - The lock-on mark is hidden, and the weapon points away from his face. Reduced Flashes and Screen Shake apply. Both scenes are drawn once while the first fight loads (cinematics/pash/PashRehearsal.js).
+  - **In 3D (cinematics/pash/solid/, numbers in data/pash/solid.js):** both scenes play in 3D with the player's real class, look and weapon, at the same moments and with the same damage and end as in 2D. The camera starts and ends exactly on the view of the fight. The 3D is built while his fight loads, only for him, and freed on leaving. It has seven quality levels and picks one that the device draws fast enough. If the 3D fails at any moment, the 2D goes on from there; Cinematics set to 2D never builds it.
+  - **His 3D body (data/pash/sculpt.js):** made of round shapes that melt into each other, with a robed and a bare version and six faces. The mirror is real: everything above it is drawn a second time upside down, and in the second phase his reflection has its own pose and glowing eyes.
 - **Look (data/pash/look.js, render/bosses/PashArt.js):** a thin old man with a white beard, a topknot, an open robe and wrapped hands that float apart from his body. Every attack has its own first pose of the hands. Hands, beard, topknot and cloth move on springs, so they follow late and settle (entities/pash/PashFigure.js). He is calm in the first phase and determined in the second, breathes in with round cheeks, coughs when his breath is broken, and kneels and laughs during his stun.
 - **Mist:** thin mist drifts over his floor. Flying fists tear holes in it that close within 2.5s (render/FloorMist.js).
 - **Bows:** he bows in the intro. Beaten, he bows with a sad smile and sinks through the mirror in 2.4s (cinematics/pash/PashBow.js). The win counts the moment he is beaten, also when the player leaves during the bow.
@@ -1067,6 +1069,7 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **Blood** is near-black crimson with an ink outline, always below attack warnings, and never a ring or a filled area, so it cannot be mistaken for a red attack. Wounds and stains, but no organs and no severed limbs.
   - **Drink:** a stretched smear toward the target, one thin cut per hit at its own angle, then he lands crouched and the blood bursts from all cuts at once.
 - **Moonglass (render/MoonglassRenderer.js, render/MirrorFloor.js):** the pool reflects the moon, the standing stones, the player and now and then a boss. Choosing a boss plays a 1.6s scene: its stone glows, its shape rises, the player sinks. Inside, the floor takes the boss's colors, with a huge moon below, flipped reflections of both fighters and faint giants around the edge. During a stun it turns bright and still in 0.4s. Weak devices show fewer stars and no reflections.
+- **Master Pash's scenes in 3D (cinematics/pash/solid/, data/pash/solid.js):** a violet night against one warm moon. Fists are made of moving wind with bright edges and tear apart as they fade. The hit is always seen from the side, so nothing covers the player. Under the mirror the light falls through the broken plates into deep blue water. Researched first: water with reflections and refractions ([GPU Gems 2](https://developer.nvidia.com/gpugems/GPUGems2/gpugems2_chapter19.html), [jbouny/ocean](https://www.github.com/jbouny/ocean/blob/master/water-material.js), [WebGL water](https://levelup.gitconnected.com/implementing-animated-water-with-reflections-and-refractions-in-webgl-1104b556d5c1), [OpenMW](https://sources.debian.org/src/openmw/0.47.0-3/files/shaders/water_fragment.glsl)), light under water ([Renou](https://medium.com/@martinRenou/real-time-rendering-of-water-caustics-59cda1d74aa), [Ameye](https://alexanderameye.github.io/notes/realtime-caustics/), [Babylon.js forum](https://forum.babylonjs.com/t/chilling-undersea/56478)), melted shapes ([fast-surface-nets](https://docs.rs/fast-surface-nets), [SignedDistanceFieldJS](https://github.com/codegonite/SignedDistanceFieldJS)) and wind ([Real Time VFX](https://realtimevfx.com/t/wind-effect-breaking-sonic-barrier-need-help-with-the-texture/27462), [80.lv](https://80.lv/articles/check-out-this-stylized-ribbon-vfx-made-in-unreal-engine-5), [dissolve](https://gamedeveloper.com/programming/the-great-disappearing-act-creating-dissolve-vfx-with-unity-surface-shaders)).
 - **HUD: a diep.io-like flat theme. HP bar at the bottom center, a slim line of 250 × 12 px, 24 px above the edge (310 × 18 px and 22 px on a phone), after the one in Genshin Impact: long enough to read, too thin to hide an enemy. Its text lies over it and rounds both current and max HP up, with commas, so a full bar reads 1,250 / 1,250. The level (Lv N) stands to its left as plain outlined text without a box, the skill display at the bottom right, three round-cornered buttons at the top right (Pause, Character with a pulsing gold dot when a level is affordable, and Journal with a dot when a page has something new; ui/TopButton.js, glyphs in data/topGlyphs.js; with a mouse, pointing at one shows its name and key, ui/TopLabel.js), difficulty and playtime under them, and Zen's HP bar at the top of the boss room. Every boss bar (Zen, dungeon bosses and Kiyo) shows the boss's level after its name, like KIYO · Lv 85. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
 - **Character screen (ui/character/CharacterScreen.js, numbers in data/characterScreen.js): one design for computer and phone, built like the character screens of Genshin Impact, Honkai: Star Rail, Wuthering Waves and Zenless Zone Zero. Press C or the character button; the game pauses underneath, and Esc, C or the red X at the top right closes it. It cannot open during the boss intro. The night sky of the menus fills the screen. Top left: the class name, level / cap and difficulty. Left: the pages as large named buttons with a dot when one has something new. Middle: the character, drawn large with the real player renderer over a round stage with an HP bar, always in view; it breathes, follows the mouse, attacks only when clicked itself, wears the look chosen on the Class page and glows on a level-up. Top right: the three class crystals with their counts; pointing at one or tapping it tells what it is for and where it comes from. Right: a parchment panel with the chosen page. It opens on Class when an upgrade is affordable, on Level when a level is, on the scroll when a chapter is unread, and otherwise on the page used last.**
   - **Stats:** six tiles; clicking one shows its breakdown below (base, level growth, titles and class).
@@ -1373,6 +1376,7 @@ A second guide, only for special classes and only inside a run. Each such class 
 - Tests and screenshots set `game.loading.instant = true` to skip the loading screen. Gameplay randomness is not seeded, so tests replace Math.random when a run must repeat.
 - tools/moves/index.html is the move lab: it plays the Ronin's and the Reaper's moves at full, half and frame-by-frame speed, with sound, beside another class.
 - tools/classUltimates/index.html plays the ten class ultimates in 3D or 2D, also in slow motion, and can stop the 3D on purpose to test the switch.
+- tools/pash/index.html plays Master Pash's two scenes without fighting him, with every class, in 3D or 2D, long or short, also in slow motion, and can stop the 3D on purpose. It works with fingers on a phone held sideways. `tools/scenes/pash3d.mjs` takes pictures of their key moments.
 - tools/kiyo/index.html plays Kiyo's first sight, the fight and both lengths of the ending in 3D or 2D, and can stop the 3D on purpose.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
 - tools/qa/ holds the quality checks: random bots, real input in Chrome and Edge, storage, offline play, terrain, text overlap, memory and speed. docs/qa/QA_REPORT.md lists the commands, results and open issues.
@@ -1442,6 +1446,22 @@ cinematics/
     PashRehearsal.js
     ThroughMirror.js
     UnderMirror.js
+    solid/
+      BreathPicture.js
+      BreathPlay.js
+      BreathSet.js
+      BreathView.js
+      FistModel.js
+      OneFingerPlay.js
+      PashModel.js
+      Sculpt.js
+      ThroughMirrorPlay.js
+      shaders/
+        air.js
+        night.js
+        pash.js
+        splash.js
+        water.js
   MemoryScene.js
   SceneRehearsals.js
   SceneTrouble.js
@@ -1979,6 +1999,8 @@ data/
     look.js
     recordings.js
     scenes.js
+    sculpt.js
+    solid.js
     sounds.js
 effects/
   CalloutText.js
@@ -2727,7 +2749,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
-- **Moonglass (§10.7):** parts 1 to 3 and the fight, look and sounds of Master Pash are built and wait for the user's playtest. His two scenes are built in 2D. Open: the scenes in 3D, stars and reward, whether old bosses join the list, and who built the place
+- **Moonglass (§10.7):** parts 1 to 3 and the fight, look and sounds of Master Pash are built and wait for the user's playtest. His two scenes are built in 2D and 3D. Open: balance, stars and reward, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
 

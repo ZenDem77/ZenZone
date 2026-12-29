@@ -267,9 +267,10 @@ test('both work with every class, look and weapon', () => {
 test('both are drawn once while loading', () => {
   const { state } = pashFight();
   PashRehearsal.done = false;
-  const steps = state.loadSteps();
-  steps.forEach((step) => step());
-  assert.equal(state.loadSteps().length, steps.length - PASH_SCENES.rehearsal.shares.length * 2 - 1);
+  assert.equal(PashRehearsal.steps(state).length, PASH_SCENES.rehearsal.shares.length * 2 + 1);
+  state.loadSteps().forEach((step) => step());
+  assert.equal(PashRehearsal.done, true);
+  assert.equal(PashRehearsal.steps(state).length, 0);
 });
 
 test('the target mark is hidden and the weapon points away from his face', () => {

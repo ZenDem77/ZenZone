@@ -7,11 +7,12 @@ import { Smoothness } from '../../systems/Smoothness.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
 import { Easing } from '../Easing.js';
 import { BreathArt } from './BreathArt.js';
+import { BreathView } from './solid/BreathView.js';
 
 const STILL = { lift: 0, spin: 0, scale: 1, opacity: 1 };
 
 export class BreathScene {
-  constructor(state, boss, { kind, short }) {
+  constructor(state, boss, { kind, short, flat = false }) {
     const { camera, player } = state;
     Object.assign(this, { state, boss, player, kind, short, time: 0, finished: false, landed: false, left: false });
     this.beats = PASH_SCENES[kind][short ? 'short' : 'full'];
@@ -30,6 +31,7 @@ export class BreathScene {
     this.events = this.timeline().sort((a, b) => a.at - b.at);
     this.act();
     this.applyCamera();
+    this.view = flat ? null : BreathView.open(this);
   }
 
   get grips() {
@@ -50,8 +52,35 @@ export class BreathScene {
     return true;
   }
 
-  get covers() {
+  get isSolid() {
+    if (this.view?.picture.lost) this.fallBack(new Error('The graphics card dropped the 3D scene'));
+    return Boolean(this.view);
+  }
+
+  fallBack(error) {
+    console.warn(error);
+    this.view = null;
+    this.state.breath.fail(error);
+    this.state.game.sharpen(1);
+  }
+
+  renderSolid(ctx) {
+    if (!this.isSolid) return false;
+    try {
+      this.view.render(ctx);
+      return true;
+    } catch (error) {
+      this.fallBack(error);
+      return false;
+    }
+  }
+
+  get flatCovers() {
     return false;
+  }
+
+  get covers() {
+    return this.isSolid ? this.view.covers : this.flatCovers;
   }
 
   get clock() {
@@ -121,6 +150,7 @@ export class BreathScene {
     boss.figure.update(realDt);
     boss.other.update(realDt);
     this.applyCamera();
+    if (this.isSolid) this.state.game.sharpen(this.view.covers ? this.view.sharpness : 1);
     if (this.time >= beats.end - CONFIG.loop.timeEpsilon) this.finish();
   }
 
@@ -176,7 +206,8 @@ export class BreathScene {
 
   applyCamera() {
     const { x, y, zoom } = this.framing();
-    this.state.camera.frame(x, y, zoom * this.zoom);
+    this.shown = { x, y, zoom: zoom * this.zoom };
+    this.state.camera.frame(x, y, this.shown.zoom);
   }
 
   hudAlpha() {
@@ -261,9 +292,20 @@ export class BreathScene {
     this.rings.forEach((ring) => BreathArt.ring(ctx, ring, this.time - ring.at));
   }
 
-  renderCover() {}
+  renderCover(ctx) {
+    if (this.renderSolid(ctx)) this.renderBars(ctx);
+    else if (this.flatCovers) this.renderFlatCover(ctx);
+    else this.state.render(ctx);
+  }
+
+  renderFlatCover() {}
 
   renderScreen(ctx) {
+    this.renderSolid(ctx);
+    this.renderBars(ctx);
+  }
+
+  renderBars(ctx) {
     const { bars } = PASH_SCENES;
     const { end } = this.beats;
     CinematicOverlay.renderBars(ctx, bars, Easing.out(Easing.clamp01(this.time / bars.time)) * (1 - Easing.inOut(this.share(end - bars.time * 1.6, end))));

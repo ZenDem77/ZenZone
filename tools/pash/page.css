@@ -1,0 +1,45 @@
+button {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+#classes {
+  display: contents;
+}
+main {
+  min-width: 0;
+}
+@media (max-height: 520px) {
+  body {
+    height: 100dvh;
+  }
+  .row {
+    gap: 6px;
+  }
+  .split {
+    display: none;
+  }
+  #panel {
+    padding: 6px 10px;
+  }
+  #message {
+    margin-top: 4px;
+    min-height: 0;
+    font-size: 12px;
+  }
+  button {
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .playing #panel {
+    position: fixed;
+    right: 8px;
+    bottom: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .playing #panel button:not(#break),
+  .playing #message {
+    display: none;
+  }
+}
