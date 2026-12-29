@@ -3,7 +3,7 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { CueRing } from '../ui/CueRing.js';
 
 export class Projectile {
-  constructor({ x, y, angle, speed, radius, lifetime, owner, hits, color, attackType = 'normal' }) {
+  constructor({ x, y, angle, speed, radius, lifetime, owner, hits, color, attackType = 'normal', moveId = null }) {
     this.x = x;
     this.y = y;
     this.vx = Math.cos(angle) * speed;
@@ -15,6 +15,7 @@ export class Projectile {
     this.hits = hits;
     this.color = color;
     this.attackType = attackType;
+    this.moveId = moveId;
     this.multiplier = 1;
     this.flashing = false;
     this.cueRemaining = Infinity;

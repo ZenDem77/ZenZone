@@ -79,12 +79,29 @@ export const ARENA_PANEL = {
   arrow: { width: 92, height: 124, gap: 14, glyph: 14, line: 5 },
   portrait: { x: 178, y: 186, radius: 136, boss: 250, name: 352 },
   text: { x: 350, width: 496, nameY: 56, name: 38, levelY: 94, level: 23, hintY: 120, hintHeight: 62, hint: 24, minSize: 20 },
-  star: { y: 212, gap: 56, size: 15, text: 24, lit: '#c98a14', dark: '#c3ac86', fresh: '#e2560f' },
+  star: { y: 212, gap: 56, size: 15, text: 24, lit: '#c98a14', dark: '#c3ac86', fresh: '#e2560f', light: { first: 0.7, gap: 0.55, pop: 0.35, grow: 0.9, notes: [{ sound: 'starLit1' }, { sound: 'starLit2' }, { sound: 'starLit3' }] } },
   record: { y: 388, gap: 32, size: 22 },
   button: { bottom: 26, height: 78, fontSize: 27, fight: 300, close: 210, gap: 24 },
   dots: { y: 672, gap: 24, radius: 4 },
   result: { width: 800, height: 520, y: 104, titleY: 60, title: 40, lineY: 106, line: 24, timeY: 152, time: 26, star: 212, stars: 52, button: { width: 226, gap: 20 } },
   open: 7,
+};
+
+export const STAR_PANEL = {
+  width: 400,
+  height: 452,
+  apart: 48,
+  good: '#3f7a2e',
+  title: { y: 44, size: 30 },
+  first: 88,
+  gap: 116,
+  star: { x: 44, y: 14, size: 15 },
+  left: 78,
+  right: 24,
+  text: 22,
+  block: 60,
+  state: { gap: 14, size: 20 },
+  touch: { width: 440, height: 520, title: { y: 50, size: 34 }, first: 98, gap: 134, text: 25, block: 68, state: { gap: 16, size: 23 } },
 };
 
 export const ARENA_STUN = {

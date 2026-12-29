@@ -36,6 +36,10 @@ export class ArenaLog {
     return { newStars, bestTime };
   }
 
+  noteReward(id) {
+    this.change(id, { rewarded: true });
+  }
+
   noteStun(id, damage) {
     if (!(damage > this.record(id).stun)) return false;
     this.change(id, { stun: damage });

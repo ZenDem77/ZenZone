@@ -6,16 +6,16 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { TextFit } from '../TextFit.js';
 
 export class StarRow {
-  static render(ctx, { stars }, record, { x, y, width, gap, simple, fresh = [] }) {
+  static render(ctx, { stars }, record, { x, y, width, gap, simple, fresh = [], lit: owned = record.stars, grown = () => 1 }) {
     const { size, text, lit, dark, fresh: hot } = ARENA_PANEL.star;
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     stars.forEach((star, index) => {
       const row = y + index * gap;
-      const isNew = fresh.includes(index);
-      const earned = record.stars[index];
-      MoonSign.draw(ctx, 'star', x + size, row, size, isNew ? hot : earned ? lit : dark);
+      const earned = owned[index];
+      const isNew = earned && fresh.includes(index);
+      MoonSign.draw(ctx, 'star', x + size, row, size * grown(index), isNew ? hot : earned ? lit : dark);
       ctx.fillStyle = earned ? CONFIG.theme.text : CONFIG.theme.textMuted;
       const words = TutorialText.pick(star.text, simple, { need: star.need });
       const line = isNew ? `${words} · ${TutorialText.pick(ARENA_TEXT.newStar, simple)}` : words;

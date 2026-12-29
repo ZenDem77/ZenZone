@@ -973,7 +973,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 
 ### 10.7 Moonglass, the boss arena (Apex)
 
-A still pool in the far northeast (7800, 1100) that shows the bosses of the past. It is purely for fun: no farming, no rewards for repeating, nothing lost. The full design is in docs/specs/boss-arena.md. Parts 1 and 2 are built (the place, the list, the fight, the result, the long safe stun); the remaining star conditions come in part 3.
+A still pool in the far northeast (7800, 1100) that shows the bosses of the past. It is purely for fun: no farming, no rewards for repeating, nothing lost. The full design is in docs/specs/boss-arena.md. Parts 1 to 3 are built: the place, the list, the fight, the result, the long safe stun and the stars. The first real boss is next.
 
 - **The place (world/MoonglassPlace.js, numbers in data/arena.js):** a round pool in a ring of broken moonstone, in a clearing kept free of rocks, trees, camps, gates and spawns. The water is a mirror you walk on without slowing down. It is always night and never raining inside it. One standing stone per boss shows its sign and the stars earned.
 - **First sight:** once per world, a 9s scene that cannot be skipped. The mirror shows giants, then the player, then the name.
@@ -989,7 +989,10 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
 - **Nothing counts (systems/ArenaVisit.js):** no exp, drops, titles or quest progress, and totems and titles do not save the player. Leaving gives back the exact HP, cooldowns and place from before. Closing the game during a fight loads the save at the edge of the pool.
 - **Falling** opens the result, not the End Screen, and costs nothing. Again starts at once without the intro; Other boss opens the list; Leave wakes the player at the edge. The pause menu has Leave the water.
 - **Winning** is saved at once. If both fall together, the player wins.
-- **Stars:** 1 to 3 per boss, each with its own condition, and they may come from different fights. The first is always winning. Only winning and time limits are checked so far.
+- **Stars:** 1 to 3 per boss, each with its own condition, and they may come from different fights. The first is always winning. A fall earns none.
+  - **Conditions (systems/ArenaStars.js):** win, a time limit, a number of parries or evades, never being hit by one named attack, or a number of hits in one stun. Matt: win, within 120s, 2 parries or evades. Frank: win, never hit by his turning beams, 7 hits in one stun. The numbers were lowered from 8 and 20 after bots showed that no class could reach 8, the Reaper wins after 2 at most, and the Swordsman lands 9 hits at most.
+  - **During the fight:** a condition that fails shows one small notice, unless that star is already owned. The pause menu lists all three beside its buttons: earned, done, still possible, how far, or missed (ui/arena/StarPanel.js). Time in the pause menu and in ultimate scenes does not count.
+  - **Result:** new stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). The stand-ins give no reward; each real boss brings its own.
 - **Bosses (data/arenaBosses/):** level 75 and up, HP measured in player hits. Matt and Frank stand in until the first real boss, Master Pash (docs/specs/master-pash.md). An entry with `finished: false` never shows in a release; without any boss the list says "The water shows nothing yet."
 
 ## 11. Difficulty and End Screen
@@ -1230,7 +1233,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - The choice and the device's state live in systems/SceneMode.js, the texts in data/sceneText.js. It is saved with the other settings.
 
 - **Kiyo (data/kiyo/sounds.js, data/kiyo/recordings.js):** water under everything. A low hum near the lake after the first sight, moving water that grows with its speed, and a water sound for the first sign and the hit of every attack. Over the water lies the snake itself: real recordings of hisses, a snarl, lunges and long breaths, slowed down, for its signs, bites, pain, anger, tongue and idle breathing (entities/kiyo/KiyoVoice.js). The storm, falling trees, the whirlpool, being under water and the ending have their own sounds. On land its body scrapes and thuds instead of splashing, waiting at the shore and bursting out have a sign and a hit of their own, and it leaves with one long breath and sinking water. Clips and their sources are in assets/audio/kiyo/CREDITS.md.
-- **Moonglass (data/arenaSounds.js, data/arenaRecordings.js):** glass and still water. A low hum near the pool, a glass note under each step on the mirror, single tones for the first sight, a deep gulp when sinking, rising water when waking, and a quiet slow bed inside the fight. Winning rises, falling sinks, both without drums. A stun starts with a glass crack (a real recording), its last 2s have a rising tone, and it ends with a soft wave of water.
+- **Moonglass (data/arenaSounds.js, data/arenaRecordings.js):** glass and still water. A low hum near the pool, a glass note under each step on the mirror, single tones for the first sight, a deep gulp when sinking, rising water when waking, and a quiet slow bed inside the fight. Winning rises, falling sinks, both without drums. A stun starts with a glass crack (a real recording), its last 2s have a rising tone, and it ends with a soft wave of water. New stars ring three glass notes, each higher than the last, and a missed one two quiet falling notes.
 
 #### Big-moment sound
 
@@ -2438,6 +2441,7 @@ systems/
   WoundSystem.js
   WorldTrip.js
   ArenaRoster.js
+  ArenaStars.js
   ArenaVisit.js
   MoonglassSystem.js
 tutorial/
@@ -2582,6 +2586,7 @@ ui/
     ArenaResult.js
     BossCard.js
     BossList.js
+    StarPanel.js
     StarRow.js
     StunCounter.js
 world/
@@ -2675,7 +2680,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
-- **Moonglass (§10.7):** parts 1 and 2 are built and wait for the user's playtest. Open: the remaining star conditions and the first-3-star rewards (part 3), Master Pash, whether old bosses join the list, and who built the place
+- **Moonglass (§10.7):** parts 1 to 3 are built and wait for the user's playtest. Open: the first-3-star rewards (one per real boss), Master Pash, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
 

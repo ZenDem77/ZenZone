@@ -30,8 +30,9 @@ export class DungeonBoss extends BossBase {
     this.weakestHit = caller.weakestHit;
   }
 
-  landHit(world) {
-    super.landHit(world);
+  landHit(world, hit) {
+    super.landHit(world, hit);
+    if (hit?.amount > 0) world.noteBossHit?.(hit.moveId);
     if (this.caller) this.caller.hitsLanded++;
   }
 

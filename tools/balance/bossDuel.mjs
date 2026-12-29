@@ -106,5 +106,5 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
     }
     last = player.hp;
   }
-  return { seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
+  return { stars: state.stars?.result?.(!foe.alive), facts: state.stars && { defends: state.stars.facts.defends, stunHits: state.stars.facts.stunHits }, seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
 };

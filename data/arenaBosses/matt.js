@@ -13,6 +13,6 @@ export const ARENA_MATT = {
   stars: [
     { kind: 'win', text: { standard: 'Win the fight', simple: 'Win' } },
     { kind: 'time', need: 120, text: { standard: 'Win within {need} seconds', simple: 'Win in {need}s' } },
-    { kind: 'defends', need: 8, text: { standard: 'Parry or evade {need} times', simple: 'Parry or evade {need} times' } },
+    { kind: 'defends', need: 2, text: { standard: 'Parry or evade {need} times', simple: 'Parry or evade {need} times' } },
   ],
 };

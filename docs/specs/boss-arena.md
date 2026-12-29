@@ -1,6 +1,6 @@
 # Moonglass, the boss arena
 
-**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. Nothing is built. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
+**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. Parts 1 to 3 of §8 are built, with Matt and Frank as stand-ins. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
 
 - **Agreed** marks what the user decided. **Proposed** marks a suggestion that still needs a yes. Everything without a mark is proposed.
 - All numbers are first values, to be measured and played.
@@ -96,6 +96,7 @@
 - **Proposed:** a star is kept for good once it is earned, and the three do not have to come from the same fight.
 - A condition must be possible for every class, on a computer and on a phone, without luck.
 - A failed condition is shown at once, small and quiet, so the player can decide whether to go on.
+- **Learned from the stand-ins:** measure every number with bots first (`node tools/balance/arena.mjs`). In a 6s stun the Swordsman lands at most 9 hits and the Reaper 31, so a hit count is only fair as a low number.
 - Good kinds of conditions: a time, answering a special attack a number of times, never being hit by one attack, or something done during a stun.
 - Stars, best times and rewards already given are saved with the run and are never lost, also not after a fall elsewhere.
 - **The 3-star reward** is given once per boss. It should fit "just for fun": something to look at, hear or keep, not power.

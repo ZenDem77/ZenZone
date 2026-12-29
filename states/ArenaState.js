@@ -1,5 +1,5 @@
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
-import { ARENA_FLOOR, ARENA_STUN, MOONGLASS_VIEW, STUN_COUNTER } from '../data/arena.js';
+import { ARENA_FLOOR, ARENA_PANEL, ARENA_STUN, MOONGLASS_VIEW, STUN_COUNTER } from '../data/arena.js';
 import { ARENA_TEXT } from '../data/arenaText.js';
 import { CONFIG } from '../data/config.js';
 import { BOSS_CAMERA } from '../data/dungeonBosses.js';
@@ -7,18 +7,15 @@ import { DUNGEON_RULES } from '../data/dungeons.js';
 import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
 import { ArenaRoster } from '../systems/ArenaRoster.js';
+import { ArenaStars } from '../systems/ArenaStars.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { ArenaResult } from '../ui/arena/ArenaResult.js';
+import { StarPanel } from '../ui/arena/StarPanel.js';
 import { StunCounter } from '../ui/arena/StunCounter.js';
 import { BossPanel } from '../ui/BossPanel.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { ArenaMap } from '../world/ArenaMap.js';
 import { CombatState } from './CombatState.js';
-
-const STAR_RULES = {
-  win: () => true,
-  time: ({ need }, { time }) => time <= need,
-};
 
 export class ArenaState extends CombatState {
   constructor(game) {
@@ -26,6 +23,7 @@ export class ArenaState extends CombatState {
     this.allowsCharacterScreen = false;
     this.allowsJournal = false;
     this.pauseMenu.leavable = true;
+    this.pauseMenu.attach(new StarPanel(this));
     this.bossPanel = new BossPanel();
     this.banner = new NoticeBanner(CONFIG.worldMap.notice);
     this.resultView = new ArenaResult();
@@ -33,6 +31,8 @@ export class ArenaState extends CombatState {
     this.entry = null;
     this.visit = null;
     this.foe = null;
+    this.stars = null;
+    this.missed = new Set();
     this.saved = null;
     this.intro = null;
     this.result = null;
@@ -122,7 +122,8 @@ export class ArenaState extends CombatState {
     player.unseen?.settle(this.foe);
     player.dread?.settle(this.foe);
     this.enemies.push(this.foe);
-    Object.assign(this, { time: 0, result: null, ending: null });
+    Object.assign(this, { time: 0, result: null, ending: null, stars: new ArenaStars(entry, player), missed: new Set() });
+    this.banner.clear();
     this.look = this.wantedLook();
     this.camera.follow(this.cameraTarget(), map, CONFIG.mapVisuals.cameraEdgeMargin);
     this.intro = intro ? new DungeonBossIntro(this, this.foe) : null;
@@ -190,10 +191,30 @@ export class ArenaState extends CombatState {
     this.look.y += (wanted.y - this.look.y) * share;
     if (!this.ending) {
       this.time += dt;
+      this.checkStars();
       return;
     }
     this.ending.wait -= dt;
     if (this.ending.wait <= 0) this.showResult(this.ending.result);
+  }
+
+  checkStars() {
+    const { stars, foe, entry, missed } = this;
+    stars.update({ time: this.time, stun: foe.stun });
+    const { stars: owned } = this.game.run.arena.record(entry.id);
+    stars.status().forEach((state, index) => {
+      if (state !== 'failed' || missed.has(index)) return;
+      missed.add(index);
+      if (owned[index]) return;
+      const { text, need } = entry.stars[index];
+      const star = TutorialText.pick(text, this.simple, { need });
+      this.banner.show(TutorialText.pick(ARENA_TEXT.starMissed, this.simple, { star }));
+      this.sound('starMissed');
+    });
+  }
+
+  noteBossHit(moveId) {
+    this.stars.noteHit(moveId);
   }
 
   updateRealtime(realDt) {
@@ -238,12 +259,21 @@ export class ArenaState extends CombatState {
   win() {
     this.foe.stun.close(this);
     const { game, player, entry, time } = this;
-    const stars = entry.stars.map((star) => STAR_RULES[star.kind]?.(star, this) ?? false);
-    this.ending = { wait: ARENA_FLOOR.ending, result: { won: true, time, ...game.run.arena.noteWin(entry.id, { time, stars }) } };
+    const { arena } = game.run;
+    this.stars.update({ time, stun: this.foe.stun });
+    const news = arena.noteWin(entry.id, { time, stars: this.stars.result(true) });
+    const { stars, rewarded } = arena.record(entry.id);
+    const allStars = stars.every(Boolean) && !rewarded;
+    if (allStars) this.onThreeStars(entry);
+    this.ending = { wait: ARENA_FLOOR.ending, result: { won: true, time, allStars, ...news } };
     this.projectiles = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     player.guard(game.clock, ARENA_FLOOR.ending * 4);
     if (!player.alive) player.hp = 1;
     game.saveRun();
+  }
+
+  onThreeStars({ id }) {
+    this.game.run.arena.noteReward(id);
   }
 
   onPlayerDefeated() {
@@ -255,6 +285,7 @@ export class ArenaState extends CombatState {
     this.result = result;
     this.ending = null;
     this.paused = true;
+    this.banner.clear();
     this.stopStunLoop();
     this.sound(result.won ? 'arenaWon' : 'arenaLost');
     this.game.input.suppressHeld();
@@ -267,7 +298,7 @@ export class ArenaState extends CombatState {
       return;
     }
     const { input } = this.game;
-    this.resultView.update(this.game.step);
+    this.resultView.update(this.game.step).forEach((order) => this.sound(ARENA_PANEL.star.light.notes[order - 1].sound));
     this.game.setPointer(this.resultView.isHovering(input.mouse));
     const action = this.resultView.handleInput(input);
     if (action === 'again') this.again();

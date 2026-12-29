@@ -12,7 +12,7 @@ export const ARENA_FRANK = {
   hint: { standard: 'He is stunned at 75%, 50% and 25% HP.', simple: 'He falls at 75%, 50% and 25% HP.' },
   stars: [
     { kind: 'win', text: { standard: 'Win the fight', simple: 'Win' } },
-    { kind: 'unhit', need: 'signature', text: { standard: 'Never get hit by his signature attack', simple: 'Dodge his big attack' } },
-    { kind: 'stunHits', need: 20, text: { standard: 'Land {need} hits in one stun', simple: '{need} hits in one stun' } },
+    { kind: 'unhit', need: 'hands', text: { standard: 'Never get hit by his signature attack', simple: 'Dodge his big attack' } },
+    { kind: 'stunHits', need: 7, text: { standard: 'Land {need} hits in one stun', simple: '{need} hits in one stun' } },
   ],
 };

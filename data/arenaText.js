@@ -25,5 +25,13 @@ export const ARENA_TEXT = {
   stunHits: both('{hits} hits', '{hits} hits'),
   stunBest: both('Best: {damage}', 'Best: {damage}'),
   stunNewBest: both('New best', 'New best'),
+  stars: same('Stars'),
+  starEarned: both('Earned', 'Earned'),
+  starMet: both('Done. Now win', 'Done. Now win'),
+  starFailed: both('Missed in this fight', 'Missed this time'),
+  starOpen: both('Still possible', 'Still possible'),
+  starCount: both('{count} of {need}', '{count} of {need}'),
+  starMissed: both('Star missed in this fight: {star}', 'Star missed: {star}'),
+  allStars: both('All three stars are yours.', 'You have all three stars!'),
   firstVisit: both('Nothing is lost here. Fall as often as you like.', 'You lose nothing here. Just have fun.'),
 };

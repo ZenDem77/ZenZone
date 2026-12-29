@@ -75,14 +75,22 @@ export default async (page) => {
     player.guardUntil = Infinity;
     window.step(1.5);
   });
+  await scene('07-missed', () => {
+    const state = window.game.currentState;
+    state.noteBossHit('hands');
+    window.step(0.8);
+  });
   await scene('07-pause', () => {
-    window.game.currentState.pause();
+    const state = window.game.currentState;
+    state.stars.facts.stunHits = 9;
+    state.pause();
     window.step(0.2);
   });
   await scene('08-won', () => {
     window.game.currentState.paused = false;
   });
   await scene('08-won-result', fall, true);
+  await scene('08-won-lit', () => window.step(2.2));
   await scene('09-again', () => {
     window.game.currentState.again();
     window.step(0.5);

@@ -18,6 +18,7 @@ export class PauseMenu {
   constructor(game) {
     this.settingsPanel = new SettingsPanel(game);
     this.withLeave = false;
+    this.side = null;
     this.build();
   }
 
@@ -30,13 +31,21 @@ export class PauseMenu {
     this.build();
   }
 
+  attach(side) {
+    this.side = side;
+    this.build();
+  }
+
   build() {
     this.touch = TouchMode.on;
     const { width, height } = CONFIG.canvas;
     const { panel, button } = this.settings;
-    this.panel = { x: (width - panel.width) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
+    const side = this.side?.constructor.size();
+    const across = panel.width + (side ? side.apart + side.width : 0);
+    this.panel = { x: (width - across) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
+    this.sidePlace = side ? { x: this.panel.x + panel.width + side.apart, y: (height - side.height) / 2, width: side.width, height: side.height } : null;
     const createButton = (label, index, sound) => new Button({
-      x: (width - button.width) / 2,
+      x: this.panel.x + (panel.width - button.width) / 2,
       y: this.panel.y + button.y + index * button.spacing,
       width: button.width,
       height: button.height,
@@ -116,6 +125,7 @@ export class PauseMenu {
     this.leaveButton.label = pick(ARENA_TEXT.leaveWater);
     this.saveButton.label = pick(leavesUnsaved ? PAUSE_TEXT.leave : PAUSE_TEXT.saveExit);
     this.buttons.forEach((button) => button.render(ctx, mouse));
+    this.side?.render(ctx, this.sidePlace, simple);
     if (TouchMode.on && !saveFailed) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

@@ -29,16 +29,38 @@ export class ArenaResult {
       sound: 'uiPress',
     }), { action }));
     this.shown = 0;
+    this.age = 0;
     this.news = null;
   }
 
   open(news) {
     this.news = news;
     this.shown = 0;
+    this.age = 0;
+  }
+
+  lightAge(index) {
+    const { first, gap } = ARENA_PANEL.star.light;
+    return this.age - first - this.news.result.newStars.indexOf(index) * gap;
+  }
+
+  lit() {
+    const { record, result } = this.news;
+    return record.stars.map((earned, index) => earned && (!result.newStars.includes(index) || this.lightAge(index) >= 0));
+  }
+
+  grown(index) {
+    const { pop, grow } = ARENA_PANEL.star.light;
+    const age = this.news.result.newStars.includes(index) ? this.lightAge(index) : -1;
+    return age < 0 || age > pop ? 1 : 1 + grow * Math.sin((Math.PI * age) / pop);
   }
 
   update(dt) {
+    const { newStars } = this.news.result;
+    const waiting = newStars.filter((index) => this.lightAge(index) < 0);
+    this.age += dt;
     this.shown = Math.min(1, this.shown + dt * ARENA_PANEL.open * 0.5);
+    return waiting.filter((index) => this.lightAge(index) >= 0).map((index) => newStars.indexOf(index) + 1);
   }
 
   isHovering(mouse) {
@@ -69,11 +91,13 @@ export class ArenaResult {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.text;
     TextFit.fillLine(ctx, say(result.won ? ARENA_TEXT.won : ARENA_TEXT.fell, { boss: BossCard.name(entry) }), middle, y + look.titleY, width - 80, look.title, { bold: true });
-    ctx.fillStyle = theme.textMuted;
-    TextFit.fillLine(ctx, say(result.won ? ARENA_TEXT.wonLine : ARENA_TEXT.fellLine), middle, y + look.lineY, width - 80, look.line);
+    const lit = this.lit();
+    const complete = result.allStars === true && lit.every(Boolean);
+    ctx.fillStyle = complete ? ARENA_PANEL.star.fresh : theme.textMuted;
+    TextFit.fillLine(ctx, say(complete ? ARENA_TEXT.allStars : result.won ? ARENA_TEXT.wonLine : ARENA_TEXT.fellLine), middle, y + look.lineY, width - 80, look.line, { bold: complete });
     ctx.fillStyle = theme.text;
     TextFit.fillLine(ctx, say(result.bestTime ? ARENA_TEXT.newBest : ARENA_TEXT.time, { time }), middle, y + look.timeY, width - 80, look.time, { bold: true });
-    StarRow.render(ctx, entry, record, { x: x + 130, y: y + look.star, width: width - 220, gap: look.stars, simple, fresh: result.newStars });
+    StarRow.render(ctx, entry, record, { x: x + 130, y: y + look.star, width: width - 220, gap: look.stars, simple, fresh: result.newStars, lit, grown: (index) => this.grown(index) });
     this.buttons.forEach((button) => {
       button.label = say(ARENA_TEXT[button.action]);
       button.render(ctx, mouse);

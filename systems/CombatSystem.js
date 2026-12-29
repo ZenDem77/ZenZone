@@ -5,7 +5,7 @@ import { TIER_PITCH } from '../data/sounds.js';
 const OWN_SOUND = ['beast', 'burst'];
 
 export class CombatSystem {
-  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, source = attacker, shot = attacker, effects = CONFIG.combat.hitEffects[attackType] }) {
+  static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, source = attacker, shot = attacker, moveId = null, effects = CONFIG.combat.hitEffects[attackType] }) {
     if (!target.alive || target.sheltered || target.beyondHarm) return { outcome: 'ignored', amount: 0 };
     if (attackType !== 'blue' && target.isInvincible?.(clock)) {
       target.onDashAvoid?.(attackType, clock, world);
@@ -19,7 +19,7 @@ export class CombatSystem {
     if (targetIsPlayer) {
       const stun = attackType === 'gold' ? 'goldStun' : 'redStun';
       world.sound(effects.stagger > 0 ? stun : 'hurt');
-      attacker.landHit?.(world);
+      attacker.landHit?.(world, { amount, moveId: moveId ?? shot.moveId ?? attacker.moveId });
       if (amount > 0) target.onHurt?.(attackType, clock, world);
     }
     else if (!OWN_SOUND.includes(attackType)) world?.sound(CombatSystem.hitSound(attacker, attackType, target), { at: target, pitch: TIER_PITCH[target.tierId] });

@@ -9,6 +9,7 @@ const TAU = Math.PI * 2;
 export class GroundHazard {
   constructor(owner, { x, y, delay, type, radius = 0, angle = 0, length = 0, width = 0, volley = {}, sound, drawLanded, onLand = null }) {
     Object.assign(this, { owner, x, y, delay, type, radius, angle, length, width, volley, sound, drawLanded, onLand });
+    this.moveId = owner?.moveId ?? null;
     this.age = 0;
     this.landed = false;
     this.cued = false;
@@ -45,7 +46,7 @@ export class GroundHazard {
       CombatSystem.resolveMiss(this.type, player, { clock, world });
       return;
     }
-    const { outcome } = CombatSystem.resolveHit(this.owner, player, { attackType: this.type, clock, world, direction: CombatSystem.directionBetween(this, player) });
+    const { outcome } = CombatSystem.resolveHit(this.owner, player, { attackType: this.type, moveId: this.moveId, clock, world, direction: CombatSystem.directionBetween(this, player) });
     if (outcome === 'hit') this.volley.hit = true;
   }
 
