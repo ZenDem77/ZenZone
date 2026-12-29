@@ -54,7 +54,7 @@ export default async (page) => {
     await page.shot(name);
   };
   await page.open();
-  for (const id of ['matt', 'frank']) {
+  for (const id of ['pash']) {
     await page.evaluate(enter, id);
     await scene(`${id}-1-break`, () => window.step(0.2));
     await scene(`${id}-2-stun`, fight, 3.5);
@@ -69,7 +69,7 @@ export default async (page) => {
     });
   }
   for (const { id, paths } of CLASSES.slice(1)) {
-    await page.evaluate(enter, 'matt', id, ClassSystem.fullPath(paths[0], 3).slice(0, 2));
+    await page.evaluate(enter, 'pash', id, ClassSystem.fullPath(paths[0], 3).slice(0, 2));
     await scene(`class-${id}`, fight, 3);
   }
 };

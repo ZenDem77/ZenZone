@@ -7,6 +7,7 @@ export default async (page) => {
   await scene('01-menu', () => window.step(0.1));
   await scene('02-class-select', () => { window.game.changeState('ClassSelect'); window.step(0.1); });
   await scene('02-class-select-advanced', () => { window.game.currentState.showGroup('advanced'); window.step(1); });
+  await scene('02-class-select-upgrades', () => { window.game.currentState.showTab('upgrades'); window.step(1); });
   await scene('03-slots', () => {
     const { game } = window;
     game.startRun('ranged', 2, 'The Quiet Blade');
@@ -24,6 +25,9 @@ export default async (page) => {
     window.step(0.1);
   });
   await scene('03-save-book', () => { window.game.changeState('SaveDetail', { slot: 3 }); window.step(1); });
+  for (const id of ['stats', 'skills', 'titles']) {
+    await scene(`03-save-${id}`, (tab) => { const { book } = window.game.currentState; book.selectTab(book.indexOf(tab)); window.step(0.6); }, id);
+  }
   await scene('03-save-rename', () => { const state = window.game.currentState; Object.assign(window.game.input.mouse, state.renameButton); window.game.input.pressed.push({ code: 'Mouse0', time: 0 }); window.step(0.3); });
   await scene('03-menu-continue', () => { window.game.changeState('Menu'); window.step(1); });
   await scene('03-menu-eyes', () => { window.step(9); });

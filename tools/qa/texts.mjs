@@ -99,10 +99,32 @@ export default async (page) => {
         if (found.problems.length && process.env.SHOTS) await page.shot(`${id}-${path[2]}-${tab}${simple ? '-simple' : ''}`);
       }
     }
-    for (const [name, action] of [['menu', () => window.game.changeState('Menu')], ['classes', () => window.game.changeState('ClassSelect')], ['saves', () => window.game.changeState('SlotSelect', { mode: 'load' })], ['save book', () => window.game.changeState('SaveDetail', { slot: 1 })]]) {
+    for (const [name, action] of [['menu', () => window.game.changeState('Menu')], ['saves', () => window.game.changeState('SlotSelect', { mode: 'load' })], ['new save', () => window.game.changeState('SlotSelect', { mode: 'new', classId: 'melee', slot: 1 })]]) {
       await page.evaluate(() => { if (window.game.run) window.game.exitRun(true); });
       await page.evaluate(action);
       note(`${name}${simple ? ' simple' : ''}`, await page.evaluate(() => { window.step(1.2); return window.look(); }));
+    }
+    await page.evaluate(() => window.game.changeState('ClassSelect'));
+    for (const id of await page.evaluate(() => window.classes.map((classDef) => classDef.id))) {
+      for (const tab of ['about', 'upgrades']) {
+        const found = await page.evaluate((classId, name) => {
+          const state = window.game.currentState;
+          state.select(window.classes.find((classDef) => classDef.id === classId));
+          state.showTab(name);
+          window.step(1.2);
+          return window.look();
+        }, id, tab);
+        note(`classes ${id} ${tab}${simple ? ' simple' : ''}`, found);
+      }
+    }
+    await page.evaluate(() => window.game.changeState('SaveDetail', { slot: 1 }));
+    for (const tab of await page.evaluate(() => window.game.currentState.book.tabs.map(({ definition }) => definition.id))) {
+      note(`save book ${tab}${simple ? ' simple' : ''}`, await page.evaluate((name) => {
+        const { book } = window.game.currentState;
+        book.selectTab(book.indexOf(name));
+        window.step(0.6);
+        return window.look();
+      }, tab));
     }
   }
   console.log(`${screens} screens, ${shown} texts checked`);

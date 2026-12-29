@@ -149,7 +149,7 @@ test('every page is on exactly one of the two screens', () => {
 
 test('the Journal shows a dot for something new, opens on it, and forgets it once read', () => {
   const { game, state, player, key } = start();
-  const news = () => state.journal.tabs.filter((tab) => state.journal.hasNews(tab, state.characterContext())).map(({ definition }) => definition.id);
+  const news = () => state.journal.tabs.filter((tab) => state.journal.isFresh(tab, state.characterContext())).map(({ definition }) => definition.id);
   key(CONFIG.journal.key);
   assert.deepEqual(news(), []);
   key(CONFIG.journal.key);

@@ -57,7 +57,7 @@ export class InstructionPanel {
   }
 
   layout(ctx, content) {
-    const { width, padding, compact } = this.settings;
+    const { width, padding, titleGap, compact } = this.settings;
     const { theme } = CONFIG;
     const { lineGap } = CONFIG.tutorial.text;
     ctx.font = `bold ${content.textSize}px ${theme.font}`;
@@ -66,7 +66,7 @@ export class InstructionPanel {
     const lineHeight = content.textSize * lineGap;
     const keysHeight = content.keys.length && !compact ? CONFIG.tutorial.keyCap.size + 12 : 0;
     const progressHeight = content.progress && !compact ? 26 : 0;
-    const height = padding + 18 + 30 + lines.length * lineHeight + 8 + keysHeight + progressHeight + LessonControls.settings.height + padding;
+    const height = padding + titleGap + 30 + lines.length * lineHeight + 8 + keysHeight + progressHeight + LessonControls.settings.height + padding;
     return { text, lines, lineHeight, height };
   }
 
@@ -78,7 +78,7 @@ export class InstructionPanel {
   }
 
   renderBoard(ctx, content, mouse) {
-    const { width, y, padding, seed, headerSize, compact } = this.settings;
+    const { width, y, padding, seed, headerSize, titleGap, compact } = this.settings;
     const { theme } = CONFIG;
     const { text, lines, lineHeight, height } = this.layout(ctx, content);
     const left = (CONFIG.canvas.width - width) / 2;
@@ -98,7 +98,7 @@ export class InstructionPanel {
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text;
     ctx.font = `bold 22px ${theme.font}`;
-    let cursor = top + padding + 18;
+    let cursor = top + padding + titleGap;
     ctx.fillText(content.title, centerX, cursor);
     cursor += 30;
     ctx.font = `bold ${content.textSize}px ${theme.font}`;
@@ -118,7 +118,6 @@ export class InstructionPanel {
       cursor += 26;
     }
     this.controls.place(centerX, cursor);
-    this.controls.next.enabled = content.canNext;
     this.controls.back.enabled = content.canBack;
     this.controls.render(ctx, mouse);
     this.bottom = top + height;

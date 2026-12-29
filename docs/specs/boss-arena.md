@@ -1,6 +1,6 @@
 # Moonglass, the boss arena
 
-**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. The place is finished, and so is its first boss, Master Pash (`docs/specs/master-pash.md`). Matt and Frank stay as stand-ins for testing only. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
+**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. The place is finished, and so is its first boss, Master Pash (`docs/specs/master-pash.md`). Matt and Frank, the first stand-ins, were removed from the game on 2026-12-29 and live on only in the tests. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
 
 - **Agreed** marks what the user decided. **Proposed** marks a suggestion that still needs a yes. Everything without a mark is proposed.
 - All numbers are first values, to be measured and played.

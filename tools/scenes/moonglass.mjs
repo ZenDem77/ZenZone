@@ -31,14 +31,18 @@ const stand = (x, y) => {
 const pass = (index) => {
   const state = window.game.currentState;
   const stones = state.map.landscape.props.filter(({ kind }) => kind === 'moonstone');
-  const { boss, sign, color } = stones[index];
-  state.moonglass.pass({ id: boss, kind: boss, level: 75, hits: 200, rank: 'B', sign, color }, 0.4);
+  const { boss } = stones[index];
+  state.openBossList(boss);
+  const { entry } = state.bossList;
+  state.bossList.close();
+  state.paused = false;
+  state.moonglass.pass(entry, 0.4);
   window.step(3);
 };
 
 const earn = () => {
   const { game } = window;
-  game.run.arena.noteWin('matt', { time: 80, stars: [true, false, true] });
+  game.run.arena.noteWin('pash', { time: 80, stars: [true, false, true] });
   game.currentState.moonglass.reset(game.currentState);
   window.step(0.1);
 };
@@ -68,7 +72,7 @@ export default async (page) => {
   await scene('04-edge', () => window.step(1.6));
   await scene('05-water', stand, 60, 60);
   await scene('06-glimpse', pass, 0);
-  await scene('07-glimpse', pass, 1);
+  await scene('07-glimpse', () => window.step(1));
   await scene('08-stars', earn);
   await scene('09-north', stand, -120, -170);
 };

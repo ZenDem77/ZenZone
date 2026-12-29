@@ -317,16 +317,15 @@ test('the Quests page tracks a quest and gives one up only after a second click'
   take(setup, 'apples');
   take(setup, 'bait');
   const tab = new QuestsTab({ id: 'quests', label: 'Quests' });
-  const rect = { x: 700, y: 60, width: 462, height: 532 };
-  const click = (index, name) => {
-    const button = tab.buttons(rect, log.active[index], log, false)[name];
-    tab.update({ mouse: { x: button.x + 5, y: button.y + 5 }, wasPressed: (code) => (code === 'Mouse0' ? 0 : null) }, rect, { state });
-  };
-  click(0, 'track');
+  const context = { state };
+  tab.onOpen(context);
+  tab.part.choose('apples');
+  tab.act(context);
   assert.equal(log.tracked, 'apples');
-  click(0, 'abandon');
+  assert.equal(tab.action(context).enabled, false);
+  tab.dropNow(context);
   assert.equal(log.active.length, 2);
-  click(0, 'abandon');
+  tab.dropNow(context);
   assert.deepEqual(log.active.map(({ id }) => id), ['bait']);
   assert.equal(log.tracked, 'bait');
   assert.equal(log.isOffered('apples'), false);

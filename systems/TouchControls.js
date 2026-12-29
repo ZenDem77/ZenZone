@@ -116,7 +116,6 @@ export class TouchControls {
   }
 
   endInMenu(touch) {
-    touch.page?.release();
     const left = this.menuTouches();
     if (left.length === 0) this.menu.forget();
     left.forEach((other) => { other.from = { ...other.client }; });

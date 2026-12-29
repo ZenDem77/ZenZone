@@ -7,7 +7,6 @@ import { CLASS_CRYSTAL, FINAL_CRYSTAL, UPGRADE_CRYSTAL } from '../data/items.js'
 import { TUTORIAL_LESSONS } from '../data/tutorial.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { LessonList } from '../tutorial/LessonList.js';
-import { CardPager } from '../ui/CardPager.js';
 
 const click = (game, x, y) => {
   Object.assign(game.input.mouse, { x, y });
@@ -36,64 +35,29 @@ const openPage = (path, { level = 100, rank = 0, difficulty = 3 } = {}) => {
   return { game, state, player, book, tab: book.activeTab };
 };
 
-const pager = (count) => {
-  const cards = Array.from({ length: count }, (_, id) => ({ id, x: 0, y: 0, width: CONFIG.menus.classSelect.card.width }));
-  return { cards, pager: new CardPager(cards, CONFIG.menus.classSelect) };
-};
-
-const settle = (entry) => { for (let index = 0; index < 90; index++) entry.updateRealtime(1 / 60); };
-
-test('Class Select shows whole cards and turns to the ones that do not fit', () => {
-  const { cards, pager: entry } = pager(4);
-  const { perPage } = CONFIG.menus.classSelect.pager;
-  const inside = () => cards.filter(({ x, width }) => x >= 0 && x + width <= CONFIG.canvas.width).map(({ id }) => id);
-  assert.deepEqual(inside(), [0, 1, 2]);
-  assert.ok(!entry.canTurn(-1) && entry.canTurn(1));
-  assert.ok(!entry.turn(-1));
-  assert.ok(entry.turn(1));
-  settle(entry);
-  assert.deepEqual(inside(), [1, 2, 3]);
-  assert.ok(!entry.turn(1));
-  assert.equal(cards.filter((card) => entry.isOpen(card)).length, perPage);
-});
-
-test('three cards or fewer need no pages and sit in the middle', () => {
-  for (const count of [1, 2, 3]) {
-    const { cards, pager: entry } = pager(count);
-    assert.equal(entry.last, 0);
-    assert.ok(!entry.canTurn(1) && !entry.canTurn(-1));
-    assert.ok(Math.abs(cards[0].x + cards.at(-1).x + cards.at(-1).width - CONFIG.canvas.width) < 1e-6);
-  }
-});
-
-test('every class can be chosen from Class Select with keys, wheel and mouse', () => {
+test('every class can be chosen from Class Select with keys and with the mouse', () => {
   for (const [index, classDef] of CLASSES.entries()) {
     const game = newRun('melee');
     game.changeState('ClassSelect');
     const state = game.currentState;
-    state.showGroup(classDef.group);
-    const chosen = state.cards.find((card) => card.classDef === classDef);
     run(game, 0.5);
-    for (let page = 0; page < CLASSES.length && !state.pager.isOpen(chosen); page++) {
-      if (index % 2) game.input.wheel = 1;
-      else press(game, 'ArrowRight');
-      run(game, 1);
+    if (index % 2) {
+      for (let step = 0; step < CLASSES.length && state.classDef !== classDef; step++) {
+        press(game, 'ArrowRight');
+        run(game, 1 / 60);
+      }
+      press(game, 'Enter');
+      run(game, 1 / 60);
+    } else {
+      state.showGroup(classDef.group);
+      const row = state.list.rect(state.classes.indexOf(classDef));
+      click(game, row.x + row.width / 2, row.y + row.height / 2);
+      assert.equal(state.classDef, classDef);
+      click(game, state.chooseButton.x + 20, state.chooseButton.y + 20);
     }
-    assert.ok(chosen.x >= 0 && chosen.x + chosen.width <= CONFIG.canvas.width, classDef.id);
-    click(game, chosen.x + chosen.width / 2, chosen.y + chosen.height / 2);
     assert.equal(game.currentStateName, 'SlotSelect', classDef.id);
+    assert.equal(game.currentState.classId, classDef.id);
   }
-});
-
-test('a click on a card at the edge turns the page instead of choosing it', () => {
-  const game = newRun('melee');
-  game.changeState('ClassSelect');
-  const { cards, pager: entry } = game.currentState;
-  run(game, 0.5);
-  click(game, Math.min(CONFIG.canvas.width - 3, cards[3].x + 6), cards[3].y + 30);
-  assert.equal(game.currentStateName, 'ClassSelect');
-  run(game, 1);
-  assert.ok(entry.isOpen(cards[3]));
 });
 
 test('the class with one path fits the page, with nothing on top of anything else', () => {

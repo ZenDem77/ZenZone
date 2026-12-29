@@ -28,7 +28,7 @@ const openPages = (game) => {
   state.openCharacterScreen();
   const character = pagesOf(state.characterScreen);
   state.openJournal();
-  return { character, journal: pagesOf(state.journal), showsTitles: state.journal.portrait.showsTitles };
+  return { character, journal: pagesOf(state.journal), };
 };
 
 test('on Casual the door stays quiet until she is found, and the map then shows where something chimes', () => {
@@ -145,12 +145,12 @@ test('the hints never say that something is needed', () => {
 test('the character screen and the Journal only show pages that can be used, and never hide one that is in use', () => {
   const basic = ['stats', 'level', 'skills'];
   const { game } = onMap(1);
-  assert.deepEqual(openPages(game), { character: basic, journal: ['inventory'], showsTitles: false });
+  assert.deepEqual(openPages(game), { character: basic, journal: ['inventory'] });
   game.run.companion.found = true;
   game.run.titles.earned.push('hunter');
   game.run.player.inventory.add(CLASS_CRYSTAL.id);
-  assert.deepEqual(openPages(game), { character: [...basic, 'class'], journal: ['inventory', 'companion', 'titles'], showsTitles: true });
-  assert.deepEqual(openPages(onMap(2, 40).game), { character: [...basic, 'class'], journal: ['inventory', 'titles'], showsTitles: true });
+  assert.deepEqual(openPages(game), { character: [...basic, 'class'], journal: ['inventory', 'companion', 'titles'] });
+  assert.deepEqual(openPages(onMap(2, 40).game), { character: [...basic, 'class'], journal: ['inventory', 'titles'] });
   const apex = onMap(3, 80).game;
   apex.run.companion.found = true;
   const { character, journal } = openPages(apex);

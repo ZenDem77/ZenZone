@@ -62,17 +62,7 @@ export const HELP = {
 };
 
 export const COMPANION_VIEW = {
-  portrait: { x: 74, y: 112, scale: 3.1, wash: 62 },
-  name: { x: 158, y: 86, size: 24 },
-  rank: { y: 112 },
-  bar: { y: 126, height: 12, note: 158, reach: 6 },
-  help: { titleY: 214, y: 240, row: 24 },
-  charm: { titleY: 336, y: 372, x: 24, textX: 58, size: 15, button: { width: 150, height: 34 } },
-  shelf: { titleY: 432, y: 474, radius: 17, plank: 26, reach: 26 },
-  tooltip: { width: 270, padding: 12, line: 19 },
   menu: { x: 74, y: -58, scale: 1.35 },
-  card: { x: 32, y: -30, scale: 0.72 },
-  icons: { y: 172, radius: 8, gap: 23 },
 };
 
 export const MENDING = { cost: 1 };

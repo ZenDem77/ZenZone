@@ -1,34 +1,36 @@
+import { JOURNAL_VIEW } from '../../data/journalView.js';
 import { MEMORY_PAGE } from '../../data/memories.js';
 import { FRIENDS } from '../../data/song.js';
 import { MEMORIES_TEXT, PAGE_NOTES } from '../../data/storyText.js';
+import { GlowDisc } from '../../effects/GlowDisc.js';
 import { ParchmentRenderer } from '../../guide/ParchmentRenderer.js';
 import { FriendRenderer } from '../../render/FriendRenderer.js';
-import { TutorialText } from '../../tutorial/TutorialText.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 import { PageNote } from '../PageNote.js';
 import { UiSounds } from '../UiSounds.js';
-import { JOURNAL_ASIDE } from '../../data/journalAside.js';
-import { AsidePage } from './AsidePage.js';
-import { CharacterTab } from './CharacterTab.js';
-import { TouchTargets } from '../../systems/TouchTargets.js';
+import { JournalStage } from './JournalStage.js';
+import { PanelTab } from './PanelTab.js';
+import { RowList } from './RowList.js';
 
 const IDS = Object.keys(MEMORIES_TEXT.names);
+const LIST = 'list';
 
-export class MemoriesTab extends CharacterTab {
+export class MemoriesTab extends PanelTab {
   constructor(definition) {
     super(definition);
     this.parchment = new ParchmentRenderer(MEMORY_PAGE.seed);
-    this.onOpen();
-  }
-
-  onOpen() {
-    this.hoveredId = null;
-    this.shownId = null;
+    this.rows = new RowList(this.page.list);
+    this.chosen = null;
     this.reading = false;
     this.request = null;
   }
 
+  static get ids() {
+    return IDS;
+  }
+
   static seen(id, { quests, story }) {
-    if (id === 'list') return quests.finished.includes('pages');
+    if (id === LIST) return quests.finished.includes('pages');
     if (id === 'door') return story.door;
     return id === 'ending' ? story.ended : story.fires.includes(id);
   }
@@ -41,107 +43,117 @@ export class MemoriesTab extends CharacterTab {
     return MemoriesTab.known(run).length > 0;
   }
 
+  static entries(run) {
+    return IDS.map((id) => (MemoriesTab.seen(id, run) ? { id } : {}));
+  }
+
+  get page() {
+    return JOURNAL_VIEW.memories;
+  }
+
+  onOpen({ state }) {
+    this.rows.clear();
+    this.chosen = MemoriesTab.known(state.game.run).at(-1) ?? null;
+    this.reading = false;
+    this.request = null;
+  }
+
   takeRequest() {
     const { request } = this;
     this.request = null;
     return request;
   }
 
-  rowRect(rect, index) {
-    const { text } = this.settings;
-    const { row, gap } = MEMORY_PAGE;
-    return { x: rect.x, y: rect.y + text.title + text.heading + MEMORY_PAGE.top + index * (row + gap), width: rect.width, height: row };
+  stageKey() {
+    return this.chosen;
   }
 
-  rowAt({ x, y }, rect) {
-    return IDS.find((_, index) => {
-      const row = this.rowRect(rect, index);
-      return x >= row.x && x <= row.x + row.width && y >= row.y && y <= row.y + row.height;
-    }) ?? null;
-  }
-
-  update(input, rect, { state, readOnly = false }) {
+  update(input, rect, { state }) {
     if (this.reading) {
-      if (input.wasPressed('Mouse0')) {
-        this.reading = false;
-        UiSounds.emit('pageTurn');
-      }
+      if (input.wasPressed('Mouse0') && TouchTargets.holding(rect, input.mouse)) this.putAway();
       return;
     }
-    const id = this.rowAt(input.mouse, rect);
-    this.hoveredId = id && MemoriesTab.seen(id, state.game.run) ? id : null;
-    this.shownId = this.hoveredId ?? this.shownId;
-    if (!this.hoveredId || !input.wasPressed('Mouse0')) return;
-    if (id === 'list') {
-      this.reading = true;
-      UiSounds.emit('pageTurn');
-    } else if (readOnly || state.canReplay) {
-      this.request = id;
-      UiSounds.emit('uiConfirm');
-    } else {
-      UiSounds.emit('uiFail');
-    }
+    this.chooseRow(this.rows.update(input, rect, MemoriesTab.entries(state.game.run)));
+  }
+
+  chooseRow(id) {
+    this.chosen = id ?? this.chosen;
+  }
+
+  putAway() {
+    this.reading = false;
+    UiSounds.emit('pageTurn');
+  }
+
+  open(id) {
+    this.reading = id === LIST;
+    this.request = this.reading ? null : id;
+    this.rows.clear();
+    UiSounds.emit(this.reading ? 'pageTurn' : 'uiConfirm');
   }
 
   isHovering() {
-    return this.hoveredId !== null || this.reading;
+    return this.rows.hovered !== null || this.reading;
   }
 
-  render(ctx, rect, { state, readOnly = false }) {
+  action({ state }) {
+    if (!this.chosen) return null;
+    const say = (entry, look = {}) => ({ label: this.pick(entry, state), ...look });
+    if (this.reading) return say(MEMORIES_TEXT.close, { quiet: true });
+    if (this.chosen === LIST) return say(MEMORIES_TEXT.read);
+    return state.canReplay ? say(MEMORIES_TEXT.play) : say(MEMORIES_TEXT.busy, { enabled: false });
+  }
+
+  act() {
+    if (this.reading) this.putAway();
+    else this.open(this.chosen);
+  }
+
+  render(ctx, rect, { state }) {
     const { run, tutorialProgress } = state.game;
-    const pick = (entry, values = {}) => TutorialText.pick(entry, tutorialProgress.simpleMode, values);
-    const count = IDS.filter((id) => MemoriesTab.seen(id, run)).length;
-    this.heading(ctx, rect, this.label, pick(MEMORIES_TEXT.subtitle, { count, max: IDS.length }));
+    this.heading(ctx, rect, this.label, this.pick(MEMORIES_TEXT.subtitle, state, { count: MemoriesTab.known(run).length, max: IDS.length }));
     if (this.reading) {
-      this.renderList(ctx, rect, tutorialProgress.simpleMode);
+      this.renderNotes(ctx, rect, tutorialProgress.simpleMode);
       return;
     }
-    IDS.forEach((id, index) => TouchTargets.add(this.rowRect(rect, index)));
-    IDS.forEach((id, index) => this.renderRow(ctx, this.rowRect(rect, index), id, MemoriesTab.seen(id, run), pick));
-    if (count === 0) return;
-    const { text } = this.settings;
-    const hint = readOnly || state.canReplay ? MEMORIES_TEXT.hint : MEMORIES_TEXT.busy;
-    this.text(ctx, pick(hint), rect.x + rect.width / 2, rect.y + rect.height - 2, { size: text.small, color: text.muted, align: 'center' });
+    this.rows.render(rect, MemoriesTab.entries(run), ({ id }, row) => this.renderRow(ctx, row, id, state));
   }
 
-  get hasAside() {
-    return true;
-  }
-
-  renderAside(ctx, rect, { state }) {
-    const { run, tutorialProgress } = state.game;
-    const id = this.shownId ?? MemoriesTab.known(run).at(-1);
-    const center = AsidePage.center(rect);
-    AsidePage.glow(ctx, center);
-    if (id) {
-      ctx.save();
-      ctx.translate(center.x, center.y);
-      ctx.scale(JOURNAL_ASIDE.memory.scale, JOURNAL_ASIDE.memory.scale);
-      MemoriesTab.icon(ctx, id, 0, 0);
-      ctx.restore();
-    }
-    AsidePage.caption(ctx, rect, { title: TutorialText.pick(id ? MEMORIES_TEXT.names[id] : MEMORIES_TEXT.unseen, tutorialProgress.simpleMode) });
-  }
-
-  renderRow(ctx, row, id, seen, pick) {
-    const { text } = this.settings;
-    const { icon, left, name, blank, wash } = MEMORY_PAGE;
-    ctx.save();
-    if (!seen) ctx.globalAlpha *= blank;
-    this.card(ctx, row.x, row.y, row.width, row.height);
-    if (seen && this.hoveredId === id) {
-      ctx.save();
-      ctx.globalAlpha *= wash;
-      ctx.fillStyle = text.accent;
-      ctx.beginPath();
-      ctx.roundRect(row.x, row.y, row.width, row.height, 8);
-      ctx.fill();
-      ctx.restore();
-    }
+  renderRow(ctx, row, id, state) {
+    const { icon, left, name, blank } = this.page;
+    const { words } = this;
     const middle = row.y + row.height / 2;
-    if (seen) MemoriesTab.icon(ctx, id, row.x + icon, middle);
-    this.text(ctx, pick(seen ? MEMORIES_TEXT.names[id] : MEMORIES_TEXT.unseen), row.x + (seen ? left : icon), middle + 1, { size: seen ? name : text.small, bold: seen, color: seen ? text.color : text.muted, baseline: 'middle' });
+    ctx.save();
+    if (!id) ctx.globalAlpha *= blank;
+    this.row(ctx, row, { chosen: Boolean(id) && id === this.chosen, hovered: Boolean(id) && id === this.rows.hovered });
+    if (id) MemoriesTab.icon(ctx, id, row.x + icon, middle);
+    this.text(ctx, this.pick(id ? MEMORIES_TEXT.names[id] : MEMORIES_TEXT.unseen, state), row.x + left, middle + 1, { size: id ? name : words.small, bold: Boolean(id), color: id ? words.color : words.muted, baseline: 'middle' });
     ctx.restore();
+  }
+
+  renderNotes(ctx, rect, simple) {
+    const { note } = this.page;
+    TouchTargets.add(rect);
+    PAGE_NOTES.reduce((y, entry, index) => {
+      PageNote.draw(ctx, this.parchment, entry, rect.x + (index % 2 ? rect.width - note.width : 0), y, note.width, simple, note);
+      return y + PageNote.height(ctx, entry, note.width, simple, note) + note.gap;
+    }, rect.y + this.page.list.top);
+  }
+
+  renderStage(ctx, place, { state }, time) {
+    const { scale, glow, opacity, sway } = this.page.stage;
+    const { y } = JournalStage.look;
+    const { chosen } = this;
+    JournalStage.ground(ctx, place.x);
+    if (chosen) {
+      GlowDisc.render(ctx, place.x, y, glow, FRIENDS.includes(chosen) ? FriendRenderer.light(chosen) : MEMORY_PAGE.colors.light, opacity);
+      ctx.save();
+      ctx.translate(place.x, y + JournalStage.sway(time, sway));
+      ctx.scale(scale, scale);
+      MemoriesTab.icon(ctx, chosen, 0, 0);
+      ctx.restore();
+    }
+    JournalStage.caption(ctx, place, { title: this.pick(chosen ? MEMORIES_TEXT.names[chosen] : MEMORIES_TEXT.unseen, state) });
   }
 
   static icon(ctx, id, x, y) {
@@ -160,7 +172,7 @@ export class MemoriesTab extends CharacterTab {
       ctx.quadraticCurveTo(-13, 0, 0, -15);
       ctx.fill();
       ctx.stroke();
-    } else if (id === 'list') {
+    } else if (id === LIST) {
       ctx.beginPath();
       ctx.rect(-10, -14, 20, 28);
       ctx.fill();
@@ -186,16 +198,5 @@ export class MemoriesTab extends CharacterTab {
       ctx.fill();
     }
     ctx.restore();
-  }
-
-  renderList(ctx, rect, simple) {
-    const { text } = this.settings;
-    const { noteWidth, noteGap, top } = MEMORY_PAGE;
-    let y = rect.y + text.title + text.heading + top;
-    PAGE_NOTES.forEach((note, index) => {
-      const x = rect.x + (index % 2 ? rect.width - noteWidth : 0);
-      PageNote.draw(ctx, this.parchment, note, x, y, noteWidth, simple);
-      y += PageNote.height(ctx, note, noteWidth, simple) + noteGap;
-    });
   }
 }

@@ -8,6 +8,7 @@ import { SOUNDS } from '../data/sounds.js';
 import { QUESTS } from '../data/quests.js';
 import { StoryText } from '../quests/StoryText.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
+import { QuestList } from '../ui/character/QuestList.js';
 import { QuestsTab } from '../ui/character/QuestsTab.js';
 
 const giver = (state, id) => state.settlements.residents.find((entry) => entry.id === QUESTS[id].giver);
@@ -91,12 +92,11 @@ test('the Quests page shows the story on top and tracks its quest', () => {
   quests.accept('pages', false);
   quests.accept('bait', false);
   const tab = new QuestsTab({ id: 'quests', label: 'Quests' });
-  const rect = { x: 700, y: 60, width: 462, height: 532 };
-  const story = tab.buttons(rect, quests.find('pages'), quests, false).track;
-  const first = tab.buttons(rect, quests.find('apples'), quests, false).track;
-  const second = tab.buttons(rect, quests.find('bait'), quests, false).track;
-  assert.ok(story.y < first.y && first.y < second.y);
-  tab.update({ mouse: { x: story.x + 5, y: story.y + 5 }, wasPressed: (code) => (code === 'Mouse0' ? 0 : null) }, rect, { state });
+  const context = { state };
+  tab.onOpen(context);
+  assert.deepEqual(QuestList.entries(game.run).map(({ id }) => id).slice(0, 3), ['pages', 'apples', 'bait']);
+  tab.part.choose('pages');
+  tab.act(context);
   assert.equal(quests.tracked, 'pages');
   press(game, 'KeyI');
 });

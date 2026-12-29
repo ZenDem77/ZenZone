@@ -269,8 +269,8 @@ export const GUIDE_MOMENTS = [
         target: 'journalButton',
         title: { standard: 'Something to use', simple: 'You can use this' },
         text: {
-          standard: 'You found an item you can use. Everything you carry is on the Inventory page of your Journal: press {journalKey} or click this button, then click the item to see what it does.',
-          simple: 'You found an item. Press {journalKey} or click this button, then click the item to use it.',
+          standard: 'You found an item you can use. Everything you carry is on the Inventory page of your Journal: press {journalKey} or click this button, choose the item to see what it does, then press Use.',
+          simple: 'You found an item. Press {journalKey} or click this button. Choose the item, then press Use.',
         },
       },
     ],

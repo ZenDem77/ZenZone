@@ -1,5 +1,5 @@
 import { CONFIG } from '../../data/config.js';
-import { MENU_TEXT, SAVE_TEXT } from '../../data/menuText.js';
+import { SAVE_TEXT } from '../../data/menuText.js';
 import { SaveSystem } from '../../systems/SaveSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
@@ -8,6 +8,8 @@ import { Enlarged } from '../Enlarged.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
+import { CloseButton } from '../character/CloseButton.js';
+import { MenuLayout } from '../menu/MenuLayout.js';
 import { SaveLabel } from './SaveLabel.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 
@@ -15,10 +17,12 @@ export class DeletedPanel {
   constructor() {
     this.active = false;
     this.entries = [];
-    const { width, height, padding, button, close, row } = this.settings;
+    const { width, height, padding, button, row } = this.settings;
     this.x = (CONFIG.canvas.width - width) / 2;
     this.y = (CONFIG.canvas.height - height) / 2;
-    this.closeButton = new Button({ x: this.x + (width - close.width) / 2, y: this.y + height - padding - close.height, width: close.width, height: close.height, label: '', fontSize: button.fontSize, sound: 'uiClose' });
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
+    this.closeButton.sound = 'uiClose';
+    Object.assign(this.closeButton, MenuLayout.corner({ x: this.x, y: this.y, width }));
     this.restoreButtons = Array.from({ length: CONFIG.save.deletedLimit }, (_, index) => new Button({
       x: this.x + width - padding - button.width,
       y: this.y + row.y + index * row.height - button.height / 2,
@@ -108,7 +112,6 @@ export class DeletedPanel {
       restore.label = pick(restore.enabled ? SAVE_TEXT.restore : SAVE_TEXT.noRoom);
       restore.render(ctx, mouse);
     });
-    this.closeButton.label = pick(MENU_TEXT.done);
     this.closeButton.render(ctx, mouse);
     ctx.restore();
   }

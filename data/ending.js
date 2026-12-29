@@ -13,7 +13,6 @@ export const REMATCH_SCENES = [
 ];
 
 export const ENDING_TEXT = {
-  watch: { standard: 'Watch the ending', simple: 'Watch the ending' },
   loading: { standard: 'Remembering the way out', simple: 'Loading the ending' },
   won: { standard: '{bossName} let you go. Two walked out.', simple: 'You and Snow walked out together!' },
 };

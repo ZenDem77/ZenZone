@@ -29,10 +29,6 @@ export class CharacterTab {
 
   onOpen() {}
 
-  takeReveal() {
-    return null;
-  }
-
   update() {}
 
   isHovering() {
@@ -54,16 +50,6 @@ export class CharacterTab {
     ctx.font = `${bold ? 'bold ' : ''}${size}px ${this.font}`;
     return ctx.measureText(String(value)).width;
   }
-
-  get hasAside() {
-    return false;
-  }
-
-  get besides() {
-    return this.hasAside && this.wide === true;
-  }
-
-  renderAside() {}
 
   button({ x, y, width, height = this.buttonLook.height, label, enabled = true, fontSize = this.buttonLook.fontSize, sound, quiet = false }) {
     return new Button({ x, y, width, height, label, enabled, fontSize, style: this.buttonLook.style ?? null, font: this.font, sound, quiet });

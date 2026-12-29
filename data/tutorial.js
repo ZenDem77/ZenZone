@@ -4,8 +4,6 @@ export const TUTORIAL_GROUPS = [
   { id: 'world', title: { standard: 'World', simple: 'The world' }, lessons: ['levels', 'map', 'boss', 'saving', 'beyond'] },
 ];
 
-export const TUTORIAL_BASICS = ['moving', 'attacking', 'heavy', 'dash'];
-
 export const TUTORIAL_LESSONS = [
   {
     id: 'moving',
@@ -751,17 +749,18 @@ export const TUTORIAL_KEY_CODES = {
 
 export const TUTORIAL_UI = {
   hubTitle: { standard: 'Tutorial', simple: 'Tutorial' },
-  hubSubtitle: { standard: 'Pick any lesson. Nothing is locked.', simple: 'Pick a lesson.' },
+  hubSubtitle: { standard: 'Pick any lesson', simple: 'Pick a lesson' },
   startHere: { standard: 'Start here', simple: 'Start here' },
   comingSoon: { standard: 'Coming soon', simple: 'Coming soon' },
   glossary: { standard: 'Glossary', simple: 'Word list' },
-  glossaryTitle: { standard: 'Glossary', simple: 'Word list' },
-  glossarySubtitle: { standard: 'Pick a word to see what it means. Violet words link to other words.', simple: 'Pick a word to learn it.' },
+  glossaryNote: { standard: 'Violet words lead to other words.', simple: 'Violet words can be picked too.' },
   trackLabel: { standard: '{name}: green levels are checkpoints', simple: '{name}: green means checkpoint' },
   simpleMode: { standard: 'Simple Mode', simple: 'Simple Mode' },
-  classLabel: { standard: 'Class', simple: 'Class' },
   back: { standard: 'Back', simple: 'Back' },
-  resume: { standard: 'Resume', simple: 'Resume' },
+  start: { standard: 'Start the lesson', simple: 'Start' },
+  again: { standard: 'Play it again', simple: 'Play again' },
+  nextUp: { standard: 'Next up', simple: 'Next' },
+  finished: { standard: '{count} of {max} done', simple: '{count} of {max} done' },
   next: { standard: 'Next', simple: 'Next' },
   ready: { standard: 'Ready', simple: 'Ready' },
   readyHint: { standard: 'Read the text, then press Ready or Enter to start.', simple: 'Press Ready to start.', touch: { standard: 'Tap Ready to start', simple: 'Tap Ready to start' } },

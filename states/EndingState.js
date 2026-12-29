@@ -10,14 +10,12 @@ export class EndingState extends State {
   constructor(game) {
     super(game);
     this.director = null;
-    this.slot = null;
     this.run = null;
     this.morning = new MorningSet();
   }
 
-  enter({ slot = null, run }) {
+  enter({ run }) {
     const { audio, tutorialProgress } = this.game;
-    this.slot = slot;
     this.run = run;
     this.director = new EndingDirector(new EndingStage({
       classId: run.classId,
@@ -65,11 +63,7 @@ export class EndingState extends State {
   }
 
   leave() {
-    if (this.slot === null) {
-      this.game.closeMemory();
-      return;
-    }
-    this.game.changeState('SaveDetail', { slot: this.slot });
+    this.game.closeMemory();
   }
 
   exit() {

@@ -103,7 +103,7 @@ One path, with the levels and costs of every class.
 - **Its own body language.** Feet, hands, cloth and weapon move together, with their own idle, walk, attack, charge and rest. The outline must be recognizable as a black shape.
 - **Colors:** never red or gold as the main color, because those are warnings, and no body color another class has.
 - **Four looks,** each clearly richer than the last. Size, reach and hit area never change.
-- Class Select shows the full look from the start. Check that the weapon fits the card (`classCard.art.long` in `data/config.js`).
+- Class Select shows the full look from the start. Check that the weapon stays on the screen and clear of the list and the panel (`MENU_FIGURE.long` in `data/menuScreens.js`).
 
 ## 7. Animation
 

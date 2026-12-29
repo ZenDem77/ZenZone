@@ -3,12 +3,14 @@ import { TouchTargets } from '../../systems/TouchTargets.js';
 import { SAVE_TEXT } from '../../data/menuText.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
+import { SAVE_BOOK_VIEW } from '../../data/menuScreens.js';
 import { Button } from '../Button.js';
 import { Enlarged } from '../Enlarged.js';
 import { PlaqueRenderer } from '../PlaqueRenderer.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
+import { DangerButton } from '../menu/DangerButton.js';
 import { SaveLabel } from './SaveLabel.js';
 
 export class DeletePrompt {
@@ -20,10 +22,10 @@ export class DeletePrompt {
     this.x = (CONFIG.canvas.width - width) / 2;
     this.y = (CONFIG.canvas.height - height) / 2;
     const y = this.y + height - padding - button.height;
-    const make = (x, size, options) => new Button({ x, y, width: size, height: button.height, label: '', fontSize: button.fontSize, ...options });
-    this.holdButton = make(this.x + padding, button.hold, { quiet: true, sound: 'uiWarn' });
+    const make = (Kind, x, size, options) => new Kind({ x, y, width: size, height: button.height, label: '', fontSize: button.fontSize, ...options });
+    this.holdButton = make(DangerButton, this.x + padding, button.hold, { sound: 'uiWarn' });
     this.holdButton.touch = { hold: true };
-    this.keepButton = make(this.x + width - padding - button.keep, button.keep, { sound: 'uiBack' });
+    this.keepButton = make(Button, this.x + width - padding - button.keep, button.keep, { sound: 'uiBack' });
   }
 
   get settings() {
@@ -105,7 +107,7 @@ export class DeletePrompt {
       ctx.beginPath();
       ctx.rect(x, y, width * this.progress, height);
       ctx.clip();
-      PlaqueRenderer.render(ctx, this.holdButton, { fill: theme.danger, trim: theme.buttonTrim, ink: theme.ink, lit: false, enabled: true });
+      PlaqueRenderer.render(ctx, this.holdButton, { fill: SAVE_BOOK_VIEW.danger.held, trim: theme.buttonTrim, ink: theme.ink, lit: false, enabled: true });
       ctx.restore();
     }
     ctx.fillStyle = theme.buttonText;

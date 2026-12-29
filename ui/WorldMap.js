@@ -18,15 +18,17 @@ import { TOUCH } from '../data/touch.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 import { ScreenFit } from '../systems/ScreenFit.js';
+import { CloseButton } from './character/CloseButton.js';
+import { MenuLayout } from './menu/MenuLayout.js';
 
 export class WorldMap {
   constructor() {
-    const { panel, close } = this.settings;
+    const { panel } = this.settings;
     this.active = false;
     this.selected = null;
     this.drag = null;
     this.age = 0;
-    this.closeButton = new Button({ x: ScreenFit.right - close.margin - close.size, y: close.margin, width: close.size, height: close.size, label: '×', fontSize: close.fontSize, quiet: true, sound: null });
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
     this.actionButton = new Button({ x: ScreenFit.right - panel.right - panel.width + panel.padding, y: 0, width: panel.width - panel.padding * 2, height: panel.button, label: '', fontSize: panel.buttonFont, sound: null });
   }
 
@@ -42,6 +44,7 @@ export class WorldMap {
     const { zoom } = this.settings;
     this.view = view;
     this.active = true;
+    Object.assign(this.closeButton, MenuLayout.close);
     this.age = 0;
     this.selected = null;
     this.drag = null;
@@ -293,6 +296,11 @@ export class WorldMap {
 
   renderHeader(ctx) {
     const { header } = this.settings;
+    const wide = [[this.view.title, header.size], [this.view.subtitle, header.small]].map(([text, size]) => {
+      ctx.font = TextFit.font(size, { bold: true });
+      return ctx.measureText(text).width;
+    });
+    this.card(ctx, ScreenFit.edge + header.x - header.padding, header.y - header.rise, Math.max(...wide) + header.padding * 2, header.rise + header.gap + header.drop);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     OutlinedText.render(ctx, this.view.title, ScreenFit.edge + header.x, header.y, header.size);

@@ -12,6 +12,7 @@ export const REAPER_CLASS = {
   group: 'advanced',
   color: REAPER_CLASS_COLOR,
   weapon: 'Scythe',
+  swingSound: 'scytheSwing',
   range: 'Short',
   ownGuide: true,
   talks: true,

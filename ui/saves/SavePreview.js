@@ -22,6 +22,6 @@ export class SavePreview {
   }
 
   context(mouse) {
-    return { player: this.player, state: this.state, mouse, save: this, readOnly: true };
+    return { player: this.player, state: this.state, mouse, save: this };
   }
 }

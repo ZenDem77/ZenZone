@@ -54,13 +54,16 @@ const visit = (simple) => {
   const { hub } = game.currentState;
   for (let index = 0; index < CLASSES.length + 1; index++) {
     look(game, 0.2);
-    Object.assign(game.input.mouse, { x: hub.classButton.x + hub.classButton.width / 2, y: hub.classButton.y + hub.classButton.height / 2 });
+    const [, next] = hub.classArrows;
+    Object.assign(game.input.mouse, { x: next.x + next.width / 2, y: next.y + next.height / 2 });
     press(game, 'Mouse0');
     look(game, 0.2);
     game.input.mouse.buttons.clear();
   }
-  hub.page = 'glossary';
-  look(game);
+  for (const { definition } of hub.pages) {
+    hub.showPage(definition.id);
+    look(game);
+  }
   return { words: [...words], hub };
 };
 
@@ -84,13 +87,14 @@ test('the card has everything the other cards have', () => {
 test('the lessons in the menu never offer the class and never name it', () => {
   const { game } = recorded();
   const hub = new TutorialHub(game.tutorialProgress);
-  const { x, y, width, height } = hub.classButton;
+  hub.open();
+  const { x, y, width, height } = hub.classArrows[1];
   const offered = new Set();
   for (let index = 0; index < CLASSES.length * 2; index++) {
     offered.add(hub.classId);
     Object.assign(game.input.mouse, { x: x + width / 2, y: y + height / 2 });
     game.input.pressed.push({ code: 'Mouse0', time: 0 });
-    hub.handleInput(game.input);
+    hub.update(1 / 60, game.input);
     game.input.endTick();
   }
   assert.deepEqual([...offered].sort(), CLASSES.filter(({ ownGuide }) => !ownGuide).map(({ id }) => id).sort());

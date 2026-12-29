@@ -38,19 +38,19 @@ export class PageNote {
     ctx.restore();
   }
 
-  static height(ctx, note, width, simple) {
-    const { padding, size, lineHeight } = PAGE_NOTE;
+  static height(ctx, note, width, simple, { padding, size, lineHeight } = PAGE_NOTE) {
     ctx.font = TextFit.font(size, { family: CONFIG.characterScreen.font });
     const rows = TextFit.lines(ctx, TutorialText.pick(note.text, simple), width - padding * 2).length;
     return padding * 2 + (rows + (note.reply ? 2 : 0)) * lineHeight;
   }
 
-  static draw(ctx, parchment, note, x, y, width, simple) {
-    const { padding, size, lineHeight, ink, small } = PAGE_NOTE;
+  static draw(ctx, parchment, note, x, y, width, simple, look = PAGE_NOTE) {
+    const { padding, size, lineHeight } = look;
+    const { ink, small } = PAGE_NOTE;
     const family = CONFIG.characterScreen.font;
     const pick = (entry) => TutorialText.pick(entry, simple);
     ctx.save();
-    parchment.render(ctx, x, y, width, PageNote.height(ctx, note, width, simple));
+    parchment.render(ctx, x, y, width, PageNote.height(ctx, note, width, simple, look));
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = TextFit.font(size, { family });

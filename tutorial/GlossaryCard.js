@@ -103,7 +103,7 @@ export class GlossaryCard {
     this.closeRect = { x, y, radius: size / 2 };
     ctx.beginPath();
     ctx.arc(x, y, size / 2, 0, Math.PI * 2);
-    ctx.fillStyle = theme.button;
+    ctx.fillStyle = theme.danger;
     ctx.fill();
     ctx.strokeStyle = theme.buttonText;
     ctx.lineWidth = 2.5;

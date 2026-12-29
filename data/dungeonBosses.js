@@ -178,5 +178,5 @@ export const BOSS_PANEL = {
   gap: 7,
   bar: { height: 7, back: '#17121f', color: '#ffe08a', full: '#ffffff', flash: 0.3 },
   notch: { width: 3, color: '#17121f' },
-  title: { size: 13 },
+  title: { size: 16 },
 };

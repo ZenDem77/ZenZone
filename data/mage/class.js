@@ -11,6 +11,7 @@ export const MAGE_CLASS = {
   group: 'beginner',
   color: MAGE_COLOR,
   weapon: 'Book',
+  swingSound: 'mageBolt',
   range: 'Medium',
   spaceSkill: { name: 'Blink', description: 'Heavy ready on success' },
   focus: {

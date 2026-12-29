@@ -72,7 +72,7 @@ export class StatsTab extends PanelTab {
   }
 
   renderTile(ctx, rect, stat, player) {
-    const { bar, padding, labelY, valueY, value, chosen, chosenLine, wash } = this.tile;
+    const { bar, padding, labelY, valueY, value, chosen, chosenLine, wash, beside } = this.tile;
     const text = this.words;
     const active = stat.key === this.chosen;
     TouchTargets.add(rect);
@@ -85,8 +85,12 @@ export class StatsTab extends PanelTab {
     ctx.fill();
     ctx.restore();
     const left = rect.x + padding + bar;
-    this.text(ctx, stat.label, left, rect.y + labelY, { size: text.small, color: text.muted });
-    this.text(ctx, StatSystem.format(stat.key, StatSystem.breakdown(player, stat.key).total), left, rect.y + valueY, { size: value, bold: true });
+    const right = rect.x + rect.width - padding;
+    ctx.fillStyle = text.muted;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    TextFit.fillLine(ctx, stat.label, left, rect.y + labelY, rect.x + rect.width - left, text.small, { family: this.font });
+    this.text(ctx, StatSystem.format(stat.key, StatSystem.breakdown(player, stat.key).total), beside ? right : left, rect.y + valueY, { size: value, bold: true, align: beside ? 'right' : 'left' });
   }
 
   renderDetail(ctx, rect, stat, player, state) {

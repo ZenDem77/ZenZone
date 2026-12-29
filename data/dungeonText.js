@@ -39,7 +39,8 @@ export const DUNGEON_TEXT = {
   pick: {
     title: { standard: 'Choose a blessing', simple: 'Pick one' },
     subtitle: { standard: 'It lasts until you leave the dungeon', simple: 'Keep it until you leave' },
-    keys: { standard: 'Click a card or press 1, 2 or 3', simple: 'Click a card' },
+    choose: { standard: 'Choose a card first', simple: 'Pick a card' },
+    take: { standard: 'Take {name}', simple: 'Take it' },
     held: { standard: 'Held {held} of {max}', simple: 'You have {held}' },
     fresh: { standard: 'New', simple: 'New' },
   },

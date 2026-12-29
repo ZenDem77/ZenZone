@@ -126,15 +126,5 @@ export const NIGHT = {
 
 export const MEMORY_PAGE = {
   seed: 417,
-  top: 4,
-  row: 56,
-  gap: 9,
-  icon: 30,
-  left: 62,
-  name: 19,
-  blank: 0.5,
-  wash: 0.14,
-  noteWidth: 330,
-  noteGap: 12,
   colors: { ink: '#4a3a2a', paper: '#fbf3dc', light: '#dcefff' },
 };

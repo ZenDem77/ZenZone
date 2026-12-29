@@ -17,8 +17,8 @@ export class BlessingPicker {
   static TOSS = 'toss';
 
   constructor() {
-    const { width, height, y, fontSize } = FATE_TOSS.button;
-    this.button = new Button({ x: (CONFIG.canvas.width - width) / 2, y, width, height, label: '', fontSize, quiet: true, sound: null });
+    this.tossButton = new Button({ x: 0, y: 0, width: 0, height: 0, label: '', quiet: true, sound: null });
+    this.takeButton = new Button({ x: 0, y: 0, width: 0, height: 0, label: '', enabled: false, sound: null });
     this.close();
   }
 
@@ -26,7 +26,31 @@ export class BlessingPicker {
     return Enlarged.of('blessings');
   }
 
+  get shownButtons() {
+    return this.coins > 0 ? [this.tossButton, this.takeButton] : [this.takeButton];
+  }
+
+  get chosen() {
+    return this.offers[this.index] ?? null;
+  }
+
+  placeButtons() {
+    const { y, width, height, gap, fontSize } = BLESSING_VIEW.take;
+    const { button } = FATE_TOSS;
+    const across = this.coins > 0 ? button.width + gap + width : width;
+    const left = (CONFIG.canvas.width - across) / 2;
+    Object.assign(this.tossButton, { x: left, y, width: button.width, height, fontSize: button.fontSize });
+    Object.assign(this.takeButton, { x: left + across - width, y, width, height, fontSize, enabled: this.chosen !== null });
+  }
+
+  choose(index) {
+    if (index === this.index || !this.offers[index]) return;
+    this.index = index;
+    UiSounds.emit('uiTick');
+  }
+
   toss(offers) {
+    this.index = null;
     this.coins = 0;
     this.tossing = { age: 0, next: offers, swapped: false };
   }
@@ -34,7 +58,7 @@ export class BlessingPicker {
   isHovering(mouse) {
     if (this.tossing) return false;
     const point = this.big.toPage(mouse);
-    return this.indexAt(point) >= 0 || (this.coins > 0 && this.button.contains(point));
+    return this.indexAt(point) >= 0 || this.shownButtons.some((button) => button.isHovered(point));
   }
 
   updateToss(realDt) {
@@ -50,6 +74,7 @@ export class BlessingPicker {
 
   open(offers, blessings, coins = 0) {
     this.coins = coins;
+    this.index = null;
     this.tossing = null;
     this.cardAge = 0;
     this.offers = offers;
@@ -60,6 +85,7 @@ export class BlessingPicker {
 
   close() {
     this.offers = [];
+    this.index = null;
     this.blessings = null;
     this.active = false;
     this.age = 0;
@@ -90,12 +116,25 @@ export class BlessingPicker {
       return null;
     }
     if (this.cardAge < BLESSING_VIEW.grace) return null;
-    if (this.coins > 0 && (input.wasPressed(FATE_TOSS.key) || this.button.isClicked(input))) return BlessingPicker.TOSS;
+    this.placeButtons();
+    if (this.coins > 0 && (input.wasPressed(FATE_TOSS.key) || this.tossButton.isClicked(input))) return BlessingPicker.TOSS;
     const byKey = BLESSING_VIEW.keys.findIndex((key) => input.wasPressed(key));
-    const index = byKey >= 0 ? byKey : input.wasPressed('Mouse0') ? this.indexAt(input.mouse) : -1;
-    const chosen = this.offers[index] ?? null;
-    if (chosen) this.active = false;
-    return chosen;
+    if (this.confirms(input, byKey)) return this.take();
+    this.choose(byKey >= 0 ? byKey : input.wasPressed('Mouse0') ? this.indexAt(input.mouse) : -1);
+    return null;
+  }
+
+  confirms(input, byKey) {
+    if (this.takeButton.isClicked(input)) {
+      if (!this.chosen) UiSounds.emit('uiFail');
+      return this.chosen !== null;
+    }
+    return this.chosen !== null && (input.wasPressed('Enter') !== null || byKey === this.index);
+  }
+
+  take() {
+    this.active = false;
+    return this.chosen;
   }
 
   render(ctx, mouse, simple) {
@@ -103,7 +142,7 @@ export class BlessingPicker {
   }
 
   renderOffers(ctx, mouse, simple) {
-    const { dim, dimOpacity, fadeIn, titleY, titleSize, subtitleSize, hintY, stagger, rise } = BLESSING_VIEW;
+    const { dim, dimOpacity, fadeIn, titleY, titleSize, subtitleSize, stagger, rise, card } = BLESSING_VIEW;
     const { width, height } = CONFIG.canvas;
     const pick = (entry) => TutorialText.pick(entry, simple);
     ctx.save();
@@ -115,7 +154,6 @@ export class BlessingPicker {
     ctx.textBaseline = 'middle';
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.title), width / 2, titleY, titleSize);
     OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.subtitle), width / 2, titleY + titleSize, subtitleSize);
-    OutlinedText.render(ctx, pick(DUNGEON_TEXT.pick.keys), width / 2, hintY, subtitleSize);
     TouchTargets.clear();
     this.offers.forEach((_, index) => TouchTargets.add(this.cardRect(index)));
     const hovered = this.tossing ? -1 : this.indexAt(mouse);
@@ -125,39 +163,67 @@ export class BlessingPicker {
       const gone = this.tossing && !this.tossing.swapped ? Math.min(1, this.tossing.age / FATE_TOSS.leave) : 0;
       ctx.save();
       ctx.globalAlpha = shown * (1 - gone);
-      ctx.translate(0, -rise * gone + rise * (1 - shown) ** 2 - (hovered === index ? 8 : 0));
-      this.renderCard(ctx, id, this.cardRect(index), hovered === index, simple);
+      ctx.translate(0, -rise * gone + rise * (1 - shown) ** 2 - (index === this.index ? card.chosen.lift : hovered === index ? 6 : 0));
+      this.renderCard(ctx, id, this.cardRect(index), { hovered: hovered === index, chosen: index === this.index }, simple);
       ctx.restore();
     });
     this.renderCoin(ctx);
-    if (this.coins > 0) {
-      this.button.label = TutorialText.pick(ITEM_TEXT.toss, simple, { tossKey: FATE_TOSS.key.replace('Key', ''), count: this.coins });
-      this.button.render(ctx, mouse);
-    }
+    if (!this.tossing) this.renderButtons(ctx, mouse, simple);
+    ctx.restore();
+  }
+
+  renderButtons(ctx, mouse, simple) {
+    const { choose, take } = DUNGEON_TEXT.pick;
+    this.placeButtons();
+    this.tossButton.label = TutorialText.pick(ITEM_TEXT.toss, simple, { tossKey: FATE_TOSS.key.replace('Key', ''), count: this.coins });
+    this.takeButton.label = this.chosen ? TutorialText.pick(take, simple, { name: TutorialText.pick(BLESSINGS[this.chosen].name, simple) }) : TutorialText.pick(choose, simple);
+    this.shownButtons.forEach((button) => button.render(ctx, mouse));
+  }
+
+  renderMark(ctx, { x, y, width }) {
+    const { edge, mark } = BLESSING_VIEW.card.chosen;
+    const { radius, inset, line, fill } = mark;
+    ctx.save();
+    ctx.translate(x + width - inset, y + inset);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = line * 0.7;
+    ctx.stroke();
+    ctx.lineWidth = line;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.42, 0);
+    ctx.lineTo(-radius * 0.1, radius * 0.34);
+    ctx.lineTo(radius * 0.46, -radius * 0.34);
+    ctx.stroke();
     ctx.restore();
   }
 
   renderCoin(ctx) {
     if (!this.tossing) return;
-    const { duration, height, spins, radius, button } = FATE_TOSS;
+    const { duration, height, spins, radius } = FATE_TOSS;
     const share = this.tossing.age / duration;
     const fade = Math.min(1, (1 - share) * 5);
     ctx.save();
     ctx.globalAlpha = Math.max(0, fade);
-    ctx.translate(CONFIG.canvas.width / 2, button.y - Math.sin(Math.min(1, share / 0.76) * Math.PI) * height);
+    ctx.translate(CONFIG.canvas.width / 2, BLESSING_VIEW.take.y - Math.sin(Math.min(1, share / 0.76) * Math.PI) * height);
     ctx.scale(1, Math.max(0.12, Math.abs(Math.cos(share * spins * Math.PI))));
     ItemIcon.draw(ctx, FATE_COIN, 0, 0, radius);
     ctx.restore();
   }
 
-  renderCard(ctx, id, { x, y, width, height }, hovered, simple) {
+  renderCard(ctx, id, { x, y, width, height }, { hovered, chosen }, simple) {
     const { card } = BLESSING_VIEW;
     const { glyph, name, text, max } = BLESSINGS[id];
     const held = this.blessings.count(id);
     const middle = x + width / 2;
-    ctx.fillStyle = hovered ? card.hover : card.fill;
-    ctx.strokeStyle = hovered ? card.edgeHover : card.edge;
-    ctx.lineWidth = card.edgeWidth;
+    ctx.fillStyle = hovered || chosen ? card.hover : card.fill;
+    ctx.strokeStyle = chosen ? card.chosen.edge : hovered ? card.edgeHover : card.edge;
+    ctx.lineWidth = chosen ? card.chosen.width : card.edgeWidth;
     ctx.beginPath();
     ctx.roundRect(x, y, width, height, card.radius);
     ctx.fill();
@@ -182,5 +248,6 @@ export class BlessingPicker {
     ctx.fillStyle = card.muted;
     const footer = held > 0 ? DUNGEON_TEXT.pick.held : DUNGEON_TEXT.pick.fresh;
     TextFit.fillLine(ctx, TutorialText.pick(footer, simple, { held, max }), middle, y + card.footerY, inner, card.footer, { bold: true });
+    if (chosen) this.renderMark(ctx, { x, y, width });
   }
 }

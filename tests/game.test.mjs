@@ -7,6 +7,7 @@ import { Boss } from '../entities/Boss.js';
 import { BossFocusSystem } from '../systems/BossFocusSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { GlossaryPage } from '../tutorial/GlossaryPage.js';
+import { MenuLayout } from '../ui/menu/MenuLayout.js';
 
 const { legacyKey, slotKeyPrefix } = CONFIG.save;
 
@@ -130,8 +131,9 @@ test('a damaged saved moment still loads', () => {
 });
 
 test('every glossary word stays above the hub buttons', () => {
-  const bottom = Math.max(...new GlossaryPage({ words: new Set(['batak']) }).chips.map((chip) => chip.y + chip.height));
-  assert.ok(bottom < CONFIG.tutorial.hub.buttons.y);
+  const page = new GlossaryPage({ words: new Set(['batak']) });
+  const bottom = Math.max(...page.chips(MenuLayout.between(0)).map(({ y, height }) => y + height));
+  assert.ok(bottom < MenuLayout.action.y);
 });
 
 test('the mouse wheel does not carry over between updates', () => {

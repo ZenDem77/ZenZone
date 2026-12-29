@@ -1,5 +1,4 @@
 export const CHARACTER_TEXT = {
-  hero: { standard: 'You', simple: 'You' },
   level: { standard: 'Lv {level} / {cap} · {difficulty}', simple: 'Lv {level} / {cap} · {difficulty}' },
   stats: {
     base: { standard: 'Base', simple: 'Start value' },

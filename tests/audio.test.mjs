@@ -7,6 +7,7 @@ import path from 'node:path';
 import { newRun, press, run } from './helpers/headless.mjs';
 import { FakeAudioContext } from './helpers/fakeAudio.mjs';
 import { CONFIG } from '../data/config.js';
+import { JOURNAL_VIEW } from '../data/journalView.js';
 import { SOUNDS, LOOPS, AMBIENCE, ATTACK_SUFFIX, SKILL_READY_SOUNDS, WINDUP_SOUNDS } from '../data/sounds.js';
 import { DEEP } from '../data/kiyo/deep.js';
 import { KIYO_LAKE } from '../data/kiyo/lake.js';
@@ -52,7 +53,7 @@ const usedNames = () => {
   for (const match of source.matchAll(/UiSounds\.result\([^\n]*'(\w+)'\)/g)) names.add(match[1]);
   for (const match of source.matchAll(/\bsound: '(\w+)'/g)) names.add(match[1]);
   for (const match of source.matchAll(/createButton\('[^']+', \d, '(\w+)'\)|make\('(\w+)'\)/g)) names.add(match[1] ?? match[2]);
-  Object.values(CONFIG.guide.sounds).forEach((name) => names.add(name));
+  [...Object.values(CONFIG.guide.sounds), ...Object.values(JOURNAL_VIEW.sounds)].forEach((name) => names.add(name));
   Object.values(ITEMS).forEach((item) => names.add(item.sound));
   Object.values(CONFIG.water.interaction.splashes).forEach((entry) => names.add(entry.sound));
   Object.values(CONFIG.deathEffects.sounds).forEach((name) => names.add(name));
@@ -273,8 +274,8 @@ const restsOnPages = ({ key, screenOf, rectOf }) => {
     return heard.length;
   };
   const rest = (index) => {
-    const ribbon = rectOf(screen, index);
-    Object.assign(game.input.mouse, { x: ribbon.x + ribbon.width / 2, y: ribbon.y + ribbon.height / 2 });
+    const { x, y, width, height } = rectOf(screen, index);
+    Object.assign(game.input.mouse, { x: x + width / 2, y: y + height / 2 });
   };
   frames(6);
   const other = (screen.activeIndex + 1) % screen.tabs.length;
@@ -284,9 +285,9 @@ const restsOnPages = ({ key, screenOf, rectOf }) => {
   assert.equal(frames(60), 0);
 };
 
-test('resting on a page of the character screen or a ribbon of the Journal ticks once, even when frames outnumber game updates', () => {
+test('resting on a page of the character screen or of the Journal ticks once, even when frames outnumber game updates', () => {
   restsOnPages({ key: 'KeyC', screenOf: ({ characterScreen }) => characterScreen, rectOf: (screen, index) => screen.tabRect(index) });
-  restsOnPages({ key: 'KeyB', screenOf: ({ journal }) => journal, rectOf: (screen, index) => screen.ribbonRect(index) });
+  restsOnPages({ key: 'KeyB', screenOf: ({ journal }) => journal, rectOf: (screen, index) => screen.tabRect(index) });
 });
 
 test('buttons hover once, press when enabled, and fail when disabled', () => {

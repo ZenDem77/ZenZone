@@ -14,7 +14,6 @@ export const CHARACTER_TABS = [
   {
     id: 'stats',
     label: 'Stats',
-    ribbonColor: '#2c3a55',
     tab: StatsTab,
     icon: [
       { type: 'line', points: [[-0.6, 0.75], [-0.6, 0.1]] },
@@ -25,7 +24,6 @@ export const CHARACTER_TABS = [
   {
     id: 'level',
     label: 'Level',
-    ribbonColor: '#8e2b2b',
     tab: LevelTab,
     icon: [
       { type: 'fill', points: [[0, -0.85], [0.75, 0], [0.28, 0], [0.28, 0.8], [-0.28, 0.8], [-0.28, 0], [-0.75, 0]] },
@@ -34,7 +32,6 @@ export const CHARACTER_TABS = [
   {
     id: 'skills',
     label: 'Skills',
-    ribbonColor: '#4f6b34',
     tab: SkillsTab,
     icon: [
       { type: 'fill', points: [[0.15, -0.95], [-0.6, 0.12], [-0.06, 0.12], [-0.22, 0.95], [0.6, -0.16], [0.06, -0.16]] },
@@ -43,7 +40,6 @@ export const CHARACTER_TABS = [
   {
     id: 'class',
     label: 'Class',
-    ribbonColor: '#5233a8',
     tab: ClassTab,
     icon: [
       { type: 'line', points: [[0, 0.85], [0, 0.15], [-0.6, -0.35]] },
@@ -56,7 +52,6 @@ export const CHARACTER_TABS = [
     id: 'scroll',
     label: 'Moon Scroll',
     looks: { scythe: REAPER_TAB },
-    ribbonColor: '#2a2466',
     tab: ScrollTab,
     icon: [
       { type: 'fill', points: [[0.28, -0.86], [-0.24, -0.78], [-0.66, -0.42], [-0.84, 0.04], [-0.68, 0.5], [-0.28, 0.82], [0.24, 0.88], [0.66, 0.62], [0.2, 0.52], [-0.12, 0.26], [-0.24, -0.1], [-0.14, -0.48]] },
@@ -69,7 +64,6 @@ export const JOURNAL_TABS = [
   {
     id: 'inventory',
     label: 'Inventory',
-    ribbonColor: '#b07a2a',
     tab: InventoryTab,
     icon: [
       { type: 'line', points: [[-0.72, -0.25], [0.72, -0.25], [0.6, 0.8], [-0.6, 0.8], [-0.72, -0.25]] },
@@ -79,7 +73,6 @@ export const JOURNAL_TABS = [
   {
     id: 'quests',
     label: 'Quests',
-    ribbonColor: '#2f6f6a',
     tab: QuestsTab,
     icon: [
       { type: 'line', points: [[-0.6, -0.8], [0.6, -0.8], [0.6, 0.8], [-0.6, 0.8], [-0.6, -0.8]] },
@@ -90,7 +83,6 @@ export const JOURNAL_TABS = [
   {
     id: 'companion',
     label: 'Companion',
-    ribbonColor: '#4c7f78',
     tab: CompanionTab,
     icon: [
       { type: 'line', points: [[-0.6, 0.2], [-0.6, -0.85], [-0.2, -0.45], [0.2, -0.45], [0.6, -0.85], [0.6, 0.2], [0, 0.85], [-0.6, 0.2]] },
@@ -101,7 +93,6 @@ export const JOURNAL_TABS = [
   {
     id: 'titles',
     label: 'Titles',
-    ribbonColor: '#8a4a6b',
     tab: TitlesTab,
     icon: [
       { type: 'circle', cx: 0, cy: -0.25, r: 0.52 },
@@ -111,7 +102,6 @@ export const JOURNAL_TABS = [
   {
     id: 'memories',
     label: 'Memories',
-    ribbonColor: '#4a5a8c',
     tab: MemoriesTab,
     icon: [
       { type: 'line', points: [[0, -0.9], [0.55, -0.1], [0.4, 0.6], [0, 0.85], [-0.4, 0.6], [-0.55, -0.1], [0, -0.9]] },
