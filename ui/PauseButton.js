@@ -2,12 +2,11 @@ import { CONFIG } from '../data/config.js';
 import { TOUCH } from '../data/touch.js';
 import { Button } from './Button.js';
 import { GlyphRenderer } from './GlyphRenderer.js';
-import { ScreenFit } from '../systems/ScreenFit.js';
 
 export class PauseButton extends Button {
   constructor() {
     const { size } = TOUCH.topButtons;
-    super({ x: ScreenFit.fromRight(TOUCH.pause.practiceX), y: TOUCH.pause.practiceY, width: size, height: size, label: '', quiet: true, sound: null });
+    super({ x: 0, y: 0, width: size, height: size, label: '', quiet: true, sound: null });
   }
 
   get spot() {

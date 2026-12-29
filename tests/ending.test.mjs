@@ -219,6 +219,10 @@ test('a lesson opened from the pause menu keeps the last fight and the ending wh
     assert.equal(game.currentState, state);
     press(game, 'Escape');
     run(game, 0.2);
+    assert.equal(state.hubOpen, false);
+    assert.equal(state.paused, true);
+    press(game, 'Escape');
+    run(game, 0.2);
     assert.equal(state.paused, false);
     game.render();
   };

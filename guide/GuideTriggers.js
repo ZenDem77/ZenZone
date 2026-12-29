@@ -39,6 +39,7 @@ export class GuideTriggers {
     if (difficulty) this.guide.request(difficulty.id);
     GUIDE_MOMENTS.filter(({ page }) => page && BookPages.isOpen({ id: page }, state.game.run, player)).forEach(({ id }) => this.guide.request(id));
     this.observePickups(player);
+    if (player.inventory.entries().some(({ item }) => item.type === 'usable')) this.guide.request('usableItem');
     if (this.canLevel(state)) this.guide.request('levelUp');
     if (player.hp < player.maxHp * CONFIG.guide.triggers.lowHp) this.guide.request('heal');
     if (this.has('levelUp') && this.kills > 0 && !inFight) this.guide.request('lessons');

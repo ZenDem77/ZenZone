@@ -6,7 +6,7 @@ import { DUNGEON_VIEW } from './dungeons.js';
 import { DIALOGUE, PAGE_NOTE, STORY_SPOT, SUBTITLE } from './friends.js';
 import { QUEST_PAGE, QUEST_VIEW } from './quests.js';
 import { RESIDENT_VIEW, TALK_CARD } from './settlements.js';
-import { CHAPTER_CARD } from './storyQuest.js';
+import { CHAPTER_CARD, STORY_PAGE } from './storyQuest.js';
 import { TITLE_CARD, TITLE_PAGE } from './titles.js';
 import { TOUCH } from './touch.js';
 import { FATE_TOSS } from './usableItems.js';
@@ -47,9 +47,17 @@ export const PHONE_BOOK = {
   border: 9,
   radius: 16,
   news: 14,
+  dot: 8,
   tile: { width: 134, height: 90, radius: 12, icon: 20, iconLine: 3.2, iconY: 34, label: 21, labelY: 71, padding: 5, tall: { icon: 15, iconY: 23, label: 20, labelY: 52, lineHeight: 22 }, edge: '#1a1008', line: 2.5, active: '#ffd98a', activeLine: 5 },
   action: { tall: 78, height: 62 },
   hero: { color: '#5a3b22', icon: [{ type: 'circle', cx: 0, cy: -0.42, r: 0.42, fill: true }, { type: 'fill', points: [[-0.8, 0.9], [-0.62, 0.28], [0, 0.1], [0.62, 0.28], [0.8, 0.9]] }] },
+};
+
+export const PHONE_JOURNAL = {
+  ...PHONE_BOOK,
+  scale: 1.56,
+  widest: 1240,
+  tile: { width: 164, height: 107, radius: 12, icon: 22, iconLine: 3.2, iconY: 40, label: 23, labelY: 84, padding: 6, tall: { icon: 15, iconY: 23, label: 20, labelY: 52, lineHeight: 22 }, edge: '#1a1008', line: 2.5, active: '#ffd98a', activeLine: 5 },
 };
 
 export const PHONE_CARDS = {
@@ -64,7 +72,7 @@ export const PHONE_SIZES = [
     cluster: 1.5,
     stick: { radius: 90, knob: 42, rest: { x: 186, y: 556 } },
     topButtons: { size: 78, margin: 14, fontSize: 40, infoY: 100 },
-    pause: { practiceX: 1188, line: 3 },
+    pause: { line: 3 },
     action: { y: 312, radius: 56 },
     skip: { size: 26, width: 300, height: 100 },
     zones: [
@@ -92,7 +100,7 @@ export const PHONE_SIZES = [
     levelBadge: { gap: 13, fontSize: 21, outline: { width: 5 } },
     statusBar: { size: 46, gap: 8, lift: 12, corner: 9, glyph: { lineWidth: 3 }, count: { size: 20, outline: 4 }, tooltip: { width: 430, padding: 16, gap: 12, corner: 12, nameSize: 24, textSize: 21, lineHeight: 29 } },
     runInfo: { fontSize: 21 },
-    characterButton: { glyphLineWidth: 3, pulse: { radius: 11 } },
+    topButtons: { glyphLineWidth: 3, pulse: { radius: 11 } },
   }],
   [CONFIG.enemyView, { label: { size: 17, offset: 15, area: { width: 84, height: 26 } }, hpBar: { offset: 10, height: 9 } }],
   [CONFIG.bossRoom, { bossHpBar: { width: 560, height: 18, y: 38, labelSize: 22, labelGap: 7 }, lockLabel: { bottom: 74, size: 20 } }],
@@ -100,11 +108,12 @@ export const PHONE_SIZES = [
   [CONFIG.characterScreen, {
     portrait: { info: { lineGap: 26 }, slots: { radius: 27 } },
     text: { small: 13 },
-    classPage: { point: { radius: 9, hitRadius: 22, spacing: 28 }, button: { height: 42 }, crystals: { hitPadding: 12 } },
-    button: { height: 40 },
+    button: { height: 42 },
+    inventory: { countSize: 13 },
   }],
   [COMPANION_VIEW, { bar: { reach: 14 } }],
   [QUEST_PAGE, { card: { height: 98 }, button: { height: 34, fontSize: 14 } }],
+  [STORY_PAGE, { text: { line: 13, small: 13, body: 14 }, chapters: { lineHeight: 13 }, button: { width: 78, height: 42, fontSize: 14 } }],
   [TITLE_CARD, { width: 384, shift: 60, small: 14 }],
   [TITLE_PAGE, { tabs: { height: 36, top: -2 } }],
   [QUEST_VIEW, { name: { size: 16 }, hint: { size: 15, drop: 66 } }],
@@ -123,11 +132,11 @@ export const PHONE_SIZES = [
   [CONFIG.menus.settings.touch, { note: { size: 21 }, name: { size: 27 }, tabs: { height: 70 }, controls: { choice: { fontSize: 23, height: 66 }, slider: { icon: 62, iconGap: 14 } } }],
   [CONFIG.menus.pause.touch, { detail: { size: 21 }, unsaved: { size: 18 }, button: { fontSize: 31 } }],
   [CONFIG.menus.classSelect, {
-    titleY: 44,
+    filter: { width: 480, height: 64, y: 8, right: null, fontSize: 26 },
     card: { gap: 24 },
     pager: { perPage: 2, arrow: { width: 108, height: 74, margin: 20, top: 10, glyph: 15, line: 5 }, dots: { y: 84, gap: 26, radius: 4 } },
   }],
-  [CONFIG.menus.classCard, { paths: { fork: { radius: 5.4, iconX: 15, nameX: 27 } } }],
+  [CONFIG.menus.classCard, { paths: { single: { nameGap: 0 }, fork: { radius: 5.4, iconX: 15, nameX: 27 } } }],
   [CONFIG.menus.slotSelect, { titleY: 44, columns: 2, deleted: { width: 290, height: 74, right: 20, y: 10, fontSize: 24 } }],
   [CONFIG.menus.slotCard, { detail: { size: 15 }, time: { size: 14 }, slot: { size: 14 } }],
   [CONFIG.menus.saveBook, { buttons: { fontSize: 24 } }],

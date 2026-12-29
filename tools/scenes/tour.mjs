@@ -6,6 +6,7 @@ export default async (page) => {
   await page.open();
   await scene('01-menu', () => window.step(0.1));
   await scene('02-class-select', () => { window.game.changeState('ClassSelect'); window.step(0.1); });
+  await scene('02-class-select-advanced', () => { window.game.currentState.showGroup('advanced'); window.step(1); });
   await scene('03-slots', () => {
     const { game } = window;
     game.startRun('ranged', 2, 'The Quiet Blade');
@@ -40,7 +41,7 @@ export default async (page) => {
     window.game.input.pressed.push({ code: 'Escape', time: window.game.clock });
     window.step(0.1);
   });
-  await scene('07-book-level', () => {
+  await scene('07-character-level', () => {
     const { game } = window;
     game.input.pressed.push({ code: 'Escape', time: game.clock });
     window.step(0.1);
@@ -49,13 +50,20 @@ export default async (page) => {
     game.currentState.openCharacterScreen();
     window.step(0.6);
   });
-  for (const [index, name] of ['stats', 'skills', 'inventory'].entries()) {
-    await scene(`08-book-${index + 1}-${name}`, (id) => {
-      const book = window.game.currentState.characterScreen;
-      book.selectTab(book.tabs.findIndex((tab) => tab.definition.id === id));
-      window.step(0.1);
+  for (const [index, name] of ['stats', 'skills'].entries()) {
+    await scene(`08-character-${index + 1}-${name}`, (id) => {
+      const screen = window.game.currentState.characterScreen;
+      screen.selectTab(screen.indexOf(id));
+      window.step(0.3);
     }, name);
   }
+  await scene('08-journal-inventory', () => {
+    const { currentState: state } = window.game;
+    state.characterScreen.close();
+    window.step(0.5);
+    state.openJournal();
+    window.step(0.8);
+  });
   await scene('09-fight', () => {
     const { game } = window;
     game.exitRun(false);

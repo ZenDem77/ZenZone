@@ -7,15 +7,19 @@ import { ItemUseSystem } from '../../systems/ItemUseSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { UiSounds } from '../UiSounds.js';
 import { Inventory } from '../../systems/Inventory.js';
+import { JOURNAL_ASIDE } from '../../data/journalAside.js';
+import { AsidePage } from './AsidePage.js';
 import { CharacterTab } from './CharacterTab.js';
 import { TouchWords } from '../../tutorial/TouchWords.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
+import { WholeNumber } from '../../systems/WholeNumber.js';
 
 export class InventoryTab extends CharacterTab {
   constructor(definition) {
     super(definition);
     this.scroll = 0;
     this.hoveredId = null;
+    this.shownId = null;
     this.selectedId = null;
     this.asking = false;
     this.pressable = false;
@@ -143,6 +147,7 @@ export class InventoryTab extends CharacterTab {
     }
     const under = this.slotAt(input.mouse, grid, entries)?.item ?? null;
     this.hoveredId = under?.id ?? null;
+    this.shownId = this.hoveredId ?? this.selectedId ?? this.shownId;
     if (readOnly || under?.type !== 'usable') return;
     this.pressable = true;
     if (input.wasPressed('Mouse0') === null) return;
@@ -174,7 +179,7 @@ export class InventoryTab extends CharacterTab {
   render(ctx, rect, { player, state, mouse }) {
     const entries = this.entries(player);
     const total = entries.reduce((sum, { item, count }) => sum + item.exp * count, 0);
-    this.heading(ctx, rect, this.label, `${total} exp in materials`);
+    this.heading(ctx, rect, this.label, `${WholeNumber.text(total)} exp in materials`);
     const grid = this.grid(rect);
     this.scroll = Math.min(this.scroll, this.maxScroll(grid, entries.length));
     this.renderGrid(ctx, grid, entries);
@@ -185,7 +190,31 @@ export class InventoryTab extends CharacterTab {
     const chosen = this.selected(entries);
     if (chosen) this.renderUse(ctx, rect, chosen, state, mouse);
     const hovered = entries.find((entry) => entry.item.id === this.hoveredId && entry !== chosen);
-    if (hovered) this.renderTooltip(ctx, hovered, mouse, rect, state);
+    if (hovered && !this.besides) this.renderTooltip(ctx, hovered, mouse, rect, state);
+  }
+
+  get hasAside() {
+    return true;
+  }
+
+  renderAside(ctx, rect, { player, state }) {
+    const entries = this.entries(player);
+    const shown = entries.find(({ item }) => item.id === this.shownId) ?? entries[0];
+    const center = AsidePage.center(rect);
+    AsidePage.glow(ctx, center);
+    if (!shown) {
+      AsidePage.caption(ctx, rect, { title: '', lines: [this.layout.emptyText] });
+      return;
+    }
+    const { item, count } = shown;
+    ItemIcon.draw(ctx, item, center.x, center.y, CONFIG.itemDrops.size[item.kind] * JOURNAL_ASIDE.item.scale);
+    const { name, ink } = RARITIES[item.rarity];
+    if (item.type === 'material') {
+      AsidePage.caption(ctx, rect, { title: item.name, ink, note: `${name} · ${this.difficultyName(item.difficulty)}`, lines: [`${WholeNumber.text(item.exp)} exp each · ${count} held · ${WholeNumber.text(item.exp * count)} total`, this.layout.tooltipHint] });
+      return;
+    }
+    const note = Inventory.isLimited(item) ? `${name} · ${this.limitText(item, state)}` : name;
+    AsidePage.caption(ctx, rect, { title: item.name, ink, note, lines: [item.lines.join(' '), TouchWords.say(item.hint)] });
   }
 
   renderGrid(ctx, grid, entries) {
@@ -283,7 +312,7 @@ export class InventoryTab extends CharacterTab {
       return;
     }
     this.text(ctx, `${RARITIES[item.rarity].name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight, { size: text.small, color: text.muted });
-    this.text(ctx, `${item.exp} exp each · ${count} held · ${item.exp * count} total`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small });
+    this.text(ctx, `${WholeNumber.text(item.exp)} exp each · ${count} held · ${WholeNumber.text(item.exp * count)} total`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small });
     this.text(ctx, tooltipHint, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 3, { size: text.small, color: text.accent });
   }
 }

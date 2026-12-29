@@ -372,7 +372,7 @@ export class Enemy {
   }
 
   regenerate(dt) {
-    if (WoundSystem.isOpen(this)) return;
+    if (WoundSystem.stopsHealing(this)) return;
     if (this.hp < this.maxHp) this.regenerating = true;
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.behavior.returnHealPerSecond * dt);
   }

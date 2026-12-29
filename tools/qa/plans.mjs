@@ -4,7 +4,9 @@ import { CONFIG } from '../../data/config.js';
 import { ENEMY_TIERS } from '../../data/enemies.js';
 import { DUNGEON_RANKS, DUNGEON_THEMES } from '../../data/dungeons.js';
 import { TUTORIAL_LESSONS } from '../../data/tutorial.js';
+import { ITEMS } from '../../data/items.js';
 import { DamageSystem } from '../../systems/DamageSystem.js';
+import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { PhoneSizes } from '../../systems/PhoneSizes.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
@@ -105,6 +107,20 @@ const kiyoProblem = ({ lair, enemies, player }) => {
   if (!head.alive || head.hp < 1) return 'Kiyo was killed';
   if (![head, ...head.body.spots].every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) return 'Kiyo is nowhere';
   if (!lair.lake.contains(head, 200)) return `Kiyo left the lake during ${head.moveId}`;
+  return null;
+};
+
+const wealth = ({ level, levelProgress, inventory }) => Array.from({ length: level - 1 }, (_, index) => LevelPlanner.levelCost(index + 1)).reduce((sum, cost) => sum + cost, levelProgress + LevelPlanner.totalExp(inventory));
+
+const lostAtCap = ({ difficulty }) => Math.min(...Object.values(ITEMS).filter((item) => item.exp > 0 && item.difficulty === difficulty).map(({ exp }) => exp));
+
+const screenProblem = (state, before, player) => {
+  const { characterScreen, journal } = state;
+  if (characterScreen.active && journal.active) return 'both screens are open';
+  if (state.shownBook && !state.paused) return 'the world moves behind an open screen';
+  if (state.shownBook && !state.shownBook.activeTab) return 'a screen without a page';
+  const change = state.shownBook && before !== null ? wealth(player) - before : 0;
+  if (change > 0.01 || change <= -lostAtCap(player)) return `exp changed from ${before} to ${wealth(player)} on ${state.shownBook.activeTab.definition.id}`;
   return null;
 };
 
@@ -283,12 +299,15 @@ export const PLANS = {
         if (game.run?.player?.alive && !game.saveRun()) return 'a repaired save cannot be saved';
         if (game.run) {
           if (game.currentState.openCharacterScreen && !game.currentState.cinematic) {
-            game.currentState.openCharacterScreen();
-            const book = game.currentState.characterScreen;
-            for (let tab = 0; tab < book.tabs.length; tab++) {
-              book.selectTab(tab);
-              game.update();
-              game.render();
+            const state = game.currentState;
+            for (const screen of [state.characterScreen, state.journal]) {
+              state.showBook(screen);
+              for (let tab = 0; tab < screen.tabs.length; tab++) {
+                screen.selectTab(tab);
+                game.update();
+                game.render();
+              }
+              screen.phase = 'closed';
             }
           }
         }
@@ -321,6 +340,68 @@ export const PLANS = {
         last = game.currentStateName;
         if (same > 1200 && ['Map', 'End', 'Tutorial'].includes(last)) game.exitRun(false);
       }
+      return null;
+    } };
+  },
+  screens: (seed) => {
+    const phone = seed % 2 === 0;
+    if (phone) PhoneSizes.use();
+    else PhoneSizes.reset();
+    TouchMode.on = phone;
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    Object.values(ITEMS).forEach(({ id }) => { if (random() < 0.7) player.inventory.add(id, 1 + Math.floor(random() * 40)); });
+    game.run.companion.found = random() < 0.7;
+    if (random() < 0.5) player.level = player.levelCap - Math.floor(random() * 3);
+    player.hp = player.maxHp;
+    setup.about += phone ? ' phone' : ' mouse';
+    const click = (point) => {
+      if (!phone) {
+        Object.assign(game.input.mouse, point);
+        setup.bot.press('Mouse0');
+        return;
+      }
+      game.input.touch.start(1, point, point);
+      setup.lift = true;
+    };
+    const targets = () => {
+      const { shownBook: book } = game.currentState;
+      if (!book || random() < 0.35) return null;
+      if (phone && TouchTargets.list.length) return TouchTargets.list.filter(({ width }) => width > 0);
+      return [...book.tabs.map((_, index) => (book.tabRect ? book.tabRect(index) : book.ribbonRect(index))), book.contentRect, book.contentRect, book.contentRect];
+    };
+    return { setup, go: () => {
+      setup.bot = new Bot(game, random, { quiet: true });
+      const opened = {};
+      for (let i = 0; i < 2400; i++) {
+        setup.tick = i;
+        const state = game.currentState;
+        if (setup.lift) {
+          game.input.touch.end(1);
+          setup.lift = false;
+        } else setup.bot.letGo('Mouse0');
+        if (state.player && !state.paused && !state.cinematic && random() < 0.3) setup.bot.press(random() < 0.5 ? CONFIG.characterScreen.key : CONFIG.journal.key);
+        else if (random() < 0.01) setup.bot.press(pick(random, ['Escape', 'Enter', CONFIG.characterScreen.key, CONFIG.journal.key, 'Mouse2']));
+        else if (random() < 0.3) {
+          const list = targets();
+          const area = list?.length ? pick(random, list) : { x: 0, y: 0, width: CONFIG.canvas.width, height: CONFIG.canvas.height };
+          click({ x: area.x + random() * area.width, y: area.y + random() * area.height });
+        }
+        if (random() < 0.05) game.input.wheel += (random() - 0.5) * 600;
+        const { shownBook } = state;
+        const before = shownBook ? wealth(state.player) : null;
+        game.update();
+        if (i % 2 === 0) game.render();
+        const problem = inspect(game) ?? (state === game.currentState && state.characterScreen ? screenProblem(state, before, state.player) : null);
+        if (problem) return problem;
+        if (shownBook) opened[shownBook.activeTab.definition.id] = 1;
+        if (random() < 0.0008 && !game.suspended) {
+          const lost = reload(game);
+          if (lost) return lost;
+        }
+        if (!game.run && !game.continueRun(1)) return null;
+      }
+      setup.pages = opened;
       return null;
     } };
   },

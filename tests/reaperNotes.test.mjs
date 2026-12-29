@@ -7,6 +7,7 @@ import { getClass } from '../data/classes.js';
 import { AGONY_TIMES } from '../data/reaper/agony.js';
 import { REAPER_BOOK } from '../data/reaper/book.js';
 import { REAPER_COMBOS } from '../data/reaper/comboList.js';
+import { ComboScript } from '../scroll/ComboScript.js';
 import { ComboTotals } from '../scroll/ComboTotals.js';
 import { REAPER_CHAPTERS } from '../data/reaper/scrollChapters.js';
 import { REAPER_SCENES } from '../data/reaper/scrollScenes.js';
@@ -18,14 +19,13 @@ import { ScrollRecord } from '../scroll/ScrollRecord.js';
 import { ScrollStage } from '../scroll/ScrollStage.js';
 import { ScrollText } from '../scroll/ScrollText.js';
 
-const FIRST = { laughing: 1, wounded: 1, paid: 1, floor: 1, psycho: 2, death: 3, loop: 3 };
 const NEW = () => new ScrollRecord(null, 'scythe');
 const ready = ({ game, state }) => game.ultimates.steps(state).forEach((step) => { for (let i = 0; i < 50 && step() === LoadingScreen.WAIT; i++); });
 
 test('every drawing plays from start to end for every class that can see it', () => {
   const ctx = document.createElement('canvas').getContext('2d');
   for (const chapter of REAPER_CHAPTERS) {
-    for (let rank = FIRST[chapter.opens] ?? 0; rank <= 3; rank++) {
+    for (let { rank } = chapter; rank <= 3; rank++) {
       for (const { scene } of chapter.pages) {
         const stage = new ScrollStage(REAPER_SCENES[scene], { classDef: getClass('scythe'), path: DEATH.slice(0, rank), minorRank: rank, level: 60 }, STAGE);
         let ended = false;
@@ -48,7 +48,7 @@ test('pages say one thing in few sentences, with every number filled in, and nev
   const sentences = (text) => text.split(/[.!?](?:\s|$)/).filter((part) => part.trim()).length;
   for (const [rank, minors] of [[0, 0], [1, 2], [2, 4], [3, 4]]) {
     const { player } = arena(DEATH.slice(0, rank), { minors });
-    for (const chapter of REAPER_CHAPTERS.filter(({ opens }) => (FIRST[opens] ?? 0) <= rank)) {
+    for (const chapter of REAPER_CHAPTERS.filter((chapter) => chapter.rank <= rank)) {
       const texts = [...chapter.pages.map(({ text }) => text), ...[chapter.extra ?? []].flat().map(({ text }) => text)];
       for (const simple of [false, true]) {
         const shown = [...texts.map((text) => ScrollText.pick(text, player, simple)), ScrollText.goal(chapter, player, simple)];
@@ -76,7 +76,7 @@ test('the training yard plays every page and changes nothing in the run', () => 
     run(game, 1 / 60);
     const look = () => ({ hp: player.hp, x: player.x, blood: player.blood.share, goals: JSON.stringify(game.run.scroll.goals), enemy: enemy.hp });
     const before = look();
-    for (const chapter of [REAPER_COMBOS, ...REAPER_CHAPTERS.filter(({ opens }) => (FIRST[opens] ?? 0) <= rank)]) {
+    for (const chapter of [REAPER_COMBOS, ...REAPER_CHAPTERS.filter((chapter) => chapter.rank <= rank)]) {
       book.activeTab.show(chapter.id, 0, player);
       book.activeTab.request = { id: chapter.id, page: 0 };
       run(game, 1 / 60);
@@ -98,16 +98,17 @@ test('the training yard plays every page and changes nothing in the run', () => 
   }
 });
 
-test('the notes start with the third swing, and the rest wait for it', () => {
-  const watcher = new ReaperWatcher(NEW());
+test('each class upgrade opens all of its notes at once', () => {
+  const record = NEW();
+  const watcher = new ReaperWatcher(record);
   const fight = { path: [], lastCombatAt: -Infinity };
-  watcher.update(0, fight);
-  watcher.onBlood(1);
-  assert.deepEqual(watcher.update(1, fight), []);
-  watcher.onSwing({ bleeds: true });
-  assert.deepEqual(watcher.update(2, fight).map(({ id }) => id), ['swings']);
-  assert.deepEqual(watcher.update(3, fight), []);
-  assert.deepEqual(watcher.update(6, fight).map(({ id }) => id), ['blood']);
+  const pages = [['swings', 'blood', 'drink', 'hook'], ['wound', 'butchery', 'payback', 'floor'], ['encore', 'dread'], ['agony', 'loop']];
+  pages.forEach((_, rank) => {
+    fight.path = DEATH.slice(0, rank);
+    watcher.update(rank * 10, fight);
+    assert.deepEqual(record.opened, pages.slice(0, rank + 1).flat());
+  });
+  assert.equal(record.opened.length, REAPER_CHAPTERS.length);
 });
 
 test('a real fight feeds the notes', () => {
@@ -116,8 +117,7 @@ test('a real fight feeds the notes', () => {
   const { scroll } = setup.player;
   foe(setup, 90);
   ['LLL', 'LLEE', 'LLLEEE'].forEach((keys) => chain(setup, keys));
-  const known = [...scroll.record.opened, ...scroll.record.waiting];
-  for (const id of ['swings', 'blood', 'wound', 'butchery', 'encore', 'agony']) assert.ok(known.includes(id), id);
+  for (const id of ['swings', 'wound']) assert.ok(scroll.record.goals[id] > 0, id);
 });
 
 const ROWS = REAPER_COMBOS.pages.flatMap(({ rows }) => rows);
@@ -151,7 +151,7 @@ test('every combo is listed from the start, with its level and every number fill
   book.selectTab(book.indexOf('scroll'));
   const { activeTab: tab } = book;
   tab.onOpen(state.characterContext());
-  assert.deepEqual(tab.entries(game.run.scroll).map(({ id }) => id), ['combos', 'swings']);
+  assert.deepEqual(tab.entries(game.run.scroll).map(({ id }) => id), ['combos', ...REAPER_CHAPTERS.filter(({ rank }) => rank === 0).map(({ id }) => id)]);
   tab.show('combos', 0, player);
   REAPER_COMBOS.pages.forEach((page, index) => {
     tab.show('combos', index, player);
@@ -176,8 +176,8 @@ test('broken notes from a save are cleaned', () => {
 });
 
 test('nothing outside a run tells that he talks', () => {
-  const { focus, spaceSkill, card, name } = getClass('scythe');
-  const shown = JSON.stringify([focus, spaceSkill, card, name]);
+  const { focus, spaceSkill, name } = getClass('scythe');
+  const shown = JSON.stringify([focus, spaceSkill, name]);
   for (const { text } of Object.values(TEMPER.lines).flat()) assert.ok(!shown.includes(text));
   assert.doesNotMatch(shown, /talk|swear|laugh.*play|notice|bandage notes/i);
 });
@@ -242,4 +242,29 @@ test('the 2D scene plays without 3D', () => {
   assert.ok(scene.flat);
   finish(setup);
   assert.equal(setup.player.ultimate.isActive(setup.game.clock), true);
+});
+
+const SAID = {
+  Sip: ['Sip'], Gulp: ['Gulp'], Drain: ['DRAIN!'], 'Open Wound': ['Open Wound!'], Butchery: ['Butchery!'], Payback: ['Payback!'],
+  'Wound, then Butchery': ['Open Wound!', 'Butchery!'], 'Carve, then Butchery': ['Butchery!'], Encore: ['Open Wound!', 'DRAIN!', 'Encore!'],
+  'The Long Way': ['Open Wound!', 'Butchery!', 'Butchery!', 'DRAIN!'], 'All of It': ['Open Wound!', 'Butchery!', 'Butchery!', 'DRAIN!', 'Encore!'],
+};
+
+test('every combo in the list has a video that plays exactly that combo, at any class rank', () => {
+  for (const row of ROWS) for (const rank of [0, 3]) {
+    const stage = new ScrollStage(ComboScript.scene(row), { classDef: getClass('scythe'), path: DEATH.slice(0, rank), minorRank: rank ? 4 : 0, level: 80 }, STAGE);
+    const { sign } = stage.player;
+    const said = [];
+    const { say } = sign;
+    sign.say = (text, options) => { said.push(text); say.call(sign, text, options); };
+    let pressed = 0;
+    while (stage.endedAt === null && stage.time < 30) {
+      stage.update(1 / 60);
+      assert.ok(stage.pressed === pressed || stage.pressed === pressed + 1, `${row.name} skips a button`);
+      pressed = stage.pressed;
+    }
+    assert.notEqual(stage.endedAt, null, `${row.name} never ends`);
+    assert.equal(pressed, ComboScript.keys(row).length, row.name);
+    assert.deepEqual(said, SAID[row.name] ?? [], row.name);
+  }
 });

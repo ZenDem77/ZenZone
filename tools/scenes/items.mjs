@@ -19,8 +19,8 @@ const prepare = () => {
   state.spawner.update = () => {};
   state.enemies = [];
   window.openBook = (id) => {
-    const book = game.currentState.characterScreen;
-    game.currentState.openCharacterScreen();
+    const book = game.currentState.journal;
+    game.currentState.openJournal();
     window.step(1);
     book.selectTab(book.tabs.findIndex((tab) => tab.definition.id === id));
     window.step(1.5);
@@ -62,18 +62,18 @@ export default async (page) => {
   });
   for (const id of ['luckyClover', 'meatBait', 'gateKeyS']) {
     await scene(`02-${id}`, (item) => {
-      const tab = window.game.currentState.characterScreen.activeTab;
+      const tab = window.game.currentState.journal.activeTab;
       tab.select(item);
       window.step(0.3);
     }, id);
   }
   await scene('03-gate-question', () => {
-    const tab = window.game.currentState.characterScreen.activeTab;
+    const tab = window.game.currentState.journal.activeTab;
     tab.asking = true;
     window.step(0.3);
   });
   await scene('04-lucky', async () => {
-    window.game.currentState.characterScreen.close();
+    window.game.currentState.journal.close();
     window.step(1);
     await window.use('luckyClover');
     window.step(1);

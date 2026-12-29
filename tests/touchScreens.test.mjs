@@ -79,6 +79,23 @@ test('sliding a finger over a button does not press it, and turns the class card
   assert.equal(pager.first, 0);
 });
 
+test('a tap on the class filter switches between beginner and advanced classes', () => {
+  const { game, show, tap } = start();
+  game.changeState('ClassSelect');
+  show();
+  const state = game.currentState;
+  const ids = () => state.cards.map(({ classDef }) => classDef.id);
+  assert.deepEqual(ids(), ['melee', 'ranged', 'summon', 'mage']);
+  const { x, y, width, height } = state.filterBox;
+  tap({ x: x + width * 0.75, y: y + height / 2 });
+  show();
+  assert.deepEqual(ids(), ['katana', 'scythe']);
+  assert.equal(game.currentStateName, 'ClassSelect');
+  tap({ x: x + width * 0.25, y: y + height / 2 });
+  show();
+  assert.deepEqual(ids(), ['melee', 'ranged', 'summon', 'mage']);
+});
+
 test('two fingers zoom a page in and out, and changing the screen resets it', () => {
   const { game, touch, show } = start();
   game.changeState('ClassSelect');
@@ -265,7 +282,7 @@ test('a lesson can be walked, struck by hand and left with fingers', () => {
   assert.notEqual(game.currentStateName, 'Tutorial');
 });
 
-test('the lesson about levels shows the book button', () => {
+test('the lesson about levels shows the character button', () => {
   const { game, show, tap } = start();
   game.changeState('Tutorial', { lessonId: 'levels', classId: 'melee', returnTo: 'menu' });
   show(1);
@@ -325,9 +342,9 @@ test('new items are used from the bag with taps, and a gate key asks first', () 
   KeyGates.search = () => spot;
   const choose = (id) => {
     player.inventory.add(id, 1);
-    state.openCharacterScreen();
+    state.openJournal();
     show(1);
-    const book = state.characterScreen;
+    const book = state.journal;
     book.selectTab(book.indexOf('inventory'));
     show(1);
     const tab = book.activeTab;

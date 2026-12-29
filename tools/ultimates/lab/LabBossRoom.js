@@ -43,7 +43,7 @@ export class LabBossRoom extends BossRoomState {
 
   pause() {}
 
-  canOpenCharacterScreen() {
+  canOpenBooks() {
     return false;
   }
 

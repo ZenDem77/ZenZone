@@ -11,6 +11,14 @@ export class CharacterTab {
     return CONFIG.characterScreen;
   }
 
+  get words() {
+    return this.settings.text;
+  }
+
+  get buttonLook() {
+    return this.settings.button;
+  }
+
   get font() {
     return this.settings.font;
   }
@@ -33,7 +41,7 @@ export class CharacterTab {
 
   render() {}
 
-  text(ctx, value, x, y, { size = this.settings.text.body, color = this.settings.text.color, bold = false, align = 'left', baseline = 'alphabetic' } = {}) {
+  text(ctx, value, x, y, { size = this.words.body, color = this.words.color, bold = false, align = 'left', baseline = 'alphabetic' } = {}) {
     ctx.font = `${bold ? 'bold ' : ''}${size}px ${this.font}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
@@ -47,12 +55,22 @@ export class CharacterTab {
     return ctx.measureText(String(value)).width;
   }
 
-  button({ x, y, width, height = this.settings.button.height, label, enabled = true, fontSize = this.settings.button.fontSize, sound }) {
-    return new Button({ x, y, width, height, label, enabled, fontSize, style: this.settings.button.style, font: this.font, sound });
+  get hasAside() {
+    return false;
+  }
+
+  get besides() {
+    return this.hasAside && this.wide === true;
+  }
+
+  renderAside() {}
+
+  button({ x, y, width, height = this.buttonLook.height, label, enabled = true, fontSize = this.buttonLook.fontSize, sound, quiet = false }) {
+    return new Button({ x, y, width, height, label, enabled, fontSize, style: this.buttonLook.style ?? null, font: this.font, sound, quiet });
   }
 
   heading(ctx, rect, title = this.label, subtitle = null) {
-    const { text } = this.settings;
+    const text = this.words;
     const baseline = rect.y + text.title;
     this.text(ctx, title, rect.x, baseline, { size: text.title, bold: true });
     this.wavyLine(ctx, rect.x, baseline + this.settings.underline.offset, this.measure(title, text.title));
@@ -63,7 +81,7 @@ export class CharacterTab {
   wavyLine(ctx, x, y, width) {
     const { amplitude, wavelength, width: lineWidth } = this.settings.underline;
     ctx.save();
-    ctx.strokeStyle = this.settings.text.color;
+    ctx.strokeStyle = this.words.color;
     ctx.lineWidth = lineWidth;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -102,7 +120,7 @@ export class CharacterTab {
     ctx.restore();
   }
 
-  wrap(ctx, value, maxWidth, size = this.settings.text.body) {
+  wrap(ctx, value, maxWidth, size = this.words.body) {
     ctx.font = `${size}px ${this.font}`;
     const lines = [];
     let line = '';

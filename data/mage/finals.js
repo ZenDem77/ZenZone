@@ -18,7 +18,7 @@ export const MAGE_FINALS = {
       name: 'Cinderfall',
       kind: 'Offense, area',
       text: {
-        standard: 'A burning meteor hits your target for x{multiplier} damage within {radius}px. Survivors keep {burns} burns for {burnTime}s, even through lightning.',
+        standard: 'A burning meteor hits your target for {multiplier%} damage within {radius}px. Survivors keep {burns} burns for {burnTime}s, even through lightning.',
         simple: 'A huge burning rock falls from the sky. Enemies keep burning after it.',
       },
       chargeHits: 50,
@@ -59,7 +59,7 @@ export const MAGE_FINALS = {
       name: 'Stillwater',
       kind: 'Offense, control',
       text: {
-        standard: 'A giant wave runs {length}px toward your target, freezes solid and shatters for x{multiplier} damage. Survivors are frozen for {freeze}s.',
+        standard: 'A giant wave runs {length}px toward your target, freezes solid and shatters for {multiplier%} damage. Survivors are frozen for {freeze}s.',
         simple: 'A giant wave freezes and breaks. Enemies left are frozen.',
       },
       chargeHits: 47,

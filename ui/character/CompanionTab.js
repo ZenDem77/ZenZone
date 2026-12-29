@@ -9,6 +9,8 @@ import { BondSystem } from '../../systems/BondSystem.js';
 import { MendingSystem } from '../../systems/MendingSystem.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { UiSounds } from '../UiSounds.js';
+import { JOURNAL_ASIDE } from '../../data/journalAside.js';
+import { AsidePage } from './AsidePage.js';
 import { CharacterTab } from './CharacterTab.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 
@@ -32,9 +34,17 @@ export class CompanionTab extends CharacterTab {
     return { x: rect.x + (rect.width * (index + 0.5)) / KEEPSAKE_IDS.length, y: rect.y + y };
   }
 
+  get nameX() {
+    return this.besides ? 0 : VIEW.name.x;
+  }
+
+  get hasAside() {
+    return true;
+  }
+
   barRect(rect) {
-    const { name, bar } = VIEW;
-    return { x: rect.x + name.x, y: rect.y + bar.y, width: rect.width - name.x, height: bar.height };
+    const { bar } = VIEW;
+    return { x: rect.x + this.nameX, y: rect.y + bar.y, width: rect.width - this.nameX, height: bar.height };
   }
 
   barReach(rect) {
@@ -93,7 +103,7 @@ export class CompanionTab extends CharacterTab {
     const pick = (entry, values) => TutorialText.pick(entry, simple, values);
     this.heading(ctx, rect, this.label);
     if (run.companion.found) {
-      this.renderPortrait(ctx, rect, run);
+      if (!this.besides) this.renderPortrait(ctx, rect, run);
       this.renderBond(ctx, rect, run, pick, simple);
       this.renderHelp(ctx, rect, run, pick);
       this.renderCharm(ctx, rect, run, player, pick);
@@ -106,19 +116,46 @@ export class CompanionTab extends CharacterTab {
     if (this.hovered) this.renderKeepsake(ctx, rect, run, pick, readOnly);
   }
 
-  renderAbsent(ctx, rect, pick) {
-    const { text } = this.settings;
-    const { name, portrait } = VIEW;
+  renderAside(ctx, rect, { state }) {
+    const { run } = state.game;
+    const { x, y } = AsidePage.center(rect);
+    const { scale, soul, wash, washColor, sway } = JOURNAL_ASIDE.snow;
+    AsidePage.glow(ctx, { x, y });
+    if (!run.companion.found) {
+      this.renderEmptySpot(ctx, x, y, wash);
+      return;
+    }
     ctx.save();
-    ctx.strokeStyle = text.muted;
+    ctx.globalAlpha *= 0.75;
+    ctx.fillStyle = washColor;
+    ctx.beginPath();
+    ctx.ellipse(x, y, wash, wash * 0.94, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    GlowDisc.render(ctx, x, y, wash, COMPANION.colors.glow, 0.35);
+    CompanionRenderer.render(ctx, { x, y: y + Math.sin(this.time * 2) * sway, time: this.time, scale: run.companion.soulbound ? soul : scale, face: this.pressable ? 'happy' : 'open', form: CompanionRenderer.form(run) });
+    const simple = state.game.tutorialProgress.simpleMode;
+    const { worn } = run.companion;
+    AsidePage.caption(ctx, rect, { title: BondSystem.nameOf(run, simple), note: TutorialText.pick(COMPANION_TEXT.ranks[BOND.ranks[run.companion.rank].id], simple), lines: worn ? [TutorialText.pick(KEEPSAKES[worn].name, simple)] : [] });
+  }
+
+  renderEmptySpot(ctx, x, y, radius) {
+    ctx.save();
+    ctx.strokeStyle = this.settings.text.muted;
     ctx.setLineDash([5, 6]);
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(rect.x + portrait.x, rect.y + portrait.y, portrait.wash * 0.7, 0, Math.PI * 2);
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
-    this.text(ctx, pick(COMPANION_TEXT.absent), rect.x + name.x, rect.y + name.y, { bold: true });
-    this.wrap(ctx, pick(COMPANION_TEXT.absentNote), rect.width - name.x, text.small).forEach((line, index) => this.text(ctx, line, rect.x + name.x, rect.y + name.y + 24 + index * 19, { size: text.small, color: text.muted }));
+  }
+
+  renderAbsent(ctx, rect, pick) {
+    const { text } = this.settings;
+    const { name, portrait } = VIEW;
+    if (!this.besides) this.renderEmptySpot(ctx, rect.x + portrait.x, rect.y + portrait.y, portrait.wash * 0.7);
+    this.text(ctx, pick(COMPANION_TEXT.absent), rect.x + this.nameX, rect.y + name.y, { bold: true });
+    this.wrap(ctx, pick(COMPANION_TEXT.absentNote), rect.width - this.nameX, text.small).forEach((line, index) => this.text(ctx, line, rect.x + this.nameX, rect.y + name.y + 24 + index * 19, { size: text.small, color: text.muted }));
   }
 
   renderPortrait(ctx, rect, run) {
@@ -138,7 +175,7 @@ export class CompanionTab extends CharacterTab {
     const { text, level } = this.settings;
     const { name, rank, bar } = VIEW;
     const { companion } = run;
-    const x = rect.x + name.x;
+    const x = rect.x + this.nameX;
     const next = BOND.ranks[companion.rank + 1];
     const from = BOND.ranks[companion.rank].at;
     const share = next ? Math.min(1, (companion.points - from) / (next.at - from)) : 1;

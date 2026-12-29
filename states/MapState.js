@@ -280,7 +280,7 @@ export class MapState extends CombatState {
   }
 
   isOverHud(mouse) {
-    return this.helpButton.contains(mouse) || this.characterButton.contains(mouse);
+    return this.isOverTopButtons(mouse);
   }
 
   handleHudInput(input) {

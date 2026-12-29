@@ -2,6 +2,7 @@ import { CONFIG } from '../../data/config.js';
 import { GlowDisc } from '../../effects/GlowDisc.js';
 import { StatusSystem } from '../../systems/StatusSystem.js';
 import { ClassSkill } from './ClassSkill.js';
+import { WholeNumber } from '../../systems/WholeNumber.js';
 
 export class Aegis extends ClassSkill {
   constructor(settings, player) {
@@ -79,7 +80,7 @@ export class Aegis extends ClassSkill {
   status(clock) {
     if (!this.active || this.shield <= 0) return null;
     const { duration, burstMultiplier } = this.settings;
-    return StatusSystem.timed('aegis', this.endsAt, duration, clock, { shield: Math.ceil(this.shield), burstMultiplier });
+    return StatusSystem.timed('aegis', this.endsAt, duration, clock, { shield: WholeNumber.text(this.shield), burstMultiplier });
   }
 
   render(ctx, clock) {

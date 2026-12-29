@@ -24,7 +24,7 @@ import { Temper } from './reaper/Temper.js';
 
 const TAU = Math.PI * 2;
 const LAST_CUT = 'butchery3';
-const SENSES = ['scent', 'dread', 'notDoneYet'];
+const EXTRAS = ['scent', 'dread', 'notDoneYet'];
 
 export class ReaperPlayer extends Player {
   constructor(classDef, x, y) {
@@ -74,9 +74,9 @@ export class ReaperPlayer extends Player {
     if (first && !second) this.pathSkill = new first.skill.type(ClassSystem.improved(first.skill, first, 'skill', this.minorRank), this);
     if (first) this.pathGlyph = first.skill.glyph;
     if (second?.heavy) this.heavy.settings = { ...this.heavy.settings, ...second.heavy };
-    const senses = { ...first?.senses, ...second?.senses };
-    for (const id of SENSES) {
-      if (this[id]?.settings !== senses[id]) this[id] = senses[id] ? new senses[id].type(senses[id], this) : null;
+    const extras = { ...first?.extras, ...second?.extras };
+    for (const id of EXTRAS) {
+      if (this[id]?.settings !== extras[id]) this[id] = extras[id] ? new extras[id].type(extras[id], this) : null;
     }
   }
 
@@ -245,10 +245,9 @@ export class ReaperPlayer extends Player {
   }
 
   wound(enemy, world) {
-    WoundSystem.open(enemy, this.pathSkill.settings.lasts);
+    WoundSystem.open(enemy, this.pathSkill.settings.lasts, this.scent !== null);
     ReaperArt.openWound(this, enemy, world);
     world.sound('woundOpen', { at: enemy });
-    this.scroll?.onWoundOpened();
   }
 
   spill(clock, world) {
@@ -604,7 +603,7 @@ export class ReaperPlayer extends Player {
   }
 
   renderSigns(ctx, clock, world) {
-    if (this.pathSkill) ReaperArt.renderWounds(ctx, this.scent?.wounded(world) ?? [], this.pathSkill.settings.lasts);
+    if (this.pathSkill) ReaperArt.renderWounds(ctx, WoundSystem.among(world.enemies), this.pathSkill.settings.lasts);
   }
 
   renderSilhouette(ctx, clock) {

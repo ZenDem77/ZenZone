@@ -14,12 +14,12 @@ Parts marked **(proposed)** are suggestions the user has not decided on yet.
 | Built around | A way to fight | **One focus:** a single action that everything else serves |
 | Resource | Cooldowns | **A resource of its own**, earned by playing well and lost by mistakes |
 | Skill | About equal for everyone | Weak in unskilled hands, strong in skilled ones |
-| Passives at level 20 | One | One, plus **senses** that change how the player fights without raising a stat |
+| Passives | One, at level 20 | One at level 20, plus **more passives** at level 20 or 50 that change how the player fights without raising a stat |
 | E skill | A cast of 0.42s | May have a mini ultimate of its own |
 | Ultimate in 3D | The shared beats and ink frames | May have a scene of its own that tells a story |
 | Look at level 1 | A plain circle with a weapon | Dressed from the start, with a body that moves |
 | Teaching | Lessons and the first-run guide | **A hidden guide** found during a run |
-| Class Select | Says what it does | Says only true, ordinary things, and hints at nothing |
+| Class Select | Under Beginner: says what it does | Under Advanced: its real look, what it does and a list of strengths |
 
 ## 2. The focus
 
@@ -71,7 +71,7 @@ Rules for the resource:
 - **Two or three real strengths, and at least one real weakness** that skill can cover but never remove. The Ronin has reach, speed and a strong parry; it pays with low HP and defense and has to stay close.
 - **One rule it bends.** Each special class does one thing no other class can. The Ronin's heavy attack has no cooldown. Bend one rule, not three.
 - **Two levels of one action,** easy to do and hard to master, such as parry and perfect parry. The better one has its own text, sound and reward.
-- **Senses:** two or three passives beside the main one. Each gives information, safety or a new way to start a fight, never plain damage. The Ronin's Zanshin, Unseen and Falling Petal are taken: do not copy them under other names.
+- **More passives (`extras`):** two or three beside the main one, each with its own label. Each gives information, safety or a new way to start a fight, never plain damage. The Ronin's Zanshin, Unseen and Falling Petal are taken: do not copy them under other names.
 
 **Damage targets.** Ask the user; these are the Ronin's, against one enemy and compared with a normal class:
 
@@ -91,7 +91,7 @@ One path, with the levels and costs of every class.
 | Level | Step | What it should do for the focus |
 | --- | --- | --- |
 | 1 | Base class | The whole loop already works. Nobody waits until level 20 for the class to begin |
-| 20 | First upgrade | A passive that rewards playing the loop cleanly, plus the senses |
+| 20 | First upgrade | A passive that rewards playing the loop cleanly, plus the extra passives if they do not come at level 50 |
 | 30, 40 | Minor upgrades | One for the passive, one for the focus |
 | 50 | Second upgrade | An E skill that opens new ways into the loop. Success may reward it, but a limit must stop endless repeats |
 | 60, 70 | Minor upgrades | Both for the E skill |
@@ -103,7 +103,7 @@ One path, with the levels and costs of every class.
 - **Its own body language.** Feet, hands, cloth and weapon move together, with their own idle, walk, attack, charge and rest. The outline must be recognizable as a black shape.
 - **Colors:** never red or gold as the main color, because those are warnings, and no body color another class has.
 - **Four looks,** each clearly richer than the last. Size, reach and hit area never change.
-- Class Select draws a plain figure with only the weapon (`card` in the class entry). The full look starts in the run.
+- Class Select shows the full look from the start. Check that the weapon fits the card (`classCard.art.long` in `data/config.js`).
 
 ## 7. Animation
 
@@ -129,11 +129,12 @@ The user expects these far above the regular classes. Research first and list th
 
 ## 9. The secret and the guide
 
-- **Outside a run the game says nothing special.** Class Select, menu lessons, glossary, tips and the first-run guide use plain, true wording: no lock, no "???", no "hard class". Set `ownGuide: true` and add the class's words to `tests/hidden.test.mjs`.
-- **The guide is an object from the class's world,** found by playing: the Ronin's is a page that drifts out of the sheath and becomes the Moon Scroll. It cannot be missed or lost.
-- **Chapters open when something first happens,** with a moving drawing, one or two sentences, a practice goal and a training yard. The last chapter asks for the whole loop in one fight.
+- **Class Select shows the class openly** (`group: 'advanced'`, `focus.strengths`). Everything else outside a run says nothing special: menu lessons, glossary, tips and the first-run guide use plain, true wording: no lock, no "???", no "hard class". Set `ownGuide: true` and add the class's words to `tests/hidden.test.mjs`.
+- **The guide is an object from the class's world,** there from the start of a run: the Ronin's is a page that drifts out of the sheath and becomes the Moon Scroll. It cannot be missed or lost.
+- **All chapters of a class step open together** (`rank`), never through something the player must do first. Each has a moving drawing, one or two sentences, a practice goal and a training yard. The last chapter asks for the whole loop in one fight.
 - It never pauses a fight, and progress belongs to the save.
-- **Combo page (only for classes with button sequences):** give the book a `combos` entry like `data/reaper/comboList.js`. It is visible from the start, and its totals come from the real combo code.
+- **Combo page (only for classes with button sequences):** give the book a `combos` entry like `data/reaper/comboList.js`. It is visible from the start, its totals come from the real combo code, and `scroll/ComboScript.js` turns each row's buttons into its video.
+- **Finished combos are named on screen:** extend `effects/reaper/ComboSign.js` with the class's own colors and stroke, as `effects/katana/MoonComboSign.js` does, and give it a sound.
 - **How to add one:** write a `book.js` in the class's data folder and list it in `data/scrollBooks.js`. The code in `scroll/` and the training yard read everything from it. `data/reaper/book.js` is an example, and `tests/reaperNotes.test.mjs` shows what to test.
 
 ## 10. What to ask the user
@@ -162,7 +163,7 @@ Fill this in for the new class and show it to the user with the spec. At least s
 | Motion rule | Stillness, one cut, stillness | Loose, loose, vicious | |
 | Theme and colors | Moon, ink, silver, pale violet | Blood, bandages, ash gray, bone | |
 | Material of its sound | Thin steel and silence | Rusty iron, wet cloth and a voice | |
-| Senses | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | |
+| More passives | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | |
 | Ultimate's story | Takes the moon, gives it back | Hurts himself until the world is his eye | |
 
 **The last test:** a player who has mastered the Ronin and the Reaper should have to learn this class from the beginning.
@@ -174,7 +175,7 @@ One part at a time, with the user's approval in between, unless they ask for all
 1. **Spec** in `docs/specs/<name>.md`: focus, loop, comparison (§11), path, first numbers, look, motion rule, sounds, guide chapters. No code.
 2. **A rough model of the damage** at the three skill levels, before anything is drawn.
 3. **The base class:** loop, resource, look and sounds, judged in the move lab beside a regular class and the Ronin.
-4. **First upgrade:** passive and senses.
+4. **First upgrade:** passive, and the extra passives unless they come with the second.
 5. **E skill,** with its scene if wanted.
 6. **Final class:** the 2D ultimate, then the 3D scene.
 7. **The guide,** with its yard and goals.

@@ -1,11 +1,64 @@
 # ZenZone QA report
 
-- **Tested:** `v1.0.10`: Kiyo's shore attacks and retreat, the slim HP bar, Kiyo in the 3D ultimates, and the fixes listed here. The first round was on `v1.0.5`
+- **Newest round:** 3, right below. What follows it describes rounds 1 and 2
+- **Tested in round 2:** `v1.0.10`: Kiyo's shore attacks and retreat, the slim HP bar, Kiyo in the 3D ultimates, and the fixes listed here. The first round was on `v1.0.5`
 - **Date:** 2026-12-29 (first round 2026-12-28)
 - **Machine:** Windows 11, Ryzen 5 5600, 34 GB RAM, Node 24, Chrome 159, Edge 159
 - **How to continue:** see "Run it again" at the end; add new issues with the next free ID
 
-## Result
+## Round 3: 2026-12-29, `v1.0.11` with the new character screen and Journal (not committed yet)
+
+One critical issue was found, and it is in the released game too. All four issues of this round are fixed.
+
+| Check | Executed | Passed | Failed |
+|---|---|---|---|
+| Automated tests | 1,252 | 1,252 | 0 |
+| Random bot runs after the last game fix, eleven kinds | 916 | 916 | 0 |
+| Real keys, mouse and touch in Chrome, Edge and emulated phones | 85 | 85 | 0 |
+| Release build, offline play, download page, blocked storage | 13 | 13 | 0 |
+| Full storage and two tabs | 8 | 8 | 0 |
+| Updates to a new version | 5 | 5 | 0 |
+| Reachable ground on all three maps | 3 | 3 | 0 |
+| Overlapping or cut text (computer and two phone sizes) | 684 | 684 | 0 |
+| Phone size of texts and buttons (1280x720 and 1560x720) | 90 | 90 | 0 |
+
+Memory: about 0.03 MB more per cycle over 126 fights and 96 rounds of menus, slowing down over time; listeners stay the same. Speed: like the earlier rounds.
+
+### QA-13: The released game opens to an empty page after the first visit
+- **Category:** release. **Severity:** Critical. **Status:** fixed and verified; not released yet
+- **System:** the offline copy
+- **Steps:** open the released game, wait until the offline copy is saved, and open it again, with or without internet.
+- **Expected:** the main menu.
+- **Actual:** an empty dark page in 11 of 12 tries, on `v1.0.11` and on `main`. The first visit always works, and so does a local server, which is why play testing never showed it.
+- **Cause:** the offline copy answered about 1,100 file requests with open streams from its storage. With that many at once, Chrome cancels some of them, and one missing file stops the game.
+- **File:** `tools/release/worker.js`
+- **Fix:** each file is read in full before it is handed over. 0 of 22 tries failed.
+- **Players who see the empty page now:** they recover without doing anything special. Once the fix is released, the next visit fetches it and the visit after that runs it. Checked with a version that never opens.
+- **Tests:** one in `tests/release.test.mjs`, which fails without the fix, and `tools/qa/offline.mjs` now opens the game 10 more times in a row. The old check opened it once and passed by luck.
+
+### QA-14: A screen stays open when the save is loaded again behind it
+- **Category:** interface. **Severity:** Low. **Status:** fixed and verified
+- **Steps:** leave the character screen open, open the same save in another tab, then press Play here in the first one.
+- **Expected:** the map, with nothing open.
+- **Actual:** the screen stayed while the world moved behind it, and the other screen could open on top.
+- **File:** `states/CombatState.js`
+- **Evidence:** the new `screens` bots, 34 of 50 runs before the fix
+- **Test:** `tests/characterScreen.test.mjs`; fails without the fix.
+
+### QA-15: Nothing says where found items are
+- **Category:** clarity. **Severity:** Medium. **Status:** fixed
+- **Actual:** the first usable item went into the bag without a word about the Journal, and players used to C would look in the wrong place.
+- **Fix:** a tip the first time a usable item is in the bag, also in older saves.
+- **Test:** `tests/characterScreen.test.mjs`
+
+### QA-16: The three buttons at the top right have no names
+- **Category:** clarity. **Severity:** Low. **Status:** fixed
+- **Fix:** pointing at one with a mouse shows its name and key. On a phone the tips name them.
+
+### Open note
+- **Leftover exp at the level cap:** it is paid back in materials of the current world, so an amount smaller than the smallest one is lost (up to 40 exp in the runs). Too small to notice; a design choice.
+
+## Result of rounds 1 and 2
 
 No critical or high issue was found. Of 12 issues, 10 are fixed, QA-07 can no longer be seen and QA-08 is an open note.
 

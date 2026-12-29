@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { CHAIN_CUTS } from '../data/reaper/chains.js';
 import { REAPER_PATHS } from '../data/reaper/paths.js';
 import { ComboChain } from '../entities/reaper/ComboChain.js';
+import { WholeNumber } from '../systems/WholeNumber.js';
 
 const [PATH] = REAPER_PATHS;
 const NOW = 0;
@@ -47,6 +48,6 @@ export class ComboTotals {
   }
 
   static shown(row, player) {
-    return `x${ComboTotals.of(row, player).toFixed(2).replace(/0$/, '')}`;
+    return WholeNumber.percent(ComboTotals.of(row, player));
   }
 }

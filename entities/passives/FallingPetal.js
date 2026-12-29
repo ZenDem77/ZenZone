@@ -39,7 +39,6 @@ export class FallingPetal extends ClassPassive {
     this.drifted = true;
     this.driftUntil = clock + settings.passes;
     this.slipAside(direction, clock, world, left === 1);
-    player.scroll?.onDrift();
     return true;
   }
 

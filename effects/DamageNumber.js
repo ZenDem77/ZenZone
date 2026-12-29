@@ -1,11 +1,12 @@
 import { CONFIG } from '../data/config.js';
+import { WholeNumber } from '../systems/WholeNumber.js';
 
 export class DamageNumber {
   constructor({ target, x, y, value, style, size, drift, wait = 0 }) {
     this.target = target;
     this.x = x;
     this.y = y;
-    this.text = `${value}`;
+    this.text = WholeNumber.text(value);
     this.style = style;
     this.size = size;
     this.drift = drift;

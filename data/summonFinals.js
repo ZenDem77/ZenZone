@@ -40,7 +40,7 @@ export const SUMMON_FINALS = {
       name: 'The Great Hunt',
       kind: 'Offense, summon',
       text: {
-        standard: 'A stampede of wolves runs {length}px toward your target for x{multiplier} damage. Your pack is then full and bites {hastePct}% faster for {duration}s.',
+        standard: 'A stampede of wolves runs {length}px toward your target for {multiplier%} damage. Your pack is then full and bites {hastePct}% faster for {duration}s.',
         simple: 'A huge pack of wolves runs over everyone. Then your beasts bite faster.',
       },
       aimed: true,
@@ -80,7 +80,7 @@ export const SUMMON_FINALS = {
       name: 'Falling Mountain',
       kind: 'Offense, summon',
       text: {
-        standard: 'A giant paw hits your target for x{multiplier} damage within {radius}px. For {duration}s your bear deals {strongerPct}% more damage and reaches {widerPct}% farther.',
+        standard: 'A giant paw hits your target for {multiplier%} damage within {radius}px. For {duration}s your bear deals {strongerPct}% more damage and reaches {widerPct}% farther.',
         simple: 'Your bear becomes huge and smashes the ground. It stays big for a while.',
       },
       chargeHits: 50,
@@ -121,7 +121,7 @@ export const SUMMON_FINALS = {
       name: 'One Heart',
       kind: 'Offense, buff',
       text: {
-        standard: 'Merge with your bear and hit everyone within {radius}px for x{multiplier} damage. For {duration}s your bolts are piercing claws for x{claw} every {clawEvery}s.',
+        standard: 'Merge with your bear and hit everyone within {radius}px for {multiplier%} damage. For {duration}s your bolts are piercing claws for {claw%} every {clawEvery}s.',
         simple: 'You and your bear become one. Your shots turn into big claws.',
       },
       chargeHits: 50,

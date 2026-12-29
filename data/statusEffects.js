@@ -59,7 +59,7 @@ export const STATUS_EFFECTS = {
     kind: 'buff',
     glyph: BLADE,
     name: { standard: 'Oathguard', simple: 'Oathguard' },
-    text: { standard: 'Your next swing deals x{swingMultiplier} damage.', simple: 'Your next swing hits very hard.' },
+    text: { standard: 'Your next swing deals {swingMultiplier%} damage.', simple: 'Your next swing hits very hard.' },
   },
   bloodrage: {
     kind: 'buff',
@@ -74,13 +74,13 @@ export const STATUS_EFFECTS = {
   aegis: {
     kind: 'buff',
     name: { standard: 'Aegis', simple: 'Aegis' },
-    text: { standard: 'Absorbs {shield} more damage, then bursts for x{burstMultiplier} damage around you.', simple: 'A shield takes damage for you. Then it bursts.' },
+    text: { standard: 'Absorbs {shield} more damage, then bursts for {burstMultiplier%} damage around you.', simple: 'A shield takes damage for you. Then it bursts.' },
   },
   galeStep: { kind: 'buff', name: { standard: 'Gale Step', simple: 'Gale Step' }, text: { standard: 'You move {speedBonusPct}% faster, arrows pierce {pierce} more enemy for {pierceDamagePct}% damage, and charging does not slow you.', simple: 'You run faster and shoot through enemies.' } },
   lastDawn: { kind: 'buff', name: { standard: 'Last Dawn', simple: 'Last Dawn' }, text: SHIELDED },
   greatHunt: { kind: 'buff', name: { standard: 'The Great Hunt', simple: 'The Great Hunt' }, text: { standard: 'Your beasts bite {hastePct}% faster.', simple: 'Your beasts bite faster.' } },
   fallingMountain: { kind: 'buff', name: { standard: 'Falling Mountain', simple: 'Falling Mountain' }, text: { standard: 'Your bear is a giant. It deals {damagePct}% more damage and reaches {reachPct}% farther.', simple: 'Your bear is huge and hits harder.' } },
-  oneHeart: { kind: 'buff', name: { standard: 'One Heart', simple: 'One Heart' }, text: { standard: 'You and your bear are one. Your bolts are claw waves for x{clawMultiplier} damage.', simple: 'You are one with your bear. Your shots are big claws.' } },
+  oneHeart: { kind: 'buff', name: { standard: 'One Heart', simple: 'One Heart' }, text: { standard: 'You and your bear are one. Your bolts are claw waves for {clawMultiplier%} damage.', simple: 'You are one with your bear. Your shots are big claws.' } },
   eyeOfTheStorm: { kind: 'buff', name: { standard: 'Eye of the Storm', simple: 'Eye of the Storm' }, text: FASTER },
   stun: {
     kind: 'debuff',

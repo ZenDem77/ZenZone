@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { newRun } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { AppUpdates } from '../systems/AppUpdates.js';
@@ -27,6 +28,25 @@ test('a release holds the game, and every stored file matches its hash', () => {
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
   }
+});
+
+test('the offline copy hands over whole files, so a thousand of them can be asked for at once', async () => {
+  const stored = new Response('export const here = true;', { headers: { 'content-type': 'text/javascript' } });
+  const listeners = {};
+  const scope = 'http://game.test/';
+  const cache = { match: async (url) => (url === `${scope}Game.js` ? stored : undefined) };
+  const fetched = [];
+  const world = { registration: { scope }, addEventListener: (name, listener) => { listeners[name] = listener; } };
+  const source = fs.readFileSync(path.join(root, 'tools/release/worker.js'), 'utf8').replace('__FILES__', '{}');
+  vm.runInNewContext(source, { self: world, caches: { open: async () => cache }, fetch: async ({ url }) => { fetched.push(url); return 'from the internet'; }, Response, URL });
+  const ask = (file) => new Promise((resolve) => { listeners.fetch({ request: { method: 'GET', mode: 'cors', url: `${scope}${file}` }, respondWith: resolve }); });
+  const answer = await ask('Game.js');
+  assert.notEqual(answer, stored);
+  assert.equal(stored.bodyUsed, true);
+  assert.equal(answer.headers.get('content-type'), 'text/javascript');
+  assert.equal(await answer.text(), 'export const here = true;');
+  assert.equal(await ask('new.js'), 'from the internet');
+  assert.deepEqual(fetched, [`${scope}new.js`]);
 });
 
 const tapOn = (game, button) => {

@@ -20,6 +20,7 @@ import { AGONY_SCORE, AGONY_SHORT_SCORE } from '../data/reaper/agonyScore.js';
 import { MOONLESS_SCORE } from '../data/ultimates/moonlessScore.js';
 import { SCYTHE_HEAVY } from '../data/reaper/combat.js';
 import { COMBO_SIGN } from '../data/reaper/signs.js';
+import { KATANA_SIGN } from '../data/katana/signs.js';
 import { TEMPER } from '../data/reaper/temper.js';
 import { ITEMS } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
@@ -62,7 +63,7 @@ const usedNames = () => {
   Object.values(AGONY_SCRIPT.heard).forEach(({ name }) => names.add(name));
   SCYTHE_HEAVY.phases.filter(({ end }) => end).forEach(({ end }) => names.add(end));
   SCYTHE_HEAVY.phases.forEach(({ sound, push, eye }) => [sound, push.sound, eye?.sound].filter(Boolean).forEach((name) => names.add(name)));
-  [...COMBO_SIGN.finish, COMBO_SIGN.drop, COMBO_SIGN.slip, COMBO_SIGN.counter, COMBO_SIGN.steps.sound, TEMPER.word, 'dreadShiver'].forEach((name) => names.add(name));
+  [KATANA_SIGN.sound, ...COMBO_SIGN.finish, COMBO_SIGN.drop, COMBO_SIGN.slip, COMBO_SIGN.counter, COMBO_SIGN.steps.sound, TEMPER.word, 'dreadShiver'].forEach((name) => names.add(name));
   const { full, quick, cut, home, last, open } = FLICKER_SCENE.cues;
   [...[...full, ...quick, cut, home].map(({ name }) => name), last, open].forEach((name) => names.add(name));
   [...Object.values(SKILL_READY_SOUNDS), ...Object.values(WINDUP_SOUNDS)].forEach((name) => names.add(name));
@@ -254,12 +255,12 @@ test('walking makes footsteps, standing still does not', () => {
   assert.ok(heard(played, 'stepGrass') + heard(played, 'stepWater') >= 2);
 });
 
-test('resting on a book ribbon ticks once, even when frames outnumber game updates', () => {
+const restsOnPages = ({ key, screenOf, rectOf }) => {
   const { game } = quietMap();
-  const state = game.currentState;
-  press(game, 'KeyC');
+  game.run.companion.found = true;
+  press(game, key);
   run(game, 0.5);
-  const screen = state.characterScreen;
+  const screen = screenOf(game.currentState);
   const frames = (count) => {
     const heard = [];
     for (let i = 0; i < count; i++) {
@@ -271,7 +272,7 @@ test('resting on a book ribbon ticks once, even when frames outnumber game updat
     return heard.length;
   };
   const rest = (index) => {
-    const ribbon = screen.ribbonRect(index);
+    const ribbon = rectOf(screen, index);
     Object.assign(game.input.mouse, { x: ribbon.x + ribbon.width / 2, y: ribbon.y + ribbon.height / 2 });
   };
   frames(6);
@@ -280,6 +281,11 @@ test('resting on a book ribbon ticks once, even when frames outnumber game updat
   assert.equal(frames(60), 1);
   rest(screen.activeIndex);
   assert.equal(frames(60), 0);
+};
+
+test('resting on a page of the character screen or a ribbon of the Journal ticks once, even when frames outnumber game updates', () => {
+  restsOnPages({ key: 'KeyC', screenOf: ({ characterScreen }) => characterScreen, rectOf: (screen, index) => screen.tabRect(index) });
+  restsOnPages({ key: 'KeyB', screenOf: ({ journal }) => journal, rectOf: (screen, index) => screen.ribbonRect(index) });
 });
 
 test('buttons hover once, press when enabled, and fail when disabled', () => {

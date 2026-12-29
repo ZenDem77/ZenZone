@@ -1,18 +1,20 @@
+import { CHARACTER_TEXT } from '../../data/characterText.js';
 import { CONFIG } from '../../data/config.js';
 import { getItem, RARITIES } from '../../data/items.js';
-import { LevelSystem } from '../../systems/LevelSystem.js';
-import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { CheckpointSystem } from '../../systems/CheckpointSystem.js';
+import { LevelPlanner } from '../../systems/LevelPlanner.js';
+import { LevelSystem } from '../../systems/LevelSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
-import { ItemIcon } from '../ItemIcon.js';
-import { UiSounds } from '../UiSounds.js';
-import { CharacterTab } from './CharacterTab.js';
-import { LevelUpAnimation } from './LevelUpAnimation.js';
-import { TOUCH, TOUCH_TEXT } from '../../data/touch.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
+import { WholeNumber } from '../../systems/WholeNumber.js';
+import { ItemIcon } from '../ItemIcon.js';
+import { TextFit } from '../TextFit.js';
+import { UiSounds } from '../UiSounds.js';
+import { LevelUpAnimation } from './LevelUpAnimation.js';
+import { PanelTab } from './PanelTab.js';
 
-export class LevelTab extends CharacterTab {
+export class LevelTab extends PanelTab {
   constructor(definition) {
     super(definition);
     this.animation = null;
@@ -22,12 +24,13 @@ export class LevelTab extends CharacterTab {
     this.hoveredChip = null;
   }
 
-  get levelSettings() {
-    return TouchMode.fit(this.settings.level);
+  get page() {
+    return this.view.level;
   }
 
   onOpen({ player }) {
     this.animation = null;
+    this.lastChip = null;
     this.resetSelection(player);
   }
 
@@ -72,74 +75,50 @@ export class LevelTab extends CharacterTab {
   }
 
   layout(rect, player) {
-    const { text, button } = this.settings;
-    const { barHeight, levelSize, selector, chips, statRowHeight, columnGap, levelUpButton } = this.levelSettings;
-    const top = rect.y + text.title + text.heading + 4;
-    const levelBaseline = top + levelSize * 0.8;
-    const barY = levelBaseline + 12;
-    const selectorY = barY + barHeight + 14;
-    const infoY = selectorY + selector.size + 18;
-    const chipsTitleY = infoY + 28;
-    const chipRows = Math.max(1, Math.ceil(this.chipEntries(player).length / chips.columns));
-    const chipsY = chipsTitleY + 10;
-    const statsTitleY = chipsY + chipRows * (chips.height + chips.gap) + 20;
-    const statsY = statsTitleY + 22;
+    const { levelY, size, bar, selector, info, chips, stats, risk, button } = this.page;
+    const rows = Math.max(1, Math.ceil(this.chipEntries(player).length / chips.columns));
+    const chipsY = rect.y + chips.y;
+    const statsY = chipsY + rows * (chips.height + chips.gap) - chips.gap + stats.gap;
     const statRows = Math.ceil(CONFIG.stats.length / 2);
-    const buttonY = statsY + (statRows - 1) * statRowHeight + 16;
     return {
-      levelBaseline,
-      levelCenterY: levelBaseline - levelSize * 0.35,
-      bar: { x: rect.x, y: barY, width: rect.width, height: barHeight },
-      selectorY,
-      infoY,
-      chipsTitleY,
+      levelBaseline: rect.y + levelY,
+      levelCenterY: rect.y + levelY - size * 0.33,
+      bar: { x: rect.x, y: rect.y + bar.y, width: rect.width, height: bar.height },
+      selectorY: rect.y + selector.y,
+      infoY: rect.y + info.y,
       chips: { x: rect.x, y: chipsY, width: rect.width, columns: chips.columns },
-      statsTitleY,
-      stats: { x: rect.x, y: statsY, width: rect.width, columnWidth: (rect.width - columnGap) / 2 },
-      button: { x: rect.x, y: buttonY, width: levelUpButton.width, height: levelUpButton.height ?? button.height },
-      riskY: buttonY + (levelUpButton.height ?? button.height) + 24,
+      stats: { x: rect.x, y: statsY, width: rect.width, columnWidth: (rect.width - stats.column) / 2 },
+      riskY: statsY + (statRows - 1) * stats.row + risk.gap,
+      button: { x: rect.x, y: rect.y + rect.height - button.height, width: rect.width, height: button.height },
     };
   }
 
   chipRect(area, index) {
-    const { chips } = this.levelSettings;
-    const width = (area.width - chips.gap * (area.columns - 1)) / area.columns;
-    return {
-      x: area.x + (index % area.columns) * (width + chips.gap),
-      y: area.y + Math.floor(index / area.columns) * (chips.height + chips.gap),
-      width,
-      height: chips.height,
-    };
+    const { gap, height } = this.page.chips;
+    const width = (area.width - gap * (area.columns - 1)) / area.columns;
+    return { x: area.x + (index % area.columns) * (width + gap), y: area.y + Math.floor(index / area.columns) * (height + gap), width, height };
   }
 
   chipAt(point, area, entries) {
-    const index = entries.findIndex((_, i) => {
-      const chip = this.chipRect(area, i);
-      return point.x >= chip.x && point.x <= chip.x + chip.width && point.y >= chip.y && point.y <= chip.y + chip.height;
-    });
+    const index = entries.findIndex((_, i) => TouchTargets.holding(this.chipRect(area, i), point));
     return index === -1 ? null : entries[index].item.id;
   }
 
-  buildButtons(rect, layout, player, lock) {
-    const { selector } = this.levelSettings;
+  buildButtons(rect, layout, player, lock, state) {
+    const { size, value, most, back, gap, fontSize, backSize } = this.page.selector;
     const open = !lock && LevelSystem.canAffordLevel(player);
-    const x = rect.x + selector.left;
-    const small = (offset, width, label, enabled) => this.button({ x: x + offset, y: layout.selectorY, width, height: selector.size, label, enabled, fontSize: selector.fontSize, sound: 'uiTick' });
+    const small = (x, width, label, enabled, options = {}) => this.button({ x: rect.x + x, y: layout.selectorY, width, height: size, label, enabled, fontSize, sound: 'uiTick', quiet: true, ...options });
     const reachable = LevelPlanner.highestReachable(player);
     const label = lock && lock.reason !== 'max' ? lock.label : lock ? 'Max level' : `Level Up to Lv ${this.target}`;
+    const plusX = size + value + gap * 2;
     this.buttons = {
-      minus: small(0, selector.size, '-', open && this.target > player.level + 1),
-      plus: small(selector.size + selector.valueWidth + selector.gap * 2, selector.size, '+', open && this.target < reachable),
-      max: small(selector.size * 2 + selector.valueWidth + selector.gap * 3, selector.maxWidth, 'Max', open && this.target < reachable),
+      minus: small(0, size, '-', open && this.target > player.level + 1),
+      plus: small(plusX, size, '+', open && this.target < reachable),
+      max: small(plusX + size + gap, most, 'Max', open && this.target < reachable),
+      putBack: small(rect.width - back, back, this.pick(CHARACTER_TEXT.levels.back, state), open && (this.selection[this.lastChip] ?? 0) > 0, { fontSize: backSize, sound: null }),
       levelUp: this.button({ ...layout.button, label, enabled: open, sound: null }),
     };
-    if (TouchMode.on && open) this.buttons.putBack = this.putBackButton(rect, layout);
     return open;
-  }
-
-  putBackButton(rect, layout) {
-    const { width, height, lift, fontSize } = TOUCH.putBack;
-    return this.button({ x: rect.x + rect.width - width, y: layout.chipsTitleY - lift, width, height, fontSize, label: TOUCH_TEXT.putBack, enabled: (this.selection[this.lastChip] ?? 0) > 0, sound: null });
   }
 
   update(input, rect, { player, state }, realDt) {
@@ -149,20 +128,20 @@ export class LevelTab extends CharacterTab {
       this.animation.update(realDt, () => state.sound('statTick'));
       if (this.animation.done) this.animation = null;
     }
-    const open = this.buildButtons(rect, layout, player, lock);
+    const open = this.buildButtons(rect, layout, player, lock, state);
     const entries = this.chipEntries(player);
     this.hoveredChip = entries.length > 0 ? this.chipAt(input.mouse, layout.chips, entries) : null;
     const turned = input.takeWheel();
     const wheel = TouchMode.on ? 0 : turned;
     if (this.hoveredChip) UiSounds.hover(`chip-${this.hoveredChip}`);
-    const enter = input.wasPressed(this.levelSettings.levelUpButton.enterKey) !== null;
+    const enter = input.wasPressed(this.page.button.enterKey) !== null;
     if (!open) {
       if (enter || Object.values(this.buttons).some((button) => button.contains(input.mouse) && input.wasPressed('Mouse0'))) UiSounds.emit('uiFail');
       return;
     }
     const reachable = LevelPlanner.highestReachable(player);
     if (wheel !== 0) this.scrollTarget(player, reachable, wheel);
-    if (this.buttons.putBack?.isClicked(input)) UiSounds.result(this.removeMaterial(player, this.lastChip), 'removeMaterial');
+    if (this.buttons.putBack.isClicked(input)) UiSounds.result(this.removeMaterial(player, this.lastChip), 'removeMaterial');
     else if (this.buttons.minus.isClicked(input)) this.setTarget(player, this.target - 1);
     else if (this.buttons.plus.isClicked(input)) this.setTarget(player, this.target + 1);
     else if (this.buttons.max.isClicked(input)) this.setTarget(player, reachable);
@@ -210,216 +189,216 @@ export class LevelTab extends CharacterTab {
   }
 
   levelWidth(player) {
-    return this.measure(`Level ${player.level}`, this.levelSettings.levelSize);
+    return this.measure(`Level ${player.level}`, this.page.size);
   }
 
   render(ctx, rect, { player, mouse, state }) {
     const layout = this.layout(rect, player);
-    this.heading(ctx, rect, this.label, `${this.difficultyName(player.difficulty)} · cap ${player.levelCap}`);
     this.renderLevelNumber(ctx, rect, layout, player);
     this.renderProgress(ctx, layout.bar, player);
-    if (!this.buttons) this.buildButtons(rect, layout, player, LevelSystem.levelLock(player, state, state.game.clock));
-    this.renderSelector(ctx, rect, layout, player, mouse);
-    this.renderChips(ctx, layout, player);
+    if (!this.buttons) this.buildButtons(rect, layout, player, LevelSystem.levelLock(player, state, state.game.clock), state);
+    this.renderSelector(ctx, rect, layout, player, mouse, state);
+    this.renderChips(ctx, layout, player, state);
     this.renderStats(ctx, layout, player);
+    this.renderRisk(ctx, rect, layout, player, state);
     this.buttons.levelUp.render(ctx, mouse);
-    this.renderCheckpoint(ctx, rect, layout, player);
-    this.renderAtRisk(ctx, rect, layout, player);
     if (this.animation) {
-      this.clipToPage(ctx, rect, () => this.animation.renderSparks(ctx));
-      this.animation.renderBanner(ctx, rect.x + rect.width * 0.66, layout.levelCenterY);
+      this.clipToPanel(ctx, rect, () => this.animation.renderSparks(ctx));
+      this.animation.renderBanner(ctx, rect.x + rect.width * 0.7, layout.levelCenterY);
     }
     const hovered = this.hoveredChip && getItem(this.hoveredChip);
-    if (hovered) this.renderChipTooltip(ctx, hovered, player, mouse, rect);
+    if (hovered) this.renderChipTooltip(ctx, hovered, player, mouse, rect, state);
   }
 
-  clipToPage(ctx, rect, draw) {
-    const { padding } = this.settings.book.page;
+  clipToPanel(ctx, rect, draw) {
+    const { x, y } = this.view.panel.padding;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(rect.x - padding, rect.y - padding, rect.width + padding * 2, rect.height + padding * 2);
+    ctx.rect(rect.x - x, rect.y - y, rect.width + x * 2, rect.height + y * 2);
     ctx.clip();
     draw();
     ctx.restore();
   }
 
   renderLevelNumber(ctx, rect, layout, player) {
-    const { text } = this.settings;
-    const { levelSize } = this.levelSettings;
+    const text = this.words;
+    const { size } = this.page;
     const width = this.levelWidth(player);
-    if (this.animation) this.clipToPage(ctx, rect, () => this.animation.renderRing(ctx));
+    if (this.animation) this.clipToPanel(ctx, rect, () => this.animation.renderRing(ctx));
     const scale = this.animation ? this.animation.levelScale() : 1;
     ctx.save();
     ctx.translate(rect.x + width / 2, layout.levelCenterY);
     ctx.scale(scale, scale);
-    this.text(ctx, `Level ${player.level}`, 0, 0, { size: levelSize, bold: true, color: text.accent, align: 'center', baseline: 'middle' });
+    this.text(ctx, `Level ${player.level}`, 0, 0, { size, bold: true, color: text.accent, align: 'center', baseline: 'middle' });
     ctx.restore();
-    this.text(ctx, `/ ${player.levelCap}`, rect.x + width + 10, layout.levelBaseline, { size: text.heading, color: text.muted });
-    this.text(ctx, 'Level progress', rect.x + rect.width, layout.levelBaseline, { size: text.small, color: text.muted, align: 'right' });
+    this.text(ctx, `/ ${player.levelCap}`, rect.x + width + 12, layout.levelBaseline, { size: text.heading, color: text.muted });
   }
 
   renderProgress(ctx, bar, player) {
     const maxed = LevelSystem.isMaxLevel(player);
     const cost = LevelSystem.levelCost(player.level);
-    this.renderBar(ctx, bar, maxed ? 1 : player.levelProgress / cost, maxed ? 'Max level' : `${player.levelProgress} / ${cost} exp`);
+    this.renderBar(ctx, bar, maxed ? 1 : player.levelProgress / cost, maxed ? 'Max level' : `${WholeNumber.text(player.levelProgress)} / ${WholeNumber.text(cost)} exp`);
   }
 
-  renderSelector(ctx, rect, layout, player, mouse) {
-    const { text } = this.settings;
-    const { selector } = this.levelSettings;
-    const centerY = layout.selectorY + selector.size / 2;
-    this.text(ctx, 'Target', rect.x, centerY, { size: text.heading, bold: true, baseline: 'middle' });
-    const { minus, plus, max } = this.buttons;
-    [minus, plus, max].forEach((button) => button.render(ctx, mouse));
-    const valueX = minus.x + minus.width + selector.gap + selector.valueWidth / 2;
+  renderSelector(ctx, rect, layout, player, mouse, state) {
+    const text = this.words;
+    const { size, value, gap, fontSize } = this.page.selector;
+    const { minus, plus, max, putBack } = this.buttons;
+    [minus, plus, max, putBack].forEach((button) => button.render(ctx, mouse));
     const affordable = LevelSystem.canAffordLevel(player);
-    this.text(ctx, affordable ? `Lv ${this.target}` : '-', valueX, centerY, { size: selector.fontSize, bold: true, align: 'center', baseline: 'middle', color: affordable ? text.color : text.muted });
-    const info = this.selectionInfo(player);
-    this.text(ctx, info.text, rect.x, layout.infoY, { size: text.small, color: info.color });
+    this.text(ctx, affordable ? `Lv ${this.target}` : '-', minus.x + size + gap + value / 2, layout.selectorY + size / 2, { size: fontSize, bold: true, align: 'center', baseline: 'middle', color: affordable ? text.color : text.muted });
+    const info = this.selectionInfo(player, state);
+    ctx.fillStyle = info.color;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    TextFit.fillLine(ctx, info.text, rect.x, layout.infoY, rect.width, text.small, { family: this.font });
   }
 
-  selectionInfo(player) {
-    const { text } = this.settings;
-    if (LevelSystem.isMaxLevel(player)) return { text: 'You are at the level cap.', color: text.muted };
+  selectionInfo(player, state) {
+    const text = this.words;
+    const { levels } = CHARACTER_TEXT;
+    const say = (entry, values, color = text.muted) => ({ text: this.pick(entry, state, values), color });
+    if (LevelSystem.isMaxLevel(player)) return say(levels.max);
     if (!LevelSystem.canAffordLevel(player)) {
       const need = LevelPlanner.expToReach(player.level, player.levelProgress, player.level + 1) - LevelPlanner.totalExp(player.inventory);
-      return { text: `${need} more exp in materials for the next level.`, color: text.warning };
+      return say(levels.need, { need: WholeNumber.text(need) }, text.warning);
     }
-    const preview = this.preview(player);
-    const refund = Object.entries(preview.refund).map(([id, count]) => `${getItem(id).name} x${count}`).join(', ');
-    if (refund) return { text: `Spends ${preview.spent} exp · returns ${refund}`, color: text.muted };
-    if (preview.level >= player.levelCap) return { text: `Spends ${preview.spent} exp`, color: text.muted };
-    return { text: `Spends ${preview.spent} exp · progress after: ${preview.progress} / ${LevelSystem.levelCost(preview.level)}`, color: text.muted };
+    const { refund, level, progress, ...plan } = this.preview(player);
+    const spent = WholeNumber.text(plan.spent);
+    const returned = Object.entries(refund).map(([id, count]) => `${getItem(id).name} x${count}`).join(', ');
+    if (returned) return say(levels.refund, { spent, refund: returned });
+    if (level >= player.levelCap) return say(levels.spends, { spent });
+    return say(levels.progress, { spent, progress: WholeNumber.text(progress), cost: WholeNumber.text(LevelSystem.levelCost(level)) });
   }
 
-  renderChips(ctx, layout, player) {
-    const { text, card } = this.settings;
-    const { chips } = this.levelSettings;
-    this.text(ctx, 'Materials to spend', layout.chips.x, layout.chipsTitleY, { size: text.heading, bold: true });
-    this.buttons.putBack?.render(ctx, TOUCH.away);
+  renderChips(ctx, layout, player, state) {
+    const text = this.words;
+    const { icon, iconX, size, chosen, wash, line } = this.page.chips;
     const entries = this.chipEntries(player);
     if (entries.length === 0) {
-      this.text(ctx, chips.emptyText, layout.chips.x, layout.chips.y + 24, { size: text.small, color: text.muted });
+      this.wrap(ctx, this.pick(CHARACTER_TEXT.levels.empty, state), layout.chips.width, text.small).forEach((value, index) => this.text(ctx, value, layout.chips.x, layout.chips.y + 26 + index * 26, { size: text.small, color: text.muted }));
       return;
     }
     entries.forEach(({ item, count }, index) => {
       const chip = this.chipRect(layout.chips, index);
-      TouchTargets.add(chip);
       const used = this.selection[item.id] ?? 0;
-      this.card(ctx, chip.x, chip.y, chip.width, chip.height);
-      if (used > 0 || this.hoveredChip === item.id) {
-        ctx.save();
-        ctx.strokeStyle = used > 0 ? chips.selectedColor : text.muted;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(chip.x, chip.y, chip.width, chip.height, card.cornerRadius);
-        ctx.stroke();
-        ctx.restore();
-      }
-      ItemIcon.draw(ctx, item, chip.x + 16, chip.y + chip.height / 2, CONFIG.itemDrops.size[item.kind] * chips.iconScale);
-      this.text(ctx, item.name, chip.x + 32, chip.y + 17, { size: text.small - 1, color: RARITIES[item.rarity].ink, bold: true });
-      this.text(ctx, `D${item.difficulty}`, chip.x + chip.width - 6, chip.y + 17, { size: text.small - 2, color: text.muted, align: 'right' });
-      this.text(ctx, `${used} / ${count}`, chip.x + 32, chip.y + 33, { size: text.small - 1, color: used > 0 ? chips.selectedColor : text.muted, bold: used > 0 });
+      TouchTargets.add(chip);
+      this.plate(ctx, chip, used > 0 ? { fill: wash, edge: chosen, line, faint: false } : { faint: this.hoveredChip !== item.id, edge: RARITIES[item.rarity].ink, line: 1.5 });
+      ItemIcon.draw(ctx, item, chip.x + iconX, chip.y + chip.height / 2, CONFIG.itemDrops.size[item.kind] * icon);
+      const left = chip.x + iconX * 1.75;
+      ctx.fillStyle = used > 0 ? text.accent : text.muted;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      TextFit.fillLine(ctx, `${used}`, left, chip.y + chip.height * 0.43, chip.x + chip.width - left - 6, size, { bold: used > 0, family: this.font });
+      ctx.fillStyle = text.muted;
+      TextFit.fillLine(ctx, `/ ${count}`, left, chip.y + chip.height * 0.8, chip.x + chip.width - left - 6, size, { family: this.font });
     });
+  }
+
+  statGain(stat, index, player, future) {
+    const animated = this.animation?.rows[index];
+    if (animated) {
+      const gained = animated.to !== animated.from && this.animation.rowStarted(index);
+      return { value: StatSystem.format(stat.key, this.animation.rowValue(index)), gain: gained ? StatSystem.gain(stat.key, animated.from, animated.to) : null, opacity: this.animation.labelOpacity() };
+    }
+    const now = player.stat(stat.key);
+    const next = StatSystem.value(future, stat.key);
+    return { value: StatSystem.format(stat.key, next), gain: StatSystem.gain(stat.key, now, next), opacity: 1 };
   }
 
   renderStats(ctx, layout, player) {
-    const { text } = this.settings;
-    const { statRowHeight, arrow, columnGap } = this.levelSettings;
-    const { rows } = this.settings.levelUp;
+    const text = this.words;
+    const { row, column: space } = this.page.stats;
+    const { gainColor } = this.settings.levelUp.rows;
     const area = layout.stats;
-    this.text(ctx, 'Stats', area.x, layout.statsTitleY, { size: text.heading, bold: true });
-    const previewLevel = this.animation || !LevelSystem.canAffordLevel(player) ? player.level : this.preview(player).level;
-    const future = { classDef: player.classDef, level: previewLevel, modifiers: player.modifiers };
+    const level = this.animation || !LevelSystem.canAffordLevel(player) ? player.level : this.preview(player).level;
+    const future = { classDef: player.classDef, level, modifiers: player.modifiers };
     const perColumn = Math.ceil(CONFIG.stats.length / 2);
     CONFIG.stats.forEach((stat, index) => {
-      const column = Math.floor(index / perColumn);
-      const x = area.x + column * (area.columnWidth + columnGap);
+      const x = area.x + Math.floor(index / perColumn) * (area.columnWidth + space);
       const right = x + area.columnWidth;
-      const y = area.y + (index % perColumn) * statRowHeight;
-      this.text(ctx, stat.label, x, y, { size: text.small, color: text.muted });
-      const animated = this.animation?.rows[index];
-      let value;
-      let gain = null;
-      let gainOpacity = 1;
-      if (animated) {
-        value = StatSystem.format(stat.key, this.animation.rowValue(index));
-        if (animated.to !== animated.from && this.animation.rowStarted(index)) {
-          gain = animated.to - animated.from;
-          gainOpacity = this.animation.labelOpacity();
-        }
-      } else {
-        const now = player.stat(stat.key);
-        const next = StatSystem.value(future, stat.key);
-        value = next === now ? StatSystem.format(stat.key, now) : `${StatSystem.format(stat.key, now)}${arrow}${StatSystem.format(stat.key, next)}`;
-        if (next !== now) gain = next - now;
-      }
+      const y = area.y + (index % perColumn) * row;
+      const { value, gain, opacity } = this.statGain(stat, index, player, future);
       this.text(ctx, value, right, y, { size: text.small, bold: true, align: 'right' });
-      if (gain === null) return;
-      ctx.save();
-      ctx.globalAlpha *= gainOpacity;
-      this.text(ctx, `+${StatSystem.format(stat.key, gain)}`, right - this.measure(value, text.small) - 6, y, { size: text.small, bold: true, align: 'right', color: rows.gainColor });
-      ctx.restore();
+      let room = area.columnWidth - this.measure(value, text.small) - 8;
+      if (gain !== null) {
+        ctx.save();
+        ctx.globalAlpha *= opacity;
+        this.text(ctx, gain, x + room, y, { size: text.small, bold: true, align: 'right', color: gainColor });
+        ctx.restore();
+        room -= this.measure(gain, text.small) + 8;
+      }
+      ctx.fillStyle = text.muted;
+      ctx.textAlign = 'left';
+      TextFit.fillLine(ctx, stat.label, x, y, room, text.small, { family: this.font });
     });
   }
 
-  renderCheckpoint(ctx, rect, layout, player) {
-    const { text } = this.settings;
-    const next = CheckpointSystem.nextCheckpointLevel(player);
-    const keepsAll = CheckpointSystem.keepsEverything(player.difficulty);
-    const value = keepsAll ? 'Every level' : next ? `Level ${next}` : 'None left';
-    const x = rect.x + rect.width;
-    this.text(ctx, 'Next checkpoint', x, layout.button.y + 14, { size: text.small, bold: true, align: 'right' });
-    this.text(ctx, value, x, layout.button.y + 32, { size: text.small, color: text.muted, align: 'right' });
-  }
-
-  renderAtRisk(ctx, rect, layout, player) {
-    const { text } = this.settings;
+  riskLines(player, state) {
+    const { levels } = CHARACTER_TEXT;
+    const say = (entry, values) => this.pick(entry, state, values);
+    if (CheckpointSystem.keepsEverything(player.difficulty)) return [say(levels.safe)];
     const risk = CheckpointSystem.atRisk(player);
-    this.text(ctx, 'At risk if you fall', rect.x, layout.riskY, { size: text.heading, bold: true, color: risk ? text.warning : text.good });
-    let summary = 'Nothing. On this difficulty you keep everything.';
-    if (risk) {
-      const levels = risk.levels > 0 ? `${risk.levels} level${risk.levels === 1 ? '' : 's'} (back to level ${risk.toLevel})` : `No levels: you are at your checkpoint, level ${risk.floor}`;
-      summary = `${levels}. You keep your materials.`;
-    }
-    this.wrap(ctx, summary, rect.width, text.small).slice(0, 2).forEach((line, index) => {
-      this.text(ctx, line, rect.x, layout.riskY + 20 + index * 17, { size: text.small, color: text.muted });
+    const next = CheckpointSystem.nextCheckpointLevel(player);
+    return [
+      risk.levels > 0 ? say(levels.risk, { level: risk.toLevel }) : say(levels.floor, { level: risk.floor }),
+      next ? say(levels.next, { level: next }) : say(levels.last),
+    ];
+  }
+
+  renderRisk(ctx, rect, layout, player, state) {
+    const text = this.words;
+    const { line } = this.page.risk;
+    const safe = CheckpointSystem.keepsEverything(player.difficulty);
+    this.riskLines(player, state).forEach((value, index) => {
+      ctx.fillStyle = safe ? text.good : index === 0 ? text.warning : text.muted;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      TextFit.fillLine(ctx, value, rect.x, layout.riskY + index * line, rect.width, text.small, { family: this.font });
     });
   }
 
-  renderChipTooltip(ctx, item, player, mouse, rect) {
-    const { text } = this.settings;
-    const { tooltipWidth, tooltipPadding, tooltipOffset, tooltipFirstLine, tooltipLineHeight } = this.settings.inventory;
-    const width = tooltipWidth + 50;
-    const height = tooltipPadding * 2 + tooltipLineHeight * 3 + 2;
-    const x = Math.min(mouse.x + tooltipOffset, rect.x + rect.width - width);
-    const y = Math.min(mouse.y + tooltipOffset, rect.y + rect.height - height);
-    this.tooltipBox(ctx, x, y, width, height, RARITIES[item.rarity].ink);
-    this.text(ctx, `${item.name} · ${this.difficultyName(item.difficulty)}`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine, { bold: true, color: RARITIES[item.rarity].ink });
-    this.text(ctx, `${item.exp} exp each · ${player.inventory.count(item.id)} held`, x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight, { size: text.small });
-    this.text(ctx, TouchMode.on ? TOUCH_TEXT.material : 'Click to add one, right-click to remove one', x + tooltipPadding, y + tooltipPadding + tooltipFirstLine + tooltipLineHeight * 2, { size: text.small, color: text.muted });
+  renderChipTooltip(ctx, item, player, mouse, rect, state) {
+    const text = this.words;
+    const { padding, line, offset, width } = this.page.tooltip;
+    const { ink } = RARITIES[item.rarity];
+    const height = padding * 1.5 + line * 3;
+    const x = Math.min(mouse.x + offset, rect.x + rect.width - width);
+    const y = Math.min(mouse.y + offset, rect.y + rect.height - height);
+    const rows = [
+      [`${item.name} · ${this.difficultyName(item.difficulty)}`, { size: text.body, bold: true, color: ink }],
+      [`${WholeNumber.text(item.exp)} exp each · ${player.inventory.count(item.id)} held`, { size: text.small }],
+      [this.pick(CHARACTER_TEXT.levels.material, state), { size: text.small, color: text.muted }],
+    ];
+    this.tooltipBox(ctx, x, y, width, height, ink);
+    rows.forEach(([value, { size, color = text.color, bold = false }], index) => {
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      TextFit.fillLine(ctx, value, x + padding, y + padding + line * (index + 0.6), width - padding * 2, size, { bold, family: this.font });
+    });
   }
 
-  renderBar(ctx, bar, fraction, label) {
-    const { text } = this.settings;
-    const { barBack, barColor } = this.levelSettings;
-    const { x, y, width, height } = bar;
+  renderBar(ctx, { x, y, width, height }, fraction, label) {
+    const text = this.words;
+    const { back, color } = this.page.bar;
+    const pill = (wide) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, wide, height, height / 2);
+    };
     ctx.save();
-    ctx.fillStyle = barBack;
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, height, height / 2);
+    ctx.fillStyle = back;
+    pill(width);
     ctx.fill();
     const filled = width * Math.min(1, Math.max(0, fraction));
     if (filled > 0) {
-      ctx.fillStyle = barColor;
-      ctx.beginPath();
-      ctx.roundRect(x, y, Math.max(height, filled), height, height / 2);
+      ctx.fillStyle = color;
+      pill(Math.max(height, filled));
       ctx.fill();
     }
     ctx.strokeStyle = text.color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, height, height / 2);
+    ctx.lineWidth = 1.2;
+    pill(width);
     ctx.stroke();
     ctx.restore();
     this.text(ctx, label, x + width / 2, y + height / 2 + 1, { size: text.small, bold: true, align: 'center', baseline: 'middle' });

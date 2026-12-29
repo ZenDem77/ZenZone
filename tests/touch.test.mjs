@@ -208,14 +208,16 @@ test('the pause button pauses, and a tap on Resume goes on', () => {
   assert.equal(state.paused, false);
 });
 
-test('the book opens with a tap on its button', () => {
-  const { game, state, touch } = arena();
-  run(game, TICK);
-  const { x, y, width } = state.characterButton;
-  touch.start(1, { x: x + width / 2, y: y + width / 2 });
-  touch.end(1);
-  run(game, TICK * 2);
-  assert.equal(state.characterScreen.active, true);
+test('the character screen and the Journal open with a tap on their buttons', () => {
+  [['characterButton', 'characterScreen'], ['journalButton', 'journal']].forEach(([button, screen]) => {
+    const { game, state, touch } = arena();
+    run(game, TICK);
+    const { x, y, width } = state[button];
+    touch.start(1, { x: x + width / 2, y: y + width / 2 });
+    touch.end(1);
+    run(game, TICK * 2);
+    assert.equal(state.shownBook, state[screen]);
+  });
 });
 
 test('a finger held through a pause does not leave a skill or the attack pressed', () => {
@@ -265,7 +267,7 @@ test('moving a mouse gives the mouse controls back', () => {
   game.input.updateMouse({ clientX: 900, clientY: 300 });
   run(game, TICK * 2);
   assert.equal(player.hand, null);
-  assert.equal(state.helpButton.width, CONFIG.tutorial.helpButton.size);
+  assert.equal(state.journalButton.width, CONFIG.hud.topButtons.size);
 });
 
 test('the stick stays where the thumb landed, however far it is dragged', () => {

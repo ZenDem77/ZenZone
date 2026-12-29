@@ -6,6 +6,7 @@ import { openBrowser, wait } from './browser.mjs';
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'zenzone-release-'));
 const release = path.join(folder, 'dist');
+const REOPENS = 10;
 const results = [];
 const check = (name, passed, detail = '') => results.push({ name, passed: Boolean(passed), detail });
 const until = async (page, code, ms = 30000) => {
@@ -37,6 +38,13 @@ const offline = async () => {
     page.problems.length = 0;
     await page.send('Page.reload');
     check('the game opens with no internet', await until(page, drawn));
+    let opened = 0;
+    for (let i = 0; i < REOPENS; i++) {
+      await page.send('Page.navigate', { url: 'about:blank' });
+      await page.send('Page.navigate', { url: page.url });
+      if (await until(page, drawn, 6000)) opened++;
+    }
+    check(`the game opens ${REOPENS} more times in a row`, opened === REOPENS, `${opened} of ${REOPENS}`);
     const errors = page.problems.filter((problem) => !/sw\.js|service worker/i.test(problem));
     check('no errors with no internet', errors.length === 0, errors.slice(0, 3).join(' | '));
   } finally {

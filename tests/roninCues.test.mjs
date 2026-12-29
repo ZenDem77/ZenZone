@@ -4,6 +4,7 @@ import { BLADEMASTER, arena, flicker, foe, hold, release, strike, tap, wait } fr
 import { bossRoom } from './helpers/bossRoom.mjs';
 import { zenRoom } from './helpers/zenRoom.mjs';
 import { MOON } from '../data/katana/moon.js';
+import { KATANA_SIGN } from '../data/katana/signs.js';
 import { KATANA_SLASHES } from '../data/katana/slashes.js';
 import { KatanaArt } from '../effects/katana/KatanaArt.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
@@ -236,10 +237,10 @@ test('Flicker shows five small numbers and a big one that add up to the damage',
   numbers.push = (...items) => { shown.push(...items); return push.apply(numbers, items); };
   state.damageNumbers.update = () => {};
   flicker(setup);
-  const values = shown.map(({ text }) => Number(text));
+  const values = shown.map(({ text }) => Number(text.replaceAll(',', '')));
   assert.equal(values.length, 6);
   assert.ok(values.slice(0, 5).every((value) => value === values[0] && value < values[5]));
-  assert.equal(values.reduce((sum, value) => sum + value, 0), Math.round(enemy.maxHp - enemy.hp));
+  assert.equal(values.reduce((sum, value) => sum + value, 0), Math.ceil(enemy.maxHp - enemy.hp - 1e-6));
   assert.ok(shown.every((number, index) => index === 0 || number.age < shown[index - 1].age), 'one after the other');
   assert.equal(state.damageNumbers.cuts, null);
   assert.ok(player.alive);
@@ -286,4 +287,39 @@ test('the light on the ground is weaker while a red or gold warning shows, and a
   ctx.globalAlpha = 1;
   setup.player.moonLight.renderGround(ctx, setup.player, 1);
   assert.ok(alphas.at(-1) < alphas[0] * 0.5);
+});
+
+test('finishing the Flicker combo names it once the scene is over, with its sound', () => {
+  const setup = arena(BLADEMASTER);
+  const { player, state } = setup;
+  const enemy = foe(setup, 100);
+  const heard = listen(setup);
+  const said = [];
+  const { say } = player.sign;
+  player.sign.say = (text, options) => { said.push([text, state.ultimateScene]); say.call(player.sign, text, options); };
+  const again = () => { player.x = enemy.x - 100; flicker(setup); wait(setup, 0.05); };
+  slip(setup, enemy);
+  again();
+  draw(setup, enemy);
+  again();
+  assert.deepEqual(said, [], 'not before the last use');
+  again();
+  assert.deepEqual(said, [[KATANA_SIGN.names.combo, null]]);
+  assert.equal(heard.filter((name) => name === KATANA_SIGN.sound).length, 1);
+  assert.ok(player.sign.word);
+  wait(setup, 3);
+  assert.equal(player.sign.word, null);
+});
+
+test('running out of Flickers without the Moon Draw names nothing', () => {
+  const setup = arena(BLADEMASTER);
+  const enemy = foe(setup, 100);
+  slip(setup, enemy);
+  for (let use = 0; use < 2; use++) {
+    setup.player.x = enemy.x - 100;
+    flicker(setup);
+    wait(setup, 0.05);
+  }
+  assert.equal(extra(setup), null);
+  assert.equal(setup.player.sign.word, null);
 });

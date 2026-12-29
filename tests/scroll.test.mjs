@@ -9,6 +9,7 @@ import { SCROLL_CHAPTERS, SCROLL_FLOW, SCROLL_TEXT } from '../data/katana/scroll
 import { SCROLL_SCENES, STAGE } from '../data/katana/scrollScenes.js';
 import { KATANA_COMBO } from '../data/katana/comboPage.js';
 import { KatanaNotes } from '../scroll/KatanaNotes.js';
+import { PageDrift } from '../effects/katana/PageDrift.js';
 import { ScrollRecord } from '../scroll/ScrollRecord.js';
 import { ScrollStage } from '../scroll/ScrollStage.js';
 import { ScrollText } from '../scroll/ScrollText.js';
@@ -17,6 +18,7 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 
 const ALL = SCROLL_CHAPTERS.map(({ id }) => id);
 const canvasContext = () => document.createElement('canvas').getContext('2d');
+const upTo = (rank) => SCROLL_CHAPTERS.filter((chapter) => chapter.rank <= rank).map(({ id }) => id);
 const opened = (...ids) => {
   const record = new ScrollRecord();
   ids.forEach((id) => record.open(id));
@@ -43,83 +45,87 @@ const openBook = ({ game, state }, tab = 'scroll') => {
 test('a new save has an empty scroll, and broken data is cleaned', () => {
   for (const data of [null, undefined, 7, 'x', {}, { opened: 'cuts', goals: [] }]) {
     const record = new ScrollRecord(data);
-    assert.deepEqual([record.opened, record.read, record.waiting], [[], [], []]);
+    assert.deepEqual([record.opened, record.read, record.fresh], [[], [], false]);
     assert.ok(ALL.every((id) => record.goals[id] === 0));
   }
-  const record = new ScrollRecord({ opened: ['moon', 'cuts', 'nope', 'cuts'], read: ['cuts', 'red'], waiting: ['cuts', 'red', 5], goals: { cuts: 99, moon: -3, red: 1.5, gold: 2, nope: 4 } });
+  const record = new ScrollRecord({ opened: ['moon', 'cuts', 'nope', 'cuts'], read: ['cuts', 'red'], waiting: ['cuts', 'red', 5], fresh: 'yes', goals: { cuts: 99, moon: -3, red: 1.5, gold: 2, nope: 4 } });
   assert.deepEqual(record.opened, ['cuts', 'moon']);
   assert.deepEqual(record.read, ['cuts']);
-  assert.deepEqual(record.waiting, ['red']);
+  assert.equal(record.fresh, false);
   assert.deepEqual([record.goals.cuts, record.goals.moon, record.goals.red, record.goals.gold, record.goals.nope], [5, 0, 0, 2, undefined]);
   assert.deepEqual(new ScrollRecord(record.serialize()), record);
 });
 
-test('the scroll is found with the first fourth cut that hits, and other chapters wait for it', () => {
-  const setup = arena(DUELIST);
+test('every page of the class is there from the start, without doing anything, with one page drifting out', () => {
+  const setup = arena([], { level: 10 });
   const { game, state, player } = setup;
-  const enemy = foe(setup, 100);
+  const drifts = [];
+  const { add } = state.effects;
+  state.effects.add = function keep(effect) { if (effect instanceof PageDrift) drifts.push(effect); return add.call(this, effect); };
   wait(setup, 0.1);
-  strike(setup, enemy, 'red');
-  wait(setup, SCROLL_FLOW.gap + 0.1);
-  assert.deepEqual(game.run.scroll.opened, []);
-  assert.deepEqual(game.run.scroll.waiting.sort(), ['red', 'unbroken', 'unseen']);
-  chain(setup);
-  assert.deepEqual(game.run.scroll.opened, ['cuts']);
-  wait(setup, SCROLL_FLOW.gap * 2 + 0.2);
-  assert.equal(game.run.scroll.opened.length, 3);
-  assert.equal(player.scroll, state.player.scroll);
+  assert.deepEqual(game.run.scroll.opened, upTo(0));
+  assert.deepEqual(upTo(0), ['cuts', 'moon', 'patience', 'red', 'gold', 'losing']);
+  wait(setup, SCROLL_FLOW.found + 0.1);
+  assert.equal(drifts.length, 1);
+  wait(setup, 6);
+  assert.equal(drifts.length, 1);
+  assert.equal(player.scroll.record, game.run.scroll);
 });
 
-test('chapters open one at a time with a pause between them', () => {
-  const { record, watcher, at } = watch(new ScrollRecord(), KENSEI);
-  watcher.onMoon(3);
-  watcher.onFaced('gold');
-  watcher.onFaced('blue');
-  watcher.onFaced('normal');
-  assert.deepEqual(at(1), []);
-  watcher.onCombo();
-  assert.deepEqual(at(2), [{ id: 'cuts', page: true }]);
-  assert.deepEqual(at(2 + SCROLL_FLOW.gap - 0.1), []);
-  const order = [];
-  for (let clock = 2; clock < 60; clock += 0.5) order.push(...at(clock).map(({ id }) => id));
-  assert.deepEqual([...order].sort(), ['combo', 'flicker', 'gold', 'moon', 'night', 'patience', 'unbroken', 'unseen']);
-  assert.deepEqual(record.waiting, []);
+test('a class upgrade opens all of its pages at once and tells it once', () => {
+  const { record, fight, at } = watch();
+  assert.deepEqual(record.opened, upTo(0));
+  assert.deepEqual(at(SCROLL_FLOW.found), [{ page: true, first: true }]);
+  [DUELIST, BLADEMASTER, KENSEI].forEach((path, index) => {
+    fight.path = path;
+    assert.deepEqual(at(10 + index), [{ page: true, first: false }]);
+    assert.deepEqual([...record.opened].sort(), upTo(index + 1).sort());
+    assert.deepEqual(at(10.5 + index), []);
+  });
+  assert.equal(record.opened.length, ALL.length);
 });
 
-test('every chapter opens from its own event', () => {
-  const events = {
-    cuts: (watcher) => watcher.onCombo(),
-    moon: (watcher) => watcher.onMoon(1),
-    patience: (watcher) => watcher.onMoon(3),
-    red: (watcher) => watcher.onFaced('red'),
-    gold: (watcher) => watcher.onFaced('gold'),
-    losing: (watcher) => watcher.onWound('red', 2),
-    unbroken: null,
-    zanshin: (watcher) => watcher.onSense(),
-    unseen: null,
-    petal: (watcher) => watcher.onDrift(),
-    flicker: null,
-    combo: null,
-    night: null,
-    breath: (watcher) => { watcher.onDodge('red'); watcher.onParry(true); watcher.onDraw(3, 1, 0); },
-  };
-  assert.deepEqual(Object.keys(events), ALL);
-  for (const id of ALL) {
-    const path = { unbroken: DUELIST, unseen: DUELIST, flicker: BLADEMASTER, combo: BLADEMASTER, night: KENSEI, breath: KENSEI }[id] ?? [];
-    const { record, watcher, at } = watch(opened(...ALL.filter((other) => other !== id)), path);
-    if (id === 'losing') { watcher.onWound('normal', 0); watcher.onWound('gold', 0); at(1); assert.ok(!record.isOpen(id)); }
-    if (id === 'breath') { watcher.onDodge('red'); watcher.onParry(false); watcher.onDraw(3, 1, 0); at(1); assert.ok(!record.isOpen(id)); }
-    events[id]?.(watcher);
-    at(20);
-    assert.ok(record.isOpen(id), id);
-  }
+test('a save from before keeps its goals and gets every page of its class', () => {
+  const record = new ScrollRecord({ opened: ['cuts', 'red', 'flicker'], read: ['cuts', 'red', 'flicker'], waiting: ['gold'], goals: { cuts: 5, red: 2 } });
+  assert.equal(record.fresh, false);
+  watch(record, BLADEMASTER);
+  assert.deepEqual([...record.opened].sort(), upTo(2).sort());
+  assert.deepEqual([record.goals.cuts, record.goals.red], [5, 2]);
+  assert.ok(record.fresh);
+});
+
+test('pages opened on the Class page are there at once, and looking at them keeps the button quiet', () => {
+  const setup = arena([], { level: 20 });
+  const { game, state, player } = setup;
+  const { scroll } = game.run;
+  wait(setup, SCROLL_FLOW.found + 0.2);
+  const book = openBook(setup);
+  assert.equal(scroll.fresh, false, 'looked at');
+  assert.ok(scroll.unread.length > 0);
+  assert.ok(!book.activeTab.constructor.hasNews(game.run));
+  player.setPath(DUELIST);
+  player.scroll.unlock(player);
+  assert.ok(scroll.fresh);
+  run(game, 1 / 60);
+  assert.equal(book.activeTab.chapterId, 'unbroken', 'the first new page, not an older one that is still unread');
+  assert.ok(scroll.unread.includes('moon'));
+  assert.equal(scroll.fresh, false);
+  const heard = [];
+  state.sound = (name) => { heard.push(name); return null; };
+  book.close();
+  run(game, 1);
+  assert.ok(!heard.includes('scrollNew'));
+  assert.deepEqual([...scroll.opened].sort(), upTo(1).sort());
 });
 
 test('goals count only once their chapter is open, stop when full and leave one mark', () => {
-  const { record, watcher, at } = watch();
-  for (let index = 0; index < 3; index++) watcher.onParry(true);
-  assert.equal(record.goals.gold, 0);
-  record.open('gold');
+  const { record, watcher, fight, at } = watch();
+  watcher.onSlip();
+  assert.equal(record.goals.flicker, 0);
+  fight.path = BLADEMASTER;
+  at(0.5);
+  watcher.onSlip();
+  assert.equal(record.goals.flicker, 1);
   const marks = [];
   for (let index = 0; index < 6; index++) { watcher.onParry(true); watcher.onParry(false); marks.push(...at(index + 1).filter(({ page }) => !page)); }
   assert.equal(record.goals.gold, 3);
@@ -151,7 +157,7 @@ test('draw goals need a hit and enough moon, and the kept moon goal breaks when 
   assert.equal(record.goals.night, 1);
 });
 
-test('the goals of the three senses count from their own events', () => {
+test('the goals of Zanshin, Unseen and Falling Petal count from their own events', () => {
   const { record, watcher } = watch(opened(...ALL));
   watcher.onForeseen();
   watcher.onFirstStrike();
@@ -163,7 +169,7 @@ test('the goals of the three senses count from their own events', () => {
 });
 
 test('One Breath remembers a dodge made before the first damage of a fight', () => {
-  const { record, watcher, fight, at } = watch(opened(...ALL.slice(0, -1)), KENSEI);
+  const { record, watcher, fight, at } = watch(new ScrollRecord(), KENSEI);
   at(100);
   watcher.onDodge('red');
   at(100.02);
@@ -172,12 +178,12 @@ test('One Breath remembers a dodge made before the first damage of a fight', () 
   watcher.onParry(true);
   watcher.onDraw(3, 2, 101);
   at(101);
-  assert.ok(record.isOpen('breath'));
+  assert.equal(record.goals.breath, 1);
 });
 
 test('One Breath needs all three in one fight, a clean fight for its goal, and the final class', () => {
   const play = (path, { hurt = false, split = false } = {}) => {
-    const setup = watch(opened(...ALL), path);
+    const setup = watch(new ScrollRecord(), path);
     setup.at(10);
     setup.watcher.onDodge('gold');
     if (hurt) setup.watcher.onWound('red', 2);
@@ -199,18 +205,15 @@ test('real fights feed the scroll: cuts, moon draws and lost light', () => {
   const { scroll } = setup.game.run;
   chain(setup);
   chain(setup);
-  assert.ok(scroll.isOpen('cuts'));
-  assert.equal(scroll.goals.cuts, 1);
-  wait(setup, SCROLL_FLOW.gap);
-  assert.ok(scroll.isOpen('moon'));
+  assert.equal(scroll.goals.cuts, 2);
+  wait(setup, 0.5);
   hold(setup);
   wait(setup, 0.6);
   release(setup);
   assert.equal(scroll.goals.moon, 1);
   setup.player.moon.set(4);
   strike(setup, enemy, 'gold');
-  wait(setup, SCROLL_FLOW.gap * 2 + 0.2);
-  assert.ok(scroll.isOpen('losing') && scroll.isOpen('gold'));
+  assert.ok(setup.player.scroll.lost);
 });
 
 test('chapters belong to each save and stay through a fall and a reload', () => {
@@ -228,40 +231,38 @@ test('chapters belong to each save and stay through a fall and a reload', () => 
     assert.equal(game.run.player.scroll.record, game.run.scroll);
   }
   game.startRun('katana', 2);
-  assert.deepEqual(game.run.scroll.opened, []);
+  assert.equal(game.run.scroll.goals.cuts, 0);
+  assert.deepEqual(game.run.scroll.read, []);
 });
 
-test('an opened chapter is saved at once, without waiting for the autosave', () => {
+test('opened pages are saved at once, without waiting for the autosave', () => {
   const setup = arena([], { level: 10 });
   assert.ok(setup.game.saveRun());
-  foe(setup, 100);
-  chain(setup);
-  assert.deepEqual(SaveSystem.load(1).scroll.opened, ['cuts']);
+  setup.player.setPath(DUELIST);
+  wait(setup, 0.1);
+  assert.deepEqual([...SaveSystem.load(1).scroll.opened].sort(), upTo(1).sort());
   storage.clear();
 });
 
-test('saves from before the scroll load with an empty one', () => {
+test('saves from before the scroll get every page of their class', () => {
   const setup = arena([], { level: 10 });
   setup.game.saveRun();
   const data = SaveSystem.load(1);
   delete data.scroll;
   assert.ok(SaveSystem.write(1, data) !== false);
   assert.ok(setup.game.continueRun(1));
-  assert.deepEqual(setup.game.run.scroll.opened, []);
+  run(setup.game, 0.1);
+  assert.deepEqual(setup.game.run.scroll.opened, upTo(0));
 });
 
-test('only this class has the scroll, and its ribbon appears with the first chapter', () => {
+test('only this class has the scroll, and its page is there from the start', () => {
   const other = newRun('melee');
   assert.equal(other.run.player.scroll ?? null, null);
   other.run.scroll.open('cuts');
   other.currentState.openCharacterScreen();
   assert.equal(other.currentState.characterScreen.indexOf('scroll'), -1);
   const setup = arena();
-  setup.state.openCharacterScreen();
-  assert.equal(setup.state.characterScreen.indexOf('scroll'), -1);
-  setup.state.characterScreen.close();
-  wait(setup, 0.6);
-  setup.game.run.scroll.open('cuts');
+  wait(setup, 0.1);
   setup.state.openCharacterScreen();
   assert.notEqual(setup.state.characterScreen.indexOf('scroll'), -1);
   assert.ok(CHARACTER_TABS.length <= 10);
@@ -270,8 +271,8 @@ test('only this class has the scroll, and its ribbon appears with the first chap
 test('the book opens on an unread chapter and marks it read once it is seen', () => {
   const setup = arena();
   const { scroll } = setup.game.run;
-  ['cuts', 'moon', 'red'].forEach((id) => scroll.open(id));
-  scroll.read = ['cuts', 'red'];
+  scroll.unlock(0);
+  scroll.read = upTo(0).filter((id) => id !== 'moon');
   setup.state.openCharacterScreen();
   const { characterScreen } = setup.state;
   assert.equal(characterScreen.activeTab.definition.id, 'scroll');
@@ -284,7 +285,7 @@ test('the book opens on an unread chapter and marks it read once it is seen', ()
   activeTab.turn(1, context);
   activeTab.turn(1, context);
   activeTab.turn(1, context);
-  assert.deepEqual([activeTab.chapterId, activeTab.pageIndex], ['red', 0]);
+  assert.deepEqual([activeTab.chapterId, activeTab.pageIndex], ['patience', 0]);
   activeTab.turn(-1, context);
   assert.deepEqual([activeTab.chapterId, activeTab.pageIndex], ['moon', 2]);
 });

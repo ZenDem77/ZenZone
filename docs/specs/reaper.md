@@ -149,7 +149,7 @@ Lines appear as text above him with a growl, in the style of the game's other sp
 | --- | --- | --- |
 | 1 | **Reaper** | Swings, Drink, Hook, target lock, spilled blood |
 | 20 | **Laughing Reaper** | **E and its combos.** Passive **Hysterics:** each finished combo makes him 4% faster at attacking, up to 3 times. A dropped combo resets it |
-| 50 | **Crimson Psycho** | Full Drink ends in a burst; Encore; the senses Dread and Not Done Yet |
+| 50 | **Crimson Psycho** | Full Drink ends in a burst; Encore; the passives Scent, Dread and Not Done Yet |
 | 75 | **Death** | **Agony Divine (Q)**, §9 |
 
 The name Death is the user's choice. Laughing Reaper and Crimson Psycho are proposed.
@@ -161,16 +161,14 @@ The name Death is the user's choice. Laughing Reaper and Crimson Psycho are prop
 | It Won't Close | 60 | Wound 12s → 16s |
 | Seconds | 70 | Last cut of Butchery ×0.8 → ×1.2 |
 
-**Sense from level 20**
+**More passives from level 50 (agreed; Scent moved here from level 20 on 2026-12-29; labels Tracking, Fear and Last stand)**
 - **Scent:** wounded enemies leave a faint dark trail and stay marked at the edge of the screen. **Agreed: they cannot heal** while the wound is open, neither by themselves nor through a Mender.
-
-**Senses from level 50 (agreed)**
 - **Dread:** enemies that notice him tremble and stare instead of attacking. Only the ones he hits fight back; the others keep trembling until they are hit too.
   - Bosses, Zen, quest enemies that come in waves or attack someone else, and the Legend a whistle calls are not afraid.
   - An enemy he has hit is afraid again once it has walked home.
   - Unlike the Ronin's Unseen, they see him and show their fear: wide eyes, shaking, small steps back. Hitting one does not wake the others nearby.
   - Trembling must never look like an attack windup.
-- **Not Done Yet:** a hit that would kill him uses up his spilled blood instead and leaves him at 10% HP. It needs at least half blood. Once per boss fight; everywhere else once every 90s.
+- **Not Done Yet (label Last stand):** a hit that would kill him uses up his spilled blood instead and leaves him at 10% HP. It needs at least half blood. Once per boss fight; everywhere else once every 90s.
 
 **Stats:** class id `scythe`; damage ×1, HP ×1, defense ×0.8, move speed 200.
 
@@ -306,7 +304,7 @@ It has no impact frames, and the world does not become his eye, so those stay sp
 
 - Class Select says only: a scythe fighter who hits in sequences and pays for his skills with health.
 - **What players find out:** that he notices how they play and talks to them. Nothing outside a run mentions it.
-- **The guide:** a strip of bandage that comes loose in the first fight, with notes scratched on it by himself. It grows longer with each chapter.
+- **The guide:** a strip of bandage that comes loose at the start of a run, with notes scratched on it by himself. All chapters of a class step open together (changed on 2026-12-29).
 - **Chapters:** Swings · Blood · Drink · Hook · Open Wound · Butchery · Payback · The Floor · Encore · Dread (added while building) · Agony Divine · Again, the whole loop in one fight.
 - The Moon Scroll's guide code now works for any class (`data/scrollBooks.js`).
 
@@ -320,7 +318,7 @@ It has no impact frames, and the world does not become his eye, so those stay sp
 | Motion rule | Stillness, one cut, stillness | Loose, loose, vicious |
 | Theme and colors | Moon, ink, silver, violet | Blood, bandages, ash gray, bone |
 | Material of the sound | Thin steel and silence | Rusty iron, cloth and a voice |
-| Senses | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit |
+| More passives | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit |
 | Ultimate's story | Takes the moon, gives it back | Hurts himself until the world is his eye |
 
 **The closest point:** both fill something and spend it with the heavy attack. For the Reaper most damage must come from the combos: Drink should stay below about 40% of it. Measured: 20% to 40%.
@@ -332,8 +330,8 @@ The user asked for all of it at once on 2026-12-27, so parts 2 to 8 were built w
 1. Still pictures of the 3D scene, **only after the user's signal**: the closed eye, the open gray eye, the red eye, the dark figure, and the world as his eye. Then a short moving test of the eye opening and turning red.
 2. Damage model at three skill levels, with corrected numbers here, and still pictures of the four looks.
 3. Base class: swings, blood, Drink, Hook, target lock, temper, sounds.
-4. Laughing Reaper: E, its combos, Hysterics, Scent.
-5. Crimson Psycho: burst, Encore, Dread, Not Done Yet, and all minor upgrades.
+4. Laughing Reaper: E, its combos, Hysterics.
+5. Crimson Psycho: burst, Encore, Scent, Dread, Not Done Yet, and all minor upgrades.
 6. Agony Divine: the rules, then the 8s scene in 3D, the 3s version and the 2D backup.
 7. The guide.
 8. Balance and bug hunt.

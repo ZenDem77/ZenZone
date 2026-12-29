@@ -1,7 +1,6 @@
 import { SCROLL_CHAPTERS, SCROLL_FLOW } from '../data/katana/scrollChapters.js';
 import { PageWatcher } from './PageWatcher.js';
 
-const PATH = ['duelist', 'blademaster', 'kensei'];
 const BREATH = ['draw', 'dodge', 'perfect'];
 
 export class ScrollWatcher extends PageWatcher {
@@ -10,33 +9,18 @@ export class ScrollWatcher extends PageWatcher {
     this.nightAt = -Infinity;
   }
 
-  get steps() {
-    return PATH;
-  }
-
   onCombo() {
-    this.trigger('combo');
     this.score('combo');
   }
 
   onMoon(phase) {
-    if (phase >= 1) this.trigger('crescent');
     if (phase < 3) return;
-    this.trigger('full');
     if (!this.lost) this.score('keptFull');
     this.lost = false;
   }
 
-  onSense() {
-    this.trigger('sensed');
-  }
-
   onForeseen() {
     this.score('foreseen');
-  }
-
-  onDrift() {
-    this.trigger('drifted');
   }
 
   onFirstStrike() {
@@ -52,25 +36,20 @@ export class ScrollWatcher extends PageWatcher {
     if (hits > 0) this.join('draw', BREATH, 'oneBreath');
   }
 
-  onDodge(type) {
-    this.onFaced(type);
+  onDodge() {
     this.score('dodge');
     this.join('dodge', BREATH, 'oneBreath');
   }
 
   onParry(perfect) {
-    this.onFaced('gold');
     if (!perfect) return;
     this.score('perfect');
     this.join('perfect', BREATH, 'oneBreath');
   }
 
   onWound(type, lost) {
-    this.onFaced(type);
     this.joinFight().hurt = true;
-    if (lost === 0) return;
-    this.lost = true;
-    this.trigger('lost');
+    if (lost > 0) this.lost = true;
   }
 
   onThreads(stacks, most) {

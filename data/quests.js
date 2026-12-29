@@ -85,7 +85,7 @@ export const QUEST_PANEL = {
 };
 
 export const QUEST_PAGE = {
-  card: { height: 80, gap: 6, padding: 10, title: 16, goal: 41, small: 13, lineHeight: 15, trackedWidth: 2.5 },
+  card: { height: 80, gap: 6, padding: 10, title: 16, goal: 38, small: 13, lineHeight: 14, trackedWidth: 2.5 },
   button: { width: 76, height: 24, gap: 6, fontSize: 12 },
   trust: { height: 56, title: 16, row: 33, gap: 16, bar: { top: 41, height: 8 } },
 };

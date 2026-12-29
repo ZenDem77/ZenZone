@@ -48,7 +48,7 @@ export const STORY_HINTS = {
     near: 420,
     away: 900,
     missing: both('The flower is missing petals. He isn’t ready to talk.', 'The story isn’t finished yet. You can still fight him.'),
-    whole: both('The flower is whole, but someone is still waiting for you.', 'Someone is still waiting for you. Open your Quests page.'),
+    whole: both('The flower is whole, but someone is still waiting for you.', 'Someone is still waiting for you. Open Quests in your Journal.'),
   },
 };
 

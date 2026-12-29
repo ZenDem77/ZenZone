@@ -2,7 +2,7 @@ import { CONFIG } from '../../data/config.js';
 
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 const ACTIONS = ['Space', 'Space', 'KeyE', 'KeyE', 'KeyQ', 'KeyQ', 'Mouse2', 'Mouse2', CONFIG.heal.key, 'KeyF'];
-const MENUS = ['Escape', 'Escape', CONFIG.characterScreen.key, CONFIG.worldMap.key];
+const MENUS = ['Escape', 'Escape', CONFIG.characterScreen.key, CONFIG.journal.key, CONFIG.worldMap.key];
 
 export const randomFrom = (seed) => {
   let state = seed >>> 0;

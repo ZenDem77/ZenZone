@@ -9,7 +9,7 @@ export class ScrollRecord {
     const known = (ids) => all.map(({ id }) => id).filter((id) => list(ids).includes(id));
     this.opened = known(data?.opened);
     this.read = known(data?.read).filter((id) => this.opened.includes(id));
-    this.waiting = known(data?.waiting).filter((id) => !this.opened.includes(id));
+    this.fresh = data?.fresh === true && this.unread.length > 0;
     this.goals = Object.fromEntries(all.map(({ id, goal }) => [id, ScrollRecord.clean(data?.goals?.[id], goal.count)]));
   }
 
@@ -29,21 +29,31 @@ export class ScrollRecord {
     return this.opened.filter((id) => !this.read.includes(id));
   }
 
+  get newest() {
+    const unread = this.chapters.filter(({ id }) => !this.read.includes(id));
+    const rank = Math.max(...unread.map((chapter) => chapter.rank));
+    return unread.find((chapter) => chapter.rank === rank)?.id;
+  }
+
   isOpen(id) {
     return this.opened.includes(id);
   }
 
-  wait(id) {
-    if (this.isOpen(id) || this.waiting.includes(id)) return false;
-    this.waiting.push(id);
-    return true;
+  unlock(rank) {
+    return this.all.filter((chapter) => chapter.rank <= rank).map(({ id }) => this.open(id)).some(Boolean);
   }
 
   open(id) {
-    this.waiting = this.waiting.filter((other) => other !== id);
     if (this.isOpen(id)) return false;
     this.opened.push(id);
+    this.fresh = true;
     return true;
+  }
+
+  look() {
+    const { fresh } = this;
+    this.fresh = false;
+    return fresh;
   }
 
   markRead(id) {
@@ -63,6 +73,6 @@ export class ScrollRecord {
   }
 
   serialize() {
-    return { opened: [...this.opened], read: [...this.read], waiting: [...this.waiting], goals: { ...this.goals } };
+    return { opened: [...this.opened], read: [...this.read], fresh: this.fresh, goals: { ...this.goals } };
   }
 }

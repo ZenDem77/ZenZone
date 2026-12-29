@@ -21,7 +21,7 @@ export default async (page) => {
       seen = [];
       const state = window.game.currentState;
       const hud = state.renderHudLayer;
-      if (state.characterScreen?.active) state.renderHudLayer = () => {};
+      if (state.shownBook) state.renderHudLayer = () => {};
       window.game.render();
       if (hud) delete state.renderHudLayer;
       const { width, height } = window.game.canvas;
@@ -36,9 +36,10 @@ export default async (page) => {
       }));
       return { texts: seen.length, problems: [...new Set([...cut, ...over])] };
     };
+    window.shut = () => ['characterScreen', 'journal'].forEach((name) => { if (window.game.currentState[name]) window.game.currentState[name].phase = 'closed'; });
     window.play = (id, path, level, minors) => {
       const { game } = window;
-      if (game.currentState.characterScreen) game.currentState.characterScreen.phase = 'closed';
+      window.shut();
       game.suspended = null;
       game.run = null;
       game.startRun(id, 1, 'WWWWWWWWWWWWWWWWWWWWWWWW');
@@ -74,16 +75,26 @@ export default async (page) => {
     for (const [id, path] of builds) {
       await page.evaluate((classId, stages) => window.play(classId, stages, 100, 4), id, path);
       note(`${id} ${path[2]} map${simple ? ' simple' : ''}`, await page.evaluate(() => window.look()));
-      await page.evaluate(() => { window.game.currentState.openCharacterScreen(); window.step(0.6); });
-      const tabs = await page.evaluate(() => window.game.currentState.characterScreen.tabs.map(({ definition }) => definition.id));
-      for (const [index, tab] of tabs.entries()) {
-        const found = await page.evaluate((at) => {
-          const book = window.game.currentState.characterScreen;
+      const tabs = await page.evaluate(() => ['characterScreen', 'journal'].flatMap((screen) => {
+        const { currentState: state } = window.game;
+        window.shut();
+        state.showBook(state[screen]);
+        return state[screen].tabs.map(({ definition }, index) => ({ screen, index, tab: definition.id }));
+      }));
+      for (const { screen, index, tab } of tabs) {
+        const found = await page.evaluate((name, at) => {
+          const { currentState: state } = window.game;
+          const book = state[name];
+          if (state.shownBook !== book) {
+            window.shut();
+            state.showBook(book);
+            window.step(0.6);
+          }
           book.selectTab(at);
           book.activeTab.onOpen?.(window.game.currentState.characterContext());
           window.step(0.3);
           return window.look();
-        }, index);
+        }, screen, index);
         note(`${id} ${path[2]} ${tab}${simple ? ' simple' : ''}`, found);
         if (found.problems.length && process.env.SHOTS) await page.shot(`${id}-${path[2]}-${tab}${simple ? '-simple' : ''}`);
       }

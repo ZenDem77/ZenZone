@@ -12,6 +12,7 @@ import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
 import { TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
 import { BAIT, GATE_KEY, ITEM_DROPS } from '../data/usableItems.js';
+import { WholeNumber } from '../systems/WholeNumber.js';
 import { TouchWords } from './TouchWords.js';
 import { RichText } from './RichText.js';
 
@@ -32,7 +33,7 @@ export class TutorialText {
       dashInvincibility: CONFIG.dash.invincibility,
       heavyCooldown: heavy.cooldown,
       chargeTime: heavy.chargeTime,
-      maxMultiplier: (heavy.maxMultiplier ?? CONFIG.heavyAttack.maxMultiplier).toFixed(1),
+      maxMultiplier: heavy.maxMultiplier ?? CONFIG.heavyAttack.maxMultiplier,
       tapThreshold: CONFIG.heavyAttack.heavyTapThreshold,
       attackSpeed,
       ringCount: CONFIG.tutorial.rooms.moving.rings.length,
@@ -81,7 +82,7 @@ export class TutorialText {
     Object.entries(ENEMY_TIERS).forEach(([id, tier]) => {
       values[`${id}Min`] = tier.levelRange[0];
       values[`${id}Max`] = tier.levelRange[1];
-      values[`${id}Exp`] = tier.exp * CONFIG.difficulty.levels[0].expMultiplier;
+      values[`${id}Exp`] = WholeNumber.text(tier.exp * CONFIG.difficulty.levels[0].expMultiplier);
       values[`${id}Detect`] = tier.detectionRange;
     });
     return values;
@@ -174,6 +175,7 @@ export class TutorialText {
       mapKey: CONFIG.worldMap.key.replace('Key', ''),
       sneakPct: percent(CONFIG.damage.sneakMultiplier - 1),
       characterKey: CONFIG.characterScreen.key.replace('Key', ''),
+      journalKey: CONFIG.journal.key.replace('Key', ''),
       casualMaterials: TutorialText.materialValues(1),
       challengerMaterials: TutorialText.materialValues(2),
       apexMaterials: TutorialText.materialValues(3),
@@ -181,11 +183,14 @@ export class TutorialText {
   }
 
   static materialValues(difficulty) {
-    return materialsFor(difficulty).map((item) => item.exp.toLocaleString('en-US')).reverse().join(' / ');
+    return materialsFor(difficulty).map((item) => WholeNumber.text(item.exp)).reverse().join(' / ');
   }
 
   static format(text, values) {
-    return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    return text.replace(/\{(\w+)(%?)\}/g, (match, key, percent) => {
+      if (!(key in values)) return match;
+      return percent ? WholeNumber.percent(values[key]) : String(values[key]);
+    });
   }
 
   static pick(entry, simple, values = {}) {

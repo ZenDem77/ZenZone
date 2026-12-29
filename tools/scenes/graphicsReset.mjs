@@ -13,7 +13,8 @@ export default async (page) => {
     window.step(0.6);
   }, code);
   const openMap = () => { window.game.currentState.openMap(); window.step(0.6); };
-  const openBook = () => { window.game.currentState.openCharacterScreen(); window.step(0.8); };
+  const openCharacter = () => { window.game.currentState.openCharacterScreen(); window.step(0.8); };
+  const openJournal = () => { window.game.currentState.openJournal(); window.step(0.8); };
 
   await page.open();
   await compare('1-world', () => {
@@ -32,7 +33,9 @@ export default async (page) => {
   });
   await compare('2-map', openMap);
   await tap('Escape');
-  await compare('3-book', openBook);
+  await compare('3-character', openCharacter);
+  await tap('Escape');
+  await compare('4-journal', openJournal);
   await tap('Escape');
   await page.crashGraphics();
   const started = await page.evaluate(() => {
@@ -45,8 +48,11 @@ export default async (page) => {
   await page.evaluate(openMap);
   await again('2-map');
   await tap('Escape');
-  await page.evaluate(openBook);
-  await again('3-book');
+  await page.evaluate(openCharacter);
+  await again('3-character');
+  await tap('Escape');
+  await page.evaluate(openJournal);
+  await again('4-journal');
   await tap('Escape');
 
   await compare('4-zen-room', () => {

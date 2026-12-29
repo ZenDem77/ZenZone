@@ -72,7 +72,7 @@ const desktop = async (name) => {
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'KeyD', key: 'd' });
     await page.key('Escape');
     await wait(100);
-    for (const code of ['KeyC', 'KeyM']) {
+    for (const code of ['KeyC', 'KeyB', 'KeyM']) {
       await page.key(code);
       await wait(700);
       check(group, `${code} opens its page`, (await read(page)).paused);

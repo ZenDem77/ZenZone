@@ -1,7 +1,7 @@
 import { CONFIG } from '../../data/config.js';
 import { KATANA_BODY } from '../../data/katana/figure.js';
 import { MOON } from '../../data/katana/moon.js';
-import { KATANA_SENSES } from '../../data/katana/senses.js';
+import { KATANA_EXTRAS } from '../../data/katana/extras.js';
 import { KatanaFigure } from './KatanaFigure.js';
 import { KatanaPose } from './KatanaPose.js';
 import { KatanaMotion } from './KatanaMotion.js';
@@ -56,7 +56,7 @@ export class KatanaBody {
   }
 
   get thumb() {
-    const { out, open, hold, close } = KATANA_SENSES.zanshin.push;
+    const { out, open, hold, close } = KATANA_EXTRAS.zanshin.push;
     const age = this.time - this.nudgedAt;
     if (age >= open + hold + close) return 0;
     if (age < open) return out * Math.sin((age / open) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62);
@@ -68,7 +68,7 @@ export class KatanaBody {
     const { thumb, leaning } = this;
     if (thumb > 0 && pose.free <= 0.5) pose.out = Math.min(1, pose.out + thumb);
     if (!leaning) return pose;
-    const { lean, turn, rate, damp } = KATANA_SENSES.petal.sway;
+    const { lean, turn, rate, damp } = KATANA_EXTRAS.petal.sway;
     const age = this.time - leaning.at;
     const swing = Math.exp(-damp * age) * Math.sin(rate * age) * 1.6;
     const along = leaning.x * Math.cos(this.facing) + leaning.y * Math.sin(this.facing);

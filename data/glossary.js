@@ -19,7 +19,7 @@ export const GLOSSARY_TERMS = [
     id: 'normal attack',
     term: { standard: 'Normal attack', simple: 'Plain attack' },
     definition: {
-      standard: 'An attack with no colored ring and a white outline. It deals x1 [[damage]] and never stuns you. Step away or [[dash]] to avoid it.',
+      standard: 'An attack with no colored ring and a white outline. It deals 100% [[damage]] and never stuns you. Step away or [[dash]] to avoid it.',
       simple: 'An attack with no colored ring. It does not stun you.',
     },
   },
@@ -27,7 +27,7 @@ export const GLOSSARY_TERMS = [
     id: 'red attack',
     term: { standard: 'Red attack', simple: 'Red attack' },
     definition: {
-      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals x{redMultiplier} [[damage]] and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe.',
+      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe.',
       simple: 'Red attacks hit harder. They stun you. Dash to stay safe.',
     },
   },
@@ -35,7 +35,7 @@ export const GLOSSARY_TERMS = [
     id: 'gold attack',
     term: { standard: 'Gold attack', simple: 'Gold attack' },
     definition: {
-      standard: 'The strongest attack, marked in gold. It deals x{goldMultiplier} [[damage]], causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
+      standard: 'The strongest attack, marked in gold. It deals {goldMultiplier%} [[damage]], causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
       simple: 'Gold attacks hit hardest. They push you back. Use Space or dash.',
     },
   },
@@ -181,10 +181,10 @@ export const GLOSSARY_TERMS = [
     id: 'multiplier',
     term: { standard: 'Multiplier', simple: 'Multiplier' },
     definition: {
-      katana: { standard: 'A number your [[damage]] is multiplied by. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.', simple: 'It makes a hit stronger. x2 means twice the damage.' },
-      scythe: { standard: 'A number your [[damage]] is multiplied by. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.', simple: 'It makes a hit stronger. x2 means twice the damage.' },
-      standard: 'A number your [[damage]] is multiplied by. A full [[charge]] gives x{maxMultiplier}. Red hits use x{redMultiplier} and gold hits x{goldMultiplier}.',
-      simple: 'It makes a hit stronger. x2 means twice the damage.',
+      katana: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      scythe: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. A full [[charge]] gives {maxMultiplier%}. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.',
+      simple: 'It makes a hit stronger. 200% means twice the damage.',
     },
   },
   {
@@ -215,8 +215,8 @@ export const GLOSSARY_TERMS = [
     id: 'inventory',
     term: { standard: 'Inventory', simple: 'Bag' },
     definition: {
-      standard: 'Your satchel, where your [[materials|exp material]] are kept until you spend them. Press {characterKey} and open the Inventory ribbon to see them. Materials are spent from the Level page.',
-      simple: 'Your bag. Press {characterKey} to open it.',
+      standard: 'Your satchel, where your [[materials|exp material]] are kept until you spend them. Press {journalKey} to open your Journal and see them on the Inventory page. Materials are spent on the Level page of your character screen ({characterKey}).',
+      simple: 'Your bag. Press {journalKey} to open it.',
     },
   },
   {
@@ -303,7 +303,7 @@ export const GLOSSARY_TERMS = [
     id: 'movement speed',
     term: { standard: 'Movement speed', simple: 'Speed' },
     definition: {
-      standard: 'How fast you walk, in pixels per second. In water everyone moves at {waterSpeedPct}% speed.',
+      standard: 'How fast you walk. Higher is faster. In water everyone moves at {waterSpeedPct}% speed.',
       simple: 'How fast you walk. Water slows you down.',
     },
   },
@@ -343,7 +343,7 @@ export const GLOSSARY_TERMS = [
     id: 'zen ultimate',
     term: { standard: '{bossName}\'s ultimate', simple: '{bossName}\'s ultimate' },
     definition: {
-      standard: 'Once per fight in {apexName}, {bossName} crashes two worlds together with you in between. The two small worlds under the HP bar show when. Every hit you take brings them closer. A [[parry]], an [[evade]], a [[dash]] through a red or gold attack or a broken [[blue attack]] pushes them apart. The ultimate comes once they touch below {zenUltHalfPct}% HP, or at {zenUltLastPct}% HP at the latest. The room darkens {zenUltWarning}s before it, so heal or raise a shield. Press Space as the gold ring closes to take x{zenUltParry} [[damage]] instead of x{zenUltHit} and stun {bossName} for {zenUltStun}s.',
+      standard: 'Once per fight in {apexName}, {bossName} crashes two worlds together with you in between. The two small worlds under the HP bar show when. Every hit you take brings them closer. A [[parry]], an [[evade]], a [[dash]] through a red or gold attack or a broken [[blue attack]] pushes them apart. The ultimate comes once they touch below {zenUltHalfPct}% HP, or at {zenUltLastPct}% HP at the latest. The room darkens {zenUltWarning}s before it, so heal or raise a shield. Press Space as the gold ring closes to take {zenUltParry%} [[damage]] instead of {zenUltHit%} and stun {bossName} for {zenUltStun}s.',
       simple: '{bossName} crashes two worlds into you, once per fight. Press Space when the gold ring closes.',
     },
   },
@@ -415,7 +415,7 @@ export const GLOSSARY_TERMS = [
     id: 'title',
     term: { standard: 'Titles', simple: 'Titles' },
     definition: {
-      standard: 'Rewards for special deeds. Wear up to 3 at once on the Titles page for their effects. You keep titles when you die. Some are hidden and give only a hint.',
+      standard: 'Rewards for special deeds. Wear up to 3 at once on the Titles page of your Journal ({journalKey}) for their effects. You keep titles when you die. Some are hidden and give only a hint.',
       simple: 'You get titles for special things. Wear up to 3 to use their powers. You never lose them.',
     },
   },
@@ -423,7 +423,7 @@ export const GLOSSARY_TERMS = [
     id: 'quest',
     term: { standard: 'Quests and trust', simple: 'Quests' },
     definition: {
-      standard: 'People in the kingdom and villages ask for help. A gold ! offers a quest and a green ? pays you. Carry up to {maxQuests}, and see them on the Quests page. Every quest earns trust, which opens better quests and bigger rewards.',
+      standard: 'People in the kingdom and villages ask for help. A gold ! offers a quest and a green ? pays you. Carry up to {maxQuests}, and see them on the Quests page of your Journal ({journalKey}). Every quest earns trust, which opens better quests and bigger rewards.',
       simple: 'A gold ! means someone needs help. Do it, then go back to the green ? for a reward. You can have {maxQuests} quests.',
     },
   },
@@ -439,7 +439,7 @@ export const GLOSSARY_TERMS = [
     id: 'class upgrade',
     term: { standard: 'Class upgrade', simple: 'Class upgrade' },
     definition: {
-      standard: 'A stronger form of your class, chosen on the Class page of your book. The first, at [[level]] {firstUpgradeLevel}, sets your path and gives a [[passive]]. The second, at level {secondUpgradeLevel}, gives a [[class skill]]. Each costs {upgradeCost} [[Hexa Crystal]].',
+      standard: 'A stronger form of your class, chosen on the Class page of your character screen ({characterKey}). The first, at [[level]] {firstUpgradeLevel}, sets your path and gives a [[passive]]. The second, at level {secondUpgradeLevel}, gives a [[class skill]]. Each costs {upgradeCost} [[Hexa Crystal]].',
       simple: 'Make your class stronger at levels {firstUpgradeLevel} and {secondUpgradeLevel}. Press {characterKey} and open the Class page.',
     },
   },
@@ -497,7 +497,7 @@ export const GLOSSARY_TERMS = [
     id: 'keepsake',
     term: { standard: 'Keepsake', simple: 'Keepsake' },
     definition: {
-      standard: 'Something small a dungeon boss leaves behind the first time you beat it. Keepsakes sit on the shelf of your Companion page.',
+      standard: 'Something small a dungeon boss leaves behind the first time you beat it. Keepsakes sit on the shelf of the Companion page in your Journal.',
       simple: 'A small gift from a boss. You get each one once.',
     },
   },
@@ -521,7 +521,7 @@ export const GLOSSARY_TERMS = [
     id: 'ultimate',
     term: { standard: 'Ultimate', simple: 'Ultimate' },
     definition: {
-      standard: 'The strongest skill, given by the final class at the bottom of the Class page, which opens at level {finalLevel} for {finalCost} [[octa crystal]]s. Hitting enemies charges it, and each parry or perfect dodge adds {ultimateDefensePct}%. When it is full, press {ultimateKey}: time stops until it lands. It needs an enemy in range and has a short [[cooldown]].',
+      standard: 'The strongest skill, given by the final class at the end of a path on the Class page, which opens at level {finalLevel} for {finalCost} [[octa crystal]]s. Hitting enemies charges it, and each parry or perfect dodge adds {ultimateDefensePct}%. When it is full, press {ultimateKey}: time stops until it lands. It needs an enemy in range and has a short [[cooldown]].',
       simple: 'A huge attack from the final class. Fight to fill it, then press {ultimateKey}.',
     },
   },
@@ -561,15 +561,15 @@ export const GLOSSARY_TERMS = [
     id: 'passive',
     term: { standard: 'Passive', simple: 'Passive' },
     definition: {
-      standard: 'A power from your first [[class upgrade]] that works without a key. Some are always on, and others start when you meet a condition.',
-      simple: 'A power that works by itself.',
+      standard: 'A power from a [[class upgrade]] that works without a key. Some are always on, and others start when you meet a condition. The Class page labels each one by what it does, such as Rage, Long range or Rapid fire.',
+      simple: 'A power that works by itself. A short label on the Class page says what it does.',
     },
   },
   {
     id: 'class skill',
     term: { standard: 'Class skill', simple: 'Class skill' },
     definition: {
-      standard: 'A strong skill from your second [[class upgrade]]. Press {skillKey} to use it, then wait for its [[cooldown]]. Slows and stuns from it are half as strong on {bossName}.',
+      standard: 'A strong skill from a [[class upgrade]], usually the second. Press {skillKey} to use it, then wait for its [[cooldown]]. Slows and stuns from it are half as strong on {bossName}.',
       simple: 'Press {skillKey} to use your special skill. Then wait.',
     },
   },

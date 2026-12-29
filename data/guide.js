@@ -59,7 +59,7 @@ export const GUIDE_MOMENTS = [
         text: {
           katana: { standard: 'Hold left mouse to charge a heavy attack, and let go to use it. {heavyEffect}', simple: 'Hold the left mouse button, then let go. {heavyEffectSimple}' },
           scythe: { standard: 'Hold left mouse to charge a heavy attack, and let go to use it. {heavyEffect}', simple: 'Hold the left mouse button, then let go. {heavyEffectSimple}' },
-          standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to x{maxMultiplier} damage. Let go to use it. {heavyEffect} Then it needs {heavyCooldown}s before you can use it again.',
+          standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to {maxMultiplier%} damage. Let go to use it. {heavyEffect} Then it needs {heavyCooldown}s before you can use it again.',
           simple: 'Hold the left mouse button, then let go. {heavyEffectSimple} Then wait {heavyCooldown}s.',
         },
       },
@@ -173,8 +173,8 @@ export const GUIDE_MOMENTS = [
         target: 'characterButton',
         title: { standard: 'Spend them on levels', simple: 'Use them to level up' },
         text: {
-          standard: 'Materials are spent on levels in your character book. Press {characterKey} or click this button to open it.',
-          simple: 'Use materials to level up. Press {characterKey} to open your book.',
+          standard: 'Materials are spent on levels, on the Level page of your character screen. Press {characterKey} or click this button to open it.',
+          simple: 'Use materials to level up. Press {characterKey}.',
         },
       },
     ],
@@ -186,8 +186,8 @@ export const GUIDE_MOMENTS = [
         target: 'characterButton',
         title: { standard: 'You can level up', simple: 'Level up!' },
         text: {
-          standard: 'You have enough materials for a new level. Press {characterKey} or click the book button to open your character book.',
-          simple: 'You can level up. Press {characterKey} or click the book.',
+          standard: 'You have enough materials for a new level. Press {characterKey} or click this button to open your character screen.',
+          simple: 'You can level up. Press {characterKey} or click this button.',
         },
       },
     ],
@@ -263,15 +263,28 @@ export const GUIDE_MOMENTS = [
     ],
   },
   {
+    id: 'usableItem',
+    pages: [
+      {
+        target: 'journalButton',
+        title: { standard: 'Something to use', simple: 'You can use this' },
+        text: {
+          standard: 'You found an item you can use. Everything you carry is on the Inventory page of your Journal: press {journalKey} or click this button, then click the item to see what it does.',
+          simple: 'You found an item. Press {journalKey} or click this button, then click the item to use it.',
+        },
+      },
+    ],
+  },
+  {
     id: 'companionPage',
     page: 'companion',
     pages: [
       {
-        target: 'characterButton',
+        target: 'journalButton',
         title: { standard: 'Someone is with you', simple: 'A new friend' },
         text: {
-          standard: 'Your little companion has a page of her own in your book. Press {characterKey} to see how she helps and what brings you closer.',
-          simple: 'Your new friend has a page in your book. Press {characterKey}.',
+          standard: 'Your little companion has a page of her own in your Journal. Press {journalKey} to see how she helps and what brings you closer.',
+          simple: 'Your new friend has a page in your Journal. Press {journalKey}.',
         },
       },
     ],
@@ -281,11 +294,11 @@ export const GUIDE_MOMENTS = [
     page: 'titles',
     pages: [
       {
-        target: 'characterButton',
+        target: 'journalButton',
         title: { standard: 'Titles', simple: 'Titles' },
         text: {
-          standard: 'Special deeds earn titles, and your book has a new page for them. Worn titles make you a little stronger. Press {characterKey} to see them.',
-          simple: 'You can wear titles to get stronger. Press {characterKey} to see them.',
+          standard: 'Special deeds earn titles, and your Journal has a new page for them. Worn titles make you a little stronger. Press {journalKey} to see them.',
+          simple: 'You can wear titles to get stronger. Press {journalKey} to see them.',
         },
       },
     ],
@@ -298,10 +311,10 @@ export const GUIDE_MOMENTS = [
         target: 'characterButton',
         title: { standard: 'A stronger class', simple: 'A stronger class' },
         text: {
-          katana: { standard: 'Your book has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Open the Class page in your book. At level {firstUpgradeLevel} you can make your class stronger.' },
-          scythe: { standard: 'Your book has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Open the Class page in your book. At level {firstUpgradeLevel} you can make your class stronger.' },
-          standard: 'Your book has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there lets you choose one of two paths for your class.',
-          simple: 'Open the Class page in your book. At level {firstUpgradeLevel} you can pick a path.',
+          katana: { standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can make your class stronger.' },
+          scythe: { standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can make your class stronger.' },
+          standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there lets you choose one of two paths for your class.',
+          simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can pick a path.',
         },
       },
     ],
@@ -349,11 +362,11 @@ export const GUIDE_MOMENTS = [
         },
       },
       {
-        target: 'characterButton',
+        target: 'journalButton',
         title: { standard: 'Quests and Memories', simple: 'Two new pages' },
         text: {
-          standard: 'Your book has two new pages. Quests lists what you promised to do, up to {maxQuests} at once. Memories keeps the story you uncover.',
-          simple: 'Your book has new pages for quests and memories.',
+          standard: 'Press {journalKey} to open your Journal. It has two new pages: Quests lists what you promised to do, up to {maxQuests} at once, and Memories keeps the story you uncover.',
+          simple: 'Your Journal has new pages for quests and memories.',
         },
       },
     ],
@@ -362,11 +375,15 @@ export const GUIDE_MOMENTS = [
     id: 'lessons',
     pages: [
       {
-        target: 'helpButton',
+        target: 'pauseButton',
         title: { standard: 'Master each skill', simple: 'Practice' },
         text: {
-          standard: 'You know the basics now. The ? button opens the lessons, where you can practice each mechanic in a safe room, from the {defendName} to the boss fight.',
-          simple: 'Press the ? button to practice in short lessons.',
+          standard: 'You know the basics now. Pause with Esc or this button, then choose Tutorial: there you can practice each mechanic in a safe room, from the {defendName} to the boss fight.',
+          simple: 'Pause, then choose Tutorial to practice in short lessons.',
+          touch: {
+            standard: 'You know the basics now. Pause with this button, then choose Tutorial: there you can practice each mechanic in a safe room, from the {defendName} to the boss fight.',
+            simple: 'Pause, then choose Tutorial to practice in short lessons.',
+          },
         },
       },
     ],

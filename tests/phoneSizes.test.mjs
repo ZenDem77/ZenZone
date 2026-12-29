@@ -149,10 +149,10 @@ const bookPage = (id, prepare = () => {}) => {
   const game = newRun();
   prepare(game.run);
   const state = game.currentState;
-  state.openCharacterScreen();
+  state.openJournal();
   run(game, 1);
-  const book = state.characterScreen;
-  book.selectTab(book.tabs.findIndex((tab) => tab.definition.id === id));
+  const book = state.journal;
+  book.selectTab(book.indexOf(id));
   run(game, 1);
   game.render();
   const [{ view }] = TouchTargets.pages;
@@ -160,7 +160,17 @@ const bookPage = (id, prepare = () => {}) => {
 };
 
 test('the small points on the class page take a whole finger', () => {
-  const spots = bookPage('class', (current) => Object.assign(current, { difficulty: 2 }));
+  phone();
+  const game = newRun();
+  game.run.difficulty = 2;
+  const { characterScreen: screen } = game.currentState;
+  game.currentState.openCharacterScreen();
+  run(game, 1);
+  screen.selectTab(screen.indexOf('class'));
+  run(game, 1);
+  game.render();
+  const panel = screen.panelRect;
+  const spots = TouchTargets.list.filter(({ x, y }) => x >= panel.x && y >= panel.y);
   assert.ok(spots.length > 4);
   spots.forEach(({ width, height }) => assert.ok(Math.min(width, height) >= FINGER, `${width}x${height}`));
 });
@@ -213,9 +223,9 @@ test('tapping an item on a phone brings its Use button into view', () => {
     run(game, seconds);
     game.render();
   };
-  state.openCharacterScreen();
+  state.openJournal();
   show(1);
-  const book = state.characterScreen;
+  const book = state.journal;
   book.selectTab(book.indexOf('inventory'));
   show(1);
   const tab = book.activeTab;

@@ -419,5 +419,6 @@ export const KATANA_SOUNDS = {
     tones: [{ from: 52, to: 38, start: 0.004, attack: 0.03, decay: 0.55, peak: 0.52 }],
   },
   flickerReturn: { reverb: 0.55, bells: [{ from: NOTE.D5, ...STEEL, decay: 0.6, peak: 0.035 }], runs: [{ notes: [NOTE.D6, NOTE.A6, NOTE.D7], gap: 0.06, voice: { ...GLASS, kind: 'bell', decay: 0.45, peak: 0.055 }, lastDecay: 1.1 }] },
+  flickerCombo: { priority: true, reverb: 0.6, bells: [{ from: NOTE.D5, ...STEEL, decay: 0.9, peak: 0.06 }], runs: [{ notes: [NOTE.D5, NOTE.A5, NOTE.D6, NOTE.A6, NOTE.D7], gap: 0.055, voice: { ...GLASS, kind: 'bell', decay: 0.55, peak: 0.075 }, lastDecay: 1.5 }], tones: [{ from: 73, to: 73, attack: 0.08, decay: 0.7, peak: 0.16 }] },
   flickerReady: { reverb: 0.45, runs: [{ notes: [NOTE.A5, NOTE.D6, NOTE.A6], gap: 0.05, voice: { ...GLASS, kind: 'bell', decay: 0.4, peak: 0.06 }, lastDecay: 0.9 }] },
 };

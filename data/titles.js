@@ -238,7 +238,7 @@ export const TITLE_TEXT = {
   secret: { standard: 'Hidden title', simple: 'Secret title' },
   count: { standard: '{worn}/{limit} worn · {count}/{max} earned', simple: '{worn}/{limit} worn · {count}/{max}' },
   progress: { standard: '{count} / {need}', simple: '{count} / {need}' },
-  slot: { standard: 'Choose a title on the Titles page', simple: 'Pick a title' },
+  slot: { standard: 'Choose a title on the Titles page of your Journal', simple: 'Pick a title' },
   none: { standard: 'Title', simple: 'Title' },
   lap: { standard: 'Lap {count}', simple: 'Lap {count}' },
   laps: { standard: 'Wick is counting out loud: “{count}! … Don’t stop!”', simple: 'Wick counts: “{count}! Keep going!”' },

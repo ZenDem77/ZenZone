@@ -32,7 +32,6 @@ export class Zanshin extends ClassPassive {
     this.sight = { enemy, type, at: enemy.time, glint: world.effects.add(new SenseGlint(player, enemy, type, glint, world)) };
     player.body.nudge();
     world.sound(voice.sound, { pitch: voice.pitch[type], gain: voice.gain[type] });
-    player.scroll?.onSense();
     return lead;
   }
 

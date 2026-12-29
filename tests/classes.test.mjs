@@ -301,7 +301,7 @@ test('the Class page asks twice, spends the crystal and saves', () => {
   assert.equal(tab.selected, 'barbarian');
   Object.assign(game.input.mouse, { x: 0, y: 0 });
   game.update();
-  assert.equal(tab.previewId(), null);
+  assert.equal(tab.previewId(), 'barbarian');
   click(game, tab.upgradeButton);
   assert.deepEqual(player.path, []);
   click(game, tab.upgradeButton);
@@ -309,7 +309,7 @@ test('the Class page asks twice, spends the crystal and saves', () => {
   assert.deepEqual(SaveSystem.load(1).classPath, ['barbarian']);
 });
 
-test('the X closes the book from any page', () => {
+test('the X closes the character screen from any page', () => {
   const { game, state } = arena('melee');
   press(game, 'KeyC');
   run(game, 0.5);

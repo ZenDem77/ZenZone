@@ -1,17 +1,26 @@
-import { CONFIG } from '../../data/config.js';
+import { CHARACTER_TEXT } from '../../data/characterText.js';
 import { CHARACTER_TABS } from '../../data/characterTabs.js';
-import { GlyphRenderer } from '../GlyphRenderer.js';
-import { LevelSystem } from '../../systems/LevelSystem.js';
+import { CHARACTER_VIEW } from '../../data/characterScreen.js';
+import { CONFIG } from '../../data/config.js';
 import { BookPages } from '../../systems/BookPages.js';
-import { BookRenderer } from './BookRenderer.js';
-import { CharacterPortrait } from './CharacterPortrait.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
-import { CloseButton } from './CloseButton.js';
-import { UiSounds } from '../UiSounds.js';
+import { LevelSystem } from '../../systems/LevelSystem.js';
+import { ScreenFit } from '../../systems/ScreenFit.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
-import { PhoneSizes } from '../../systems/PhoneSizes.js';
-import { PHONE_BOOK } from '../../data/phoneSizes.js';
-import { PhoneBook } from './PhoneBook.js';
+import { TutorialText } from '../../tutorial/TutorialText.js';
+import { Backdrop } from '../Backdrop.js';
+import { TextFit } from '../TextFit.js';
+import { ThemePanel } from '../ThemePanel.js';
+import { UiSounds } from '../UiSounds.js';
+import { CloseButton } from './CloseButton.js';
+import { CrystalBar } from './CrystalBar.js';
+import { HeroFigure } from './HeroFigure.js';
+import { PageList } from './PageList.js';
+
+const NEWS = {
+  level: (player) => LevelSystem.canAffordLevel(player),
+  class: (player) => ClassSystem.hasUpgrade(player),
+};
 
 export class CharacterScreen {
   static lastId = null;
@@ -22,13 +31,13 @@ export class CharacterScreen {
     this.activeIndex = 0;
     this.phase = 'closed';
     this.time = 0;
-    this.hoveredRibbon = null;
-    this.turn = null;
-    this.book = new BookRenderer();
-    this.portrait = new CharacterPortrait();
-    this.closeButton = new CloseButton(this.book.rect);
-    this.phone = PhoneSizes.on ? new PhoneBook(this) : null;
-    if (this.phone) Object.assign(this.closeButton, this.phone.closeRect);
+    this.shown = 0;
+    this.figureShare = 1;
+    this.list = new PageList();
+    this.crystals = new CrystalBar();
+    this.figure = new HeroFigure();
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
+    this.placeClose();
     this.seenPath = null;
     this.openedAtLevel = 0;
     this.seenLevel = 0;
@@ -38,56 +47,89 @@ export class CharacterScreen {
     return CONFIG.characterScreen;
   }
 
+  get view() {
+    return CHARACTER_VIEW;
+  }
+
   get active() {
     return this.phase !== 'closed';
-  }
-
-  get rect() {
-    return this.book.rect;
-  }
-
-  get contentRect() {
-    const { right } = this.book.pages;
-    const { padding } = this.settings.book.page;
-    return { x: right.x + padding, y: right.y + padding, width: right.width - padding * 2, height: right.height - padding * 2 };
   }
 
   get activeTab() {
     return this.tabs[this.activeIndex];
   }
 
+  get right() {
+    return ScreenFit.right - this.view.margin;
+  }
+
+  get panelRect() {
+    const { top, bottom } = this.view.panel;
+    const width = this.activeTab.panelWidth ?? this.view.panel.width;
+    return { x: this.right - width, y: top, width, height: CONFIG.canvas.height - top - bottom };
+  }
+
+  get contentRect() {
+    const panel = this.panelRect;
+    if (this.activeTab.ownPaper) return panel;
+    const { x, y } = this.view.panel.padding;
+    return { x: panel.x + x, y: panel.y + y, width: panel.width - x * 2, height: panel.height - y * 2 };
+  }
+
+  get place() {
+    const from = this.list.right;
+    const to = this.activeTab.hidesFigure ? this.right - this.view.panel.width : this.panelRect.x;
+    return { x: (from + to) / 2, room: to - from };
+  }
+
+  get figureArea() {
+    const { top, bottom } = this.view.panel;
+    const { x, room } = this.place;
+    return { x: x - room / 2, y: top, width: room, height: CONFIG.canvas.height - top - bottom };
+  }
+
+  get showsCrystals() {
+    return this.indexOf(this.settings.classTabId) !== -1;
+  }
+
+  placeClose() {
+    const { size, top } = this.view.close;
+    Object.assign(this.closeButton, { x: this.right - size, y: top, width: size, height: size });
+  }
+
   open(context) {
     if (this.phase === 'open' || this.phase === 'opening') return;
     this.phase = 'opening';
     this.time = 0;
-    this.turn = null;
+    this.shown = 0;
+    this.placeClose();
     this.tabs = this.pages.filter(({ definition }) => BookPages.isOpen(definition, context.state.game.run, context.player));
     this.tabs.forEach((tab) => { tab.look = tab.definition.looks?.[context.player.classDef.id] ?? tab.definition; });
-    this.portrait.showsTitles = this.indexOf('titles') !== -1;
     this.selectTab(this.startingIndex(context));
     this.tabs.forEach((tab) => tab.onOpen(context));
-    this.portrait.reset(context.player);
-    this.phone?.open();
+    this.crystals.clear();
+    this.figure.reset(context.player);
+    this.figure.stand(this.place);
+    this.figureShare = this.activeTab.hidesFigure ? 0 : 1;
     this.openedAtLevel = context.player.level;
     this.seenLevel = context.player.level;
     this.seenPath = context.player.path;
-    UiSounds.emit(this.settings.open.sound);
+    UiSounds.emit(this.settings.screen.open.sound);
+  }
+
+  close() {
+    if (this.phase !== 'open' && this.phase !== 'opening') return;
+    this.phase = 'closing';
+    this.time = 0;
+    UiSounds.emit(this.settings.screen.close.sound);
   }
 
   onLevelPage() {
-    return this.phase === 'open' && !this.turn && this.activeTab.definition.id === this.settings.levelTabId;
+    return this.phase === 'open' && this.activeTab.definition.id === this.settings.levelTabId;
   }
 
-  levelGuideRects() {
-    if (!this.onLevelPage()) return null;
-    return this.activeTab.guideRects();
-  }
-
-  guideRect(name, reveal = false) {
-    const rect = this.levelGuideRects()?.[name];
-    if (!rect || !this.phone) return rect ?? null;
-    if (reveal) this.phone.tabPage.reveal(rect);
-    return this.phone.hero ? null : this.phone.tabPage.toScreen(rect);
+  guideRect(name) {
+    return this.onLevelPage() ? this.activeTab.guideRects()?.[name] ?? null : null;
   }
 
   levelsGained(player) {
@@ -96,6 +138,11 @@ export class CharacterScreen {
 
   indexOf(id) {
     return this.tabs.findIndex((tab) => tab.definition.id === id);
+  }
+
+  isFresh(tab, { player, state }) {
+    const { definition } = tab;
+    return NEWS[definition.id]?.(player) ?? definition.tab.hasNews?.(state.game.run) ?? false;
   }
 
   startingIndex({ player, state }) {
@@ -110,14 +157,14 @@ export class CharacterScreen {
 
   selectTab(index) {
     this.activeIndex = index;
+    this.shown = 0;
     CharacterScreen.lastId = this.activeTab.definition.id;
   }
 
-  close() {
-    if (this.phase !== 'open' && this.phase !== 'opening') return;
-    this.phase = 'closing';
-    this.time = 0;
-    UiSounds.emit(this.settings.close.sound);
+  turnTo(index, context) {
+    this.selectTab(index);
+    this.activeTab.onOpen(context);
+    UiSounds.emit('uiPress');
   }
 
   progress() {
@@ -125,41 +172,6 @@ export class CharacterScreen {
     if (this.phase === 'opening') return Math.min(1, this.time / open.duration);
     if (this.phase === 'closing') return 1 - Math.min(1, this.time / close.duration);
     return this.phase === 'open' ? 1 : 0;
-  }
-
-  offsetY() {
-    const { open, close } = this.settings;
-    if (this.phase === 'opening') {
-      const t = Math.min(1, this.time / open.duration) - 1;
-      const eased = 1 + (open.overshoot + 1) * t ** 3 + open.overshoot * t ** 2;
-      return open.rise * (1 - eased);
-    }
-    if (this.phase === 'closing') return close.drop * Math.min(1, this.time / close.duration);
-    return 0;
-  }
-
-  startTurn(index) {
-    this.turn = { to: index, time: 0, swapped: false };
-    UiSounds.emit(this.settings.pageTurn.sound);
-  }
-
-  updateTurn(realDt, context) {
-    const { half } = this.settings.pageTurn;
-    this.turn.time += realDt;
-    if (!this.turn.swapped && this.turn.time >= half) {
-      this.turn.swapped = true;
-      this.selectTab(this.turn.to);
-      this.activeTab.onOpen(context);
-      this.phone?.tabPage.top();
-    }
-    if (this.turn.time >= half * 2) this.turn = null;
-  }
-
-  turnScale() {
-    if (!this.turn) return 1;
-    const { half } = this.settings.pageTurn;
-    const t = this.turn.time;
-    return t < half ? 1 - t / half : Math.min(1, (t - half) / half);
   }
 
   update(realDt, input, context) {
@@ -174,191 +186,107 @@ export class CharacterScreen {
       return;
     }
     if (this.phase !== 'open') return;
-    const { left, right } = this.phone?.update(realDt, input) ?? { left: input, right: input };
-    this.portrait.update(realDt, left, this.book.pages.left, { ...context, previewId: this.activeTab.previewId?.() });
-    if (this.turn) {
-      this.updateTurn(realDt, context);
-      this.hoveredRibbon = null;
-      return;
-    }
-    if (this.phone?.choose(input)) return;
-    this.hoveredRibbon = this.ribbonAt(input.mouse);
-    if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex) UiSounds.hover(`ribbon-${this.hoveredRibbon}`);
-    if (this.hoveredRibbon !== null && this.hoveredRibbon !== this.activeIndex && input.wasPressed('Mouse0')) {
-      this.startTurn(this.hoveredRibbon);
-      return;
-    }
-    const wanted = this.portrait.hoveredTab ? this.indexOf(this.portrait.hoveredTab) : this.activeIndex;
-    if (this.portrait.hoveredTab && input.wasPressed('Mouse0')) this.phone?.showHero(false);
-    if (wanted !== this.activeIndex && input.wasPressed('Mouse0')) {
-      this.startTurn(wanted);
-      return;
-    }
-    this.activeTab.update(right, this.contentRect, context, realDt);
-    const wantedRect = this.activeTab.takeReveal(this.contentRect);
-    if (wantedRect) this.phone?.tabPage.reveal(wantedRect);
-    if (context.player.level > this.seenLevel || context.player.path !== this.seenPath) this.portrait.celebrate();
+    this.shown += realDt;
+    this.figure.walk(this.place, realDt);
+    this.figureShare = Math.max(0, Math.min(1, this.figureShare + (this.activeTab.hidesFigure ? -1 : 1) * this.view.scroll.fade * realDt));
+    if (this.activeTab.hidesFigure) this.figure.hoveredCharacter = false;
+    else this.figure.update(realDt, input, { ...context, previewId: this.activeTab.previewId?.() ?? null }, this.figureArea);
+    if (this.showsCrystals) this.crystals.update(input, this.closeButton.x);
+    if (this.choosePage(input, context)) return;
+    this.activeTab.update(input, this.contentRect, context, realDt);
+    if (context.player.level > this.seenLevel || context.player.path !== this.seenPath) this.figure.celebrate();
     this.seenPath = context.player.path;
     this.seenLevel = context.player.level;
   }
 
-  ribbonRect(index) {
-    if (this.phone) return this.phone.tabRect(index);
-    const { rect } = this;
-    const { ribbons } = this.settings;
-    const out = index === this.activeIndex ? ribbons.activeOut : ribbons.out;
-    const x = rect.x + rect.width - ribbons.inset;
-    return { x, y: rect.y + ribbons.top + index * (ribbons.height + ribbons.gap), width: ribbons.inset + out, height: ribbons.height };
+  choosePage(input, context) {
+    const index = this.list.at(input.mouse, this.tabs.length);
+    this.list.hovered = index === this.activeIndex ? null : index;
+    if (this.list.hovered === null) return false;
+    UiSounds.hover(`page-${index}`);
+    if (!input.wasPressed('Mouse0')) return false;
+    this.turnTo(index, context);
+    return true;
   }
 
-  ribbonAt(point) {
-    const index = this.tabs.findIndex((_, i) => {
-      const ribbon = this.ribbonRect(i);
-      return point.x >= ribbon.x && point.x <= ribbon.x + ribbon.width && point.y >= ribbon.y && point.y <= ribbon.y + ribbon.height;
-    });
-    return index === -1 ? null : index;
+  tabRect(index) {
+    return this.list.rect(index);
   }
 
   isHovering(mouse) {
     if (this.closeButton.contains(mouse)) return true;
     if (this.phase !== 'open') return false;
-    if (this.portrait.isHovering() || (this.ribbonAt(mouse) !== null && this.ribbonAt(mouse) !== this.activeIndex)) return true;
-    return !this.turn && this.activeTab.isHovering(mouse);
+    return this.list.hovered !== null || this.figure.hoveredCharacter || this.crystals.hovered !== null || this.activeTab.isHovering(mouse);
   }
 
   render(ctx, context) {
     if (!this.active) return;
-    const settings = this.settings;
-    const opacity = this.progress();
+    const share = this.progress();
+    const away = (1 - share) * this.view.slide;
     TouchTargets.clear();
     ctx.save();
-    ctx.globalAlpha = opacity * (this.phone ? PHONE_BOOK.dim : settings.dim);
-    ctx.fillStyle = settings.dimColor;
-    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
-    ctx.globalAlpha = opacity;
-    ctx.translate(0, this.offsetY());
-    if (this.phone) {
-      this.renderOnPhone(ctx, context);
-      ctx.restore();
-      return;
-    }
-    this.renderRibbons(ctx, true, context);
-    this.book.render(ctx);
-    this.renderRibbons(ctx, false, context);
-    this.portrait.render(ctx, this.book.pages.left, context);
-    if (this.turn) this.renderTurningPage(ctx, context);
-    else this.activeTab.render(ctx, this.contentRect, context);
+    ctx.globalAlpha = share;
+    Backdrop.render(ctx, 'page');
+    this.renderFigure(ctx, context);
+    this.shift(ctx, -away, () => {
+      this.renderTitle(ctx, context);
+      this.list.render(ctx, this.tabs, { active: this.activeIndex, fresh: (tab) => this.isFresh(tab, context) });
+    });
+    this.shift(ctx, away, () => this.renderPanel(ctx, context));
+    if (this.showsCrystals) this.crystals.render(ctx, this.closeButton.x, context);
     this.closeButton.render(ctx, context.mouse);
-    this.portrait.renderOverlay(ctx, context.mouse, context);
-    if (this.hoveredRibbon !== null) this.renderRibbonLabel(ctx, this.hoveredRibbon);
+    if (this.showsCrystals) this.crystals.renderDetails(ctx, this.closeButton.x, context);
     ctx.restore();
   }
 
-  renderOnPhone(ctx, context) {
-    const { left } = this.book.pages;
-    this.phone.render(ctx, context, {
-      hero: (local) => {
-        this.book.render(ctx);
-        this.portrait.render(ctx, left, local);
-        this.portrait.renderOverlay(ctx, local.mouse, local, left);
-      },
-      tab: (local) => {
-        this.book.render(ctx);
-        if (this.turn) this.renderTurningPage(ctx, local);
-        else this.activeTab.render(ctx, this.contentRect, local);
-      },
-    });
-    this.closeButton.render(ctx, context.mouse);
-  }
-
-  renderTurningPage(ctx, context) {
-    const { shadowOpacity, edgeShadowWidth } = this.settings.pageTurn;
-    const { right } = this.book.pages;
-    const spine = this.book.spineX;
-    const scale = Math.max(0.001, this.turnScale());
-    const edge = spine + right.width * scale;
-    const darkness = shadowOpacity * (1 - scale);
-    const shadow = ctx.createLinearGradient(edge, 0, edge + edgeShadowWidth, 0);
-    shadow.addColorStop(0, `rgba(0, 0, 0, ${darkness})`);
-    shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  renderFigure(ctx, context) {
+    if (this.figureShare === 0) return;
     ctx.save();
-    ctx.fillStyle = shadow;
-    ctx.fillRect(edge, right.y, edgeShadowWidth, right.height);
-    ctx.translate(spine, 0);
-    ctx.scale(scale, 1);
-    ctx.translate(-spine, 0);
-    this.book.renderRightPage(ctx);
-    this.activeTab.render(ctx, this.contentRect, context);
-    ctx.fillStyle = `rgba(0, 0, 0, ${darkness})`;
-    ctx.fillRect(right.x, right.y, right.width, right.height);
+    ctx.globalAlpha *= this.figureShare;
+    this.figure.render(ctx, context);
     ctx.restore();
   }
 
-  renderRibbons(ctx, behind, { state }) {
-    const { ribbons } = this.settings;
-    this.tabs.forEach((tab, index) => {
-      const ribbon = this.ribbonRect(index);
-      const tail = ribbon.x + ribbon.width;
-      if (!behind) TouchTargets.add(ribbon);
-      ctx.save();
-      if (behind) {
-        ctx.fillStyle = ribbons.shadow;
-        ctx.fillRect(ribbon.x, ribbon.y + 3, ribbon.width - ribbons.notch, ribbon.height);
-        ctx.restore();
-        return;
-      }
-      ctx.fillStyle = tab.look.ribbonColor;
-      ctx.beginPath();
-      ctx.moveTo(ribbon.x, ribbon.y);
-      ctx.lineTo(tail, ribbon.y);
-      ctx.lineTo(tail - ribbons.notch, ribbon.y + ribbon.height / 2);
-      ctx.lineTo(tail, ribbon.y + ribbon.height);
-      ctx.lineTo(ribbon.x, ribbon.y + ribbon.height);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.translate(ribbon.x + ribbons.inset + (ribbon.width - ribbons.inset - ribbons.notch) / 2, ribbon.y + ribbon.height / 2);
-      GlyphRenderer.draw(ctx, tab.look.icon, ribbons.iconSize / 2, { color: ribbons.iconColor, lineWidth: ribbons.iconLineWidth });
-      ctx.restore();
-      if (tab.definition.tab.hasNews?.(state.game.run)) this.renderNews(ctx, tail - ribbons.notch, ribbon.y);
-    });
+  shift(ctx, x, draw) {
+    ctx.save();
+    ctx.translate(x, 0);
+    draw();
+    ctx.restore();
   }
 
-  renderNews(ctx, x, y) {
-    const { radius, color, outline } = this.settings.ribbons.news;
+  renderPanel(ctx, context) {
+    const turned = Math.min(1, this.shown / this.view.turn);
+    const { x, y, width, height } = this.panelRect;
+    const { activeTab } = this;
+    if (!activeTab.ownPaper) ThemePanel.board(ctx, x, y, width, height);
     ctx.save();
-    ctx.fillStyle = color;
+    ctx.globalAlpha *= turned;
+    ctx.translate((1 - turned) * this.view.slide, 0);
+    activeTab.render(ctx, this.contentRect, context);
+    ctx.restore();
+  }
+
+  renderTitle(ctx, { player, state }) {
+    const { title, margin } = this.view;
+    const { note } = title;
+    const x = ScreenFit.edge + margin;
+    const { simpleMode } = state.game.tutorialProgress;
+    const difficulty = CONFIG.difficulty.levels[player.difficulty - 1]?.name ?? '';
+    this.write(ctx, player.className, x, title, { bold: true, width: title.width });
+    this.write(ctx, TutorialText.pick(CHARACTER_TEXT.level, simpleMode, { level: player.level, cap: player.levelCap, difficulty }), x, { ...title, ...note }, { width: title.width });
+  }
+
+  write(ctx, value, x, { y, size, line, color, outline }, { bold = false, width }) {
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y + 3, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  renderRibbonLabel(ctx, index) {
-    const { label } = this.settings.ribbons;
-    const ribbon = this.ribbonRect(index);
-    const value = this.tabs[index].label;
-    ctx.save();
-    ctx.font = `bold ${label.size}px ${this.settings.font}`;
-    const width = ctx.measureText(value).width + label.paddingX * 2;
-    const x = ribbon.x - label.gap - width;
-    const y = ribbon.y + (ribbon.height - label.height) / 2;
-    ctx.fillStyle = label.background;
-    ctx.strokeStyle = label.outline;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, label.height, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = label.outline;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(value, x + width / 2, y + label.height / 2 + 1);
+    ctx.lineWidth = line;
+    ctx.fillStyle = color;
+    ctx.font = TextFit.font(size, { bold, family: this.settings.font });
+    ctx.strokeText(value, x, y, width);
+    ctx.fillText(value, x, y, width);
     ctx.restore();
   }
 }

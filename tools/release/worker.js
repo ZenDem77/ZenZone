@@ -49,7 +49,9 @@ const answer = async (request) => {
   opened ??= caches.open(CACHE);
   const cache = await opened;
   const page = request.mode === 'navigate' ? urlOf('index.html') : request.url.split(/[?#]/)[0];
-  return (await cache.match(page)) ?? fetch(request);
+  const stored = await cache.match(page);
+  if (!stored) return fetch(request);
+  return new Response(await stored.arrayBuffer(), { headers: stored.headers });
 };
 
 self.addEventListener('install', (event) => event.waitUntil(install()));
