@@ -39,7 +39,7 @@ export default async (page) => {
     window.key = (code) => { window.game.input.pressed.push({ code, time: window.game.clock }); window.step(0.1); };
     window.play = (id = 'melee', path = [], level = 60) => {
       const { game } = window;
-      if (game.currentState.characterScreen) game.currentState.characterScreen.phase = 'closed';
+      [game.currentState.characterScreen, game.currentState.journal].filter(Boolean).forEach((book) => { book.phase = 'closed'; });
       game.suspended = null;
       game.run = null;
       game.startRun(id, 1, 'Test');
@@ -59,9 +59,11 @@ export default async (page) => {
       return state;
     };
     window.book = (id) => {
-      const book = window.game.currentState.characterScreen;
+      const state = window.game.currentState;
+      const book = [state.characterScreen, state.journal].find((screen) => screen.pages.some((tab) => tab.definition.id === id));
       if (!book.active) {
-        window.game.currentState.openCharacterScreen();
+        [state.characterScreen, state.journal].forEach((screen) => { screen.phase = 'closed'; });
+        state.showBook(book);
         window.step(0.6);
       }
       const index = book.tabs.findIndex((tab) => tab.definition.id === id);
@@ -93,6 +95,7 @@ export default async (page) => {
   await scene('01-menu', () => { window.play(); window.game.exitRun(true); window.step(1); });
   await scene('02-settings', () => { window.game.changeState('Menu'); window.game.currentState.settingsPanel.open(); window.step(0.2); });
   await scene('03-classes', () => { window.game.changeState('ClassSelect'); window.step(0.3); });
+  await scene('03-classes-advanced', () => { window.game.currentState.showGroup('advanced'); window.step(1); });
   await scene('04-saves', () => { window.play('ranged', ['marksman', 'deadeye']); window.game.exitRun(true); window.game.changeState('SlotSelect', { mode: 'load' }); window.step(0.3); });
   await scene('05-save-book', () => { window.play('melee', ['barbarian', 'berserker']); window.game.exitRun(true); window.game.changeState('SaveDetail', { slot: 1 }); window.step(1); });
   await scene('06-rename', () => { const state = window.game.currentState; Object.assign(window.game.input.mouse, { x: 0, y: 0 }); state.prompt.open({ title: { standard: 'Rename', simple: 'Rename' }, confirm: { standard: 'Keep', simple: 'Keep' }, value: 'Test' }); window.step(0.3); });
@@ -130,9 +133,18 @@ export default async (page) => {
       window.book(tab);
     }, id);
   }
-  await scene('30-ronin-scroll', () => { window.play('katana', []).game.run.scroll.open(window.game.run.scroll.all[0].id); const book = window.game.currentState.characterScreen; window.book('level'); const id = book.tabs.map((tab) => tab.definition.id).find((name) => /scroll/i.test(name)); window.book(id); });
+  await scene('29-gate-key', () => {
+    const state = window.play('melee', ['barbarian', 'berserker'], 85);
+    state.player.inventory.add('gateKeyS', 1);
+    window.book('inventory');
+    const tab = state.journal.activeTab;
+    tab.select('gateKeyS');
+    tab.asking = true;
+    window.step(0.3);
+  });
+  await scene('30-ronin-scroll', () => { window.play('katana', []).game.run.scroll.open(window.game.run.scroll.all[0].id); window.book('scroll'); });
   await scene('31-reaper-skills', () => { window.play('scythe', []).game.run.scroll.open(window.game.run.scroll.all[0].id); window.book('skills'); });
-  await scene('32-reaper-notes', () => { const book = window.game.currentState.characterScreen; window.book(book.tabs.map((tab) => tab.definition.id).find((name) => /scroll|notes/i.test(name))); });
+  await scene('32-reaper-notes', () => window.book('scroll'));
   await scene('33-reaper-combos', () => { const { activeTab } = window.game.currentState.characterScreen; activeTab.show(activeTab.book.combos.id, 0, window.game.run.player); window.step(0.3); });
   await scene('40-boss', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 90); window.game.changeState('BossRoom', { player: state.player }); window.game.currentState.intro.finish(false); window.step(1); });
   await scene('43-kiyo', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 85); state.lair.log.seen = true; Object.assign(state.player, { x: state.lair.lake.x - 260, y: state.lair.lake.y }); state.lair.wake(state); window.step(1.4); });

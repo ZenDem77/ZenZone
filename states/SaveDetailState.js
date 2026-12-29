@@ -37,7 +37,7 @@ export class SaveDetailState extends State {
     });
     this.watchButton = make(buttons.watch, { quiet: true, sound: 'uiConfirm' });
     this.watchButton.x = x;
-    this.enterButton.x = CONFIG.canvas.width - buttons.left - buttons.enter;
+    this.enterButton.x = CONFIG.canvas.width - CONFIG.characterScreen.book.shift * 2 - buttons.left - buttons.enter;
   }
 
   get backdrop() {

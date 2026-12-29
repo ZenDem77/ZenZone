@@ -12,7 +12,7 @@ export class CloseButton extends Button {
     const { crossScale, crossWidth, style } = CONFIG.characterScreen.closeButton;
     const x = this.x + this.width / 2;
     const y = this.y + this.height / 2;
-    const arm = this.width * crossScale;
+    const arm = Math.min(this.width, this.height) * crossScale;
     ctx.save();
     ctx.strokeStyle = style.text;
     ctx.lineWidth = crossWidth;

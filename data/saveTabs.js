@@ -1,7 +1,7 @@
 import { JourneyTab } from '../ui/saves/JourneyTab.js';
-import { CHARACTER_TABS } from './characterTabs.js';
+import { CHARACTER_TABS, JOURNAL_TABS } from './characterTabs.js';
 
-const fromBook = (id) => CHARACTER_TABS.find((tab) => tab.id === id);
+const fromBook = (id) => [...CHARACTER_TABS, ...JOURNAL_TABS].find((tab) => tab.id === id);
 
 export const SAVE_TABS = [
   {

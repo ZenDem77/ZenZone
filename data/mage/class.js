@@ -8,6 +8,7 @@ export const MAGE_CLASS = {
   id: 'mage',
   sounds: { hit: 'mageHit', heavy: 'mageHeavyHit', skill: 'mageHeavyHit' },
   name: 'Mage',
+  group: 'beginner',
   color: MAGE_COLOR,
   weapon: 'Book',
   range: 'Medium',

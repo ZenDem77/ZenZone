@@ -37,7 +37,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 
 **A path may fork at the end:** `finals` in the path entry is a list, so a path can offer two final classes. Each extra one adds 1 ultimate (2D and 3D) and 1 look. Minor upgrades are shared, and changing between the two costs the same as switching paths. The Summoner's Pact path is the example.
 
-**A class may have only one path:** `paths` is a list, so one entry is enough. Class Select shows it in the middle, the Class page places its names beside the line, and the switch button with all its texts disappears. That is 1 passive, 1 E skill, 4 minor upgrades, 1 ultimate and 4 looks. The Ronin is the example.
+**A class may have only one path:** `paths` is a list, so one entry is enough. Class Select shows it in the middle with a list of strengths below (`focus.strengths`, no `focus` on the path), the Class page places its names beside the line, and the switch button with all its texts disappears. That is 1 passive, 1 E skill, 4 minor upgrades, 1 ultimate and 4 looks. The Ronin is the example.
 
 **Shared by every class, so never redesign them:** dash (2 charges), Heal, the keys, crystals and costs, stat growth, the damage function, 0.42s E cast, ultimate charge and cooldown rules, and the HUD icon layout.
 
@@ -62,12 +62,12 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | A heavy attack that is not limited by a cooldown | A charge of its own with the methods of `entities/HeavyCharge.js`, such as `entities/katana/MoonCharge.js`, and `cooldown: 0` |
 | Weapon as a 3D model, used by all 3D scenes | `cinematics/worldEnd/solid/shapes/<Weapon>Model.js`, chosen in `HeroModel.js` |
 | Icons for attack, heavy, dash and Space skill, drawn as lines and shapes | `skillGlyphs` in `data/classes.js` |
-| Weapon angle in portraits, the E cut-in and the ultimate close-up | `restAngle` and both `aim` settings in `data/config.js` |
+| Weapon angle in portraits, the E cut-in and the ultimate close-up | `restAngle` and both `aim` settings in `data/config.js`; `figure` in `data/characterScreen.js` for the size and angle on the character screen (the whole weapon should fit) |
 | Name and effect of the Space skill, and what the heavy attack does, in lessons and the guide | `TUTORIAL_DEFEND` and `TUTORIAL_HEAVY` in `data/tutorial.js` |
 | What enemies may sidestep and what the aim line shows | `heavyShape` and `shotReach` in the player class |
 | Turning to a marked enemy by itself (close-range classes) | `targetLock: TARGET_LOCK` in the class entry (`data/targetLock.js`); call `super.renderHeavyPreview` so the mark is drawn |
 | Turning to a marked enemy by itself (ranged classes) | a lock of its own in `data/targetLock.js` with the reach of its normal shot, `shotTime` in the entity (`CasterPlayer` has it), and `aimed: true` plus `aimShape` on every skill and ultimate that is aimed. Texts say "your target", never "the marked enemy" |
-| Skill cards in the book | `data/skillCards.js` |
+| Skill cards on the Skills page | `data/skillCards.js` |
 
 The class id is saved in save files, so it can never change later. Old saves must keep loading.
 
@@ -77,8 +77,8 @@ The Ronin and the Reaper are the examples. `ownGuide: true` in the class entry d
 
 - The menu's lessons and practice builds leave the class out, and texts take their plain numbers from the Swordsman.
 - A text can have plain wording for one class, under the class id beside `standard` and `simple`. A lesson or step with `without: ['<id>']` is left out during that class's run.
-- The Class Select card, the glossary, tips and the first-run guide say only true, ordinary things. No lock, no "???", no "hard class". `tests/hidden.test.mjs` checks the forbidden words: add the new ones.
-- The guide itself is a page in the character book that appears by itself (`systems/BookPages.js`, `ui/character/ScrollTab.js`), with chapters that open when something first happens. Each class brings a `book.js` (chapters, scenes, colors, sign, number texts, watcher, drifting page) listed in `data/scrollBooks.js`; `data/reaper/book.js` is the shortest example. The code in `scroll/` is shared. Chapters have moving drawings, practice goals and a training yard. A combo can have a page of its own: the Reaper's list (`data/reaper/comboList.js`), or one combo played in full with its buttons lighting up (the Ronin, `data/katana/comboPage.js`). Progress is saved per slot.
+- Class Select shows the class openly under Advanced (`group: 'advanced'`), with its real look, how it plays and its strengths. The glossary, tips and the first-run guide say only true, ordinary things. No lock, no "???", no "hard class". `tests/hidden.test.mjs` checks the forbidden words: add the new ones.
+- The guide itself is a page on the character screen that appears by itself (`systems/BookPages.js`, `ui/character/ScrollTab.js`), with chapters that open all together at each class step (`rank` 0 to 3 in the chapter). Each class brings a `book.js` (chapters, scenes, colors, sign, number texts, watcher, drifting page) listed in `data/scrollBooks.js`; `data/reaper/book.js` is the shortest example. The code in `scroll/` is shared. Chapters have moving drawings, practice goals and a training yard. A combo can have a page of its own: the Reaper's list (`data/reaper/comboList.js`), or one combo played in full with its buttons lighting up (the Ronin, `data/katana/comboPage.js`). Progress is saved per slot.
 
 ### Helpers that fight beside the player
 
@@ -103,7 +103,8 @@ The Mage is the example: `data/mage/elements.js`, `systems/ElementSystem.js`, `r
 ## 4. Paths, passives and E skills
 
 - **Path entry** (`data/classPaths.js`, or a file of its own such as `data/summonPaths.js`): id, name, focus texts, icon, passive, four minor upgrades, `next` with the second upgrade and its skill, and `finals`. A path can also change the heavy attack (`heavy`). A minor upgrade only changes numbers of the passive, heavy attack or skill (`target` and `changes`).
-- **Passive:** a class in `entities/passives/` based on `ClassPassive.js`, with a visible sign when it is active. A path can bring more that work beside it: list them under `senses` in the path entry, as the Ronin does (`data/katana/senses.js`).
+- **Passive:** a class in `entities/passives/` based on `ClassPassive.js`, with a visible sign when it is active. A path can bring more that work beside it: list them under `extras` in the first or second upgrade, as the Ronin (`data/katana/extras.js`) and the Reaper (`data/reaper/extras.js`) do. Every passive needs a `label`: one to three words that say how it works (Rage, Tracking, Last stand), not used by any other passive.
+- **Class page:** `systems/ClassGains.js` lists what a step adds and labels it by where it stands in the path entry (`passive`, `extras`, `heavy`, `skill`, `ultimate`); a passive shows its own `label` instead, each with its own tab. A changed heavy attack is listed when it has its own `name` and `text`. A skill that comes at the first upgrade stays in `next` too and is still shown only once. `tests/classGains.test.mjs` checks every class.
 - **E skill:** a class in `entities/skills/` based on `ClassSkill.js`. Damage goes through `strike`. Leave nothing behind on death, on leaving, or when time stops.
 - **Cast animation:** a class in `cinematics/casts/` based on `CastArt.js`, 0.42s, with the cut-in and its own art.
 - **A skill with its own scene (optional, only when the user asks for one):** a `scene` in the skill's entry stops the game clock and plays a mini ultimate instead of a cast. The Ronin's Flicker is the example (`cinematics/flicker/`, `data/katana/flicker.js`, `data/katana/flickerSolid.js`, entry in `data/katana/paths.js`):
@@ -174,18 +175,18 @@ Every action gets its own sound in the same part of the work: attack, hit, heavy
 
 ## 7. Texts
 
-- Every text has a standard and a simple version, with `{placeholders}` for numbers.
+- Every text has a standard and a simple version, with `{placeholders}` for numbers. A damage multiplier is written `{multiplier%}`, which shows ×2.4 as 240%; on skill cards use `WholeNumber.percent`.
 - On the Skills page a card has room for one line of text (about 62 characters) above its numbers, and an E skill or ultimate for two lines. Look at the page with all minor upgrades.
 - **Never compare classes with each other**, for example "more HP than the Archer" or "the ranged one". More classes will come, so each text describes only its own class.
-- The Class Select card needs `focus` texts for the class and both paths: a short role, and one or two sentences on how it plays.
+- The Class Select card needs a `group` (`beginner` or `advanced`) and `focus` texts for the class and both paths: a short role, and one or two sentences on how it plays. Speeds are shown as words; check that the new class's numbers get fitting ones (`data/speedWords.js`).
 - Also update the glossary, lesson 9 (`data/tutorial.js`), and any text that names a single class, such as parry, evade, heavy attack and pierce in `data/glossary.js`.
 
 ## 8. Code that knows each class by name
 
 The game is ready for more classes. A sixth one still has to be added here:
 
-- **Class Select** has pages (`ui/CardPager.js`), so it needs nothing.
-- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, skill cards (`data/skillCards.js`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Mage's and the Ronin's attack, heavy attack and stats are in their own folders (`data/mage/`, `data/katana/`) instead of `data/config.js`; do the same for new classes.
+- **Class Select** has pages (`ui/CardPager.js`), so it only needs the `group` in the class entry.
+- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, `figure` in `data/characterScreen.js`, skill cards (`data/skillCards.js`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Mage's and the Ronin's attack, heavy attack and stats are in their own folders (`data/mage/`, `data/katana/`) instead of `data/config.js`; do the same for new classes.
 - **Weapon by class:** `HeroModel.js`, `render/LaidWeapon.js`, and `hero.reach` in `UltimateSolid.js`.
 - **Enemy strength** no longer depends on the list of classes: `statGrowth.reference` in `data/config.js` stays as it is.
 - **Tools:** the buttons in `tools/classUltimates/`, `tools/morning/` and `tools/ultimates/`, and the distances and the bots in `tools/balance/`.

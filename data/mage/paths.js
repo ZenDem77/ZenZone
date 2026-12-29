@@ -19,7 +19,7 @@ export const MAGE_PATHS = [
       { level: 30, after: 1, target: 'passive', name: 'Hungry Flames', text: { standard: 'Fire spreads to {spreadFrom} → {spread} enemies', simple: 'Fire spreads to more enemies' }, changes: { spread: 3 } },
       { level: 40, after: 1, target: 'heavy', name: 'Long Fuse', text: { standard: 'Lightning jumps {jumpRangeFrom} → {jumpRange} px', simple: 'Lightning jumps farther' }, changes: { jumpRange: 300 } },
       { level: 60, after: 2, target: 'skill', name: 'Great Wall', text: { standard: 'Wildfire length {lengthFrom} → {length} px', simple: 'The fire wall is longer' }, changes: { length: 420 } },
-      { level: 70, after: 2, target: 'skill', name: 'Powder Line', text: { standard: 'Wall explosion x{blastMultiplierFrom} → x{blastMultiplier}', simple: 'The fire wall explodes harder' }, changes: { blastMultiplier: 2.6 } },
+      { level: 70, after: 2, target: 'skill', name: 'Powder Line', text: { standard: 'Wall explosion {blastMultiplierFrom%} → {blastMultiplier%}', simple: 'The fire wall explodes harder' }, changes: { blastMultiplier: 2.6 } },
     ],
     name: 'Ember Mage',
     focus: {
@@ -46,6 +46,7 @@ export const MAGE_PATHS = [
     passive: {
       type: WildfireHeart,
       name: 'Wildfire Heart',
+      label: 'Spreading fire',
       text: {
         standard: 'Your bolts set enemies on fire, up to {burns} burns for {burnTime}s. An enemy that dies while burning passes its burns to the {spread} nearest within {radius}px. Your heavy attack makes burning enemies explode.',
         simple: 'Your shots burn enemies. When one dies, the fire jumps to others.',
@@ -64,7 +65,7 @@ export const MAGE_PATHS = [
         name: 'Wildfire',
         kind: 'Offense, area',
         text: {
-          standard: 'Raise a {length}px wall of fire at your target for {duration}s. It hits for x{tickMultiplier} every {interval}s and burns. Lightning makes the whole wall explode for x{blastMultiplier}.',
+          standard: 'Raise a {length}px wall of fire at your target for {duration}s. It hits for {tickMultiplier%} every {interval}s and burns. Lightning makes the whole wall explode for {blastMultiplier%}.',
           simple: 'Make a wall of fire. Hit it with lightning to blow it up.',
         },
         cooldown: 14,
@@ -120,8 +121,9 @@ export const MAGE_PATHS = [
     passive: {
       type: Shatter,
       name: 'Shatter',
+      label: 'Ice breaker',
       text: {
-        standard: 'Your bolts soak enemies, up to {soaks} times. Your heavy attack freezes soaked ones. The next hit on a frozen enemy breaks the ice for x{multiplier}, and x{others} to others within {radius}px. Fewer soaks do less.',
+        standard: 'Your bolts soak enemies, up to {soaks} times. Your heavy attack freezes soaked ones. The next hit on a frozen enemy breaks the ice for {multiplier%}, and {others%} to others within {radius}px. Fewer soaks do less.',
         simple: 'Your shots make enemies wet. Freeze them, then hit them to break the ice.',
       },
       soaks: 3,
@@ -141,7 +143,7 @@ export const MAGE_PATHS = [
         name: 'Undertow',
         kind: 'Control, area',
         text: {
-          standard: 'A {radius}px whirlpool at your target pulls enemies together for {duration}s, deals x{totalMultiplier} and soaks them fully. Bosses are not pulled.',
+          standard: 'A {radius}px whirlpool at your target pulls enemies together for {duration}s, deals {totalMultiplier%} and soaks them fully. Bosses are not pulled.',
           simple: 'A whirlpool pulls enemies together and makes them wet.',
         },
         cooldown: 16,

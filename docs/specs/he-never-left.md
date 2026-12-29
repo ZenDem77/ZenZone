@@ -324,7 +324,7 @@ He still says Snow's name only once, and this is still the first time anyone see
 
 ## 10. Part 8: Old saves and the Memories page
 
-- **Memories page** in the character book and save book: the packing list, the four campfires, The Door and the ending, each replayable once seen. Unseen ones are blank pages.
+- **Memories page** in the Journal and save book: the packing list, the four campfires, The Door and the ending, each replayable once seen. Unseen ones are blank pages.
 - **Old saves**
 
 | Your save | What happens |

@@ -86,8 +86,13 @@ export class SnapshotSystem {
       ...ElementSystem.save(enemy),
       ...(WoundSystem.isOpen(enemy) ? { wound: WoundSystem.save(enemy) } : {}),
       ...(enemy.camp ? { camp: enemy.camp } : {}),
-      ...(enemy.activity ? { activity: { id: enemy.activity.id, facing: enemy.activity.facing } } : {}),
+      ...(enemy.strayed ? { strayed: true } : {}),
+      ...SnapshotSystem.captureActivity(enemy.meal ? enemy.meal.before : enemy.activity),
     };
+  }
+
+  static captureActivity(activity) {
+    return activity ? { activity: { id: activity.id, facing: activity.facing } } : {};
   }
 
   static restoreEnemy(enemy, data) {
@@ -97,7 +102,8 @@ export class SnapshotSystem {
     if (data.called === true) WhistleSystem.mark(enemy);
     enemy.camp = typeof data.camp === 'string' ? data.camp : null;
     enemy.activity = CampSystem.activityFrom(data.activity);
-    enemy.state = data.aggro === true ? 'chasing' : 'idle';
+    enemy.strayed = data.strayed === true;
+    enemy.state = data.aggro === true ? 'chasing' : enemy.strayed ? 'returning' : 'idle';
     ElementSystem.load(enemy, data.element);
     WoundSystem.load(enemy, data.wound);
     return enemy;

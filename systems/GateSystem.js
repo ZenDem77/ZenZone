@@ -4,6 +4,8 @@ import { QUEST_RULES } from '../data/quests.js';
 import { PathHint } from './PathHint.js';
 import { GateBoard } from '../world/GateBoard.js';
 import { SETTLEMENT_RULES } from '../data/settlements.js';
+import { GATE_KEY } from '../data/usableItems.js';
+import { KeyGates } from './KeyGates.js';
 
 export class GateSystem {
   constructor() {
@@ -11,7 +13,31 @@ export class GateSystem {
   }
 
   reset() {
+    this.leave();
+    this.turning = null;
+  }
+
+  leave() {
     this.inside = { id: null, time: 0 };
+  }
+
+  turnKey({ id }) {
+    this.turning = { id, age: 0 };
+  }
+
+  turningAge({ id }) {
+    return this.turning?.id === id ? this.turning.age : null;
+  }
+
+  updateKey(dt, gates, world) {
+    const { turning } = this;
+    if (!turning) return;
+    const before = turning.age;
+    turning.age += dt;
+    const { crack, time } = GATE_KEY.turning;
+    const gate = gates.find(turning.id);
+    if (gate && before < crack && turning.age >= crack) KeyGates.crack(gate, world);
+    if (!gate || turning.age >= time) this.turning = null;
   }
 
   static distance(a, b) {
@@ -19,7 +45,7 @@ export class GateSystem {
   }
 
   static pickRank(board, { ranks: all, always, from = {} }, playerLevel) {
-    if (always && !board.open.some((gate) => gate.rank === always)) return always;
+    if (always && !board.open.some((gate) => gate.rank === always && !gate.extra)) return always;
     const ranks = Object.fromEntries(Object.entries(all).filter(([rank]) => playerLevel >= (from[rank] ?? 1)));
     let roll = Math.random() * Object.values(ranks).reduce((sum, weight) => sum + weight, 0);
     return Object.keys(ranks).find((rank) => (roll -= ranks[rank]) < 0) ?? Object.keys(ranks)[0];
@@ -42,10 +68,11 @@ export class GateSystem {
     gates.tick(dt);
     gates.refreshLevels(player.level, settings.levelCap);
     if (gates.isDue) this.openGate(world);
+    this.updateKey(dt, gates, world);
     const { reach, time } = GATE_RULES.dwell;
-    const gate = gates.open.find((entry) => GateSystem.distance(entry, player) < reach) ?? null;
+    const gate = gates.open.find((entry) => GateSystem.distance(entry, player) < reach && this.turningAge(entry) === null) ?? null;
     if (!gate) {
-      this.reset();
+      this.leave();
       return null;
     }
     if (this.inside.id !== gate.id) this.inside = { id: gate.id, time: 0 };
@@ -66,7 +93,9 @@ export class GateSystem {
   }
 
   static findSpot(world, others) {
-    const avoid = { points: others, distance: GATE_RULES.gateDistance, settlementMargin: SETTLEMENT_RULES.gateMargin, hidden: (point) => GateSystem.nearQuest(world, point) || GateSystem.isHidden(point, world.map.landscape?.props ?? []) };
+    const extras = others.filter(({ extra }) => extra);
+    const nearExtra = (point) => extras.some((gate) => GateSystem.distance(gate, point) < GATE_KEY.gaps.gate);
+    const avoid = { points: others.filter(({ extra }) => !extra), distance: GATE_RULES.gateDistance, settlementMargin: SETTLEMENT_RULES.gateMargin, hidden: (point) => nearExtra(point) || GateSystem.nearQuest(world, point) || GateSystem.isHidden(point, world.map.landscape?.props ?? []) };
     return world.spawner.findOpenPosition({ radius: GATE_RULES.clearance }, world.player, GATE_RULES.playerDistance, avoid);
   }
 

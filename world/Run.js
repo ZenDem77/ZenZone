@@ -34,6 +34,7 @@ export class Run {
     this.kiyo = new KiyoLog();
     this.keepsakes = [];
     this.waystone = null;
+    this.lucky = false;
   }
 
   static restore(data, slot) {
@@ -56,6 +57,7 @@ export class Run {
     run.kiyo = new KiyoLog(data.kiyo);
     run.keepsakes = KEEPSAKE_IDS.filter((id) => Array.isArray(data.keepsakes) && data.keepsakes.includes(id));
     run.waystone = Run.cleanWaystone(data.waystone);
+    run.lucky = data.lucky === true;
     if (!data.companion) BondSystem.credit(run);
     return run;
   }

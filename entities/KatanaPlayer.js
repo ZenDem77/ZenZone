@@ -1,8 +1,10 @@
 import { CONFIG } from '../data/config.js';
 import { KATANA_GUARD, KATANA_PARRY } from '../data/katana/combat.js';
 import { MOON } from '../data/katana/moon.js';
+import { KATANA_SIGN } from '../data/katana/signs.js';
 import { KATANA_SLASHES, LINE_CUTS } from '../data/katana/slashes.js';
 import { KatanaArt } from '../effects/katana/KatanaArt.js';
+import { MoonComboSign } from '../effects/katana/MoonComboSign.js';
 import { MoonChargeVisual } from '../effects/katana/MoonChargeVisual.js';
 import { MoonLight } from '../effects/katana/MoonLight.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
@@ -23,6 +25,8 @@ export class KatanaPlayer extends Player {
     this.heavy = new MoonCharge(classDef.heavy, this.moon);
     this.heavyVisual = new MoonChargeVisual();
     this.moonLight = new MoonLight();
+    this.sign = new MoonComboSign();
+    this.comboDone = false;
     this.body = new KatanaBody(this);
     this.combo = { next: 0, until: -Infinity };
     this.queuedAt = -Infinity;
@@ -53,8 +57,8 @@ export class KatanaPlayer extends Player {
 
   setPath(path, minorRank) {
     super.setPath(path, minorRank);
-    const { senses = {} } = ClassSystem.stages(this.classDef, this.path)[0] ?? {};
-    for (const id of ['zanshin', 'unseen', 'petal']) this[id] = senses[id] ? new senses[id].type(senses[id], this) : null;
+    const { extras = {} } = ClassSystem.stages(this.classDef, this.path)[0] ?? {};
+    for (const id of ['zanshin', 'unseen', 'petal']) this[id] = extras[id] ? new extras[id].type(extras[id], this) : null;
   }
 
   driftsPast(attackType, direction, clock, world) {
@@ -381,6 +385,8 @@ export class KatanaPlayer extends Player {
     this.combo = { next: 0, until: -Infinity };
     this.body.reset();
     this.moonLight.reset();
+    this.sign.reset();
+    this.comboDone = false;
     this.zanshin?.reset();
     this.petal?.reset();
   }
@@ -410,9 +416,22 @@ export class KatanaPlayer extends Player {
   updateRealtime(realDt, clock, world) {
     super.updateRealtime(realDt, clock, world);
     this.moonLight.update(realDt, this);
+    if (this.comboDone && !world.ultimateScene) this.nameCombo(world);
+    this.sign.update(realDt, this, world.enemies);
     this.body.live(realDt, clock, world.map?.wind, Boolean(this.pathSkill?.pending || world.ultimateScene?.stagesPlayer));
     const heard = this.body.sheathed(clock);
     if (heard) world.sound(heard);
+  }
+
+  finishCombo() {
+    this.comboDone = true;
+    this.scroll?.onPhrase();
+  }
+
+  nameCombo(world) {
+    this.comboDone = false;
+    this.sign.say(KATANA_SIGN.names.combo);
+    world.sound(KATANA_SIGN.sound);
   }
 
   previewAttack(clock) {
@@ -456,6 +475,11 @@ export class KatanaPlayer extends Player {
   }
 
   renderFeedback(ctx, clock) {
+    this.renderDefense(ctx, clock);
+    this.sign.render(ctx, this);
+  }
+
+  renderDefense(ctx, clock) {
     if (!this.feedback?.perfect) {
       super.renderFeedback(ctx, clock);
       return;

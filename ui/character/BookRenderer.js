@@ -3,7 +3,8 @@ import { PictureShelf } from '../../render/PictureShelf.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 
 export class BookRenderer {
-  constructor() {
+  constructor(shift = 0) {
+    this.shift = shift;
     this.shelf = new PictureShelf();
   }
 
@@ -13,7 +14,7 @@ export class BookRenderer {
 
   get rect() {
     const { width, height } = this.settings;
-    return { x: (CONFIG.canvas.width - width) / 2, y: (CONFIG.canvas.height - height) / 2, width, height };
+    return { x: (CONFIG.canvas.width - width) / 2 - this.shift, y: (CONFIG.canvas.height - height) / 2, width, height };
   }
 
   get spineX() {
@@ -64,9 +65,8 @@ export class BookRenderer {
     ctx.drawImage(this.shelf.take('base', () => this.paintBase()), rect.x, rect.y);
   }
 
-  renderRightPage(ctx) {
-    const { right } = this.pages;
-    ctx.drawImage(this.shelf.take('right', () => this.paintRightPage()), right.x, right.y);
+  renderRightPage(ctx, { x, y, width, height } = this.pages.right) {
+    ctx.drawImage(this.shelf.take('right', () => this.paintRightPage()), x, y, width, height);
   }
 
   drawCover(ctx) {

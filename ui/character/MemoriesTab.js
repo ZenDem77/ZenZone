@@ -6,6 +6,8 @@ import { FriendRenderer } from '../../render/FriendRenderer.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { PageNote } from '../PageNote.js';
 import { UiSounds } from '../UiSounds.js';
+import { JOURNAL_ASIDE } from '../../data/journalAside.js';
+import { AsidePage } from './AsidePage.js';
 import { CharacterTab } from './CharacterTab.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 
@@ -20,6 +22,7 @@ export class MemoriesTab extends CharacterTab {
 
   onOpen() {
     this.hoveredId = null;
+    this.shownId = null;
     this.reading = false;
     this.request = null;
   }
@@ -30,8 +33,12 @@ export class MemoriesTab extends CharacterTab {
     return id === 'ending' ? story.ended : story.fires.includes(id);
   }
 
+  static known(run) {
+    return IDS.filter((id) => MemoriesTab.seen(id, run));
+  }
+
   static any(run) {
-    return IDS.some((id) => MemoriesTab.seen(id, run));
+    return MemoriesTab.known(run).length > 0;
   }
 
   takeRequest() {
@@ -63,6 +70,7 @@ export class MemoriesTab extends CharacterTab {
     }
     const id = this.rowAt(input.mouse, rect);
     this.hoveredId = id && MemoriesTab.seen(id, state.game.run) ? id : null;
+    this.shownId = this.hoveredId ?? this.shownId;
     if (!this.hoveredId || !input.wasPressed('Mouse0')) return;
     if (id === 'list') {
       this.reading = true;
@@ -94,6 +102,25 @@ export class MemoriesTab extends CharacterTab {
     const { text } = this.settings;
     const hint = readOnly || state.canReplay ? MEMORIES_TEXT.hint : MEMORIES_TEXT.busy;
     this.text(ctx, pick(hint), rect.x + rect.width / 2, rect.y + rect.height - 2, { size: text.small, color: text.muted, align: 'center' });
+  }
+
+  get hasAside() {
+    return true;
+  }
+
+  renderAside(ctx, rect, { state }) {
+    const { run, tutorialProgress } = state.game;
+    const id = this.shownId ?? MemoriesTab.known(run).at(-1);
+    const center = AsidePage.center(rect);
+    AsidePage.glow(ctx, center);
+    if (id) {
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.scale(JOURNAL_ASIDE.memory.scale, JOURNAL_ASIDE.memory.scale);
+      MemoriesTab.icon(ctx, id, 0, 0);
+      ctx.restore();
+    }
+    AsidePage.caption(ctx, rect, { title: TutorialText.pick(id ? MEMORIES_TEXT.names[id] : MEMORIES_TEXT.unseen, tutorialProgress.simpleMode) });
   }
 
   renderRow(ctx, row, id, seen, pick) {

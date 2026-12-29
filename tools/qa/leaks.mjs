@@ -70,11 +70,12 @@ const cycle = async (page, kind, seed) => page.evaluate(async (what, round) => {
   if (part === 'menus') {
     for (let i = 0; i < 5; i++) {
       const state = game.currentState;
-      state.openCharacterScreen();
-      const book = state.characterScreen;
-      book.tabs.forEach((_, tab) => { book.selectTab(tab); run(0.1); });
-      book.close();
-      run(1);
+      for (const screen of [state.characterScreen, state.journal]) {
+        state.showBook(screen);
+        screen.tabs.forEach((_, tab) => { screen.selectTab(tab); run(0.1); });
+        screen.close();
+        run(1);
+      }
       state.openMap?.();
       run(0.2);
       game.input.pressed.push({ code: 'KeyM', time: game.clock });

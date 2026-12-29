@@ -2,6 +2,7 @@ import { State } from './State.js';
 import { SKILL_READY_SOUNDS } from '../data/sounds.js';
 import { bookOf } from '../data/scrollBooks.js';
 import { FootstepSystem } from '../systems/FootstepSystem.js';
+import { TopLabel } from '../ui/TopLabel.js';
 import { UiSounds } from '../ui/UiSounds.js';
 import { CONFIG } from '../data/config.js';
 import { StatSystem } from '../systems/StatSystem.js';
@@ -26,12 +27,14 @@ import { WaterSystem } from '../systems/WaterSystem.js';
 import { DropSystem } from '../systems/DropSystem.js';
 import { InventoryDebugView } from '../ui/InventoryDebugView.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
-import { Button } from '../ui/Button.js';
 import { TutorialHub } from '../tutorial/TutorialHub.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
 import { PathfindingSystem } from '../systems/PathfindingSystem.js';
 import { CharacterScreen } from '../ui/character/CharacterScreen.js';
-import { CharacterButton } from '../ui/CharacterButton.js';
+import { Journal } from '../ui/character/Journal.js';
+import { TopButton } from '../ui/TopButton.js';
+import { TOP_GLYPHS } from '../data/topGlyphs.js';
+import { JournalNews } from '../systems/JournalNews.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { ShieldOutline } from '../ui/ShieldOutline.js';
 import { SpilledBar } from '../ui/SpilledBar.js';
@@ -39,6 +42,8 @@ import { SurgeRing } from '../ui/SurgeRing.js';
 import { TitleCard } from '../ui/TitleCard.js';
 import { StatusBar } from '../ui/StatusBar.js';
 import { UltimateHint } from '../ui/UltimateHint.js';
+import { Luck } from '../systems/Luck.js';
+import { LuckLeaf } from '../render/LuckLeaf.js';
 import { StatusSystem } from '../systems/StatusSystem.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
@@ -92,21 +97,22 @@ export class CombatState extends State {
     this.tracksPlaytime = true;
     this.autosaves = false;
     this.autosaveTimer = 0;
-    this.showsHelpButton = true;
-    const help = CONFIG.tutorial.helpButton;
-    this.helpSize = 18;
+    this.showsTopButtons = true;
     this.pauseButton = new PauseButton();
-    this.helpButton = new Button({ x: ScreenFit.right - help.margin - help.size, y: help.margin, width: help.size, height: help.size, label: '?', fontSize: this.helpSize, quiet: true, sound: 'uiOpen' });
-    this.characterButton = new CharacterButton({ x: this.helpButton.x - CONFIG.hud.characterButton.gap - help.size, y: help.margin, size: help.size });
+    this.characterButton = new TopButton(TOP_GLYPHS.person);
+    this.journalButton = new TopButton(TOP_GLYPHS.book);
+    this.placeTopButtons();
     this.scrollGlow = new ScrollGlow();
     this.characterScreen = new CharacterScreen();
-    this.characterQueued = false;
+    this.journal = new Journal();
+    this.queuedBook = null;
     this.allowsCharacterScreen = true;
+    this.allowsJournal = true;
     this.showsGuide = false;
     this.observesGuide = false;
     this.pausedBeforeGuide = false;
     this.hub = new TutorialHub(game.tutorialProgress);
-    this.hubSource = null;
+    this.hubOpen = false;
     this.paused = false;
     this.pauseMenu = new PauseMenu(game);
     this.effects = new EffectsSystem();
@@ -350,6 +356,8 @@ export class CombatState extends State {
     this.player.poison.clear();
     this.sceneChanges = SceneMode.changes;
     this.paused = false;
+    this.hubOpen = false;
+    this.shutBooks();
     this.projectiles = [];
     this.fadingProjectiles = [];
     this.dying = null;
@@ -381,21 +389,13 @@ export class CombatState extends State {
       this.updateDying(dt, clock);
       return;
     }
-    if (input.wasPressed('Escape')) {
+    if (input.wasPressed('Escape') || this.wantsPause(input)) {
       this.pause();
       return;
     }
-    if (this.wantsCharacterScreen(input)) this.characterQueued = true;
-    if (this.characterQueued && this.canOpenCharacterScreen()) {
-      this.characterQueued = false;
-      this.openCharacterScreen();
-      return;
-    }
+    this.queueBook(input);
+    if (this.openQueuedBook()) return;
     this.effects.updateGame(dt);
-    if (this.showsHelpButton && this.helpButton.isClicked(input)) {
-      this.openHub('help');
-      return;
-    }
     this.handleHudInput(input);
     const aimPoint = this.camera.screenToWorld(input.mouse);
     if (TouchMode.on) this.pickByTap(input, aimPoint);
@@ -440,7 +440,35 @@ export class CombatState extends State {
   }
 
   get showsCharacterButton() {
-    return this.showsHelpButton;
+    return this.showsTopButtons;
+  }
+
+  get showsJournalButton() {
+    return this.showsTopButtons;
+  }
+
+  get showsPauseButton() {
+    return this.showsTopButtons || TouchMode.on;
+  }
+
+  get namedTopButtons() {
+    return [
+      { name: 'pause', button: this.pauseButton, shown: this.showsPauseButton },
+      { name: 'character', button: this.characterButton, shown: this.showsCharacterButton },
+      { name: 'journal', button: this.journalButton, shown: this.showsJournalButton },
+    ].filter(({ shown }) => shown);
+  }
+
+  get topButtons() {
+    return this.namedTopButtons.map(({ button }) => button);
+  }
+
+  isOverTopButtons(point) {
+    return this.topButtons.some((button) => button.contains(point));
+  }
+
+  wantsPause(input) {
+    return !TouchMode.on && this.showsPauseButton && this.pauseButton.isClicked(input);
   }
 
   get touchAction() {
@@ -457,13 +485,11 @@ export class CombatState extends State {
   }
 
   placeTopButtons() {
-    const { helpButton, characterButton, pauseButton } = this;
-    const { size, margin, fontSize } = TouchMode.on ? TOUCH.topButtons : { fontSize: this.helpSize, ...CONFIG.tutorial.helpButton };
-    const gap = CONFIG.hud.characterButton.gap;
-    const left = ScreenFit.right - margin - size;
-    Object.assign(helpButton, { x: left, y: margin, width: size, height: size, fontSize });
-    Object.assign(characterButton, { x: left - gap - size, y: margin, width: size, height: size });
-    if (this.showsHelpButton) Object.assign(pauseButton, { x: characterButton.x - gap - size, y: margin });
+    const { gap, ...plain } = CONFIG.hud.topButtons;
+    const { size, margin } = TouchMode.on ? TOUCH.topButtons : plain;
+    const place = (index) => ({ x: ScreenFit.right - margin - size - index * (size + gap), y: margin, width: size, height: size });
+    [this.pauseButton, this.characterButton, this.journalButton].forEach((button) => Object.assign(button, place(0)));
+    this.topButtons.reverse().forEach((button, index) => Object.assign(button, place(index)));
   }
 
   followScroll() {
@@ -479,14 +505,14 @@ export class CombatState extends State {
     if (scroll.takeChange()) this.game.saveScroll();
   }
 
-  tellScroll({ id, page }) {
+  tellScroll({ page, first }) {
     if (!page) {
       this.scrollGlow.mark();
       this.sound('scrollMark');
       return;
     }
-    const { flow, drift: Drift } = bookOf(this.player.classDef.id);
-    if (id !== flow.firstChapter) {
+    const { drift: Drift } = bookOf(this.player.classDef.id);
+    if (!first) {
       this.glowScroll();
       return;
     }
@@ -576,7 +602,6 @@ export class CombatState extends State {
 
   onCueStart(source) {
     if (this.observesGuide) this.game.guide.cueStarted(this, source);
-    this.player?.scroll?.onFaced(source.attackType);
   }
 
   isOnScreen(entity) {
@@ -601,7 +626,7 @@ export class CombatState extends State {
       const { x, y, radius } = SkillCluster.place(slot);
       return GuideTarget.circle(x, y, radius);
     }
-    const button = { helpButton: this.helpButton, characterButton: this.characterButton }[name];
+    const button = { pauseButton: this.pauseButton, characterButton: this.characterButton, journalButton: this.journalButton }[name];
     if (button) return GuideTarget.rect(button.x, button.y, button.width, button.height);
     const bar = this.healthBar;
     if (name === 'hpBar') return GuideTarget.rect(bar.centerX - bar.width / 2, bar.y, bar.width, bar.height);
@@ -611,7 +636,7 @@ export class CombatState extends State {
     if (name === 'ring') return this.worldTarget(context.source, context.source.radius + CONFIG.combat.cueRing.startOffset + CONFIG.combat.cueRing.lineWidth);
     if (name === 'stun') return this.worldTarget(this.player, this.stunReach());
     if (name === 'difficultyLabel') return this.runInfoRect();
-    const rect = this.characterScreen.guideRect(name, this.game.guide.showingCard);
+    const rect = this.characterScreen.guideRect(name);
     return rect ? GuideTarget.rect(rect.x, rect.y, rect.width, rect.height) : null;
   }
 
@@ -629,14 +654,14 @@ export class CombatState extends State {
     this.notice.show(TutorialText.pick(PAUSE_TEXT.notSaving, this.game.tutorialProgress.simpleMode));
   }
 
-  openHub(source) {
+  openHub() {
     this.paused = true;
-    this.hubSource = source;
+    this.hubOpen = true;
     this.hub.open({ classId: this.game.run.classId, allowClassChange: false, closeLabel: TUTORIAL_UI.resume });
   }
 
   reopenHub() {
-    this.openHub(this.hubSource ?? 'help');
+    this.openHub();
   }
 
   updateHub() {
@@ -645,9 +670,7 @@ export class CombatState extends State {
     this.game.setPointer(this.hub.isHovering(input.mouse));
     const action = this.hub.handleInput(input);
     if (action?.type === 'start') this.game.startLessonFromRun({ lessonId: action.lessonId, classId: this.game.run.classId });
-    if (action?.type !== 'close') return;
-    if (this.hubSource !== 'pause') this.paused = false;
-    this.hubSource = null;
+    if (action?.type === 'close') this.hubOpen = false;
   }
 
   updatePaused() {
@@ -657,11 +680,11 @@ export class CombatState extends State {
       return;
     }
     if (this.showsGuide) this.game.guide.updateFading(this.game.step);
-    if (this.characterScreen.active) {
-      this.updateCharacterScreen();
+    if (this.shownBook) {
+      this.updateBook(this.shownBook);
       return;
     }
-    if (this.hubSource) {
+    if (this.hubOpen) {
       this.updateHub();
       return;
     }
@@ -680,7 +703,7 @@ export class CombatState extends State {
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
-    if (action === 'tutorial') this.openHub('pause');
+    if (action === 'tutorial') this.openHub();
     if (action === 'save') this.game.exitRun(true);
   }
 
@@ -775,8 +798,30 @@ export class CombatState extends State {
     return 'combat';
   }
 
-  canOpenCharacterScreen() {
+  canOpenBooks() {
     return true;
+  }
+
+  get shownBook() {
+    return [this.characterScreen, this.journal].find(({ active }) => active) ?? null;
+  }
+
+  queueBook(input) {
+    if (this.wantsCharacterScreen(input)) this.queuedBook = this.characterScreen;
+    else if (this.wantsJournal(input)) this.queuedBook = this.journal;
+  }
+
+  openQueuedBook() {
+    const book = this.queuedBook;
+    if (!book || !this.canOpenBooks()) return false;
+    this.queuedBook = null;
+    this.showBook(book);
+    return true;
+  }
+
+  wantsJournal(input) {
+    if (!this.allowsJournal || !this.player?.alive) return false;
+    return input.wasPressed(CONFIG.journal.key) !== null || (this.showsJournalButton && this.journalButton.isClicked(input));
   }
 
   wantsCharacterScreen(input) {
@@ -792,38 +837,59 @@ export class CombatState extends State {
     return null;
   }
 
+  shutBooks() {
+    this.queuedBook = null;
+    [this.characterScreen, this.journal].forEach((book) => { book.phase = 'closed'; });
+  }
+
   openCharacterScreen() {
+    this.showBook(this.characterScreen);
+  }
+
+  openJournal() {
+    this.showBook(this.journal);
+  }
+
+  showBook(book) {
     const { input } = this.game;
     this.paused = true;
-    this.characterScreen.open(this.characterContext());
+    book.open(this.characterContext());
     this.stopStunLoop();
     input.suppressHeld();
     input.takeWheel();
   }
 
-  updateCharacterScreen() {
+  turnToOther(book, input) {
+    const [key, allowed, other] = book === this.journal ? [CONFIG.characterScreen.key, this.allowsCharacterScreen, this.characterScreen] : [CONFIG.journal.key, this.allowsJournal, this.journal];
+    if (!allowed || book.phase !== 'open' || input.wasPressed(key) === null) return;
+    this.queuedBook = other;
+    book.close();
+  }
+
+  updateBook(book) {
     const { input } = this.game;
     if (this.showsGuide && this.game.guide.updateBook(this)) return;
-    this.characterScreen.update(this.game.step, input, this.characterContext());
-    const practice = this.characterScreen.activeTab.takePractice?.();
+    book.update(this.game.step, input, this.characterContext());
+    this.turnToOther(book, input);
+    const practice = book.activeTab.takePractice?.();
     if (practice) {
       this.game.openYard(practice);
       return;
     }
-    const memory = this.characterScreen.activeTab.takeRequest?.();
+    const memory = book.activeTab.takeRequest?.();
     if (memory) {
       this.queuedMemory = memory;
-      this.characterScreen.close();
+      book.close();
     }
-    this.game.setPointer(this.characterScreen.isHovering(input.mouse));
-    if (!this.characterScreen.active) this.closeCharacterScreen();
+    this.game.setPointer(book.isHovering(input.mouse));
+    if (!book.active) this.closeBook(book);
   }
 
-  closeCharacterScreen() {
+  closeBook(book) {
     const { clock } = this.game;
     this.paused = false;
     this.game.setPointer(false);
-    if (this.characterScreen.levelsGained(this.player) > 0) this.player.startHealGlow();
+    if (book.levelsGained?.(this.player) > 0) this.player.startHealGlow();
     if (this.player.isStaggered(clock)) this.startStunLoop(this.player.staggeredUntil - clock);
     const item = this.queuedItem;
     this.queuedItem = null;
@@ -831,11 +897,12 @@ export class CombatState extends State {
     const memory = this.queuedMemory;
     this.queuedMemory = null;
     if (memory) this.game.openMemory(memory);
+    if (!item && !memory) this.openQueuedBook();
   }
 
   queueItem(item) {
     this.queuedItem = item;
-    this.characterScreen.close();
+    this.journal.close();
   }
 
   characterContext() {
@@ -844,10 +911,10 @@ export class CombatState extends State {
 
   handleHudInput(input) {
     const overGuide = this.showsGuide && this.game.guide.handleBannerInput(this, input);
-    const overButtons = (this.showsHelpButton && this.helpButton.contains(input.mouse)) || (this.showsCharacterButton && this.characterButton.contains(input.mouse));
+    const overButtons = this.isOverTopButtons(input.mouse);
     this.pointerOverUi = overButtons || overGuide;
     if (this.pointerOverUi && input.wasPressed('Mouse0')) input.suppressHeld();
-    this.game.setPointer(overGuide);
+    this.game.setPointer(this.pointerOverUi);
     if (!overGuide) this.explainUltimate(input);
   }
 
@@ -886,8 +953,9 @@ export class CombatState extends State {
     this.spilledBar.update(realDt, this.player);
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
+    this.journalButton.update(realDt);
     this.placeTopButtons();
-    this.scrollGlow.update(realDt, Boolean(this.player?.scroll) && this.game.run.scroll.unread.length > 0);
+    this.scrollGlow.update(realDt, Boolean(this.player?.scroll) && this.game.run.scroll.fresh);
     this.notice.update(realDt);
     this.ultimateHint.update(realDt);
     if (!this.refreshScenes() && !this.game.rehearsals.tend(this)) this.game.ultimates.tend(this);
@@ -1084,7 +1152,10 @@ export class CombatState extends State {
   rewardKill(enemy) {
     const { run } = this.game;
     this.drops.spawnFor(enemy, run.difficulty);
-    if (this.drops.rollCrystal(enemy, run)) this.sound('pentaDrop', { at: enemy });
+    const { lucky } = run;
+    if (!this.drops.rollCrystal(enemy, run)) return;
+    if (lucky) Luck.celebrate(enemy, this);
+    else this.sound('pentaDrop', { at: enemy });
   }
 
   saveProgress() {
@@ -1139,7 +1210,7 @@ export class CombatState extends State {
     this.effects.renderGame(ctx);
     this.skillCast?.renderInk(ctx, this.camera.visibleBounds());
     if (this.dying) this.dying.effect.render(ctx);
-    else this.renderPlayer(ctx, clock);
+    else this.renderLuckyPlayer(ctx, clock, scene);
     this.renderCompanion(ctx, false);
     shown.forEach((enemy) => enemy.renderOver(ctx, clock));
     scene?.renderOver(ctx);
@@ -1178,6 +1249,14 @@ export class CombatState extends State {
   renderEnemy(ctx, enemy, clock) {
     enemy.render(ctx, clock);
     if (!enemy.swims) this.water.renderOver(ctx, enemy);
+  }
+
+  renderLuckyPlayer(ctx, clock, scene) {
+    const lucky = this.game.run?.lucky && !scene && !this.storyScene;
+    const { time } = this.map.visuals;
+    if (lucky) LuckLeaf.render(ctx, this.player, time, false);
+    this.renderPlayer(ctx, clock);
+    if (lucky) LuckLeaf.render(ctx, this.player, time, true);
   }
 
   renderPlayer(ctx, clock) {
@@ -1234,8 +1313,8 @@ export class CombatState extends State {
     this.statusBar.render(ctx, statuses);
     statuses.map((_, index) => this.statusBar.position(index)).forEach(({ x, y }) => TouchTargets.circle(x, y, CONFIG.hud.statusBar.size / 2));
     this.ultimateHint.render(ctx, this.player.ultimate, clock, this.game.tutorialProgress.simpleMode);
-    if (TouchMode.on) this.pauseButton.render(ctx, this.game.input.mouse);
-    if (this.showsHelpButton) this.helpButton.render(ctx, this.game.input.mouse);
+    if (this.showsPauseButton) this.pauseButton.render(ctx, this.game.input.mouse);
+    if (this.showsJournalButton) this.journalButton.render(ctx, this.game.input.mouse, JournalNews.any(this.game.run, this.player));
     if (this.showsCharacterButton) {
       this.characterButton.render(ctx, this.game.input.mouse, LevelSystem.canAffordLevel(this.player) || ClassSystem.hasUpgrade(this.player));
       if (this.player.scroll) this.scrollGlow.render(ctx, this.characterButton, bookOf(this.player.classDef.id));
@@ -1247,6 +1326,7 @@ export class CombatState extends State {
     this.renderOverlay(ctx, clock);
     if (!this.holdsTitles) this.titleCard.render(ctx, this.game.tutorialProgress.simpleMode);
     this.statusBar.renderTooltip(ctx, statuses, this.game.input.mouse, this.game.tutorialProgress.simpleMode);
+    if (!this.paused) TopLabel.render(ctx, this.namedTopButtons, this.game.input.mouse, this.game.tutorialProgress.simpleMode);
   }
 
   runInfoText() {
@@ -1276,12 +1356,12 @@ export class CombatState extends State {
   renderUnderPause() {}
 
   renderPaused(ctx) {
-    if (this.characterScreen.active) {
-      this.characterScreen.render(ctx, this.characterContext());
+    if (this.shownBook) {
+      this.shownBook.render(ctx, this.characterContext());
       return;
     }
     if (this.game.guide.showingCard) return;
-    if (this.hubSource) {
+    if (this.hubOpen) {
       this.hub.render(ctx, this.game.input.mouse);
       return;
     }

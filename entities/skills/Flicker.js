@@ -121,7 +121,7 @@ export class Flicker extends ClassSkill {
     if (hit.length === 0) return;
     world.playHeavyImpact({ shake: settings.shake });
     player.gainMoon(MOON.gains.flicker, clock, world);
-    if (this.closes) player.scroll?.onPhrase();
+    if (this.closes) player.finishCombo();
     if (path.collapsed && !this.chained) this.breakCutAt = clock + settings.breakCut;
   }
 

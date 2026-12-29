@@ -172,7 +172,7 @@ export class EndState extends State {
     if (this.hint) rows.push(this.textRow(hint, () => this.pick(this.hint), hint.color));
     if (this.storyStep) rows.push({ row: story.row, draw: (ctx, y) => this.renderStory(ctx, y, story) });
     rows.push({ row: divider.row, draw: (ctx, y) => ThemePanel.divider(ctx, CONFIG.canvas.width / 2, y, endScreen.panel.width / 2) });
-    if (won && this.crystalGained) rows.push(this.gainRow(CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on the Class page of your book.`, crystal));
+    if (won && this.crystalGained) rows.push(this.gainRow(CLASS_CRYSTAL, `${CLASS_CRYSTAL.name} gained! Spend it on your Class page.`, crystal));
     rows.push(this.textRow(details, () => `Playtime ${run.formattedPlaytime}`), this.textRow(details, () => WorldName.line(run.difficulty, this.game.tutorialProgress.simpleMode)));
     return rows;
   }

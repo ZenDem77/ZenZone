@@ -3,6 +3,7 @@ import { GlowDisc } from '../../effects/GlowDisc.js';
 import { ShapePainter } from '../../render/ShapePainter.js';
 import { StatusSystem } from '../../systems/StatusSystem.js';
 import { Ultimate } from './Ultimate.js';
+import { WholeNumber } from '../../systems/WholeNumber.js';
 
 export class LastDawn extends Ultimate {
   constructor(settings, player) {
@@ -47,7 +48,7 @@ export class LastDawn extends Ultimate {
 
   status(clock) {
     if (this.shield <= 0) return null;
-    return StatusSystem.timed('lastDawn', this.shieldUntil, this.settings.duration, clock, { shield: Math.ceil(this.shield) });
+    return StatusSystem.timed('lastDawn', this.shieldUntil, this.settings.duration, clock, { shield: WholeNumber.text(this.shield) });
   }
 
   render(ctx, clock) {

@@ -8,9 +8,11 @@ export class PracticeState extends CombatState {
   constructor(game) {
     super(game, CONFIG.tutorial.arena);
     this.tracksPlaytime = false;
-    this.showsHelpButton = false;
+    this.showsTopButtons = false;
     this.showsCompanion = false;
     this.allowsCharacterScreen = false;
+    this.allowsJournal = false;
+    this.placeTopButtons();
     this.room = new PracticeRoom();
     this.options = new PracticeOptions();
     this.realTime = 0;

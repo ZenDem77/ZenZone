@@ -41,7 +41,7 @@ export const SUMMON_PATHS = [
     finals: [SUMMON_FINALS.houndmaster],
     minors: [
       { level: 30, after: 1, target: 'passive', name: 'Keen Noses', text: { standard: 'A hound every {boltsFrom} → {bolts} bolt hits', simple: 'Hounds come more often' }, changes: { bolts: 6 } },
-      { level: 40, after: 1, target: 'heavy', name: 'Hard Landing', text: { standard: 'Full pounce x{maxMultiplierFrom} → x{maxMultiplier}', simple: 'Your wolf lands harder' }, changes: { maxMultiplier: 1.4 } },
+      { level: 40, after: 1, target: 'heavy', name: 'Hard Landing', text: { standard: 'Full pounce {maxMultiplierFrom%} → {maxMultiplier%}', simple: 'Your wolf lands harder' }, changes: { maxMultiplier: 1.4 } },
       { level: 60, after: 2, target: 'skill', name: 'Wide Hunt', text: { standard: 'Rush radius {radiusFrom} → {radius} px', simple: 'Rush hits a bigger spot' }, changes: { radius: 160, landing: landing(160, 9) } },
       { level: 70, after: 2, target: 'skill', name: 'Louder Bell', text: { standard: 'Rush calls {houndsFrom} → {hounds} hounds', simple: 'Rush calls more hounds' }, changes: { hounds: 3 } },
     ],
@@ -57,8 +57,9 @@ export const SUMMON_PATHS = [
     passive: {
       type: BloodScent,
       name: 'Blood Scent',
+      label: 'Summoning',
       text: {
-        standard: 'Every enemy you defeat, and every {bolts} bolts that hit, call a hound for {houndLife}s. Hounds bite for x{houndBite} damage. You can have {houndMost} at once.',
+        standard: 'Every enemy you defeat, and every {bolts} bolts that hit, call a hound for {houndLife}s. Hounds bite for {houndBite%} damage. You can have {houndMost} at once.',
         simple: 'Defeat enemies to get hounds. They fight for you.',
       },
       bolts: 8,
@@ -78,7 +79,7 @@ export const SUMMON_PATHS = [
         name: 'Rush',
         kind: 'Offense, summon',
         text: {
-          standard: 'Call {hounds} hounds, then send every beast at your target. They hit for x{multiplier}, plus x{perBeast} for each beast, within {radius}px.',
+          standard: 'Call {hounds} hounds, then send every beast at your target. They hit for {multiplier%}, plus {perBeast%} for each beast, within {radius}px.',
           simple: 'Call hounds and send every beast at one spot. More beasts, more damage.',
         },
         cooldown: 14,
@@ -135,8 +136,9 @@ export const SUMMON_PATHS = [
     passive: {
       type: Guardian,
       name: 'Guardian',
+      label: 'Bonded beast',
       text: {
-        standard: 'A bear takes the place of your wolves and never leaves. It swipes every {every}s for x{swipe} damage, and x{sideSwipe} to others in front of it. Your heavy attack sends it to slam the cursor.',
+        standard: 'A bear takes the place of your wolves and never leaves. It swipes every {every}s for {swipe%} damage, and {sideSwipe%} to others in front of it. Your heavy attack sends it to slam the cursor.',
         simple: 'A big bear stays with you. Your heavy attack makes it jump and slam.',
       },
       every: BEASTS.bear.strike.every,
@@ -152,7 +154,7 @@ export const SUMMON_PATHS = [
         name: 'Trade Places',
         kind: 'Mobility, control',
         text: {
-          standard: 'Swap with your bear, at least {distance}px if the way is free. It slams your old spot for x{multiplier} within {radius}px and stuns for {stun}s.',
+          standard: 'Swap with your bear, at least {distance}px if the way is free. It slams your old spot for {multiplier%} within {radius}px and stuns for {stun}s.',
           simple: 'Swap places with your bear. It smashes the enemies you left behind.',
         },
         cooldown: 12,

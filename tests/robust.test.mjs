@@ -146,7 +146,7 @@ test('a companion never wears a keepsake that does not exist', () => {
   assert.equal(new CompanionLog({ found: true, worn: 'matt' }).worn, 'matt');
 });
 
-test('every page of the book opens in the leveling lesson, with and without a world', () => {
+test('every page of the character screen opens in the leveling lesson, with and without a world', () => {
   [false, true].forEach((inWorld) => {
     const game = newRun();
     if (inWorld) game.startLessonFromRun({ lessonId: 'levels' });
@@ -158,15 +158,20 @@ test('every page of the book opens in the leveling lesson, with and without a wo
     const { currentState: state } = game;
     state.openCharacterScreen();
     run(game, 1);
-    const { characterScreen: book } = state;
-    Object.assign(game.input.mouse, book.portrait.slotCenter(book.book.pages.left, 0));
-    book.tabs.forEach((_, index) => {
-      book.selectTab(index);
+    const { characterScreen: screen } = state;
+    screen.tabs.forEach((_, index) => {
+      const { x, y } = screen.tabRect(index);
+      Object.assign(game.input.mouse, { x: x + 5, y: y + 5 });
+      screen.selectTab(index);
       run(game, 0.1);
       game.render();
     });
-    assert.equal(book.portrait.hoveredTab, null);
-    assert.ok(book.tabs.every(({ definition }) => !['quests', 'titles', 'companion', 'memories'].includes(definition.id)));
+    assert.deepEqual(screen.tabs.map(({ definition }) => definition.id), ['stats', 'level', 'skills', 'class']);
+    screen.close();
+    run(game, 1);
+    press(game, 'KeyB');
+    run(game, 0.5);
+    assert.equal(state.shownBook, null);
   });
 });
 

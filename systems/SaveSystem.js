@@ -78,6 +78,7 @@ export class SaveSystem {
       kiyo: run.kiyo.serialize(),
       keepsakes: [...run.keepsakes],
       waystone: run.waystone ? { ...run.waystone } : null,
+      lucky: run.lucky,
     };
   }
 

@@ -3,7 +3,7 @@ import { WorldTrip } from '../systems/WorldTrip.js';
 import assert from 'node:assert/strict';
 import { run } from './helpers/headless.mjs';
 import { onMap, until } from './helpers/adventure.mjs';
-import { CHARACTER_TABS } from '../data/characterTabs.js';
+import { CHARACTER_TABS, JOURNAL_TABS } from '../data/characterTabs.js';
 import { DUNGEON_THEMES, GATE_RULES } from '../data/dungeons.js';
 import { GUIDE_MOMENTS } from '../data/guide.js';
 import { CLASS_CRYSTAL } from '../data/items.js';
@@ -17,14 +17,18 @@ const atDoor = (setup) => {
   for (let i = 0; i < 60 && setup.game.currentState === state; i++) step(setup);
 };
 const chimes = (state) => state.mapMarkers().filter(({ type }) => type === 'chime');
-const openBook = (game) => {
+const openPages = (game) => {
   const state = game.currentState;
+  const pagesOf = (screen) => {
+    const ids = screen.tabs.map(({ definition }) => definition.id);
+    screen.close();
+    run(game, 1);
+    return ids;
+  };
   state.openCharacterScreen();
-  const ids = state.characterScreen.tabs.map(({ definition }) => definition.id);
-  const { showsTitles } = state.characterScreen.portrait;
-  state.characterScreen.close();
-  run(game, 1);
-  return { ids, showsTitles };
+  const character = pagesOf(state.characterScreen);
+  state.openJournal();
+  return { character, journal: pagesOf(state.journal), showsTitles: state.journal.portrait.showsTitles };
 };
 
 test('on Casual the door stays quiet until she is found, and the map then shows where something chimes', () => {
@@ -138,17 +142,18 @@ test('the hints never say that something is needed', () => {
   Object.values(PATH_HINTS).forEach(({ text }) => assert.doesNotMatch(Object.values(text).join(' '), /must|need|require|locked|first|before|cannot|can’t/i));
 });
 
-test('the book only shows pages that can be used, and never hides one that is in use', () => {
-  const basic = ['stats', 'level', 'skills', 'inventory'];
+test('the character screen and the Journal only show pages that can be used, and never hide one that is in use', () => {
+  const basic = ['stats', 'level', 'skills'];
   const { game } = onMap(1);
-  assert.deepEqual(openBook(game), { ids: basic, showsTitles: false });
+  assert.deepEqual(openPages(game), { character: basic, journal: ['inventory'], showsTitles: false });
   game.run.companion.found = true;
   game.run.titles.earned.push('hunter');
   game.run.player.inventory.add(CLASS_CRYSTAL.id);
-  assert.deepEqual(openBook(game), { ids: ['stats', 'level', 'skills', 'class', 'titles', 'companion', 'inventory'], showsTitles: true });
-  const challenger = openBook(onMap(2, 40).game).ids;
-  assert.deepEqual(challenger, ['stats', 'level', 'skills', 'class', 'titles', 'inventory']);
+  assert.deepEqual(openPages(game), { character: [...basic, 'class'], journal: ['inventory', 'companion', 'titles'], showsTitles: true });
+  assert.deepEqual(openPages(onMap(2, 40).game), { character: [...basic, 'class'], journal: ['inventory', 'titles'], showsTitles: true });
   const apex = onMap(3, 80).game;
   apex.run.companion.found = true;
-  assert.deepEqual(openBook(apex).ids, CHARACTER_TABS.map(({ id }) => id).filter((id) => id !== 'scroll'));
+  const { character, journal } = openPages(apex);
+  assert.deepEqual(character, CHARACTER_TABS.map(({ id }) => id).filter((id) => id !== 'scroll'));
+  assert.deepEqual(journal, JOURNAL_TABS.map(({ id }) => id));
 });

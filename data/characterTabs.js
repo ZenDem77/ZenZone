@@ -63,6 +63,19 @@ export const CHARACTER_TABS = [
       { type: 'circle', cx: 0.5, cy: -0.16, r: 0.11, fill: true },
     ],
   },
+];
+
+export const JOURNAL_TABS = [
+  {
+    id: 'inventory',
+    label: 'Inventory',
+    ribbonColor: '#b07a2a',
+    tab: InventoryTab,
+    icon: [
+      { type: 'line', points: [[-0.72, -0.25], [0.72, -0.25], [0.6, 0.8], [-0.6, 0.8], [-0.72, -0.25]] },
+      { type: 'arc', cx: 0, cy: -0.25, r: 0.36, start: Math.PI, end: Math.PI * 2 },
+    ],
+  },
   {
     id: 'quests',
     label: 'Quests',
@@ -72,16 +85,6 @@ export const CHARACTER_TABS = [
       { type: 'line', points: [[-0.6, -0.8], [0.6, -0.8], [0.6, 0.8], [-0.6, 0.8], [-0.6, -0.8]] },
       { type: 'line', points: [[0, -0.45], [0, 0.15]] },
       { type: 'circle', cx: 0, cy: 0.45, r: 0.12, fill: true },
-    ],
-  },
-  {
-    id: 'titles',
-    label: 'Titles',
-    ribbonColor: '#8a4a6b',
-    tab: TitlesTab,
-    icon: [
-      { type: 'circle', cx: 0, cy: -0.25, r: 0.52 },
-      { type: 'line', points: [[-0.35, 0.2], [-0.5, 0.9], [0, 0.6], [0.5, 0.9], [0.35, 0.2]] },
     ],
   },
   {
@@ -96,6 +99,16 @@ export const CHARACTER_TABS = [
     ],
   },
   {
+    id: 'titles',
+    label: 'Titles',
+    ribbonColor: '#8a4a6b',
+    tab: TitlesTab,
+    icon: [
+      { type: 'circle', cx: 0, cy: -0.25, r: 0.52 },
+      { type: 'line', points: [[-0.35, 0.2], [-0.5, 0.9], [0, 0.6], [0.5, 0.9], [0.35, 0.2]] },
+    ],
+  },
+  {
     id: 'memories',
     label: 'Memories',
     ribbonColor: '#4a5a8c',
@@ -105,16 +118,6 @@ export const CHARACTER_TABS = [
       { type: 'circle', cx: 0, cy: 0.35, r: 0.18, fill: true },
     ],
   },
-  {
-    id: 'inventory',
-    label: 'Inventory',
-    ribbonColor: '#b07a2a',
-    tab: InventoryTab,
-    icon: [
-      { type: 'line', points: [[-0.72, -0.25], [0.72, -0.25], [0.6, 0.8], [-0.6, 0.8], [-0.72, -0.25]] },
-      { type: 'arc', cx: 0, cy: -0.25, r: 0.36, start: Math.PI, end: Math.PI * 2 },
-    ],
-  },
 ];
 
-export const PRACTICE_TABS = CHARACTER_TABS.filter(({ id }) => ['stats', 'level', 'skills', 'class', 'inventory'].includes(id)).map((tab) => ({ ...tab, always: true }));
+export const PRACTICE_TABS = CHARACTER_TABS.filter(({ id }) => id !== 'scroll').map((tab) => ({ ...tab, always: true }));

@@ -26,7 +26,7 @@ This update adds five items, a companion named Snow, a new personality for Zen, 
 | 1 | Use button, Waystone Shard, Campfire Kit, Fate Coin, Hunter's Whistle | §3 |
 | 2 | Boss Keepsakes | §4 |
 | 3 | Snow arrives: charm, looks, behavior, sounds | §5 |
-| 4 | Bond, her help, her page in the book, accessories | §6 |
+| 4 | Bond, her help, her page in the Journal, accessories | §6 |
 | 5 | Her story: memories, Ebba, the violet charm | §7 |
 | 6 | Zen's faces and lines | §8 |
 | 7 | The true ending | §9 |
@@ -39,7 +39,7 @@ Every part includes its sounds, its text in standard and simple versions, tests,
 ### 3.1 Using an item
 
 - On the Inventory page, clicking a usable item selects it and shows a **Use** button beside its description.
-- Use closes the book and the item takes effect in the world. The item is only spent if it works.
+- Use closes the Journal and the item takes effect in the world. The item is only spent if it works.
 - When an item can't be used, the button is disabled and gives the reason, such as "Not while fighting" or "Not in a dungeon".
 - All of these stay on the ground until picked up. When the stack is full, new ones stay on the ground.
 - None of them can be used in Zen's room or the tutorial.
@@ -112,7 +112,7 @@ Every part includes its sounds, its text in standard and simple versions, tests,
 - An echo in The Gate Without a Number gives its keepsake if you don't have it yet.
 - Zen's comes from the true ending.
 - Keepsakes are kept forever, never stack and give no power.
-- They appear on a shelf in the character book and the save book, and as small icons on the save card. Missing ones are dark outlines without names.
+- They appear on a shelf in the Journal and the save book, and as small icons on the save card. Missing ones are dark outlines without names.
 - **Existing saves:** a boss beaten before this update gives its keepsake on the next win.
 
 **To test:** beat Matt on Challenger, check the shelf, leave to the menu and look at the save card.
@@ -207,7 +207,7 @@ She points by looking and leaning that way for 2s, at most every 20s and never i
 
 ### 6.3 Her page
 
-- The character book gets a companion page: her portrait, name, rank, bond bar, what she helps with and the keepsake shelf.
+- The Journal gets a companion page: her portrait, name, rank, bond bar, what she helps with and the keepsake shelf.
 - Clicking a keepsake makes her wear it. She wears one at a time.
 - Hovering the bond bar lists what raises the bond.
 - The save book shows the same page, read-only.
@@ -442,7 +442,7 @@ Names may shift slightly while building. The final list goes in GDD §13.
 
 ### 11.4 GDD sections to update
 
-§4.1, §8, §9, §9.3, §10, §10.1, §10.3, §12, §12.1 and §13, plus the sections on saves and the character book.
+§4.1, §8, §9, §9.3, §10, §10.1, §10.3, §12, §12.1 and §13, plus the sections on saves and the character screen.
 
 ## 12. Not in this update
 

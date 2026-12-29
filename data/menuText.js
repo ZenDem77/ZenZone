@@ -21,6 +21,11 @@ export const PAUSE_TEXT = {
 export const CLASS_SELECT_TEXT = {
   title: { standard: 'Who crosses over?', simple: 'Pick your hero' },
   subtitle: { standard: 'Choose your class', simple: 'Choose your class' },
+  groups: [
+    { value: 'beginner', name: { standard: 'Beginner', simple: 'Beginner' } },
+    { value: 'advanced', name: { standard: 'Advanced', simple: 'Advanced' } },
+  ],
+  strengths: { standard: 'Strengths', simple: 'Good at' },
   defense: { standard: 'Space: {skill}', simple: 'Space: {skill}', touch: { standard: 'Guard button: {skill}', simple: 'Guard button: {skill}' } },
   paths: { standard: 'Can become, at levels {firstUpgradeLevel}, {secondUpgradeLevel} and {finalLevel}', simple: 'Can become, at levels {firstUpgradeLevel}, {secondUpgradeLevel} and {finalLevel}' },
 };

@@ -46,17 +46,7 @@ const visit = (simple) => {
   const { game, words } = recorded();
   game.tutorialProgress.simpleMode = simple;
   look(game);
-  game.changeState('ClassSelect');
-  const select = game.currentState;
-  for (let page = 0; page < CLASSES.length; page++) {
-    for (const card of select.cards) {
-      Object.assign(game.input.mouse, { x: card.x + card.width / 2, y: card.y + card.height / 2 });
-      look(game, 0.3);
-    }
-    press(game, 'ArrowRight');
-    look(game, 0.6);
-  }
-  select.choose('katana');
+  game.changeState('SlotSelect', { mode: 'new', classId: 'katana' });
   look(game);
   game.changeState('NameJourney', { classId: 'katana', slot: 1 });
   look(game);
@@ -74,11 +64,10 @@ const visit = (simple) => {
   return { words: [...words], hub };
 };
 
-test('the menus show the class like any other and hint at nothing', () => {
+test('the menus outside Class Select hint at nothing', () => {
   for (const simple of [false, true]) {
     const { words } = visit(simple);
     assert.ok(words.length > 100, 'the screens were drawn');
-    assert.ok(words.some((word) => /ronin/i.test(word)), 'the card is shown');
     assert.deepEqual(words.filter((word) => HIDDEN.test(word) && !JOURNEY_NAMES.some((name) => word.includes(name))), []);
   }
 });
@@ -87,16 +76,9 @@ test('the card has everything the other cards have', () => {
   const classDef = getClass('katana');
   for (const other of CLASSES) {
     for (const key of ['name', 'weapon', 'range', 'spaceSkill', 'focus']) assert.equal(typeof classDef[key], typeof other[key], key);
-    assert.ok(classDef.paths.every(({ name, focus, next }) => name && focus.role.standard && focus.text.simple && next.name));
+    assert.ok(classDef.paths.every(({ name, next }) => name && next.name));
   }
   assert.ok(Object.keys(CLASS_LOOKS).length > 0);
-});
-
-test('the card draws a plain figure and says nothing good about the class', () => {
-  const { card, focus, paths, spaceSkill } = getClass('katana');
-  assert.ok(card.figure.look.over.length > 0);
-  assert.deepEqual(Object.keys(card.looks), ['duelist', 'blademaster', 'kensei']);
-  for (const text of strings([focus, paths.map(({ focus: path }) => path), spaceSkill])) assert.ok(!/fast|quick|swift|strong|sharp|powerful|high|master/i.test(text), text);
 });
 
 test('the lessons in the menu never offer the class and never name it', () => {

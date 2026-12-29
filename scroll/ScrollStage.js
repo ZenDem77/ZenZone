@@ -73,7 +73,8 @@ export class ScrollStage {
   }
 
   get pressed() {
-    return this.scene.script.slice(0, this.step).filter(([, act]) => COMBO_STRIP.presses.includes(act)).length;
+    const { script, presses = COMBO_STRIP.presses } = this.scene;
+    return script.slice(0, this.step).filter(([, act]) => presses.includes(act)).length;
   }
 
   get timeToHit() {

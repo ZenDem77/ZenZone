@@ -15,6 +15,7 @@ import { DungeonPlan } from '../world/DungeonPlan.js';
 import { GateRenderer } from '../render/GateRenderer.js';
 import { GateSystem } from '../systems/GateSystem.js';
 import { CRYSTAL_TEXT } from '../data/crystalText.js';
+import { CrystalBar } from '../ui/character/CrystalBar.js';
 import { ClassTab } from '../ui/character/ClassTab.js';
 import { GateBoard } from '../world/GateBoard.js';
 
@@ -535,19 +536,24 @@ test('random play through every rank never throws', () => {
   }
 });
 
-test('hovering a crystal on the Class page names it, and every crystal has a description and a source', () => {
-  const { currentState: state, run: { player } } = onDifficulty(3, 80);
-  const tab = new ClassTab({ id: 'class', label: 'Class' });
-  const rect = { x: 0, y: 0, width: 460, height: 530 };
-  tab.onOpen({ player });
-  const labels = tab.crystalLabels(rect, player);
+test('pointing at a crystal at the top of the character screen names it, and every crystal has a description and a source', () => {
+  const bar = new CrystalBar();
+  const right = CONFIG.canvas.width;
+  const labels = bar.labels(right);
   assert.deepEqual(labels.map(({ item }) => item.id).sort(), Object.keys(CRYSTAL_TEXT).sort());
-  for (const { item, iconX, y } of labels) {
-    tab.update({ mouse: { x: iconX, y: y - 5 }, wasPressed: () => false }, rect, { player, state });
-    assert.equal(tab.hoveredCrystal.item, item);
+  const point = ({ x, y }, pressed = false) => bar.update({ mouse: { x, y }, wasPressed: () => pressed }, right);
+  for (const { item, x, y, width, height } of labels) {
+    point({ x: x + width / 2, y: y + height / 2 });
+    assert.equal(bar.shown, item);
   }
-  tab.update({ mouse: { x: 230, y: 300 }, wasPressed: () => false }, rect, { player, state });
-  assert.equal(tab.hoveredCrystal, null);
+  point({ x: 230, y: 300 });
+  assert.equal(bar.shown, null);
+  const [{ item, x, y }] = labels;
+  point({ x: x + 2, y: y + 2 }, true);
+  point({ x: 230, y: 300 });
+  assert.equal(bar.shown, item, 'a tap keeps the details open');
+  point({ x: 230, y: 300 }, true);
+  assert.equal(bar.shown, null);
 });
 
 test('the Class page offers the final class once the second one is owned', () => {

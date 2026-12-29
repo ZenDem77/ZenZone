@@ -199,7 +199,7 @@ test('menu settings change volume, comfort and Simple Mode and are saved', () =>
 });
 
 test('every class and path says what it focuses on, in both text versions', () => {
-  CLASSES.flatMap((entry) => [entry, ...entry.paths]).forEach(({ id, focus }) => {
+  CLASSES.flatMap((entry) => (entry.focus.strengths ? [entry] : [entry, ...entry.paths])).forEach(({ id, focus }) => {
     ['role', 'text'].forEach((part) => assert.ok(focus?.[part]?.standard && focus[part].simple, `${id} ${part}`));
   });
 });

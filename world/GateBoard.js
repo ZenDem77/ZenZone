@@ -20,8 +20,8 @@ export class GateBoard {
       && Number.isFinite(gate.x) && Number.isFinite(gate.y) && isWhole(gate.seed) && isWhole(gate.level, 1);
   }
 
-  static cleanGate({ id, rank, theme, x, y, seed, level, story, progress }) {
-    return { id, rank, theme, x, y, seed, level, story: story === true, progress: GateBoard.cleanProgress(progress, DUNGEON_RANKS[rank].rooms) };
+  static cleanGate({ id, rank, theme, x, y, seed, level, story, extra, progress }) {
+    return { id, rank, theme, x, y, seed, level, story: story === true, extra: extra === true && story !== true, progress: GateBoard.cleanProgress(progress, DUNGEON_RANKS[rank].rooms) };
   }
 
   static cleanProgress(data, rooms) {
@@ -45,6 +45,10 @@ export class GateBoard {
     };
   }
 
+  static isRegular({ story, extra }) {
+    return !story && !extra;
+  }
+
   static untouched({ progress }) {
     return progress.floor === 0 && !progress.cleared && progress.fallen.length === 0;
   }
@@ -65,8 +69,8 @@ export class GateBoard {
       this.waiting = [];
     }
     this.area = area;
-    const regular = this.open.filter((gate) => !gate.story).slice(0, slots);
-    this.open = [...regular, ...this.open.filter((gate) => gate.story)];
+    const regular = this.open.filter(GateBoard.isRegular).slice(0, slots);
+    this.open = [...regular, ...this.open.filter((gate) => !GateBoard.isRegular(gate))];
     this.waiting = this.waiting.slice(0, slots - regular.length);
     while (regular.length + this.waiting.length < slots) this.waiting.push(0);
   }
@@ -90,17 +94,25 @@ export class GateBoard {
   add(gate) {
     const slot = this.waiting.findIndex((left) => left <= 0);
     if (slot >= 0) this.waiting.splice(slot, 1);
-    return this.place({ ...gate, story: false });
+    return this.place(gate);
   }
 
   place(gate) {
-    const added = { id: this.nextId++, progress: GateBoard.freshProgress(), ...gate };
+    const added = { id: this.nextId++, progress: GateBoard.freshProgress(), story: false, extra: false, ...gate };
     this.open.push(added);
     return added;
   }
 
   get story() {
     return this.open.find((gate) => gate.story) ?? null;
+  }
+
+  get extra() {
+    return this.open.find((gate) => gate.extra) ?? null;
+  }
+
+  addExtra(gate) {
+    return this.place({ ...gate, extra: true });
   }
 
   addStory(gate) {
@@ -123,7 +135,7 @@ export class GateBoard {
     const cleared = this.find(id);
     if (!cleared) return;
     this.open = this.open.filter((gate) => gate.id !== id);
-    if (!cleared.story) this.waiting.push(GATE_RULES.respawn);
+    if (GateBoard.isRegular(cleared)) this.waiting.push(GATE_RULES.respawn);
   }
 
   static resetProgress(gate) {

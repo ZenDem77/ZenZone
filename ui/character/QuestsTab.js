@@ -6,6 +6,11 @@ import { QuestText } from '../../quests/QuestText.js';
 import { QuestSystem } from '../../systems/QuestSystem.js';
 import { TextFit } from '../TextFit.js';
 import { UiSounds } from '../UiSounds.js';
+import { JOURNAL_ASIDE } from '../../data/journalAside.js';
+import { StoryText } from '../../quests/StoryText.js';
+import { StoryFlower } from '../../render/StoryFlower.js';
+import { StoryProgress } from '../../systems/StoryProgress.js';
+import { AsidePage } from './AsidePage.js';
 import { CharacterTab } from './CharacterTab.js';
 import { StorySection } from './StorySection.js';
 
@@ -13,6 +18,7 @@ export class QuestsTab extends CharacterTab {
   constructor(definition) {
     super(definition);
     this.asked = null;
+    this.time = 0;
   }
 
   onOpen() {
@@ -54,7 +60,8 @@ export class QuestsTab extends CharacterTab {
     return buttons;
   }
 
-  update(input, rect, { state }) {
+  update(input, rect, { state }, realDt = 0) {
+    this.time += realDt;
     const { run, tutorialProgress } = state.game;
     for (const quest of run.quests.active) {
       const { track, abandon } = this.buttons(rect, quest, run.quests, tutorialProgress.simpleMode);
@@ -78,6 +85,21 @@ export class QuestsTab extends CharacterTab {
 
   isHovering() {
     return false;
+  }
+
+  get hasAside() {
+    return true;
+  }
+
+  renderAside(ctx, rect, { state }) {
+    const { run, tutorialProgress } = state.game;
+    const { simpleMode } = tutorialProgress;
+    const { radius, glow, turn } = JOURNAL_ASIDE.flower;
+    const step = StoryProgress.step(run);
+    const over = step.id === 'told';
+    const { x, y } = AsidePage.center(rect);
+    StoryFlower.render(ctx, x, y, radius, { petals: StoryProgress.petals(run), lighting: step.quest || over ? StoryFlower.PULSE : null, ready: over || Boolean(step.quest?.done), glow, time: this.time, turn: Math.sin(this.time * 0.5) * turn });
+    AsidePage.caption(ctx, rect, { title: StoryText.title(step, simpleMode), note: StoryText.label(step, simpleMode), lines: [StoryText.line(step, simpleMode)] });
   }
 
   render(ctx, rect, { state, mouse }) {

@@ -249,13 +249,13 @@ export class BossRoomState extends CombatState {
       return;
     }
     const { input } = this.game;
-    if (!this.mercy.laying && input.wasPressed('Escape')) {
+    if (!this.mercy.laying && (input.wasPressed('Escape') || this.wantsPause(input))) {
       this.pause();
       return;
     }
-    if (!this.mercy.laying && this.wantsCharacterScreen(input)) {
-      this.openCharacterScreen();
-      return;
+    if (!this.mercy.laying) {
+      this.queueBook(input);
+      if (this.openQueuedBook()) return;
     }
     this.mercy.update(dt, input.play);
     if (!this.mercy.laying) this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
@@ -306,7 +306,7 @@ export class BossRoomState extends CombatState {
       if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.outro.skip();
       return;
     }
-    if (this.wantsCharacterScreen(this.game.input)) this.characterQueued = true;
+    this.queueBook(this.game.input);
     if (this.game.input.wasPressed(CONFIG.bossIntro.skip.key)) this.intro.skip();
   }
 
@@ -505,7 +505,7 @@ export class BossRoomState extends CombatState {
     return false;
   }
 
-  canOpenCharacterScreen() {
+  canOpenBooks() {
     return !this.intro.playing && !this.intro.fadingIn;
   }
 

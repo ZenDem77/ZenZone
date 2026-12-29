@@ -228,7 +228,7 @@ test('a full Drink after a finished combo opens the way to the strongest combo f
   }
 });
 
-test('a wound takes 20% more from him, stops healing and closes on time', () => {
+test('a wound takes 20% more from him and closes on time', () => {
   const setup = arena(LAUGHING);
   const enemy = foe(setup, 90);
   const amount = () => { const before = enemy.hp; hurt(setup, enemy); return before - enemy.hp; };
@@ -239,16 +239,35 @@ test('a wound takes 20% more from him, stops healing and closes on time', () => 
   near(amount() / plain, 1, 'closed', 1e-3);
 });
 
-test('a wounded enemy cannot heal', () => {
-  const setup = arena(LAUGHING);
-  const enemy = foe(setup, 90);
-  enemy.hp = enemy.maxHp * 0.5;
-  WoundSystem.open(enemy, 12);
-  enemy.regenerate(1);
-  assert.equal(enemy.hp, enemy.maxHp * 0.5);
-  enemy.time += 13;
-  enemy.regenerate(1);
-  assert.ok(enemy.hp > enemy.maxHp * 0.5);
+test('Scent comes with the second upgrade, and only then a wound stops healing', () => {
+  for (const [path, stops] of [[LAUGHING, false], [PSYCHO, true], [DEATH, true]]) {
+    const setup = arena(path);
+    const enemy = foe(setup, 90);
+    assert.equal(setup.player.scent !== null, stops);
+    chain(setup, 'LLEE');
+    assert.equal(WoundSystem.isOpen(enemy), true);
+    enemy.hp = enemy.maxHp * 0.5;
+    const again = {};
+    WoundSystem.load(Object.assign(again, { time: 0 }), WoundSystem.save(enemy));
+    assert.equal(WoundSystem.stopsHealing(again), stops, 'kept in the saved moment');
+    enemy.regenerate(1);
+    assert.equal(enemy.hp === enemy.maxHp * 0.5, stops);
+    enemy.time += 20;
+    enemy.regenerate(1);
+    assert.ok(enemy.hp > enemy.maxHp * 0.5);
+  }
+});
+
+test('an open wound can be seen from the first upgrade on', () => {
+  for (const path of [LAUGHING, PSYCHO]) {
+    const setup = arena(path);
+    foe(setup, 90);
+    chain(setup, 'LLEE');
+    let gashes = 0;
+    const ctx = new Proxy({}, { get: (_, key) => (key === 'fill' ? () => { gashes++; } : () => {}), set: () => true });
+    setup.player.renderSigns(ctx, setup.game.clock, setup.state);
+    assert.ok(gashes > 0);
+  }
 });
 
 test('the wound combo opens a wound and the third cut hits hardest', () => {

@@ -306,7 +306,8 @@ export class WorldMap {
       ['entrance', this.text(WORLD_MAP_TEXT.entrance.name), {}],
       ...(this.view.map.landscape ? [['waypoint', this.text(WORLD_MAP_TEXT.waypoint.label), { unlocked: true }], ['camp', this.text(WORLD_MAP_TEXT.camp.label), {}]] : []),
       ...(this.markers.some(({ type }) => type === 'settlement') ? [['settlement', this.text(SETTLEMENT_TEXT.legend), {}]] : []),
-      ...(this.markers.some(({ type }) => type === 'gate') ? [['gate', this.text(DUNGEON_TEXT.gate.legend), {}]] : []),
+      ...(this.markers.some(({ type, extra }) => type === 'gate' && !extra) ? [['gate', this.text(DUNGEON_TEXT.gate.legend), {}]] : []),
+      ...this.markers.filter(({ type, extra }) => type === 'gate' && extra).map(({ rank }) => ['gate', this.text(DUNGEON_TEXT.gate.keyLegend), { rank, extra: true }]),
       ...(this.markers.some(({ type, story }) => type === 'quest' && !story) ? [['quest', this.text(QUEST_TEXT.mapLegend), {}]] : []),
       ...(this.markers.some(({ story, type }) => story && type === 'quest') ? [['quest', this.text(STORY_QUEST_TEXT.legend), { story: true }]] : []),
       ...(this.markers.some(({ type }) => type === 'chime') ? [['chime', this.text(CHIME_TEXT.name), {}]] : []),
@@ -371,7 +372,7 @@ export class WorldMap {
     if (selected.type === 'settlement') return { name: selected.name, label: selected.known ? `${this.text(SETTLEMENT_TEXT[selected.kind])} · ${QuestText.trustName(selected.trust, this.view.simple)}` : this.text(SETTLEMENT_TEXT[selected.kind]), text: this.text(this.townText(selected), { count: selected.asking }) };
     if (selected.type === 'quest') return selected.note ?? this.questDetails(selected.quest);
     if (selected.type === 'camp') return { name: selected.name, label: this.text(camp.label), text: this.text(camp[selected.status]) };
-    if (selected.type === 'gate') return { name: selected.name, label: `${this.text(DUNGEON_TEXT.gate.name, selected)} · ${this.text(DUNGEON_TEXT.gate.label, { level: selected.level, rooms: DUNGEON_RANKS[selected.rank].rooms })}`, text: this.text(selected.story ? DUNGEON_TEXT.gate.storyMap : DUNGEON_TEXT.gate.map) };
+    if (selected.type === 'gate') return { name: selected.name, label: `${this.text(DUNGEON_TEXT.gate.name, selected)} · ${this.text(DUNGEON_TEXT.gate.label, { level: selected.level, rooms: DUNGEON_RANKS[selected.rank].rooms })}`, text: this.text(selected.story ? DUNGEON_TEXT.gate.storyMap : selected.extra ? DUNGEON_TEXT.gate.keyMap : DUNGEON_TEXT.gate.map) };
     return { name: this.text(pin.name), label: '', text: this.text(pin.text) };
   }
 

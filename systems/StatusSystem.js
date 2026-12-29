@@ -6,6 +6,7 @@ export class StatusSystem {
     if (!player.alive) return [];
     const { passive, pathSkill, ultimate } = player;
     const active = [
+      world?.game?.run?.lucky ? { id: 'lucky' } : null,
       StatusSystem.heal(player, clock),
       passive?.status(clock),
       StatusSystem.withGlyph(pathSkill?.status(clock), player.pathGlyph),

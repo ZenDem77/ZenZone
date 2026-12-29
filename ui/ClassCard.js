@@ -1,12 +1,12 @@
 import { CONFIG } from '../data/config.js';
 import { CLASS_SELECT_TEXT } from '../data/menuText.js';
 import { ClassLook } from '../render/ClassLook.js';
-import { PlainFigure } from '../render/PlainFigure.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { TextFit } from './TextFit.js';
 import { ThemePanel } from './ThemePanel.js';
+import { SpeedWords } from './SpeedWords.js';
 import { UiSounds } from './UiSounds.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 
@@ -21,7 +21,6 @@ export class ClassCard {
 
   createPuppet() {
     const { classDef } = this;
-    if (classDef.card) return new PlainFigure({ ...classDef.card.figure, angle: classDef.card.angle });
     const puppet = new classDef.entity(classDef, 0, 0);
     puppet.aimAngle = CONFIG.characterScreen.portrait.restAngle[classDef.id];
     return puppet;
@@ -54,11 +53,12 @@ export class ClassCard {
     ctx.translate(this.x, this.y - lift * this.hover);
     ThemePanel.board(ctx, 0, 0, this.width, this.height);
     this.renderHover(ctx);
-    this.renderArt(ctx, art);
+    this.renderArt(ctx, { ...art, ...art.long[this.classDef.id] });
     ctx.textBaseline = 'middle';
     this.renderIntro(ctx, simple);
-    this.renderStats(ctx);
+    this.renderStats(ctx, simple);
     this.renderPaths(ctx, simple);
+    this.renderStrengths(ctx, simple);
     ctx.restore();
   }
 
@@ -113,23 +113,29 @@ export class ClassCard {
     ].forEach((line, index) => TextFit.fillLine(ctx, line, intro.x, intro.rows[index], width, intro.rowSize));
   }
 
-  renderStats(ctx) {
+  statText(key, simple) {
+    const value = StatSystem.levelValue(this.classDef, key, 1);
+    return SpeedWords.pick(key, value, simple) ?? StatSystem.format(key, value);
+  }
+
+  renderStats(ctx, simple) {
     const { theme } = CONFIG;
     const { margin, stats } = this.settings;
     const room = this.width - margin * 2 - stats.columnGap * (stats.columns.length - 1);
-    const rows = Math.ceil(CONFIG.stats.length / stats.columns.length);
+    const rows = Math.ceil(stats.order.length / stats.columns.length);
     ctx.font = `${stats.size}px ${theme.font}`;
-    CONFIG.stats.forEach((stat, index) => {
+    stats.order.forEach((key, index) => {
+      const { label } = CONFIG.stats.find((stat) => stat.key === key);
       const column = Math.floor(index / rows);
       const width = room * stats.columns[column];
       const x = margin + stats.columns.slice(0, column).reduce((sum, share) => sum + room * share + stats.columnGap, 0);
       const y = stats.y + (index % rows) * stats.rowHeight;
       ctx.fillStyle = theme.textMuted;
       ctx.textAlign = 'left';
-      ctx.fillText(stat.label, x, y);
+      ctx.fillText(label, x, y);
       ctx.fillStyle = theme.text;
       ctx.textAlign = 'right';
-      ctx.fillText(StatSystem.format(stat.key, StatSystem.levelValue(this.classDef, stat.key, 1)), x + width, y);
+      ctx.fillText(this.statText(key, simple), x + width, y);
     });
   }
 
@@ -153,13 +159,30 @@ export class ClassCard {
     const { theme } = CONFIG;
     const { margin } = this.settings;
     const width = this.width - margin * 2;
+    this.renderChain(ctx, path, y + paths.chainY, width, paths);
+    if (!path.focus) return;
     ctx.textAlign = 'left';
     ctx.fillStyle = this.settings.roleColor;
     TextFit.fillLine(ctx, TutorialText.pick(path.focus.role, simple), margin, y, width, paths.roleSize, { bold: true });
-    this.renderChain(ctx, path, y + paths.chainY, width, paths);
-    ctx.textAlign = 'left';
     ctx.fillStyle = theme.text;
     TextFit.fillBlock(ctx, TutorialText.pick(path.focus.text, simple), margin, y + paths.textY, width, paths.textHeight, paths.textSize);
+  }
+
+  renderStrengths(ctx, simple) {
+    const { strengths } = this.classDef.focus;
+    if (!strengths) return;
+    const { margin, roleColor, strengths: rows } = this.settings;
+    const width = this.width - margin * 2;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = roleColor;
+    TextFit.fillLine(ctx, TutorialText.pick(CLASS_SELECT_TEXT.strengths, simple), margin, rows.labelY, width, rows.labelSize, { bold: true });
+    strengths.forEach((text, index) => {
+      const y = rows.y + index * rows.rowHeight;
+      ctx.fillStyle = roleColor;
+      ThemePanel.gem(ctx, margin + rows.gem, y, rows.gem);
+      ctx.fillStyle = CONFIG.theme.text;
+      TextFit.fillLine(ctx, TutorialText.pick(text, simple, this.values), margin + rows.indent, y, width - rows.indent, rows.size);
+    });
   }
 
   renderChain(ctx, path, y, width, paths) {
@@ -182,9 +205,7 @@ export class ClassCard {
   }
 
   renderLook(ctx, build, x, y, radius) {
-    const { classDef, time } = this;
-    if (!classDef.card) ClassLook.renderIcon(ctx, classDef, build, x, y, radius, time);
-    else ClassLook.paintIcon(ctx, new ClassLook(classDef.card.looks[build.at(-1)]), classDef.color, { x, y, radius, time });
+    ClassLook.renderIcon(ctx, this.classDef, build, x, y, radius, this.time);
   }
 
   renderFork(ctx, builds, x, y, column) {

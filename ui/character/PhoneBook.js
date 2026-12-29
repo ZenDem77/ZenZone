@@ -7,29 +7,40 @@ import { TouchTargets } from '../../systems/TouchTargets.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { BigPage } from '../BigPage.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
+import { NewsDot } from '../NewsDot.js';
 import { TextFit } from '../TextFit.js';
 import { UiSounds } from '../UiSounds.js';
 
-const FIXED_TILES = 2;
-
 export class PhoneBook {
-  constructor(screen) {
-    this.screen = screen;
+  constructor(screen, { columns = 2, hero = true, look = PHONE_BOOK } = {}) {
+    Object.assign(this, { screen, columns, look, showsHero: hero });
     this.hero = false;
     this.heroPage = new BigPage();
     this.tabPage = new BigPage();
-    const { left, right } = screen.book.pages;
-    this.heroPage.fit(left, this.view);
-    this.tabPage.fit(right, this.view);
+    this.fit();
+  }
+
+  fit() {
+    this.heroPage.fit(this.screen.book.pages.left, this.view);
+    this.tabPage.fit(this.pageRect, this.view);
+  }
+
+  get pageRect() {
+    const { right } = this.screen.book.pages;
+    return this.look.scale ? { ...right, width: this.view.width / this.look.scale } : right;
+  }
+
+  get fixed() {
+    return this.showsHero ? 2 : 1;
   }
 
   get columnWidth() {
-    const { tile, gap } = PHONE_BOOK;
-    return tile.width * 2 + gap;
+    const { tile, gap } = this.look;
+    return tile.width * this.columns + gap * (this.columns - 1);
   }
 
   get view() {
-    const { margin, between, widest } = PHONE_BOOK;
+    const { margin, between, widest } = this.look;
     const { width, height } = CONFIG.canvas;
     const room = width - (ScreenFit.edge + margin) * 2 - between - this.columnWidth;
     const wide = Math.min(widest, room);
@@ -38,7 +49,7 @@ export class PhoneBook {
 
   get columnX() {
     const { x, width } = this.view;
-    return x + width + PHONE_BOOK.between;
+    return x + width + this.look.between;
   }
 
   get shown() {
@@ -46,8 +57,8 @@ export class PhoneBook {
   }
 
   slot(index) {
-    const { tile, gap, margin } = PHONE_BOOK;
-    return { x: this.columnX + (index % 2) * (tile.width + gap), y: margin + Math.floor(index / 2) * (tile.height + gap), width: tile.width, height: tile.height };
+    const { tile, gap, margin } = this.look;
+    return { x: this.columnX + (index % this.columns) * (tile.width + gap), y: margin + Math.floor(index / this.columns) * (tile.height + gap), width: tile.width, height: tile.height };
   }
 
   get heroRect() {
@@ -55,16 +66,16 @@ export class PhoneBook {
   }
 
   get closeRect() {
-    return this.slot(1);
+    return this.slot(this.fixed - 1);
   }
 
   tabRect(index) {
-    return this.slot(index + FIXED_TILES);
+    return this.slot(index + this.fixed);
   }
 
   actionRects(rows) {
-    const { gap, margin, tile, action } = PHONE_BOOK;
-    let y = margin + Math.ceil((this.screen.tabs.length + FIXED_TILES) / 2) * (tile.height + gap);
+    const { gap, margin, tile, action } = this.look;
+    let y = margin + Math.ceil((this.screen.tabs.length + this.fixed) / this.columns) * (tile.height + gap);
     return rows.map((count, row) => {
       const height = row === 0 ? action.tall : action.height;
       const width = (this.columnWidth - gap * (count - 1)) / count;
@@ -76,6 +87,7 @@ export class PhoneBook {
 
   open() {
     this.hero = false;
+    this.fit();
     this.heroPage.top();
     this.tabPage.top();
   }
@@ -96,7 +108,7 @@ export class PhoneBook {
 
   choose(input) {
     if (!input.wasPressed('Mouse0')) return false;
-    if (TouchTargets.holding(this.heroRect, input.mouse)) {
+    if (this.showsHero && TouchTargets.holding(this.heroRect, input.mouse)) {
       this.showHero(true);
       return true;
     }
@@ -113,7 +125,7 @@ export class PhoneBook {
 
   renderCover(ctx) {
     const { cover } = CONFIG.characterScreen.book;
-    const { border, radius } = PHONE_BOOK;
+    const { border, radius } = this.look;
     const { x, y, width, height } = this.view;
     ctx.save();
     ctx.fillStyle = cover.color;
@@ -126,19 +138,20 @@ export class PhoneBook {
     ctx.restore();
   }
 
-  renderTiles(ctx, { state }) {
+  renderTiles(ctx, context) {
     const { screen } = this;
-    const { simpleMode } = state.game.tutorialProgress;
-    this.renderTile(ctx, this.heroRect, { label: TutorialText.pick(CHARACTER_TEXT.hero, simpleMode), icon: PHONE_BOOK.hero.icon, color: PHONE_BOOK.hero.color, active: this.hero });
+    const { news } = this.look;
+    const { simpleMode } = context.state.game.tutorialProgress;
+    if (this.showsHero) this.renderTile(ctx, this.heroRect, { label: TutorialText.pick(CHARACTER_TEXT.hero, simpleMode), icon: PHONE_BOOK.hero.icon, color: PHONE_BOOK.hero.color, active: this.hero });
     screen.tabs.forEach((tab, index) => {
       const rect = this.tabRect(index);
       this.renderTile(ctx, rect, { label: tab.label, icon: tab.look.icon, color: tab.look.ribbonColor, active: !this.hero && index === (screen.turn?.to ?? screen.activeIndex) });
-      if (tab.definition.tab.hasNews?.(state.game.run)) screen.renderNews(ctx, rect.x + rect.width - PHONE_BOOK.news, rect.y + PHONE_BOOK.news);
+      if (screen.hasNews(tab, context)) NewsDot.render(ctx, rect.x + rect.width - news, rect.y + news, this.look.dot);
     });
   }
 
   renderTile(ctx, rect, { label, icon, color, active }) {
-    const { tile } = PHONE_BOOK;
+    const { tile } = this.look;
     const { ribbons, font } = CONFIG.characterScreen;
     const { x, y, width, height } = rect;
     TouchTargets.add(rect);

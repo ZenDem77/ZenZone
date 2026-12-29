@@ -16,13 +16,12 @@ export const TOUCH = {
   keyboard: { scale: 1.3, top: 0.2, style: { position: 'fixed', left: '50%', top: '20%', width: '2px', opacity: '0', border: '0', fontSize: '16px', pointerEvents: 'none', userSelect: 'text', webkitUserSelect: 'text' } },
   stick: { side: 0.5, radius: 74, dead: 0.22, knob: 34, rest: { x: 168, y: 556 }, line: 3, color: '#ffffff', fill: '#1d1a33', fillOpacity: 0.35, restOpacity: 0.3, opacity: 0.7 },
   drag: { radius: 88, dead: 0.24, knob: 17, line: 3, opacity: 0.8 },
-  putBack: { width: 150, height: 30, lift: 21, fontSize: 14 },
   cluster: 1.35,
   facing: 200,
   castRange: 350,
   pickSlack: 60,
   topButtons: { size: 56, margin: 14, fontSize: 30, infoY: 78 },
-  pause: { practiceX: 1210, practiceY: 14, glyph: [{ type: 'fill', points: [[-0.55, -0.7], [-0.15, -0.7], [-0.15, 0.7], [-0.55, 0.7]] }, { type: 'fill', points: [[0.15, -0.7], [0.55, -0.7], [0.55, 0.7], [0.15, 0.7]] }], glyphScale: 0.3, line: 2 },
+  pause: { glyph: [{ type: 'fill', points: [[-0.55, -0.7], [-0.15, -0.7], [-0.15, 0.7], [-0.55, 0.7]] }, { type: 'fill', points: [[0.15, -0.7], [0.55, -0.7], [0.55, 0.7], [0.15, 0.7]] }], glyphScale: 0.3, line: 2 },
   action: {
     x: 1206,
     y: 392,
@@ -52,7 +51,6 @@ export const TOUCH = {
 };
 
 export const TOUCH_TEXT = {
-  putBack: 'Take one back',
   material: 'Tap to add one more',
   pinch: { standard: 'Pinch with two fingers to zoom in on any page', simple: 'Use two fingers to make a page bigger' },
   strike: { standard: 'Strike now', simple: 'Hit me now' },

@@ -16,7 +16,7 @@ export const KATANA_FINAL = {
     name: 'Moonless Night',
     kind: 'Offense',
     text: {
-      standard: 'Draw once in the dark and cut everyone within {radius}px for x{multiplier} damage.',
+      standard: 'Draw once in the dark and cut everyone within {radius}px for {multiplier%} damage.',
       simple: 'One draw in the dark cuts everyone around you.',
     },
     chargeHits: 50,

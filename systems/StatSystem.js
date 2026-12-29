@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES } from '../data/classes.js';
 import { ENEMY_STAT_TARGETS } from '../data/enemies.js';
 import { DamageSystem } from './DamageSystem.js';
+import { WholeNumber } from './WholeNumber.js';
 
 export class StatSystem {
   static growthLevel(level) {
@@ -13,7 +14,7 @@ export class StatSystem {
   }
 
   static hpText(entity) {
-    return `HP ${Math.ceil(entity.hp)} / ${Math.ceil(entity.maxHp)}`;
+    return `HP ${WholeNumber.text(entity.hp)} / ${WholeNumber.text(entity.maxHp)}`;
   }
 
   static levelParts(classDef, key, level) {
@@ -116,11 +117,17 @@ export class StatSystem {
     const stat = CONFIG.stats.find((entry) => entry.key === key);
     if (stat?.unit === '%') return `${Number((value * 100).toFixed(1))}%`;
     if (stat?.unit === 's') return `${Number(value.toFixed(2))}s`;
-    return `${Number(value.toFixed(1))}${stat?.unit ?? ''}`;
+    return WholeNumber.text(value);
+  }
+
+  static gain(key, from, to) {
+    if (from === to) return null;
+    if (CONFIG.stats.find((stat) => stat.key === key)?.unit) return `+${StatSystem.format(key, to - from)}`;
+    const gained = WholeNumber.up(to) - WholeNumber.up(from);
+    return gained === 0 ? null : `+${WholeNumber.text(gained)}`;
   }
 
   static printDebug() {
-    const round = (value) => Number(value.toFixed(1));
     CONFIG.statDebugLevels.forEach((level) => {
       console.log(`Stats at level ${level}`);
       console.table(Object.fromEntries(CLASSES.map((classDef) => [
@@ -131,7 +138,7 @@ export class StatSystem {
       CONFIG.difficulty.levels.forEach((difficulty, index) => {
         Object.keys(ENEMY_STAT_TARGETS).filter((tierId) => ENEMY_STAT_TARGETS[tierId].playerHitsToKill && ENEMY_STAT_TARGETS[tierId].defenseMultiplier).forEach((tierId) => {
           const stats = StatSystem.enemyStats(tierId, level, index + 1);
-          rows[`${difficulty.name} ${tierId}`] = { HP: stats.hp, Damage: round(stats.damage), Defense: round(stats.defense) };
+          rows[`${difficulty.name} ${tierId}`] = { HP: WholeNumber.text(stats.hp), Damage: WholeNumber.text(stats.damage), Defense: WholeNumber.text(stats.defense) };
         });
       });
       console.table(rows);

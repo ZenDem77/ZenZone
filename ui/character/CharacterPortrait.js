@@ -1,5 +1,4 @@
 import { CONFIG } from '../../data/config.js';
-import { ClassSystem } from '../../systems/ClassSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { TITLE_LIMIT, TITLE_PAGE, TITLE_TEXT, TITLES } from '../../data/titles.js';
 import { TitleEffect } from '../../systems/TitleEffect.js';
@@ -9,28 +8,18 @@ import { TextFit } from '../TextFit.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { PhoneSizes } from '../../systems/PhoneSizes.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
+import { CharacterFigure } from './CharacterFigure.js';
 
-export class CharacterPortrait {
+export class CharacterPortrait extends CharacterFigure {
   constructor() {
+    super();
     this.showsTitles = true;
-    this.puppet = null;
-    this.time = 0;
-    this.hoveredCharacter = false;
     this.hoveredSlot = null;
-    this.celebratedAt = -Infinity;
     this.tufts = this.buildTufts();
   }
 
   get settings() {
     return CONFIG.characterScreen.portrait;
-  }
-
-  get text() {
-    return CONFIG.characterScreen.text;
-  }
-
-  get font() {
-    return CONFIG.characterScreen.font;
   }
 
   buildTufts() {
@@ -44,44 +33,8 @@ export class CharacterPortrait {
     }));
   }
 
-  reset(player) {
-    if (!this.puppet || this.puppet.classDef !== player.classDef) this.puppet = new player.constructor(player.classDef, 0, 0);
-    this.puppet.aimAngle = this.restAngle;
-    this.sync(player);
-  }
-
-  sync(player, previewId = null) {
-    const lookId = previewId ?? player.path.at(-1) ?? null;
-    if (this.lookId !== lookId || this.dressed !== this.puppet) {
-      this.lookId = lookId;
-      this.dressed = this.puppet;
-      this.puppet.setLook(lookId);
-    }
-    this.puppet.level = player.level;
-    this.puppet.modifiers = player.modifiers;
-  }
-
-  shownName(player) {
-    if (this.lookId === (player.path.at(-1) ?? null)) return player.className;
-    const stage = player.classDef.paths.flatMap(ClassSystem.branchStages).find(({ id }) => id === this.lookId);
-    return stage ? `${stage.name} (preview)` : player.className;
-  }
-
-  get restAngle() {
-    return this.settings.restAngle[this.puppet.classDef.id] ?? 0;
-  }
-
   center(page) {
     return { x: page.x + page.width / 2, y: page.y + this.settings.centerY };
-  }
-
-  get scale() {
-    const { scale, lookScale, longLooks } = this.settings;
-    return this.puppet.look ? longLooks[this.puppet.classDef.id] ?? lookScale : scale;
-  }
-
-  bodyRadius() {
-    return this.puppet.radius * this.scale;
   }
 
   slotCenter(page, index) {
@@ -90,49 +43,14 @@ export class CharacterPortrait {
     return { x: page.x + page.width / 2 - span / 2 + index * (slots.radius * 2 + slots.gap), y: page.y + slots.top };
   }
 
-  update(realDt, input, page, { player, previewId = null }) {
-    if (this.puppet?.classDef !== player.classDef) this.reset(player);
-    this.time += realDt;
-    this.sync(player, previewId);
+  update(realDt, input, page, context) {
     const { mouse } = input;
-    const center = this.center(page);
-    const inside = mouse.x >= page.x && mouse.x <= page.x + page.width && mouse.y >= page.y && mouse.y <= page.y + page.height;
-    this.puppet.aimAngle = inside ? Math.atan2(mouse.y - center.y, mouse.x - center.x) : this.restAngle;
-    this.hoveredCharacter = Math.hypot(mouse.x - center.x, mouse.y - center.y) <= this.bodyRadius() * this.settings.clickRadius;
+    this.advance(realDt, input, context, this.center(page), TouchTargets.holding(page, mouse));
     this.hoveredSlot = Array.from({ length: this.showsTitles ? TITLE_LIMIT : 0 }).findIndex((_, index) => {
       const slot = this.slotCenter(page, index);
       return Math.hypot(mouse.x - slot.x, mouse.y - slot.y) <= this.settings.slots.radius;
     });
     if (this.hoveredSlot === -1) this.hoveredSlot = null;
-    if (this.hoveredCharacter && input.wasPressed('Mouse0')) this.puppet.previewAttack(this.time);
-    this.puppet.updatePreview(this.time);
-  }
-
-  celebrate() {
-    this.celebratedAt = this.time;
-  }
-
-  celebration() {
-    const { portrait } = CONFIG.characterScreen.levelUp;
-    const age = this.time - this.celebratedAt;
-    const pop = age < portrait.duration ? 1 + (portrait.pop - 1) * Math.sin(Math.PI * (age / portrait.duration)) : 1;
-    const glow = age < portrait.duration + portrait.glowFade ? Math.min(1, 1 - (age - portrait.duration) / portrait.glowFade) : 0;
-    return { pop, glow };
-  }
-
-  renderGlow(ctx, center, strength) {
-    const { portrait } = CONFIG.characterScreen.levelUp;
-    const radius = this.bodyRadius() * portrait.glowRadius;
-    const gradient = ctx.createRadialGradient(center.x, center.y, this.bodyRadius() * 0.5, center.x, center.y, radius);
-    gradient.addColorStop(0, portrait.glowColor);
-    gradient.addColorStop(1, 'rgba(93, 255, 138, 0)');
-    ctx.save();
-    ctx.globalAlpha *= portrait.glowOpacity * strength;
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 
   get hoveredTab() {
@@ -143,25 +61,15 @@ export class CharacterPortrait {
     return this.hoveredCharacter || this.hoveredTab !== null;
   }
 
-  breath() {
-    const { amount, frequency } = this.settings.breath;
-    return 1 + amount * (0.5 - 0.5 * Math.cos(Math.PI * 2 * frequency * this.time));
-  }
-
   render(ctx, page, { player, state }) {
     if (this.puppet?.classDef !== player.classDef) this.reset(player);
     const center = this.center(page);
     this.renderGrass(ctx, center);
-    const celebration = this.celebration();
-    if (celebration.glow > 0) this.renderGlow(ctx, center, celebration.glow);
     ctx.save();
     ctx.beginPath();
     ctx.rect(page.x, page.y, page.width, page.height);
     ctx.clip();
-    ctx.translate(center.x, center.y);
-    const scale = this.scale * this.breath() * celebration.pop;
-    ctx.scale(scale, scale);
-    this.puppet.render(ctx, this.time);
+    this.renderBody(ctx, center);
     ctx.restore();
     this.renderInfo(ctx, page, player);
     if (this.showsTitles) this.renderSlots(ctx, page, state);
@@ -203,20 +111,6 @@ export class CharacterPortrait {
     }
     ctx.stroke();
     ctx.restore();
-  }
-
-  label(ctx, value, x, y, { size = this.text.body, bold = false, color = this.text.color, align = 'center', halo = null } = {}) {
-    ctx.font = `${bold ? 'bold ' : ''}${size}px ${this.font}`;
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'alphabetic';
-    if (halo) {
-      ctx.strokeStyle = halo.color;
-      ctx.lineWidth = halo.width;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(value, x, y);
-    }
-    ctx.fillText(value, x, y);
   }
 
   renderInfo(ctx, page, player) {

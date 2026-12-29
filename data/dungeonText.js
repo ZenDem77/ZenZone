@@ -10,7 +10,13 @@ export const DUNGEON_TEXT = {
       standard: 'A dungeon. You can only leave once its boss is beaten. Gates far below your level give less exp. The gate closes for good once you beat its boss, and another opens {gateMinutes} minutes later.',
       simple: 'A dungeon. Beat its boss to get out and win a big chest.',
     },
+    keyMap: {
+      standard: 'You opened this gate with a key. It stays until its boss falls, and it takes no other gate’s place.',
+      simple: 'Your own dungeon. It stays until you win.',
+    },
+    keyClosed: { standard: 'The gate you opened crumbles away.', simple: 'Dungeon done!' },
     legend: { standard: 'Dungeon gate', simple: 'Dungeon' },
+    keyLegend: { standard: 'Gate you opened', simple: 'Your gate' },
     opened: { standard: 'A dungeon gate has opened, rank {rank}. Press {mapKey} to find it.', simple: 'A dungeon opened! Press {mapKey}.' },
     closed: { standard: 'The gate is closed. Another opens in about {gateMinutes} minutes.', simple: 'Dungeon done! A new one comes later.' },
   },

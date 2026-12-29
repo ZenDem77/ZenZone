@@ -3,7 +3,7 @@ import { MOON } from './moon.js';
 export const SCROLL_CHAPTERS = [
   {
     id: 'cuts',
-    opens: 'combo',
+    rank: 0,
     title: { standard: 'Four Cuts', simple: 'Four Cuts' },
     pages: [
       { scene: 'chain', text: { standard: 'Each attack carries on from the last one. The fourth cut turns all the way around you.', simple: 'Keep attacking. Cut number four hits all around you.' } },
@@ -15,19 +15,19 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'moon',
-    opens: 'crescent',
+    rank: 0,
     title: { standard: 'The Moon', simple: 'The Moon' },
     pages: [
       { scene: 'phases', text: { standard: 'Two drops make a crescent, four a half moon and six a full moon.', simple: 'More light makes your moon bigger. Six drops fill it.' } },
       { scene: 'drawCrescent', text: { standard: 'Hold attack to charge, then let go. Moon Draw spends the moon in one wide cut.', simple: 'Hold attack, then let go. Your moon turns into one big cut.' } },
-      { scene: 'drawPhases', text: { standard: 'The brighter the moon, the wider and stronger the cut: x{crescentCut}, x{halfCut} or x{fullCut} damage.', simple: 'A bigger moon makes a bigger cut.' } },
+      { scene: 'drawPhases', text: { standard: 'The brighter the moon, the wider and stronger the cut: {crescentCut%}, {halfCut%} or {fullCut%} damage.', simple: 'A bigger moon makes a bigger cut.' } },
     ],
     goal: { event: 'draw', phase: 1, count: 3, text: { standard: 'Draw with a crescent or more {count} times', simple: 'Make {count} moon cuts' } },
     yard: { attack: false, moon: 2 },
   },
   {
     id: 'patience',
-    opens: 'full',
+    rank: 0,
     title: { standard: 'Patience', simple: 'Patience' },
     pages: [
       { scene: 'chargeSteps', bar: 'charge', text: { standard: 'A brighter moon takes longer to draw. Let go early and you spend only the light you reached.', simple: 'A full moon needs a longer hold. You can let go sooner for a smaller cut.' } },
@@ -36,11 +36,11 @@ export const SCROLL_CHAPTERS = [
     ],
     goal: { event: 'draw', phase: 3, count: 3, text: { standard: 'Draw a full moon {count} times', simple: 'Make {count} full moon cuts' } },
     yard: { attack: false, moon: MOON.points },
-    extra: { minor: 'Bright Moon', text: { standard: 'Bright Moon: a full moon now cuts for x{fullCut}.', simple: 'Bright Moon: your full moon cut is stronger now.' } },
+    extra: { minor: 'Bright Moon', text: { standard: 'Bright Moon: a full moon now cuts for {fullCut%}.', simple: 'Bright Moon: your full moon cut is stronger now.' } },
   },
   {
     id: 'red',
-    opens: 'red',
+    rank: 0,
     title: { standard: 'Red', simple: 'Red' },
     pages: [
       { scene: 'redDodge', bar: 'dodge', text: { standard: 'Dash through a red attack just before it lands. A perfect dodge gives two drops of light.', simple: 'Dash just before red hits you. Your moon gets two drops.' } },
@@ -51,7 +51,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'gold',
-    opens: 'gold',
+    rank: 0,
     title: { standard: 'Gold', simple: 'Gold' },
     pages: [
       { scene: 'parry', bar: 'parry', text: { standard: 'Press Space just before a gold attack lands. You cut through the attacker, end up behind them and gain two drops.', simple: 'Press Space just before gold hits you. You cut through them.' } },
@@ -62,7 +62,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'losing',
-    opens: 'lost',
+    rank: 0,
     title: { standard: 'Losing Light', simple: 'Losing Light' },
     pages: [
       { scene: 'loseRed', text: { standard: 'A red hit takes two drops. A gold hit takes the whole moon.', simple: 'Red takes some of your light. Gold takes all of it.' } },
@@ -74,7 +74,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'unbroken',
-    opens: 'duelist',
+    rank: 1,
     title: { standard: 'Unbroken', simple: 'Unbroken' },
     pages: [
       { scene: 'threads', text: { standard: 'Every perfect dodge or parry ties a thread of light to your katana. Each one adds {threadPct}% damage, up to {threadMost}.', simple: 'Good dodges and parries make you hit harder, up to {threadMost} times.' } },
@@ -86,7 +86,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'zanshin',
-    opens: 'sensed',
+    rank: 1,
     title: { standard: 'Zanshin', simple: 'Zanshin' },
     pages: [
       { scene: 'sense', text: { standard: 'You feel an attack {senseLead}s before it begins. A line of light runs from your sheath, and the enemy glints.', simple: 'You feel attacks before they start. The enemy glints, and a line of light points at it.' } },
@@ -98,7 +98,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'unseen',
-    opens: 'duelist',
+    rank: 1,
     title: { standard: 'Unseen', simple: 'Unseen' },
     pages: [
       { scene: 'unseenPass', text: { standard: 'No enemy notices you until you strike. Only bosses and quest attackers still come for you.', simple: 'Enemies do not see you until you attack. Bosses and some quest enemies still do.' } },
@@ -109,7 +109,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'petal',
-    opens: 'drifted',
+    rank: 1,
     title: { standard: 'Falling Petal', simple: 'Falling Petal' },
     pages: [
       { scene: 'petalOne', text: { standard: 'Two petals float beside the moon while you charge. Each one lets a hit pass you by, and you keep the charge.', simple: 'You have two petals while you charge. Each one dodges a hit for you.' } },
@@ -120,22 +120,22 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'flicker',
-    opens: 'blademaster',
+    rank: 2,
     title: { standard: 'Flicker', simple: 'Flicker' },
     pages: [
-      { scene: 'flicker', text: { standard: 'Press E to blink up to {flickerReach}px toward your target, or the cursor when you have none. Your target is cut for x{flickerCut}, others for less, and a hit gives two drops of light.', simple: 'Press E to jump through enemies and cut them. A hit gives your moon two drops.' } },
-      { scene: 'flickerSlip', bar: 'slip', text: { standard: 'Slip through red or gold, or hit a collapsed boss, to cut twice for x{flickerSlipCut} and get {flickerUses} more uses for {flickerWindow}s.', simple: 'Use E through red or gold, or on a boss that fell down, to hit twice and get {flickerUses} more E.' } },
+      { scene: 'flicker', text: { standard: 'Press E to blink up to {flickerReach}px toward your target, or the cursor when you have none. Your target is cut for {flickerCut%}, others for less, and a hit gives two drops of light.', simple: 'Press E to jump through enemies and cut them. A hit gives your moon two drops.' } },
+      { scene: 'flickerSlip', bar: 'slip', text: { standard: 'Slip through red or gold, or hit a collapsed boss, to cut twice for {flickerSlipCut%} and get {flickerUses} more uses for {flickerWindow}s.', simple: 'Use E through red or gold, or on a boss that fell down, to hit twice and get {flickerUses} more E.' } },
     ],
     goal: { event: 'slip', count: 3, text: { standard: 'Slip through {count} hits with Flicker', simple: 'Dodge {count} hits with E' } },
     yard: { attack: { types: ['red', 'gold'], style: 'slash' }, cooldown: 3 },
     extra: [
       { minor: 'Long Shadow', text: { standard: 'Long Shadow: Flicker now reaches {flickerReach}px.', simple: 'Long Shadow: E goes farther now.' } },
-      { minor: 'Clean Cut', text: { standard: 'Clean Cut: Flicker now cuts for x{flickerCut}, or x{flickerSlipCut} when you slip.', simple: 'Clean Cut: E hits harder now.' } },
+      { minor: 'Clean Cut', text: { standard: 'Clean Cut: Flicker now cuts for {flickerCut%}, or {flickerSlipCut%} when you slip.', simple: 'Clean Cut: E hits harder now.' } },
     ],
   },
   {
     id: 'combo',
-    opens: 'blademaster',
+    rank: 2,
     listed: true,
     title: { standard: 'Combo', simple: 'Combo' },
     pages: [
@@ -146,10 +146,10 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'night',
-    opens: 'kensei',
+    rank: 3,
     title: { standard: 'Moonless Night', simple: 'Moonless Night' },
     pages: [
-      { scene: 'night', text: { standard: 'Press Q and draw once in the dark. Everyone within {nightReach}px is cut for x{nightCut}.', simple: 'Press Q to cut everyone around you.' } },
+      { scene: 'night', text: { standard: 'Press Q and draw once in the dark. Everyone within {nightReach}px is cut for {nightCut%}.', simple: 'Press Q to cut everyone around you.' } },
       { scene: 'nightMoon', text: { standard: 'When the light returns, your moon is full. Spend the old one first, then draw twice.', simple: 'After it, your moon is full. Use your old moon before you press Q.' } },
     ],
     goal: { event: 'afterNight', count: 1, text: { standard: 'Draw a full moon right after Moonless Night', simple: 'Make a full moon cut right after Q' } },
@@ -157,7 +157,7 @@ export const SCROLL_CHAPTERS = [
   },
   {
     id: 'breath',
-    opens: 'oneBreath',
+    rank: 3,
     title: { standard: 'One Breath', simple: 'One Breath' },
     pages: [
       { scene: 'breath', text: { standard: 'A dodge and a perfect parry fill the whole moon. Every answer opens the next move.', simple: 'One dodge and one perfect parry fill your moon.' } },
@@ -168,7 +168,7 @@ export const SCROLL_CHAPTERS = [
   },
 ];
 
-export const SCROLL_FLOW = { firstChapter: 'cuts', gap: 3, fightEnds: 6, nightWindow: 6 };
+export const SCROLL_FLOW = { found: 1.5, fightEnds: 6, nightWindow: 6 };
 
 export const SCROLL_TEXT = {
   name: { standard: 'Moon Scroll', simple: 'Moon Scroll' },

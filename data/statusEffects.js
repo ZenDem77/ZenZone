@@ -15,6 +15,11 @@ const DROP = [
 ];
 const WAVES = [-0.4, 0.2, 0.8].map((y) => ({ type: 'line', points: [[-0.85, y], [-0.45, y - 0.3], [0, y], [0.45, y - 0.3], [0.85, y]] }));
 
+const CLOVER = [
+  ...[[-0.36, -0.42], [0.36, -0.42], [-0.36, 0.26], [0.36, 0.26]].map(([cx, cy]) => ({ type: 'circle', cx, cy, r: 0.36, fill: true })),
+  { type: 'line', points: [[0, 0], [0.12, 0.55], [0.4, 0.92]] },
+];
+
 const SHIELDED = { standard: 'Absorbs {shield} more damage.', simple: 'A shield takes damage for you.' };
 const FASTER = { standard: 'You move {speedBonusPct}% faster.', simple: 'You run faster.' };
 
@@ -26,6 +31,12 @@ const TOTEM_FACE = [
 ];
 
 export const STATUS_EFFECTS = {
+  lucky: {
+    kind: 'buff',
+    glyph: CLOVER,
+    name: { standard: 'Lucky', simple: 'Lucky' },
+    text: { standard: 'The next Legend that falls surely drops a Penta Crystal. This has no time limit.', simple: 'The next Legend drops a Penta Crystal.' },
+  },
   totem: {
     kind: 'buff',
     glyph: TOTEM_FACE,
@@ -48,7 +59,7 @@ export const STATUS_EFFECTS = {
     kind: 'buff',
     glyph: BLADE,
     name: { standard: 'Oathguard', simple: 'Oathguard' },
-    text: { standard: 'Your next swing deals x{swingMultiplier} damage.', simple: 'Your next swing hits very hard.' },
+    text: { standard: 'Your next swing deals {swingMultiplier%} damage.', simple: 'Your next swing hits very hard.' },
   },
   bloodrage: {
     kind: 'buff',
@@ -63,13 +74,13 @@ export const STATUS_EFFECTS = {
   aegis: {
     kind: 'buff',
     name: { standard: 'Aegis', simple: 'Aegis' },
-    text: { standard: 'Absorbs {shield} more damage, then bursts for x{burstMultiplier} damage around you.', simple: 'A shield takes damage for you. Then it bursts.' },
+    text: { standard: 'Absorbs {shield} more damage, then bursts for {burstMultiplier%} damage around you.', simple: 'A shield takes damage for you. Then it bursts.' },
   },
   galeStep: { kind: 'buff', name: { standard: 'Gale Step', simple: 'Gale Step' }, text: { standard: 'You move {speedBonusPct}% faster, arrows pierce {pierce} more enemy for {pierceDamagePct}% damage, and charging does not slow you.', simple: 'You run faster and shoot through enemies.' } },
   lastDawn: { kind: 'buff', name: { standard: 'Last Dawn', simple: 'Last Dawn' }, text: SHIELDED },
   greatHunt: { kind: 'buff', name: { standard: 'The Great Hunt', simple: 'The Great Hunt' }, text: { standard: 'Your beasts bite {hastePct}% faster.', simple: 'Your beasts bite faster.' } },
   fallingMountain: { kind: 'buff', name: { standard: 'Falling Mountain', simple: 'Falling Mountain' }, text: { standard: 'Your bear is a giant. It deals {damagePct}% more damage and reaches {reachPct}% farther.', simple: 'Your bear is huge and hits harder.' } },
-  oneHeart: { kind: 'buff', name: { standard: 'One Heart', simple: 'One Heart' }, text: { standard: 'You and your bear are one. Your bolts are claw waves for x{clawMultiplier} damage.', simple: 'You are one with your bear. Your shots are big claws.' } },
+  oneHeart: { kind: 'buff', name: { standard: 'One Heart', simple: 'One Heart' }, text: { standard: 'You and your bear are one. Your bolts are claw waves for {clawMultiplier%} damage.', simple: 'You are one with your bear. Your shots are big claws.' } },
   eyeOfTheStorm: { kind: 'buff', name: { standard: 'Eye of the Storm', simple: 'Eye of the Storm' }, text: FASTER },
   stun: {
     kind: 'debuff',

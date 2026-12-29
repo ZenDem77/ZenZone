@@ -3,10 +3,11 @@ import { NotDoneYet } from '../../entities/passives/NotDoneYet.js';
 import { Scent } from '../../entities/passives/Scent.js';
 import { REAPER_GLYPHS } from './glyphs.js';
 
-export const FIRST_SENSES = {
+export const REAPER_EXTRAS = {
   scent: {
     type: Scent,
     name: 'Scent',
+    label: 'Tracking',
     text: {
       standard: 'Wounded enemies cannot heal, leave a dark trail, and stay marked at the edge of the screen.',
       simple: 'Wounded enemies cannot heal. You always see where they are.',
@@ -14,12 +15,10 @@ export const FIRST_SENSES = {
     drip: 0.22,
     marks: { reach: 1500, inset: 34, size: 9, ink: '#140305', color: '#7d101c', opacity: 0.85 },
   },
-};
-
-export const SECOND_SENSES = {
   dread: {
     type: Dread,
     name: 'Dread',
+    label: 'Fear',
     text: {
       standard: 'Enemies tremble instead of attacking until you hit them. Bosses and some quest enemies are not afraid.',
       simple: 'Enemies are afraid and do not attack until you hit them. Bosses are not afraid.',
@@ -32,6 +31,7 @@ export const SECOND_SENSES = {
   notDoneYet: {
     type: NotDoneYet,
     name: 'Not Done Yet',
+    label: 'Last stand',
     glyph: REAPER_GLYPHS.notDoneYet,
     text: {
       standard: 'A deadly hit takes all your spilled blood instead and leaves you at {sharePct}% HP. Needs at least half blood. Once per boss fight, every {rest}s elsewhere.',

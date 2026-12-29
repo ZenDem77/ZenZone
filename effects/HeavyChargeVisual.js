@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { WholeNumber } from '../systems/WholeNumber.js';
 
 export class HeavyChargeVisual {
   constructor(classHeavy) {
@@ -157,7 +158,7 @@ export class HeavyChargeVisual {
 
   renderReadout(ctx, centerX, barBottom) {
     const { readout, color, pop } = this.settings;
-    const text = `x${this.shown.multiplier.toFixed(1)}${this.shown.full ? readout.maxSuffix : ''}`;
+    const text = `${WholeNumber.percent(this.shown.multiplier)}${this.shown.full ? readout.maxSuffix : ''}`;
     const scale = this.popScale(this.stepAt, pop);
     ctx.save();
     ctx.translate(centerX, barBottom + readout.gap + readout.size / 2);

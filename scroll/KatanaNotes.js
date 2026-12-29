@@ -5,7 +5,7 @@ import { YARD } from '../data/katana/yard.js';
 
 const [PATH] = KATANA_PATHS;
 const [FINAL] = PATH.finals;
-const { senses } = PATH;
+const { extras } = PATH;
 const number = (value) => Number(value.toFixed(2));
 
 export class KatanaNotes {
@@ -35,8 +35,8 @@ export class KatanaNotes {
       flickerAdded: flicker.chain.added,
       nightReach: night.radius,
       nightCut: night.multiplier,
-      senseLead: senses.zanshin.lead,
-      unseenReach: senses.unseen.reach,
+      senseLead: extras.zanshin.lead,
+      unseenReach: extras.unseen.reach,
     };
   }
 

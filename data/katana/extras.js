@@ -9,10 +9,11 @@ const RAYS = {
   blue: { color: '#4aa8ff', core: '#eef8ff', rays: [{ turn: 30, long: 1.15 }, { turn: 90, long: 1.15 }, { turn: 150, long: 1.15 }], size: 1, glow: 0.5, motes: 6 },
 };
 
-export const KATANA_SENSES = {
+export const KATANA_EXTRAS = {
   zanshin: {
     type: Zanshin,
     name: 'Zanshin',
+    label: 'Foresight',
     text: {
       standard: 'Enemies glint {lead}s before they attack, in the color of the attack. Feints never glint.',
       simple: 'Enemies glint before they attack. No glint means they are pretending.',
@@ -36,6 +37,7 @@ export const KATANA_SENSES = {
   unseen: {
     type: Unseen,
     name: 'Unseen',
+    label: 'Stealth',
     text: {
       standard: 'Enemies ignore you until you strike, then those within {reach}px join in. Bosses and some quest enemies still come.',
       simple: 'Enemies do not see you until you attack. Bosses and some quest enemies still do.',
@@ -45,6 +47,7 @@ export const KATANA_SENSES = {
   petal: {
     type: FallingPetal,
     name: 'Falling Petal',
+    label: 'Auto-dodge',
     text: {
       standard: 'While you charge, up to {most} normal, red or gold hits pass you by. You keep the charge.',
       simple: 'While you charge, you dodge up to {most} hits by yourself. Blue ones still hit.',

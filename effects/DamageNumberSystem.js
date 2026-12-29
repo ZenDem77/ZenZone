@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { WholeNumber } from '../systems/WholeNumber.js';
 import { DamageNumber } from './DamageNumber.js';
 
 export class DamageNumberSystem {
@@ -56,13 +57,13 @@ export class DamageNumberSystem {
       const x = target.x + side * split.spread;
       this.numbers.push(new DamageNumber({ target, x, y: y + Math.abs(side) * split.arch, value: small, style, size: style.size * split.size, drift: side * 4, wait: index * split.gap }));
     }
-    this.numbers.push(new DamageNumber({ target, x: target.x, y: y - split.lift, value: Math.max(minimum, Math.round(amount) - small * count), style, size, drift: 0, wait: (count - 1) * split.gap + split.pause }));
+    this.numbers.push(new DamageNumber({ target, x: target.x, y: y - split.lift, value: Math.max(minimum, WholeNumber.up(amount) - small * count), style, size, drift: 0, wait: (count - 1) * split.gap + split.pause }));
   }
 
   spawn({ attacker, target, amount, attackType, player }) {
     const settings = this.settings;
     const style = this.styleFor(attacker, target, attackType, player);
-    const value = Math.max(settings.minimum, Math.round(amount));
+    const value = Math.max(settings.minimum, WholeNumber.up(amount));
     const ratio = target.maxHp > 0 ? Math.min(amount / target.maxHp, settings.maxSizeBonus) : 0;
     const killed = target.hp <= 0;
     const size = style.size * (1 + ratio) * (killed ? settings.killMultiplier : 1);

@@ -6,7 +6,7 @@ import { KATANA_FINAL } from './final.js';
 import { FLICKER_STAGE } from './flickerStage.js';
 import { FLICKER_SCENE } from './flicker.js';
 import { KATANA_GLYPHS } from './glyphs.js';
-import { KATANA_SENSES } from './senses.js';
+import { KATANA_EXTRAS } from './extras.js';
 
 export const KATANA_PATHS = [
   {
@@ -14,19 +14,16 @@ export const KATANA_PATHS = [
     finals: [KATANA_FINAL],
     minors: [
       { level: 30, after: 1, target: 'passive', name: 'Calm Breath', text: { standard: 'Unbroken +{shareFromPct}% → +{sharePct}% each', simple: 'Unbroken gives more damage' }, changes: { share: 0.04 } },
-      { level: 40, after: 1, target: 'heavy', name: 'Bright Moon', text: { standard: 'Full Moon Draw x{maxMultiplierFrom} → x{maxMultiplier}', simple: 'Your biggest slash hits harder' }, changes: { maxMultiplier: 5 } },
+      { level: 40, after: 1, target: 'heavy', name: 'Bright Moon', text: { standard: 'Full Moon Draw {maxMultiplierFrom%} → {maxMultiplier%}', simple: 'Your biggest slash hits harder' }, changes: { maxMultiplier: 5 } },
       { level: 60, after: 2, target: 'skill', name: 'Long Shadow', text: { standard: 'Flicker range {distanceFrom} → {distance} px', simple: 'Flicker goes farther' }, changes: { distance: 330 } },
-      { level: 70, after: 2, target: 'skill', name: 'Clean Cut', text: { standard: 'Flicker damage x{multiplierFrom} → x{multiplier}', simple: 'Flicker hits harder' }, changes: { multiplier: 1.4 } },
+      { level: 70, after: 2, target: 'skill', name: 'Clean Cut', text: { standard: 'Flicker damage {multiplierFrom%} → {multiplier%}', simple: 'Flicker hits harder' }, changes: { multiplier: 1.4 } },
     ],
     name: 'Duelist',
-    focus: {
-      role: { standard: 'Katana', simple: 'Katana' },
-      text: { standard: 'One path, with no other to switch to.', simple: 'There is only one path. You cannot switch.' },
-    },
     glyph: KATANA_GLYPHS.duelist,
     passive: {
       type: Unbroken,
       name: 'Unbroken',
+      label: 'Perfect streak',
       text: {
         standard: 'Each perfect dodge or parry adds {sharePct}% damage, up to {most} times. A red hit takes {lostRed} away, a gold hit {lostGold}.',
         simple: 'Dodge or parry in time to hit harder. Red and gold hits take some of it away.',
@@ -38,7 +35,7 @@ export const KATANA_PATHS = [
       lostGold: 3,
       pitchStep: [0, 2, 5, 7, 12],
     },
-    senses: KATANA_SENSES,
+    extras: KATANA_EXTRAS,
     next: {
       id: 'blademaster',
       name: 'Blademaster',
@@ -48,7 +45,7 @@ export const KATANA_PATHS = [
         name: 'Flicker',
         kind: 'Mobility, offense',
         text: {
-          standard: 'Blink up to {distance}px toward your target and cut everyone in between for x{multiplier}. Slipping through a red or gold hit deals {slip} times that.',
+          standard: 'Blink up to {distance}px toward your target and cut everyone in between for {multiplier%}. Slipping through a red or gold hit deals {slip%} of that.',
           simple: 'Jump to your target and cut everyone in between. Jump through red or gold to hit harder.',
         },
         cooldown: 14,

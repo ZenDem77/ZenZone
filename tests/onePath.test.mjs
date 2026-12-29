@@ -71,15 +71,16 @@ test('every class can be chosen from Class Select with keys, wheel and mouse', (
     const game = newRun('melee');
     game.changeState('ClassSelect');
     const state = game.currentState;
+    state.showGroup(classDef.group);
+    const chosen = state.cards.find((card) => card.classDef === classDef);
     run(game, 0.5);
-    for (let page = 0; page < CLASSES.length && !state.pager.isOpen(state.cards[index]); page++) {
+    for (let page = 0; page < CLASSES.length && !state.pager.isOpen(chosen); page++) {
       if (index % 2) game.input.wheel = 1;
       else press(game, 'ArrowRight');
       run(game, 1);
     }
-    const card = state.cards[index];
-    assert.ok(card.x >= 0 && card.x + card.width <= CONFIG.canvas.width, classDef.id);
-    click(game, card.x + card.width / 2, card.y + card.height / 2);
+    assert.ok(chosen.x >= 0 && chosen.x + chosen.width <= CONFIG.canvas.width, classDef.id);
+    click(game, chosen.x + chosen.width / 2, chosen.y + chosen.height / 2);
     assert.equal(game.currentStateName, 'SlotSelect', classDef.id);
   }
 });

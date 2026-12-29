@@ -5,7 +5,8 @@ export const TOUCH_KEYS = {
   skillKey: 'the skill button',
   ultimateKey: 'the ultimate button',
   healKey: 'the heal button',
-  characterKey: 'the book button',
+  characterKey: 'the character button',
+  journalKey: 'the Journal button',
   mapKey: 'the minimap',
   talkKey: 'the hand',
 };
@@ -22,7 +23,8 @@ export const TOUCH_CAPS = {
   E: 'SKILL',
   Q: 'ULTIMATE',
   Z: 'HEAL',
-  C: 'BOOK',
+  C: 'CHARACTER',
+  B: 'JOURNAL',
   M: 'MAP',
   ENTER: 'NEXT',
 };
@@ -58,8 +60,7 @@ export const TOUCH_WORDS = [
   [/\b([Hh])old the key\b/g, '$1old the button and drag'],
   [/\bwithout a key\b/g, 'without a button'],
   [/\bthe hand or click\b/g, 'tap'],
-  [/\b(book button|minimap) or click (?:this|the book) button\b/g, '$1'],
-  [/\bthe book button or click the book\b/g, 'the book button'],
+  [/\b(character button|Journal button|minimap) or click this button\b/g, '$1'],
   [/\bClick the minimap or press the minimap\b/g, 'Tap the minimap'],
   [/\bPress (the (?:hand|minimap))\b/g, 'Tap $1'],
   [/\bpress (the (?:hand|minimap))\b/g, 'tap $1'],
@@ -68,7 +69,7 @@ export const TOUCH_WORDS = [
   [/^the hand(?= ?[:·])/g, 'Tap the hand'],
   [/\b([Tt]he) the\b/g, '$1'],
   [/\bbutton button\b/g, 'button'],
-  [/(^|[.!?] )(\[\[)?the (attack|dash|guard|skill|ultimate|heal|book) button\b/g, '$1$2The $3 button'],
+  [/(^|[.!?] )(\[\[)?the (attack|dash|guard|skill|ultimate|heal|character|Journal) button\b/g, '$1$2The $3 button'],
   [/(^|[.!?·] )tap\b/g, '$1Tap'],
 ];
 

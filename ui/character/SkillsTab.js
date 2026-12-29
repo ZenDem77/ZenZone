@@ -1,80 +1,120 @@
+import { CHARACTER_TEXT } from '../../data/characterText.js';
 import { CONFIG } from '../../data/config.js';
 import { skillCards } from '../../data/skillCards.js';
-import { GlyphRenderer } from '../GlyphRenderer.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
 import { TouchWords } from '../../tutorial/TouchWords.js';
-import { CharacterTab } from './CharacterTab.js';
+import { GlyphRenderer } from '../GlyphRenderer.js';
+import { TextFit } from '../TextFit.js';
+import { UiSounds } from '../UiSounds.js';
+import { PanelTab } from './PanelTab.js';
 
-export class SkillsTab extends CharacterTab {
+export class SkillsTab extends PanelTab {
+  constructor(definition) {
+    super(definition);
+    this.chosen = 'attack';
+    this.hovered = null;
+  }
+
+  get tile() {
+    return this.view.skills.tile;
+  }
+
+  static glyph(player, slot) {
+    return ({ skill: player.pathGlyph, ultimate: player.ultimateGlyph }[slot] ?? player.classDef.skillGlyphs?.[slot]) ?? CONFIG.skillCluster.icons[slot]?.glyph;
+  }
+
+  cards(player, state) {
+    return skillCards(player, state.game.tutorialProgress.simpleMode);
+  }
+
+  shown(cards) {
+    return cards.find(({ slot }) => slot === this.chosen) ?? cards[0];
+  }
+
+  tileRect(rect, index, count) {
+    const { size, gap } = this.tile;
+    const spread = Math.min(gap * 3, (rect.width - size * count) / Math.max(1, count - 1));
+    return { x: rect.x + index * (size + spread), y: rect.y + this.words.title + this.words.heading, width: size, height: size };
+  }
+
+  update(input, rect, { player, state }) {
+    const cards = this.cards(player, state);
+    const over = cards.find((_, index) => TouchTargets.holding(this.tileRect(rect, index, cards.length), input.mouse));
+    this.hovered = over?.slot ?? null;
+    if (!over) return;
+    UiSounds.hover(`skill-${over.slot}`);
+    if (!input.wasPressed('Mouse0')) return;
+    this.chosen = over.slot;
+    UiSounds.emit('uiTick');
+  }
+
+  isHovering() {
+    return this.hovered !== null;
+  }
+
   render(ctx, rect, { player, state }) {
-    const top = this.heading(ctx, rect, this.label, player.className);
-    const cards = skillCards(player, state.game.tutorialProgress.simpleMode);
-    const compact = cards.length >= this.settings.skills.compactFrom;
-    const height = (rect.y + rect.height - top) / cards.length;
-    cards.forEach((card, index) => {
-      const y = top + index * height;
-      this.renderEntry(ctx, card, rect.x, y, rect.width, compact, ({ skill: player.pathGlyph, ultimate: player.ultimateGlyph }[card.slot] ?? player.classDef.skillGlyphs?.[card.slot]) ?? CONFIG.skillCluster.icons[card.slot]?.glyph);
-      if (index < cards.length - 1) this.rule(ctx, rect.x, y + height - 8, rect.width);
+    const cards = this.cards(player, state);
+    const card = this.shown(cards);
+    this.heading(ctx, rect, this.label, player.className);
+    cards.forEach(({ slot }, index) => this.renderTile(ctx, this.tileRect(rect, index, cards.length), SkillsTab.glyph(player, slot), slot === card.slot, slot === this.hovered));
+    const { y, height } = this.tileRect(rect, 0, cards.length);
+    this.renderCard(ctx, card, rect, y + height + this.view.skills.body.gap, state);
+  }
+
+  renderTile(ctx, rect, glyph, active, hovered) {
+    const { icon, line, fill, chosen, edge, ring, color, radius } = this.tile;
+    TouchTargets.add(rect);
+    this.plate(ctx, rect, { fill: active ? chosen : fill, edge: active || hovered ? ring : edge, line: active ? line + 1 : line, faint: false, radius });
+    ctx.save();
+    ctx.translate(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    GlyphRenderer.draw(ctx, glyph, rect.width * icon, { color, lineWidth: line });
+    ctx.restore();
+  }
+
+  renderCard(ctx, card, rect, y, state) {
+    const { cooldown, text: textY, line, stats, row } = this.view.skills.body;
+    const text = this.words;
+    const right = rect.x + rect.width;
+    const key = TouchWords.caps([(CONFIG.skillCluster.icons[card.slot] ?? CONFIG.skillCluster[card.slot]).key])[0].label;
+    const keyWidth = this.renderKey(ctx, key, right, y - text.heading * 0.35);
+    ctx.fillStyle = text.color;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    TextFit.fillLine(ctx, card.title, rect.x, y, rect.width - keyWidth - 12, text.title - 2, { bold: true, family: this.font });
+    this.text(ctx, this.pick(CHARACTER_TEXT.skills.cooldown, state, { time: card.cooldown }), rect.x, y + cooldown, { size: text.small, bold: true, color: text.accent });
+    let lineY = y + cooldown + textY;
+    for (const words of this.wrap(ctx, card.description, rect.width, text.body)) {
+      this.text(ctx, words, rect.x, lineY, { size: text.body });
+      lineY += line;
+    }
+    lineY += stats;
+    card.stats.forEach(([label, value], index) => {
+      const at = lineY + index * row;
+      this.text(ctx, label, rect.x, at, { size: text.small, color: text.muted });
+      this.text(ctx, value, right, at, { size: text.small, bold: true, align: 'right' });
+      this.rule(ctx, rect.x, at + row * 0.3, rect.width);
     });
   }
 
-  renderEntry(ctx, card, x, y, width, compact, glyph) {
-    const { skills, text } = this.settings;
-    const radius = skills.glyphRadius;
-    const cx = x + radius + 2;
-    const cy = y + radius + 6;
-    ctx.save();
-    ctx.strokeStyle = text.color;
-    ctx.lineWidth = skills.ringWidth;
-    ctx.setLineDash(skills.ringDash);
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.translate(cx, cy);
-    GlyphRenderer.draw(ctx, glyph, radius * skills.glyphScale, { color: text.color, lineWidth: skills.glyphLineWidth });
-    ctx.restore();
-    const textX = cx + radius + 16;
-    const textWidth = x + width - textX;
-    this.text(ctx, card.title, textX, y + 22, { size: text.heading, bold: true });
-    this.renderKey(ctx, TouchWords.caps([(CONFIG.skillCluster.icons[card.slot] ?? CONFIG.skillCluster[card.slot]).key])[0].label, x + width, y + 16);
-    const cooldownX = compact ? textX + this.measure(card.title, text.heading) + 10 : textX;
-    this.text(ctx, `Cooldown: ${card.cooldown}`, cooldownX, compact ? y + 22 : y + 40, { size: text.small, bold: true, color: text.accent });
-    let lineY = compact ? y + 40 : y + 58;
-    for (const line of this.wrap(ctx, card.description, textWidth, text.small)) {
-      this.text(ctx, line, textX, lineY, { size: text.small });
-      lineY += skills.lineHeight;
-    }
-    const stats = card.stats.map(([label, value]) => `${label} ${value}`).join(' · ');
-    for (const line of this.wrap(ctx, stats, textWidth, text.small)) {
-      this.text(ctx, line, textX, lineY, { size: text.small, color: text.muted });
-      lineY += skills.lineHeight;
-    }
-  }
-
   rule(ctx, x, y, width) {
-    const { text, skills } = this.settings;
     ctx.save();
-    ctx.globalAlpha *= skills.ruleOpacity;
-    ctx.strokeStyle = text.color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + width / 2, y + 3, x + width, y - 1);
-    ctx.stroke();
+    ctx.globalAlpha *= this.settings.stats.ruleOpacity;
+    ctx.fillStyle = this.words.color;
+    ctx.fillRect(x, y, width, 1);
     ctx.restore();
   }
 
-  renderKey(ctx, key, rightX, centerY) {
-    const { keyLabel } = CONFIG.skillCluster;
-    const { text } = this.settings;
-    const width = this.measure(key, keyLabel.size) + keyLabel.paddingX * 2;
+  renderKey(ctx, key, right, centerY) {
+    const { height, padding, size, line } = this.view.skills.key;
+    const width = this.measure(key, size) + padding * 2;
     ctx.save();
-    ctx.strokeStyle = text.color;
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = this.words.color;
+    ctx.lineWidth = line;
     ctx.beginPath();
-    ctx.roundRect(rightX - width, centerY - keyLabel.height / 2, width, keyLabel.height, keyLabel.height / 2);
+    ctx.roundRect(right - width, centerY - height / 2, width, height, height / 2);
     ctx.stroke();
     ctx.restore();
-    this.text(ctx, key, rightX - width / 2, centerY + 1, { size: keyLabel.size, bold: true, align: 'center', baseline: 'middle' });
+    this.text(ctx, key, right - width / 2, centerY + 1, { size, bold: true, align: 'center', baseline: 'middle' });
+    return width;
   }
 }

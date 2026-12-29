@@ -1,71 +1,113 @@
+import { CHARACTER_TEXT } from '../../data/characterText.js';
 import { CONFIG } from '../../data/config.js';
 import { StatSystem } from '../../systems/StatSystem.js';
-import { CharacterTab } from './CharacterTab.js';
+import { TouchTargets } from '../../systems/TouchTargets.js';
+import { TextFit } from '../TextFit.js';
+import { UiSounds } from '../UiSounds.js';
+import { PanelTab } from './PanelTab.js';
 
-export class StatsTab extends CharacterTab {
-  render(ctx, rect, { player }) {
-    const top = this.heading(ctx, rect, this.label, `Level ${player.level} ${player.className}`);
-    const rowHeight = (rect.y + rect.height - top) / CONFIG.stats.length;
-    CONFIG.stats.forEach((stat, index) => this.renderRow(ctx, rect, top + index * rowHeight, rowHeight, stat, player));
+export class StatsTab extends PanelTab {
+  constructor(definition) {
+    super(definition);
+    this.chosen = CONFIG.stats[0].key;
+    this.hovered = null;
   }
 
-  renderRow(ctx, rect, y, height, stat, player) {
-    const { text, stats } = this.settings;
-    const breakdown = StatSystem.breakdown(player, stat.key);
-    const baseline = y + stats.nameOffset;
-    const value = StatSystem.format(stat.key, breakdown.total);
+  get tile() {
+    return this.view.stats.tile;
+  }
+
+  get top() {
+    return this.words.title + this.words.heading;
+  }
+
+  tileRect(rect, index) {
+    const { height, gap, columns } = this.tile;
+    const width = (rect.width - gap * (columns - 1)) / columns;
+    return { x: rect.x + (index % columns) * (width + gap), y: rect.y + this.top + Math.floor(index / columns) * (height + gap), width, height };
+  }
+
+  detailRect(rect) {
+    const { gap } = this.view.stats.detail;
+    const last = this.tileRect(rect, CONFIG.stats.length - 1);
+    const y = last.y + last.height + gap;
+    return { x: rect.x, y, width: rect.width, height: rect.y + rect.height - y };
+  }
+
+  update(input, rect) {
+    const over = CONFIG.stats.find((_, index) => TouchTargets.holding(this.tileRect(rect, index), input.mouse));
+    this.hovered = over && over.key !== this.chosen ? over.key : null;
+    if (!this.hovered) return;
+    UiSounds.hover(`stat-${over.key}`);
+    if (!input.wasPressed('Mouse0')) return;
+    this.chosen = over.key;
+    UiSounds.emit('uiTick');
+  }
+
+  isHovering() {
+    return this.hovered !== null;
+  }
+
+  parts(player, key, state) {
+    const { stats: words } = CHARACTER_TEXT;
+    const { base, growth, flat, percent } = StatSystem.breakdown(player, key);
+    const grown = StatSystem.gain(key, base, base + growth);
+    const bySource = new Map();
+    for (const { source, type, value } of [...flat, ...percent]) {
+      const sign = value < 0 ? '' : '+';
+      const shown = type === 'percent' ? `${sign}${Number((value * 100).toFixed(1))}%` : `${sign}${StatSystem.format(key, value)}`;
+      bySource.set(source, [...(bySource.get(source) ?? []), shown]);
+    }
+    return [
+      [this.pick(words.base, state), StatSystem.format(key, base)],
+      ...(grown === null ? [] : [[this.pick(words.growth, state), grown]]),
+      ...[...bySource].map(([source, values]) => [source, values.join(' ')]),
+    ];
+  }
+
+  render(ctx, rect, { player, state }) {
+    this.heading(ctx, rect, this.label, player.className);
+    CONFIG.stats.forEach((stat, index) => this.renderTile(ctx, this.tileRect(rect, index), stat, player));
+    this.renderDetail(ctx, this.detailRect(rect), CONFIG.stats.find(({ key }) => key === this.chosen), player, state);
+  }
+
+  renderTile(ctx, rect, stat, player) {
+    const { bar, padding, labelY, valueY, value, chosen, chosenLine, wash } = this.tile;
+    const text = this.words;
+    const active = stat.key === this.chosen;
+    TouchTargets.add(rect);
+    this.plate(ctx, rect, active ? { fill: wash, edge: chosen, line: chosenLine, faint: false } : { faint: this.hovered !== stat.key });
     ctx.save();
-    ctx.globalAlpha *= stats.swatchOpacity;
+    ctx.globalAlpha *= this.settings.stats.swatchOpacity;
     ctx.fillStyle = stat.color;
     ctx.beginPath();
-    ctx.arc(rect.x + stats.swatch / 2, baseline - stats.swatch / 2 - 1, stats.swatch / 2, 0, Math.PI * 2);
+    ctx.roundRect(rect.x + bar, rect.y + bar * 2, bar, rect.height - bar * 4, bar / 2);
     ctx.fill();
     ctx.restore();
-    const nameX = rect.x + stats.swatch + 8;
-    this.text(ctx, stat.label, nameX, baseline, { size: text.heading, bold: true });
-    this.text(ctx, value, rect.x + rect.width, baseline, { size: stats.valueSize, bold: true, align: 'right' });
-    const from = nameX + this.measure(stat.label, text.heading) + stats.leaderGap;
-    const to = rect.x + rect.width - this.measure(value, stats.valueSize) - stats.leaderGap;
-    this.leader(ctx, from, to, baseline - 3);
-    this.describe(stat.key, breakdown).forEach((line, index) => {
-      this.text(ctx, line, nameX, baseline + stats.detailGap + index * stats.detailLineHeight, { size: text.small, color: text.muted });
+    const left = rect.x + padding + bar;
+    this.text(ctx, stat.label, left, rect.y + labelY, { size: text.small, color: text.muted });
+    this.text(ctx, StatSystem.format(stat.key, StatSystem.breakdown(player, stat.key).total), left, rect.y + valueY, { size: value, bold: true });
+  }
+
+  renderDetail(ctx, rect, stat, player, state) {
+    const { padding, title, line } = this.view.stats.detail;
+    const text = this.words;
+    const parts = this.parts(player, stat.key, state);
+    const left = rect.x + padding;
+    const right = rect.x + rect.width - padding;
+    this.plate(ctx, rect);
+    this.text(ctx, stat.label, left, rect.y + padding + title * 0.7, { size: text.heading, bold: true });
+    this.text(ctx, StatSystem.format(stat.key, StatSystem.breakdown(player, stat.key).total), right, rect.y + padding + title * 0.7, { size: text.heading, bold: true, align: 'right', color: text.accent });
+    const top = rect.y + padding + title + line * 0.8;
+    const bare = parts.length === 1 || (parts.length === 2 && StatSystem.breakdown(player, stat.key).growth !== 0);
+    const step = Math.min(line, (rect.y + rect.height - padding * 0.5 - top) / Math.max(1, parts.length - 1 + (bare ? 1 : 0)));
+    parts.forEach(([name, value], index) => {
+      const y = top + index * step;
+      this.text(ctx, value, right, y, { size: text.small, bold: true, align: 'right' });
+      ctx.fillStyle = text.muted;
+      ctx.textAlign = 'left';
+      TextFit.fillLine(ctx, name, left, y, right - left - this.measure(value, text.small) - padding, text.small, { family: this.font });
     });
-    ctx.save();
-    ctx.globalAlpha *= stats.ruleOpacity;
-    ctx.strokeStyle = text.color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(rect.x, y + height - 6);
-    ctx.lineTo(rect.x + rect.width, y + height - 6);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  leader(ctx, from, to, y) {
-    const { stats, text } = this.settings;
-    ctx.save();
-    ctx.fillStyle = text.color;
-    ctx.globalAlpha *= stats.leaderOpacity;
-    for (let x = from; x <= to; x += stats.leaderSpacing) {
-      ctx.beginPath();
-      ctx.arc(x, y, stats.leaderDot, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  describe(key, { base, growth, flat, percent }) {
-    const first = [`Base ${StatSystem.format(key, base)}`];
-    if (growth !== 0) first.push(`level growth +${StatSystem.format(key, growth)}`);
-    const lines = [first.join(' · ')];
-    const modifiers = [...flat, ...percent];
-    if (modifiers.length === 0) return [...lines, 'No modifiers'];
-    const bySource = new Map();
-    for (const modifier of modifiers) {
-      const sign = modifier.value < 0 ? '' : '+';
-      const label = modifier.type === 'percent' ? `${sign}${Number((modifier.value * 100).toFixed(1))}%` : `${sign}${StatSystem.format(key, modifier.value)}`;
-      bySource.set(modifier.source, [...(bySource.get(modifier.source) ?? []), label]);
-    }
-    return [...lines, [...bySource].map(([source, labels]) => `${source}: ${labels.join(' ')}`).join(' · ')];
+    if (bare) this.text(ctx, this.pick(CHARACTER_TEXT.stats.none, state), left, top + parts.length * step, { size: text.small, color: text.muted });
   }
 }

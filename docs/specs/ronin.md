@@ -1,6 +1,6 @@
 # Spec: Ronin
 
-Status: approved by the user on 2026-12-25, including the 50% rule for groups, and built in full. Moon Scroll chapters belong to each save. Not played by hand yet; what to judge is in §17. If this spec and the game differ, `docs/GDD.md` §4 and §12.3 are right.
+Status: approved by the user on 2026-12-25, including the 50% rule for groups, and built in full. Moon Scroll chapters belong to each save. Not played by hand yet; what to judge is in §17. Since 2026-12-29 Class Select shows the class openly, with its strengths; §10 no longer applies to that screen. If this spec and the game differ, `docs/GDD.md` §4 and §12.3 are right.
 
 - **Agreed** marks what the user decided or approved. Everything else is proposed.
 - Damage is counted in normal hits: ×1 is one plain hit of a class with the same damage stat.
@@ -252,7 +252,7 @@ The class's material is **thin steel and silence**. Sound carries half of the fe
 | **Lessons opened during a Ronin run** | The general lessons with plain wording. Lesson 9 is left out of the list |
 | **Glossary, loading tips, menu scenes** | No entry or hint about the moon |
 | **First-run guide** | Its normal cards with plain wording: attack, heavy attack, dash, red, gold |
-| **Skills page in the book** | Short, plain cards with basic numbers. Damage by phase, moon points and the perfect window are only in the Moon Scroll |
+| **Skills page** | Short, plain cards with basic numbers. Damage by phase, moon points and the perfect window are only in the Moon Scroll |
 | **Class page** | Each upgrade says in one sentence what it gives, so nobody spends crystals blindly |
 
 - A test makes sure words such as moon, crescent and Unbroken never appear in any of the places outside a run.
@@ -263,22 +263,24 @@ The class's material is **thin steel and silence**. Sound carries half of the fe
 
 ### Finding it
 
-The first time a fourth cut hits, a pale page drifts out of the sheath and settles. A new ribbon then appears in the character book, only in Ronin runs. Nothing before that moment hints at it. It cannot be missed or lost: the page goes into the book whether or not the player opens it.
+At the start of a run, a pale page drifts out of the sheath and flies to the character button. The scroll is a page on the character screen, only in Ronin runs. Nothing outside a run hints at it. It cannot be missed or lost: the page is kept whether or not the player opens it.
 
 ### Chapters
 
-| Chapter | Opens when | Teaches |
+Changed on 2026-12-29 at the user's request: all chapters of a class step open together, and nothing has to happen in a fight first.
+
+| Chapter | Class step | Teaches |
 | --- | --- | --- |
-| 1. Four Cuts | The first fourth cut hits | The combo, its rhythm, and that the last cut fills the moon |
-| 2. The Moon | The first crescent | Phases, and spending them with Moon Draw |
-| 3. Patience | The first full moon | When crescent, half and full are worth it; dashing while charging |
-| 4. Red | The first red attack faced | Perfect dodge, +2, and the dash cut |
-| 5. Gold | The first gold attack faced | Parry and perfect parry: 0.35s and 0.15s, what each gives |
-| 6. Losing Light | The first time moon is lost | What costs moon and what does not |
+| 1. Four Cuts | Ronin | The combo, its rhythm, and that the last cut fills the moon |
+| 2. The Moon | Ronin | Phases, and spending them with Moon Draw |
+| 3. Patience | Ronin | When crescent, half and full are worth it; dashing while charging |
+| 4. Red | Ronin | Perfect dodge, +2, and the dash cut |
+| 5. Gold | Ronin | Parry and perfect parry: 0.35s and 0.15s, what each gives |
+| 6. Losing Light | Ronin | What costs moon and what does not |
 | 7. Unbroken | Level 20 upgrade | Keeping the chain alive |
 | 8. Flicker | Level 50 upgrade | Slipping through a hit to reset it |
 | 9. Moonless Night | Level 75 upgrade | When to use it, and the full moon it leaves behind |
-| 10. One Breath | A full Moon Draw, a perfect dodge and a perfect parry in one fight, as a Kensei | How everything links into one flow |
+| 10. One Breath | Level 75 upgrade | How everything links into one flow |
 
 Minor upgrades add a line to the chapter they change.
 
@@ -287,8 +289,8 @@ Minor upgrades add a line to the chapter they change.
 - **One idea per page:** a small moving drawing of the technique, a timing bar where timing matters, and at most two sentences.
 - **Practice:** each chapter has a small goal, for example three perfect dodges, that ticks itself off in normal fights. It gives no reward, only a silver mark on the page.
 - **Training yard:** outside of combat, a button opens the practice room with a dummy that uses exactly the attack the chapter is about. Leaving returns to the same moment of the run.
-- **Never in the way:** a new chapter shows only a soft glow on the book and one quiet note. It never pauses a fight and never opens by itself.
-- **Unread chapters** keep a small dot on the ribbon. Chapters that are not open yet are not listed.
+- **Never in the way:** a new chapter shows only a soft glow on the character button and one quiet note. It never pauses a fight and never opens by itself.
+- **Unread chapters** keep a small dot on their sign. Chapters that are not open yet are not listed.
 - Every text has a standard and a simple version.
 
 ### Rules
@@ -387,7 +389,7 @@ A red hit takes 1 stack and a gold hit takes 3, instead of all of them.
 - **Unseen:** enemies other than bosses never notice the player until he attacks. The struck enemy and any within 300 px join the fight, and forget him after walking home. It also works in dungeons. Quest enemies that come in waves or attack someone else still attack.
 - **Falling Petal:** a normal, red or gold hit that would land during a Moon Draw charge is dodged by itself, without damage, a dash charge or losing the charge. At most 2 for every charge. It gives no moon, no Unbroken stack and no Flicker reset, and does not work against Zen's ultimate.
 
-Each one has its own Moon Scroll chapter: Zanshin opens with the first attack sensed, Unseen after Unbroken, Falling Petal with the first petal that falls. None is mentioned on Class Select.
+Each one has its own Moon Scroll chapter: all three open with the level 20 upgrade. None is mentioned on Class Select.
 
 ### Flicker: a mini ultimate, 1.7s
 The game clock stops throughout. Range, damage and the 14s cooldown stay the same.

@@ -1,4 +1,4 @@
-import { KATANA_SENSES } from '../../data/katana/senses.js';
+import { KATANA_EXTRAS } from '../../data/katana/extras.js';
 import { Petal } from '../../effects/katana/Petal.js';
 
 const DEGREES = Math.PI / 180;
@@ -9,7 +9,7 @@ export class PetalPair {
   }
 
   get settings() {
-    return KATANA_SENSES.petal.pair;
+    return KATANA_EXTRAS.petal.pair;
   }
 
   reset() {
@@ -60,7 +60,7 @@ export class PetalPair {
   }
 
   render(ctx) {
-    const { drift } = KATANA_SENSES.petal;
+    const { drift } = KATANA_EXTRAS.petal;
     for (const { open, x, y, angle, flip } of this.petals) {
       if (open <= 0) continue;
       const pop = 1 + 2.2 * (open - 1) ** 3 + 1.2 * (open - 1) ** 2;

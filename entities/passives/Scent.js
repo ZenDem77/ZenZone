@@ -8,12 +8,8 @@ export class Scent extends ClassPassive {
     this.clocks = new WeakMap();
   }
 
-  wounded(world) {
-    return world.enemies.filter((enemy) => enemy.alive && WoundSystem.isOpen(enemy));
-  }
-
   updateRealtime(realDt, world) {
-    for (const enemy of this.wounded(world)) {
+    for (const enemy of WoundSystem.among(world.enemies)) {
       const left = (this.clocks.get(enemy) ?? 0) - realDt;
       this.clocks.set(enemy, left > 0 ? left : this.settings.drip);
       if (left <= 0) ReaperArt.drip(enemy, world);
@@ -22,7 +18,7 @@ export class Scent extends ClassPassive {
 
   render(ctx, view, world) {
     const { reach, inset, size, ink, color, opacity } = this.settings.marks;
-    for (const enemy of this.wounded(world)) {
+    for (const enemy of WoundSystem.among(world.enemies)) {
       const inside = enemy.x > view.left && enemy.x < view.right && enemy.y > view.top && enemy.y < view.bottom;
       const gap = Math.hypot(enemy.x - this.player.x, enemy.y - this.player.y);
       if (inside || gap > reach) continue;

@@ -25,8 +25,8 @@ export default async (page) => {
       state.player.guardUntil = Infinity;
     };
     window.openBook = (id) => {
-      const book = window.game.currentState.characterScreen;
-      window.game.currentState.openCharacterScreen();
+      const book = window.game.currentState.journal;
+      window.game.currentState.openJournal();
       window.step(1);
       book.selectTab(book.tabs.findIndex((tab) => tab.definition.id === id));
       window.step(1.5);

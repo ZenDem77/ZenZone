@@ -423,7 +423,7 @@ export class DungeonState extends CombatState {
     this.sound('chestOpen', { at: point });
     this.effects.ring(point.x, point.y, ring.color, ring);
     this.drops.scatter(this.chestExp(), point, this.game.run.difficulty, DUNGEON_RULES.chestPieces);
-    this.drops.rollItems(this.room.type === 'boss' ? 'bossChest' : 'treasure', point);
+    this.drops.rollItems(this.room.type === 'boss' ? 'bossChest' : 'treasure', point, this.game.run);
     if (this.room.type === 'boss' && this.rank.crystal) this.drops.add(new ItemDrop(getItem(this.rank.crystal), point.x, point.y));
   }
 
@@ -546,7 +546,7 @@ export class DungeonState extends CombatState {
     this.game.run.quests.gateBeaten({ rank: gate.rank, story: gate.story, ...MapState.besideGate(gate) });
     this.game.run.gates.clear(gate.id);
     this.sound('portalEnter');
-    this.game.changeState('Map', { resume: true, player, at: MapState.besideGate(gate), message: gate.story ? null : DUNGEON_TEXT.gate.closed });
+    this.game.changeState('Map', { resume: true, player, at: MapState.besideGate(gate), message: gate.story ? null : gate.extra ? DUNGEON_TEXT.gate.keyClosed : DUNGEON_TEXT.gate.closed });
     this.game.saveRun();
   }
 

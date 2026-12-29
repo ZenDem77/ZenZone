@@ -77,7 +77,7 @@ export const TUTORIAL_LESSONS = [
         text: {
           katana: { standard: 'Hold left mouse to [[charge]]. A short moment is enough for a first try.', simple: 'Hold the left mouse button.' },
           scythe: { standard: 'Hold left mouse to [[charge]]. A short moment is enough for a first try.', simple: 'Hold the left mouse button.' },
-          standard: 'Hold left mouse. After {tapThreshold}s you start to [[charge]], and the bar under you fills over {chargeTime}s up to x{maxMultiplier} damage ([[multiplier]]).',
+          standard: 'Hold left mouse. After {tapThreshold}s you start to [[charge]], and the bar under you fills over {chargeTime}s up to {maxMultiplier%} damage ([[multiplier]]).',
           simple: 'Hold the left mouse button. Watch the bar fill up.',
         },
         keys: ['HOLD LMB'],
@@ -371,7 +371,7 @@ export const TUTORIAL_LESSONS = [
     number: 10,
     room: 'levels',
     title: { standard: 'Materials and leveling', simple: 'Getting stronger' },
-    summary: { standard: 'Pick up materials and level up in your book.', simple: 'Level up.' },
+    summary: { standard: 'Pick up materials and level up.', simple: 'Level up.' },
     steps: [
       {
         title: { standard: 'Defeat the targets', simple: 'Beat the targets' },
@@ -394,20 +394,20 @@ export const TUTORIAL_LESSONS = [
         hint: { standard: 'Walk toward the shiny drops.', simple: 'Walk to the drops.' },
       },
       {
-        title: { standard: 'Level up in the book', simple: 'Level up' },
+        title: { standard: 'Level up on the Level page', simple: 'Level up' },
         text: {
-          standard: 'Press {characterKey} to open your book. When you can afford a level it opens on the Level page, already set to the next [[target level]] with the materials it will spend. Press Level Up or Enter.',
+          standard: 'Press {characterKey} to open your character screen. When you can afford a level it opens on the Level page, already set to the next [[target level]] with the materials it will spend. Press Level Up or Enter.',
           simple: 'Press {characterKey}. Press Level Up.',
         },
         keys: ['C'],
         task: { type: 'levelUp' },
-        hint: { standard: 'If the button says In combat, close the book and wait {combatGrace}s.', simple: 'Wait if it says In combat.' },
+        hint: { standard: 'If the button says In combat, close the screen and wait {combatGrace}s.', simple: 'Wait if it says In combat.' },
       },
       {
         title: { standard: 'Choose how far to go', simple: 'Pick a level' },
         text: {
           standard: 'Raise the [[target level]] with +, Max or the mouse wheel, and the page picks the materials, largest first. Click a material to add one, right-click to remove one. Exp left over is kept as [[level progress]] for the next level.',
-          simple: 'Press + or Max to go higher. Extra exp is kept.', touch: { standard: 'Raise the [[target level]] with + or Max, and the page picks the materials, largest first. Tap a material to add one, and Take one back to remove it. Exp left over is kept as [[level progress]] for the next level.', simple: 'Press + or Max to go higher. Extra exp is kept.' },
+          simple: 'Press + or Max to go higher. Extra exp is kept.', touch: { standard: 'Raise the [[target level]] with + or Max, and the page picks the materials, largest first. Tap a material to add one, and Take back to remove it. Exp left over is kept as [[level progress]] for the next level.', simple: 'Press + or Max to go higher. Extra exp is kept.' },
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -415,7 +415,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Your six stats', simple: 'Your stats' },
         text: {
-          standard: 'Your stats are [[max HP]], [[damage]], [[attack speed]], [[penetration]], [[defense]] and [[movement speed]]. They grow on their own each [[level]]. The Stats ribbon shows where each number comes from.',
+          standard: 'Your stats are [[max HP]], [[damage]], [[attack speed]], [[penetration]], [[defense]] and [[movement speed]]. They grow on their own each [[level]]. On the Stats page, click one to see where its number comes from.',
           simple: 'You have six stats. They grow each level. Click a violet word, like [[damage]].',
         },
         keys: [],
@@ -425,7 +425,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Class upgrades', simple: 'A stronger class' },
         text: {
           standard: '{bossName} drops one [[Hexa Crystal]] on each difficulty. Spend one on the Class page at level {firstUpgradeLevel} to pick a path and gain a [[passive]], and another at level {secondUpgradeLevel} to unlock a [[class skill]] on {skillKey}.',
-          simple: 'Beat {bossName} to get a [[Hexa Crystal]]. Use it in your book to upgrade your class.',
+          simple: 'Beat {bossName} to get a [[Hexa Crystal]]. Use it on the Class page to upgrade your class.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -434,7 +434,7 @@ export const TUTORIAL_LESSONS = [
         title: { standard: 'Minor upgrades', simple: 'Small upgrades' },
         text: {
           standard: 'From {challengerName} on, Legends sometimes drop a [[Penta Crystal]]. Spend one on the Class page to learn the next [[minor upgrade]], which improves your [[passive]], [[heavy attack]] or [[class skill]].',
-          simple: 'From {challengerName} on, Legends can drop a [[Penta Crystal]]. Use it in your book for a small boost.',
+          simple: 'From {challengerName} on, Legends can drop a [[Penta Crystal]]. Use it on the Class page for a small boost.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -599,10 +599,10 @@ export const TUTORIAL_LESSONS = [
     summary: { standard: 'Dungeons, towns and new pages.', simple: 'New things to find.' },
     steps: [
       {
-        title: { standard: 'Your book grows', simple: 'Your book grows' },
+        title: { standard: 'Character and Journal', simple: 'Two screens' },
         text: {
-          standard: 'Your book starts with Stats, Level, Skills and Inventory. More pages appear when you can use them: Class, [[Titles|title]], Companion, [[Quests|quest]] and Memories.',
-          simple: 'New pages appear in your book when you need them.',
+          standard: 'Press {characterKey} for your character: Stats, Level, Skills, and later Class. Press {journalKey} for your Journal, which starts with your [[inventory]]. More of its pages appear when you can use them: [[Quests|quest]], Companion, [[Titles|title]] and Memories.',
+          simple: '{characterKey}: you and your skills. {journalKey}: your Journal, with your bag. New pages appear when you need them.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -610,7 +610,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Titles', simple: 'Titles' },
         text: {
-          standard: 'Special deeds earn [[titles|title]] on every difficulty. Wear up to 3 at once on the Titles page to use their effects.',
+          standard: 'Special deeds earn [[titles|title]] on every difficulty. Wear up to 3 at once on the Titles page of your Journal to use their effects.',
           simple: 'Do special things to get titles. Wear them to get stronger.',
         },
         keys: [],
@@ -619,7 +619,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Companion', simple: 'A friend' },
         text: {
-          standard: 'You do not have to walk alone. A companion never fights, but she helps in small ways, and your [[bond]] with her only grows. [[Keepsakes|keepsake]] from dungeon bosses sit on her page.',
+          standard: 'You do not have to walk alone. A companion never fights, but she helps in small ways, and your [[bond]] with her only grows. [[Keepsakes|keepsake]] from dungeon bosses sit on her page of your Journal.',
           simple: 'You can find a friend. She helps you, and she likes gifts.',
         },
         keys: [],
@@ -637,7 +637,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Towns and quests', simple: 'Towns' },
         text: {
-          standard: 'On {apexName} there are a kingdom and villages. Press {talkKey} to talk. A gold ! offers a [[quest]] and a green ? pays you. The Quests page holds up to {maxQuests}.',
+          standard: 'On {apexName} there are a kingdom and villages. Press {talkKey} to talk. A gold ! offers a [[quest]] and a green ? pays you. The Quests page of your Journal holds up to {maxQuests}.',
           simple: 'In {apexName} there are towns. A gold ! means someone needs help.',
         },
         keys: [],
@@ -646,8 +646,8 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Memories', simple: 'Memories' },
         text: {
-          standard: 'On {apexName} you can uncover an old story. What you find is kept on the Memories page, where you can watch it again.',
-          simple: 'You find old memories. Watch them again in your book.',
+          standard: 'On {apexName} you can uncover an old story. What you find is kept on the Memories page of your Journal, where you can watch it again.',
+          simple: 'You find old memories. Watch them again in your Journal.',
         },
         keys: [],
         hint: { standard: 'Press Next when you are ready.', simple: 'Press Next.' },
@@ -692,7 +692,7 @@ export const TUTORIAL_HEAVY = {
   ranged: { effect: 'A huge arrow flies to your cursor and can [[pierce]].', effectSimple: 'You shoot a huge arrow.' },
   katana: { effect: 'You draw your blade in one wide cut.', effectSimple: 'You cut everything in front of you.' },
   scythe: { effect: 'You swing your scythe with all your weight.', effectSimple: 'You swing very hard.' },
-  mage: { effect: 'A burst goes off at your cursor. Every bolt that hit left a [[mark]], and each mark adds x{perMark} damage.', effectSimple: 'You make a blast. Enemies you shot first take much more.' },
+  mage: { effect: 'A burst goes off at your cursor. Every bolt that hit left a [[mark]], and each mark adds {perMark%} damage.', effectSimple: 'You make a blast. Enemies you shot first take much more.' },
   summon: { effect: 'A wolf leaps to your cursor, hits every enemy there, then fights beside you for up to {callLife}s ([[beast]]).', effectSimple: 'A wolf jumps to your cursor and helps you fight.' },
 };
 

@@ -1,4 +1,5 @@
 import { ACTIVITIES, CAMP_RULES, CAMP_TYPES } from '../data/camps.js';
+import { BAIT } from '../data/usableItems.js';
 import { EnemyActivity } from '../ai/EnemyActivity.js';
 
 const CALM = ['idle', 'returning'];
@@ -19,6 +20,10 @@ export class CampSystem {
 
   static members(camp, enemies) {
     return enemies.filter((enemy) => enemy.alive && enemy.camp === camp.id);
+  }
+
+  static isOut(enemy, camp) {
+    return enemy.strayed && Math.hypot(enemy.x - camp.x, enemy.y - camp.y) > BAIT.campAlarm;
   }
 
   spawn(camp, spawner) {
@@ -79,7 +84,7 @@ export class CampSystem {
       return;
     }
     if (members.some((enemy) => enemy.state === 'windup')) camp.noticed = true;
-    const awake = members.find((enemy) => !CALM.includes(enemy.state));
+    const awake = members.find((enemy) => !CALM.includes(enemy.state) && !CampSystem.isOut(enemy, camp));
     if (!awake) {
       camp.alarm = null;
       return;

@@ -117,7 +117,11 @@ export class MoodRenderer {
     }
   }
 
-  static talk(ctx, activity) {
+  static hungry(ctx, activity) {
+    MoodRenderer.talk(ctx, activity, 'meat');
+  }
+
+  static talk(ctx, activity, picture = null) {
     if (!activity.speaking) return;
     const { bubble } = MoodRenderer.settings;
     const since = activity.age - activity.spokeAt;
@@ -142,7 +146,7 @@ export class MoodRenderer {
     ctx.lineTo(16, -8);
     ctx.fill();
     ctx.translate(16, -21);
-    MoodRenderer.picture(ctx, TALK_PICTURES[Math.floor(activity.spokeAt * 7) % TALK_PICTURES.length]);
+    MoodRenderer.picture(ctx, picture ?? TALK_PICTURES[Math.floor(activity.spokeAt * 7) % TALK_PICTURES.length]);
   }
 
   static picture(ctx, name) {

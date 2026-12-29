@@ -4,7 +4,7 @@ const CALM = ['idle', 'returning'];
 
 export class DamageSystem {
   static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1, leaves = 0 }) {
-    const sneaks = flat === null && target.isAsleep === true && attacker !== null && attacker === world?.player;
+    const sneaks = flat === null && target.isOffGuard === true && attacker !== null && attacker === world?.player;
     const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier * (attacker.title?.sneakScale() ?? 1) : multiplier;
     const bonus = (attacker?.passive?.damageDealt(target) ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1) * (attacker?.title?.damageDealt(target) ?? 1);
     const full = flat ?? DamageSystem.calculate(attacker, target, attackType, boost * bonus);

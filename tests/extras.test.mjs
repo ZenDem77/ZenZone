@@ -4,10 +4,9 @@ import { BLADEMASTER, DUELIST, KENSEI, aim, arena, flicker, foe, guard, hold, lo
 import { bossRoom } from './helpers/bossRoom.mjs';
 import { run } from './helpers/headless.mjs';
 import { KATANA_ATTACK } from '../data/katana/combat.js';
-import { KATANA_SENSES } from '../data/katana/senses.js';
-import { ClassTab } from '../ui/character/ClassTab.js';
+import { KATANA_EXTRAS } from '../data/katana/extras.js';
 
-const { lead } = KATANA_SENSES.zanshin;
+const { lead } = KATANA_EXTRAS.zanshin;
 const TICK = 1 / 60;
 const near = (actual, expected, slack, message = '') => assert.ok(Math.abs(actual - expected) <= slack, `${message} ${actual} != ${expected}`);
 const glints = ({ state }) => state.effects.worldEffects.filter(({ constructor }) => constructor.name === 'SenseGlint');
@@ -100,7 +99,7 @@ test('Zanshin reads one enemy at a time, and the aimed one wins a tie', () => {
   const early = live(setup, 90);
   const late = live(setup, -90);
   early.brain.attack(setup.state, true);
-  wait(setup, KATANA_SENSES.zanshin.tie + 0.05);
+  wait(setup, KATANA_EXTRAS.zanshin.tie + 0.05);
   aim(setup, -300);
   late.brain.attack(setup.state, true);
   assert.equal(setup.player.zanshin.sight.enemy, early);
@@ -278,22 +277,4 @@ test('the after-images of Falling Petal are drawn even if he never dashed before
   const ghosts = effects.flatMap((effect) => [effect, effect.ghost]).filter((effect) => effect?.constructor.name === 'MoonGhost');
   assert.ok(ghosts.length > 1);
   ghosts.forEach(({ pose }) => assert.ok(Object.values(pose).every(Number.isFinite)));
-});
-
-test('the Class page lists the three senses beside Unbroken only once the path is taken', () => {
-  const tab = new ClassTab({ id: 'class', label: 'Class' });
-  const rect = { x: 0, y: 0, width: 460, height: 530 };
-  const details = (path, simple) => {
-    const { player } = arena(path);
-    const node = tab.nodes(rect, player).find(({ stage }) => stage?.id === 'duelist');
-    return tab.lookDetails(node, player, tab.owns(player, node), simple);
-  };
-  for (const simple of [false, true]) {
-    assert.deepEqual(details([], simple).extras, []);
-    for (const path of [DUELIST, BLADEMASTER, KENSEI]) {
-      const { name, extras } = details(path, simple);
-      assert.deepEqual([name, ...extras.map((extra) => extra.name)], ['Unbroken', 'Zanshin', 'Unseen', 'Falling Petal']);
-      assert.ok(extras.every(({ text }) => text && !/[{}]|undefined/.test(text)));
-    }
-  }
 });

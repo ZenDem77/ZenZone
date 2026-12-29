@@ -2,6 +2,7 @@ import { COMBO_STRIP, KATANA_COMBO } from '../../data/katana/comboPage.js';
 import { KATANA_GLYPHS } from '../../data/katana/glyphs.js';
 import { KatanaNotes } from '../../scroll/KatanaNotes.js';
 import { TouchMode } from '../../systems/TouchMode.js';
+import { WholeNumber } from '../../systems/WholeNumber.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { TextFit } from '../TextFit.js';
 import { ComboPage } from './ComboPage.js';
@@ -11,10 +12,10 @@ export class ComboStrip {
     return act === 'draw' ? COMBO_STRIP.size * 0.72 : COMBO_STRIP.size;
   }
 
-  static render(ctx, { left, width, sheet }, { player, stage, simple, colors, family }) {
-    const { top, size, total, waiting, label } = COMBO_STRIP;
+  static render(ctx, { left, width, top }, { player, stage, simple, colors, family }) {
+    const { size, total, waiting, label } = COMBO_STRIP;
     const { keys, labels } = KATANA_COMBO;
-    const y = sheet.y + top;
+    const y = top;
     const step = (width - total.room) / keys.length;
     const { pressed } = stage;
     ctx.save();
@@ -38,7 +39,7 @@ export class ComboStrip {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.font = TextFit.font(total.size, { bold: true, family });
-    ctx.fillText(`x${Number(KatanaNotes.comboTotal(player).toFixed(2))}`, left + width, y + size / 2);
+    ctx.fillText(WholeNumber.percent(KatanaNotes.comboTotal(player)), left + width, y + size / 2);
     ctx.restore();
   }
 

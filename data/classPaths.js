@@ -71,7 +71,7 @@ export const CLASS_PATHS = {
         { level: 30, after: 1, target: 'passive', name: 'Long Vow', text: { standard: 'Empowered swing window {windowFrom}s → {window}s', simple: 'More time for your big swing' }, changes: { window: 5 } },
         { level: 40, after: 1, target: 'heavy', name: 'Drilled Charge', text: { standard: 'Heavy cooldown {cooldownFrom}s → {cooldown}s', simple: 'Heavy attack is ready sooner' }, changes: { cooldown: 4 } },
         { level: 60, after: 2, target: 'skill', name: 'Thick Ward', text: { standard: 'Aegis shield {shieldShareFromPct}% → {shieldSharePct}% HP', simple: 'Your shield is stronger' }, changes: { shieldShare: 0.25 } },
-        { level: 70, after: 2, target: 'skill', name: 'Radiant Burst', text: { standard: 'Aegis burst x{burstMultiplierFrom} → x{burstMultiplier}', simple: 'Your shield bursts harder' }, changes: { burstMultiplier: 2 } },
+        { level: 70, after: 2, target: 'skill', name: 'Radiant Burst', text: { standard: 'Aegis burst {burstMultiplierFrom%} → {burstMultiplier%}', simple: 'Your shield bursts harder' }, changes: { burstMultiplier: 2 } },
       ],
       name: 'Knight',
       focus: {
@@ -85,8 +85,9 @@ export const CLASS_PATHS = {
       passive: {
         type: Oathguard,
         name: 'Oathguard',
+        label: 'Guard and counter',
         text: {
-          standard: 'Always take {damageTakenLess}% less damage. After a parry or perfect dodge, your next swing within {window}s deals x{swingMultiplier} damage.',
+          standard: 'Always take {damageTakenLess}% less damage. After a parry or perfect dodge, your next swing within {window}s deals {swingMultiplier%} damage.',
           simple: 'You take less damage. Parry or dodge, then swing for a big hit.',
         },
         damageTaken: 0.9,
@@ -106,7 +107,7 @@ export const CLASS_PATHS = {
           name: 'Aegis',
           kind: 'Defense, offense',
           text: {
-            standard: 'A shield absorbs {shield}% of your max HP for {duration}s. When it breaks or ends, it bursts for x{burstMultiplier} damage around you.',
+            standard: 'A shield absorbs {shield}% of your max HP for {duration}s. When it breaks or ends, it bursts for {burstMultiplier%} damage around you.',
             simple: 'A shield protects you. Then it bursts and hurts enemies.',
           },
           cooldown: 20,
@@ -155,6 +156,7 @@ export const CLASS_PATHS = {
       passive: {
         type: Bloodrage,
         name: 'Bloodrage',
+        label: 'Rage',
         text: {
           standard: 'Deal more damage as your HP drops, up to {maxBonusPct}% more at {fullAtPct}% HP or lower.',
           simple: 'The more hurt you are, the harder you hit.',
@@ -174,7 +176,7 @@ export const CLASS_PATHS = {
           name: 'Earthsplitter',
           kind: 'Offense, control',
           text: {
-            standard: 'Split the ground {length}px ahead. Everyone on the crack takes x{multiplier} damage and is stunned for {stun}s.',
+            standard: 'Split the ground {length}px ahead. Everyone on the crack takes {multiplier%} damage and is stunned for {stun}s.',
             simple: 'Crack the ground. It hurts and stuns enemies.',
           },
           cooldown: 14,
@@ -228,6 +230,7 @@ export const CLASS_PATHS = {
       passive: {
         type: LongShot,
         name: 'Long Shot',
+        label: 'Long range',
         text: {
           standard: 'Arrows deal {bonusPct}% more damage to enemies more than {distance}px from where you fired.',
           simple: 'Hit enemies from far away to hurt them more.',
@@ -246,7 +249,7 @@ export const CLASS_PATHS = {
           name: 'Starfall',
           kind: 'Offense, control',
           text: {
-            standard: 'Rain arrows on your target for {duration}s, dealing x{totalMultiplier} damage in total and slowing enemies inside by {slowPct}%.',
+            standard: 'Rain arrows on your target for {duration}s, dealing {totalMultiplier%} damage in total and slowing enemies inside by {slowPct}%.',
             simple: 'Arrows rain on one spot. Enemies inside get slow.',
           },
           cooldown: 16,
@@ -295,6 +298,7 @@ export const CLASS_PATHS = {
       passive: {
         type: ZephyrDraw,
         name: 'Zephyr Draw',
+        label: 'Rapid fire',
         text: {
           standard: 'The wind draws your bow for you. You fire every {attackSpeed}s instead of every {baseAttackSpeed}s.',
           simple: 'You shoot much faster.',

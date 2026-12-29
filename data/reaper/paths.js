@@ -2,7 +2,7 @@ import { Hysterics } from '../../entities/passives/Hysterics.js';
 import { Bloodletting } from '../../entities/skills/Bloodletting.js';
 import { REAPER_FINAL } from './final.js';
 import { REAPER_GLYPHS } from './glyphs.js';
-import { FIRST_SENSES, SECOND_SENSES } from './senses.js';
+import { REAPER_EXTRAS } from './extras.js';
 
 const SKILL = {
   type: Bloodletting,
@@ -31,17 +31,14 @@ export const REAPER_PATHS = [
       { level: 30, after: 1, target: 'passive', name: 'Louder', text: { standard: 'Hysterics +{shareFromPct}% → +{sharePct}% each', simple: 'Hysterics makes you faster' }, changes: { share: 0.05 } },
       { level: 40, after: 1, target: 'heavy', name: 'Deeper', text: { standard: 'Full Drink {hitsFrom} → {hits} hits', simple: 'Your biggest heavy attack hits more often' }, changes: { hits: 11, maxMultiplier: 3.85 } },
       { level: 60, after: 2, target: 'skill', name: 'It Won’t Close', text: { standard: 'Wounds last {lastsFrom}s → {lasts}s', simple: 'Wounds last longer' }, changes: { lasts: 16 } },
-      { level: 70, after: 2, target: 'skill', name: 'Seconds', text: { standard: 'The last heavy cut x{lastCutFrom} → x{lastCut}', simple: 'The last heavy cut hits harder' }, changes: { lastCut: 1.2 } },
+      { level: 70, after: 2, target: 'skill', name: 'Seconds', text: { standard: 'The last heavy cut {lastCutFrom%} → {lastCut%}', simple: 'The last heavy cut hits harder' }, changes: { lastCut: 1.2 } },
     ],
     name: 'Laughing Reaper',
-    focus: {
-      role: { standard: 'Scythe', simple: 'Scythe' },
-      text: { standard: 'One path, with no other to switch to.', simple: 'There is only one path. You cannot switch.' },
-    },
     glyph: REAPER_GLYPHS.laughing,
     passive: {
       type: Hysterics,
       name: 'Hysterics',
+      label: 'Frenzy',
       text: {
         standard: 'Each finished combo makes you attack {sharePct}% faster, up to {most} times. Dropping a combo ends it.',
         simple: 'Finish combos to attack faster. Dropping one ends it.',
@@ -51,14 +48,25 @@ export const REAPER_PATHS = [
       lasts: 12,
     },
     skill: SKILL,
-    senses: FIRST_SENSES,
     next: {
       id: 'psycho',
       name: 'Crimson Psycho',
       glyph: REAPER_GLYPHS.psycho,
       skill: SKILL,
-      heavy: { burst: 0.9, encore: 3 },
-      senses: SECOND_SENSES,
+      heavy: {
+        name: 'Encore',
+        text: {
+          standard: 'A full Drink ends in a burst for {burst%} on everyone near. If you finished a combo before it, press E three times within {encore}s: Butchery without the clicks.',
+          simple: 'Your biggest heavy attack ends with an explosion. Do a combo first, and then just press E three times.',
+          touch: {
+            standard: 'A full Drink ends in a burst for {burst%} on everyone near. If you finished a combo before it, press the skill button three times within {encore}s: Butchery without the taps.',
+            simple: 'Your biggest heavy attack ends with an explosion. Do a combo first, and then just press the skill button three times.',
+          },
+        },
+        burst: 0.9,
+        encore: 3,
+      },
+      extras: REAPER_EXTRAS,
     },
   },
 ];
