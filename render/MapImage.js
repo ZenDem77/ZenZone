@@ -1,3 +1,4 @@
+import { MOONGLASS_VIEW } from '../data/arena.js';
 import { CONFIG } from '../data/config.js';
 import { SETTLEMENT_STYLES } from '../data/settlements.js';
 import { PictureShelf } from './PictureShelf.js';
@@ -85,6 +86,7 @@ export class MapImage {
       map.landscape.settlements.forEach((settlement) => terrain.paintPavement(ctx, settlement));
     }
     terrain.paintWater(ctx, map.ponds);
+    if (map.landscape?.moonglass) this.paintMoonglass(ctx, map.landscape.moonglass);
     map.ponds.forEach((pond) => pond.crossings?.forEach((crossing) => this.paintCrossing(ctx, crossing)));
     map.obstacles.filter((rock) => !rock.kind || rock.kind === 'falls').forEach((rock) => this.paintRock(ctx, rock));
     map.landscape?.props.forEach((prop) => this.paintProp(ctx, prop));
@@ -94,6 +96,16 @@ export class MapImage {
     ctx.beginPath();
     ctx.roundRect(0, 0, map.width, map.height, this.settings.corner);
     ctx.stroke();
+  }
+
+  paintMoonglass(ctx, { x, y, pool }) {
+    const { rim, deep, moon } = MOONGLASS_VIEW.colors;
+    [[rim, 1.22], [deep, 1], [moon, 0.42]].forEach(([color, share]) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, pool * share, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   paintRim(ctx, random) {

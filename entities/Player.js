@@ -41,6 +41,7 @@ export class Player {
     this.totem = null;
     this.title = null;
     this.sheltered = false;
+    this.levelMatch = null;
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;

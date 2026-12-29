@@ -1,6 +1,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
+import { apexVisit } from './helpers/moonglass.mjs';
 import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
 import { TOUCH } from '../data/touch.js';
@@ -301,4 +302,20 @@ test('a touch the browser takes away is let go without trying to stop it', () =>
   const { x } = player;
   run(game, 0.2);
   assert.equal(player.x, x);
+});
+
+test('the hand button looks into the Moonglass, and only stands there at the pool', () => {
+  const { game, state, player, place } = apexVisit();
+  TouchMode.on = true;
+  run(game, 0.05);
+  assert.equal(Boolean(state.touchAction), false);
+  Object.assign(player, place.edge);
+  run(game, 0.05);
+  assert.equal(Boolean(state.touchAction), true);
+  const hand = state.touchButtons().find(({ slot }) => slot === 'action');
+  game.input.touch.start(1, { x: hand.x, y: hand.y });
+  run(game, 0.05);
+  game.input.touch.end(1);
+  run(game, 0.05);
+  assert.equal(state.bossListOpen, true);
 });

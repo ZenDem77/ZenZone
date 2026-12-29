@@ -35,7 +35,8 @@ test('the big maps fill up fully, the same every run, with open start and entran
     const area = areaFor(difficulty);
     const { map, enemies, entrance, pathfinding } = onDifficulty(difficulty).currentState;
     const { landscape } = map;
-    assert.equal(map.obstacles.filter((rock) => !rock.kind).length, area.terrain.count);
+    const cleared = area.landscape.moonglass ? 2 : 0;
+    assert.equal(map.obstacles.filter((rock) => !rock.kind).length, area.terrain.count - cleared);
     assert.equal(landscape.trees.length, area.landscape.trees.count);
     assert.equal(map.ponds.length, area.pondCount + landscape.lakes.length + landscape.rivers.length);
     assert.deepEqual(TerrainLayout.obstacles(area, new Landscape(area)), map.obstacles);

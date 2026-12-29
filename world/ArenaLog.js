@@ -1,0 +1,48 @@
+const STARS = 3;
+const amount = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
+
+export class ArenaLog {
+  constructor(data = null) {
+    this.seen = data?.seen === true;
+    this.visited = data?.visited === true;
+    const { bosses } = data ?? {};
+    const entries = bosses && typeof bosses === 'object' && !Array.isArray(bosses) ? Object.entries(bosses) : [];
+    this.bosses = new Map(entries.map(([id, record]) => [id, ArenaLog.clean(record)]));
+  }
+
+  static clean(record) {
+    const stars = Array.isArray(record?.stars) ? record.stars : [];
+    return {
+      stars: Array.from({ length: STARS }, (_, index) => stars[index] === true),
+      time: amount(record?.time) || null,
+      stun: amount(record?.stun),
+      rewarded: record?.rewarded === true,
+    };
+  }
+
+  record(id) {
+    return this.bosses.get(id) ?? ArenaLog.clean(null);
+  }
+
+  change(id, values) {
+    this.bosses.set(id, { ...this.record(id), ...values });
+  }
+
+  noteWin(id, { time, stars }) {
+    const before = this.record(id);
+    const bestTime = before.time === null || time < before.time;
+    const newStars = stars.flatMap((earned, index) => (earned && !before.stars[index] ? [index] : []));
+    this.change(id, { time: bestTime ? time : before.time, stars: before.stars.map((had, index) => had || stars[index] === true) });
+    return { newStars, bestTime };
+  }
+
+  noteStun(id, damage) {
+    if (!(damage > this.record(id).stun)) return false;
+    this.change(id, { stun: damage });
+    return true;
+  }
+
+  serialize() {
+    return { seen: this.seen, visited: this.visited, bosses: Object.fromEntries([...this.bosses].map(([id, record]) => [id, { ...record, stars: [...record.stars] }])) };
+  }
+}

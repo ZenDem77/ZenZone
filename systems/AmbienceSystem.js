@@ -1,3 +1,4 @@
+import { MOONGLASS_VIEW } from '../data/arena.js';
 import { CONFIG } from '../data/config.js';
 import { AMBIENCE } from '../data/sounds.js';
 
@@ -75,6 +76,7 @@ export class AmbienceSystem {
     state.enemies.filter((enemy) => enemy.alive && enemy.soundBeds).forEach((source) => {
       source.soundBeds.forEach((name) => this.addEmitter(wanted, name, this.nearest([source], player), dungeonBoss.range, dungeonBoss.floor));
     });
+    if (state.moonglass) this.addEmitter(wanted, 'moonglassHum', this.nearest([state.moonglass.place], player), MOONGLASS_VIEW.hum);
     this.addEmitter(wanted, 'zenPresence', this.nearest(tier('boss'), player), boss.range, boss.floor);
   }
 

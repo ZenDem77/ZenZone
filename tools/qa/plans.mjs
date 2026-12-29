@@ -1,5 +1,6 @@
 import { newRun, storage } from '../../tests/helpers/headless.mjs';
 import { CLASSES } from '../../data/classes.js';
+import { ARENA_BOSSES } from '../../data/arenaBosses/index.js';
 import { CONFIG } from '../../data/config.js';
 import { ENEMY_TIERS } from '../../data/enemies.js';
 import { DUNGEON_RANKS, DUNGEON_THEMES } from '../../data/dungeons.js';
@@ -51,7 +52,7 @@ const reload = (game) => {
   if (!game.continueRun(1)) return 'a fresh save does not load';
   game.saveRun();
   const after = comparable(storage.get(KEY));
-  for (const key of ['classId', 'classPath', 'minorRank', 'level', 'levelProgress', 'inventory', 'difficulty', 'bossesDefeated', 'quests', 'titles', 'companion', 'story', 'keepsakes', 'waystone', 'discoveries', 'crystalsClaimed']) {
+  for (const key of ['classId', 'classPath', 'minorRank', 'level', 'levelProgress', 'inventory', 'difficulty', 'bossesDefeated', 'quests', 'titles', 'companion', 'story', 'keepsakes', 'waystone', 'discoveries', 'crystalsClaimed', 'arena']) {
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) return `reload changes ${key}: ${JSON.stringify(before[key])?.slice(0, 160)} to ${JSON.stringify(after[key])?.slice(0, 160)}`;
   }
   return null;
@@ -137,6 +138,22 @@ const mutate = (random, value, depth = 0) => {
   return pick(random, odd);
 };
 
+const belongings = ({ run }) => JSON.stringify([run.player.levelProgress, run.player.level, run.player.inventory, run.player.totem.held, run.titles, run.quests]);
+
+const arenaProblem = (game, kept) => {
+  const { currentState: state, currentStateName } = game;
+  const { player } = state;
+  if (!player) return null;
+  if (currentStateName !== 'Arena') return player.levelMatch !== null || player.totem?.off || player.title?.off ? 'the arena rules stay on outside' : null;
+  if (player.levelMatch !== state.entry.level) return 'the level is not matched';
+  if (state.enemies.length > 1) return `${state.enemies.length} enemies in the arena`;
+  if (state.drops.drops.length) return 'something dropped in the arena';
+  if (state.map.reach(player) > state.map.floor) return 'the player left the floor';
+  if (state.result && !state.paused) return 'the world moves behind the result';
+  if (state.result?.won && state.foe.alive) return 'won against a living boss';
+  return kept && kept !== belongings(game) ? `the arena changed ${kept.slice(0, 200)} to ${belongings(game).slice(0, 200)}` : null;
+};
+
 export const PLANS = {
   map: (seed) => {
     const setup = begin(seed);
@@ -178,6 +195,40 @@ export const PLANS = {
       if (i % 400 === 399 && game.currentStateName === 'Dungeon' && !state.boss) state.enemies.forEach((enemy) => { enemy.hp = 0; });
       if (i % 400 === 200 && game.currentStateName === 'Dungeon' && state.doorsOpen && !state.paused && !state.cinematic && state.doors.length) Object.assign(state.player, { x: state.doors[0].x, y: state.doors[0].y });
       return null;
+    } }) };
+  },
+  arena: (seed) => {
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    game.run.difficulty = 3;
+    Object.assign(player, { levelCap: 100, level: 1 + Math.floor(random() * 100) });
+    player.hp = player.maxHp;
+    game.run.arena.seen = true;
+    game.changeState('Map', { resume: true, rescale: true, player });
+    setup.about += ` arena lv${player.level}`;
+    let kept = null;
+    return { setup, go: () => play(setup, { ticks: 4200, immortal: 0.4, bot: { menus: 0.002 }, each: (i) => {
+      const state = game.currentState;
+      if (game.currentStateName === 'Map' && i % 200 === 0 && state.moonglass && state.player.alive && !state.cinematic && !state.paused && !state.dying) {
+        Object.assign(state.player, state.moonglass.place.edge);
+        state.moonglass.standHere(state.player);
+        if (random() < 0.5) state.openBossList();
+        else state.enterArena(pick(random, ARENA_BOSSES));
+      }
+      if (game.currentStateName !== 'Arena') {
+        kept = null;
+        return arenaProblem(game);
+      }
+      kept ??= belongings(game);
+      if (random() < 0.002 && !state.cinematic && !state.paused) state.foe.hp = 1;
+      if (random() < 0.0015 && !state.cinematic && !state.paused) state.player.hp = 1;
+      if (state.result && random() < 0.05) {
+        const next = random();
+        if (next < 0.5) state.again();
+        else state.leave({ list: next < 0.75 });
+        return null;
+      }
+      return arenaProblem(game, kept);
     } }) };
   },
   kiyo: (seed) => {

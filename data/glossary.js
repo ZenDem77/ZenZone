@@ -462,6 +462,14 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
+    id: 'moonglass',
+    term: { standard: 'Moonglass', simple: 'Moonglass' },
+    definition: {
+      standard: 'A still pool in the far northeast of {apexName}. Look in from its edge to choose a boss and fight it as often as you like, purely for fun. Bosses drop nothing there, a fall costs nothing, and you come back as you went in. Players above a boss\'s [[level]] fight it as if they had the same level. Each boss has 3 stars to earn.',
+      simple: 'A pool in {apexName}. Choose a boss and fight for fun. You lose nothing.',
+    },
+  },
+  {
     id: 'usable item',
     term: { standard: 'Usable item', simple: 'Usable item' },
     definition: {

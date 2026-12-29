@@ -13,7 +13,10 @@ export class TerrainLayout {
       const rect = { x: random.int(0, area.width - width), y: random.int(0, area.height - height), width, height };
       if (TerrainLayout.fits(rect, placed, area) && TerrainLayout.isClear(rect, landscape)) placed.push(rect);
     }
-    return landscape ? [...placed, ...landscape.solids] : placed;
+    if (!landscape) return placed;
+    const { moonglass } = landscape;
+    const kept = moonglass ? placed.filter((rect) => TerrainLayout.distance(rect, moonglass) >= moonglass.clear) : placed;
+    return [...kept, ...landscape.solids];
   }
 
   static fits(rect, placed, area) {

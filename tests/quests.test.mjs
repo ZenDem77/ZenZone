@@ -16,6 +16,7 @@ const onApex = (seed = 1) => {
   const game = newRun('melee', seed);
   game.run.difficulty = 3;
   game.run.player.level = 60;
+  game.run.kiyo.seen = true;
   game.changeState('Map', { resume: true, rescale: true, player: game.run.player });
   const state = game.currentState;
   state.enemies = [];

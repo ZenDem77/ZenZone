@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 import { TOUCH_TEXT } from '../data/touch.js';
 import { getClass } from '../data/classes.js';
+import { ARENA_TEXT } from '../data/arenaText.js';
 import { MENU_TEXT, PAUSE_TEXT } from '../data/menuText.js';
 import { ClassLook } from '../render/ClassLook.js';
 import { TouchMode } from '../systems/TouchMode.js';
@@ -16,6 +17,16 @@ import { SettingsPanel } from './settings/SettingsPanel.js';
 export class PauseMenu {
   constructor(game) {
     this.settingsPanel = new SettingsPanel(game);
+    this.withLeave = false;
+    this.build();
+  }
+
+  get leavable() {
+    return this.withLeave;
+  }
+
+  set leavable(value) {
+    this.withLeave = value;
     this.build();
   }
 
@@ -37,7 +48,8 @@ export class PauseMenu {
     this.resumeButton = createButton('Resume', 0, 'uiClose');
     this.settingsButton = createButton('Settings', 1, 'uiOpen');
     this.tutorialButton = createButton('Tutorial', 2, 'uiOpen');
-    this.saveButton = createButton('Save & Exit', 3, null);
+    this.leaveButton = createButton('Leave', 3, 'uiClose');
+    this.saveButton = createButton('Save & Exit', this.leavable ? 4 : 3, null);
   }
 
   open() {
@@ -50,11 +62,14 @@ export class PauseMenu {
   }
 
   get settings() {
-    return TouchMode.fit(CONFIG.menus.pause);
+    const settings = TouchMode.fit(CONFIG.menus.pause);
+    if (!this.leavable) return settings;
+    const { panel, button, unsaved } = settings.leavable;
+    return { ...settings, panel: { ...settings.panel, ...panel }, button: { ...settings.button, ...button }, unsaved: { ...settings.unsaved, ...unsaved } };
   }
 
   get buttons() {
-    return [this.resumeButton, this.settingsButton, this.tutorialButton, this.saveButton];
+    return [this.resumeButton, this.settingsButton, this.tutorialButton, ...(this.leavable ? [this.leaveButton] : []), this.saveButton];
   }
 
   isHovering(mouse) {
@@ -67,6 +82,7 @@ export class PauseMenu {
     if (this.settingsButton.isClicked(input)) this.settingsPanel.open();
     if (this.resumeButton.isClicked(input)) return 'resume';
     if (this.tutorialButton.isClicked(input)) return 'tutorial';
+    if (this.leavable && this.leaveButton.isClicked(input)) return 'leave';
     if (this.saveButton.isClicked(input)) return 'save';
     return null;
   }
@@ -97,6 +113,7 @@ export class PauseMenu {
     this.resumeButton.label = pick(PAUSE_TEXT.resume);
     this.settingsButton.label = pick(MENU_TEXT.settings);
     this.tutorialButton.label = pick(MENU_TEXT.tutorial);
+    this.leaveButton.label = pick(ARENA_TEXT.leaveWater);
     this.saveButton.label = pick(leavesUnsaved ? PAUSE_TEXT.leave : PAUSE_TEXT.saveExit);
     this.buttons.forEach((button) => button.render(ctx, mouse));
     if (TouchMode.on && !saveFailed) {

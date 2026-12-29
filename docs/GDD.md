@@ -44,6 +44,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Map | Main play area with enemies and obstacles |
 | Boss Room | Locked arena with the boss |
 | Dungeon | A chain of rooms behind a gate, on Challenger and Apex (§10.1) |
+| Arena | A fight inside Moonglass on Apex (§10.7). The run waits unchanged at the edge of the pool until the player leaves |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character screen and Journal are blocked. In a tutorial lesson HP refills instead. |
 | Crossing | The trip to the next world after beating Zen on Casual or Challenger (§12). No input, cannot be skipped, then opens the Map |
 | End Screen | Shows defeat on any difficulty and victory on Apex, with playtime and world; after a win offers Stay, Fight Zen again, or End, after a loss offers Revive or Main Menu |
@@ -970,6 +971,21 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
 - **Violet charm:** after The Gate Without a Number and the naming, her charm glows violet once, and she is no longer afraid.
 - **Mending (systems/MendingSystem.js):** after the true ending, the Companion page mends the charm for 1 Hexa Crystal. It stays disabled while a class upgrade still needs that crystal. Soulbound gives her small wings, a longer trail and the title Two Walked Out.
 
+### 10.7 Moonglass, the boss arena (Apex)
+
+A still pool in the far northeast (7800, 1100) that shows the bosses of the past. It is purely for fun: no farming, no rewards for repeating, nothing lost. The full design is in docs/specs/boss-arena.md. Part 1 is built (the place, the list, the fight, the result); the long safe stun and the remaining star conditions come in parts 2 and 3.
+
+- **The place (world/MoonglassPlace.js, numbers in data/arena.js):** a round pool in a ring of broken moonstone, in a clearing kept free of rocks, trees, camps, gates and spawns. The water is a mirror you walk on without slowing down. It is always night and never raining inside it. One standing stone per boss shows its sign and the stars earned.
+- **First sight:** once per world, a 9s scene that cannot be skipped. The mirror shows giants, then the player, then the name.
+- **Looking in:** F at the edge, or the hand button on a phone. Touching the water does nothing.
+- **The list (ui/arena/):** one boss at a time with its picture, recommended level, how it is stunned, 3 stars, best time and best stun. Arrows, A and D, the wheel or a swipe change the boss; Enter or Fight starts, Escape or Close leaves.
+- **The fight (states/ArenaState.js):** a round floor with a radius of 640 px over a dark mirror. The player starts with full HP, both dashes and every skill ready, and an empty ultimate. A player above the boss's level fights as if they had the same level; a player below keeps their own.
+- **Nothing counts (systems/ArenaVisit.js):** no exp, drops, titles or quest progress, and totems and titles do not save the player. Leaving gives back the exact HP, cooldowns and place from before. Closing the game during a fight loads the save at the edge of the pool.
+- **Falling** opens the result, not the End Screen, and costs nothing. Again starts at once without the intro; Other boss opens the list; Leave wakes the player at the edge. The pause menu has Leave the water.
+- **Winning** is saved at once. If both fall together, the player wins.
+- **Stars:** 1 to 3 per boss, each with its own condition, and they may come from different fights. The first is always winning. Only winning and time limits are checked so far.
+- **Bosses (data/arenaBosses/):** level 75 and up, HP measured in player hits. Matt and Frank stand in until the first real boss, Master Pash (docs/specs/master-pash.md). An entry with `finished: false` never shows in a release; without any boss the list says "The water shows nothing yet."
+
 ## 11. Difficulty and End Screen
 
 - Difficulty starts at 1 and increases by 1 each time the player beats Zen, up to difficulty 3 for now.
@@ -1023,6 +1039,7 @@ A small spirit who follows the player: Zen’s lost laughter. She is “???” u
   - **Scythe (data/reaper/scythe.js):** black iron with a dark red cutting edge, a shaft and blade back built like a spine, and a long curved blade. It grows with each class: worn and chipped with few bones, then longer with small thorns, then red cracks and a second small blade, and at last thorns almost to the tip, dripping blood and a red eye in the joint. Blood fills the blade from the tip while the heavy attack charges. Its look never changes the attack range.
   - **Blood** is near-black crimson with an ink outline, always below attack warnings, and never a ring or a filled area, so it cannot be mistaken for a red attack. Wounds and stains, but no organs and no severed limbs.
   - **Drink:** a stretched smear toward the target, one thin cut per hit at its own angle, then he lands crouched and the blood bursts from all cuts at once.
+- **Moonglass (render/MoonglassRenderer.js, render/MirrorFloor.js):** the pool reflects the moon, the standing stones, the player and now and then a boss. Choosing a boss plays a 1.6s scene: its stone glows, its shape rises, the player sinks. Inside, the floor takes the boss's colors, with a huge moon below, flipped reflections of both fighters and faint giants around the edge. Weak devices show fewer stars and no reflections.
 - **HUD: a diep.io-like flat theme. HP bar at the bottom center, a slim line of 250 × 12 px, 24 px above the edge (310 × 18 px and 22 px on a phone), after the one in Genshin Impact: long enough to read, too thin to hide an enemy. Its text lies over it and rounds both current and max HP up, with commas, so a full bar reads 1,250 / 1,250. The level (Lv N) stands to its left as plain outlined text without a box, the skill display at the bottom right, three round-cornered buttons at the top right (Pause, Character with a pulsing gold dot when a level is affordable, and Journal with a dot when a page has something new; ui/TopButton.js, glyphs in data/topGlyphs.js; with a mouse, pointing at one shows its name and key, ui/TopLabel.js), difficulty and playtime under them, and Zen's HP bar at the top of the boss room. Every boss bar (Zen, dungeon bosses and Kiyo) shows the boss's level after its name, like KIYO · Lv 85. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
 - **Character screen (ui/character/CharacterScreen.js, numbers in data/characterScreen.js): one design for computer and phone, built like the character screens of Genshin Impact, Honkai: Star Rail, Wuthering Waves and Zenless Zone Zero. Press C or the character button; the game pauses underneath, and Esc, C or the red X at the top right closes it. It cannot open during the boss intro. The night sky of the menus fills the screen. Top left: the class name, level / cap and difficulty. Left: the pages as large named buttons with a dot when one has something new. Middle: the character, drawn large with the real player renderer over a round stage with an HP bar, always in view; it breathes, follows the mouse, attacks only when clicked itself, wears the look chosen on the Class page and glows on a level-up. Top right: the three class crystals with their counts; pointing at one or tapping it tells what it is for and where it comes from. Right: a parchment panel with the chosen page. It opens on Class when an upgrade is affordable, on Level when a level is, on the scroll when a chapter is unread, and otherwise on the page used last.**
   - **Stats:** six tiles; clicking one shows its breakdown below (base, level growth, titles and class).
@@ -1207,6 +1224,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - The choice and the device's state live in systems/SceneMode.js, the texts in data/sceneText.js. It is saved with the other settings.
 
 - **Kiyo (data/kiyo/sounds.js, data/kiyo/recordings.js):** water under everything. A low hum near the lake after the first sight, moving water that grows with its speed, and a water sound for the first sign and the hit of every attack. Over the water lies the snake itself: real recordings of hisses, a snarl, lunges and long breaths, slowed down, for its signs, bites, pain, anger, tongue and idle breathing (entities/kiyo/KiyoVoice.js). The storm, falling trees, the whirlpool, being under water and the ending have their own sounds. On land its body scrapes and thuds instead of splashing, waiting at the shore and bursting out have a sign and a hit of their own, and it leaves with one long breath and sinking water. Clips and their sources are in assets/audio/kiyo/CREDITS.md.
+- **Moonglass (data/arenaSounds.js, data/arenaRecordings.js):** glass and still water. A low hum near the pool, a glass note under each step on the mirror, single tones for the first sight, a deep gulp when sinking, rising water when waking, and a quiet slow bed inside the fight. Winning rises, falling sinks, both without drums.
 
 #### Big-moment sound
 
@@ -1381,6 +1399,8 @@ cinematics/
   CinematicOverlay.js
   DungeonBossIntro.js
   Easing.js
+  ArenaSink.js
+  MoonglassSight.js
   crossing/
     CrossingTitle.js
     WorldCrossing.js
@@ -1785,6 +1805,10 @@ data/
   song.js
   storySounds.js
   storyText.js
+  arena.js
+  arenaRecordings.js
+  arenaSounds.js
+  arenaText.js
   kiyo/
     body.js
     deep.js
@@ -1908,6 +1932,10 @@ data/
     slashes.js
     sounds.js
     yard.js
+  arenaBosses/
+    frank.js
+    index.js
+    matt.js
 effects/
   CalloutText.js
   CrystalReward.js
@@ -2187,6 +2215,12 @@ render/
   KeyGateRenderer.js
   LuckLeaf.js
   MeatRenderer.js
+  BossPicture.js
+  GiantShade.js
+  MirrorFloor.js
+  MoonSign.js
+  MoonglassRenderer.js
+  MoonstonePainter.js
   bosses/
     BossBody.js
     FrostArt.js
@@ -2307,6 +2341,7 @@ states/
   MemoryState.js
   PracticeState.js
   YardState.js
+  ArenaState.js
 systems/
   CampSystem.js
   ElementSystem.js
@@ -2392,6 +2427,9 @@ systems/
   WholeNumber.js
   WoundSystem.js
   WorldTrip.js
+  ArenaRoster.js
+  ArenaVisit.js
+  MoonglassSystem.js
 tutorial/
   BossPreview.js
   CheckpointTrack.js
@@ -2530,6 +2568,11 @@ ui/
     ComboPage.js
     ComboStrip.js
     ScrollTab.js
+  arena/
+    ArenaResult.js
+    BossCard.js
+    BossList.js
+    StarRow.js
 world/
   Biome.js
   Discoveries.js
@@ -2551,6 +2594,9 @@ world/
   Run.js
   CompanionLog.js
   StoryLog.js
+  ArenaLog.js
+  ArenaMap.js
+  MoonglassPlace.js
 ```
 
 ## 14. Build Order
@@ -2618,7 +2664,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
-- **Boss arena:** a place on Apex to choose bosses and fight them for first-win rewards and medals. Draft in `docs/specs/boss-arena.md`; the bosses and four questions are open.
+- **Moonglass (§10.7):** part 1 is built and waits for the user's playtest. Open: the long safe stun (part 2), the remaining star conditions and the first-3-star rewards (part 3), Master Pash, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
 
@@ -2679,6 +2725,7 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
   - Buttons and readouts at the left and right edges stay clear of the camera notch: they start from ScreenFit.edge and ScreenFit.right.
   - Zen's room and the lesson rooms stay 1280 wide in the middle, with their scenery around them.
   - `node tools/shot.mjs <scenario> <folder> --phone=1560x720x90` takes pictures at a phone's width, height and notch.
+- **Moonglass:** the hand button looks into the water, a swipe or the arrows change the boss, and every button in the list, the result and the pause menu is at least 76 px high.
 - **Closer camera** (systems/PlayView.js, numbers in PHONE_VIEW in data/phoneSizes.js): on phones only, characters and enemies are drawn 1.4 times bigger on the map and in dungeons, and up to 1.25 times in Zen's room.
   - The view steps back, to no less than 1.1 (1.0 in Zen's room), while the target being fought, an attacking enemy or a boss would be outside it, and comes closer again a moment after they are near. In Zen's room it also looks at the middle between the player and Zen, and shows the whole room during his skills and ultimate.
   - Lessons keep the normal distance, because their panel covers part of the screen.

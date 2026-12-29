@@ -13,6 +13,7 @@ import { MAGE_SOUNDS } from './mage/sounds.js';
 import { KATANA_LOOPS, KATANA_SOUNDS } from './katana/sounds.js';
 import { REAPER_LOOPS, REAPER_SOUNDS } from './reaper/sounds.js';
 import { KIYO_LOOPS, KIYO_SOUNDS } from './kiyo/sounds.js';
+import { ARENA_LOOPS, ARENA_SOUNDS } from './arenaSounds.js';
 import { AAH, OOH, VOID } from './soundParts.js';
 
 const NOTE = {
@@ -57,6 +58,7 @@ export const SOUNDS = {
   ...KATANA_SOUNDS,
   ...REAPER_SOUNDS,
   ...KIYO_SOUNDS,
+  ...ARENA_SOUNDS,
   ...CROSSING_SOUNDS,
   ...BEAST_SCENE_SOUNDS,
   ...MAGE_SCENE_SOUNDS,
@@ -316,6 +318,7 @@ export const LOOPS = {
   ...KATANA_LOOPS,
   ...REAPER_LOOPS,
   ...KIYO_LOOPS,
+  ...ARENA_LOOPS,
   stunLoop: { fadeIn: 0.02, fadeOut: 0.15, tones: [{ from: 1100, level: 0.05, pulse: { rate: 6, depth: 1 } }, { from: 825, level: 0.02, pulse: { rate: 4, depth: 1 } }] },
   heavyHold: { fadeIn: 0.12, fadeOut: 0.08, tones: [{ type: 'triangle', from: NOTE.D4, level: 0.055, pulse: { rate: 7, depth: 0.6 } }, { from: NOTE.A4, level: 0.04, wobble: { rate: 5, depth: 4 } }, { from: NOTE.D2, level: 0.09, pulse: { rate: 7, depth: 0.5 } }], noises: [{ filter: 'bandpass', from: 3200, q: 3, level: 0.03, sweep: { rate: 2.4, depth: 900 } }] },
   meadowWind: { bus: 'ambience', fadeIn: 1.5, fadeOut: 0.8, noises: [{ filter: 'bandpass', from: 420, q: 0.6, level: 0.11, sweep: { rate: 0.07, depth: 170 }, pulse: { rate: 0.11, depth: 0.6 } }, { filter: 'highpass', from: 3800, level: 0.01, pulse: { rate: 0.17, depth: 0.9 } }] },
@@ -343,5 +346,6 @@ export const AMBIENCE = {
   highland: { bed: 'nightWind', step: 'stepGrass', details: [{ sound: 'owl', every: [14, 30], distance: [320, 640], calmOnly: true }, { sound: 'cricket', every: [2.5, 7], distance: [160, 520], calmOnly: true }, { sound: 'leafGust', every: [9, 18], distance: [80, 400] }] },
   snow: { bed: 'frostWind', step: 'stepSnow', details: [{ sound: 'iceChime', every: [7, 15], distance: [200, 520], calmOnly: true }, { sound: 'owl', every: [18, 36], distance: [320, 640], calmOnly: true }] },
   desert: { bed: 'desertWind', step: 'stepSand', details: [{ sound: 'sandGust', every: [6, 13], distance: [80, 400] }, { sound: 'cricket', every: [5, 12], distance: [200, 520], calmOnly: true }] },
+  moonglass: { bed: 'arenaDeep', step: 'moonglassStep', details: [{ sound: 'arenaChime', every: [7, 14], distance: [200, 500] }] },
   arena: { bed: 'arenaDrone', step: 'stepArena', details: [{ sound: 'arenaChime', every: [6, 12], distance: [200, 500] }] },
 };

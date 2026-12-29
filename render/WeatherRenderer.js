@@ -38,7 +38,11 @@ export class WeatherRenderer {
     const particles = this.particles.get(entry);
     return particles.slice(0, Math.ceil(particles.length * Smoothness.look.weather))
       .map((particle) => ({ particle, ...this.place(particle.x * width + speedX(particle) * time, particle.y * height + speedY(particle) * time, view) }))
-      .filter(({ particle, x, y }) => particle.rank < (even ? entry.level : this.system.strength(entry, { x, y })));
+      .filter(({ particle, x, y }) => !this.isDry({ x, y }) && particle.rank < (even ? entry.level : this.system.strength(entry, { x, y })));
+  }
+
+  isDry(point) {
+    return this.system.map.landscape?.moonglass?.onWater(point) ?? false;
   }
 
   render(ctx, view, cue) {
@@ -84,7 +88,7 @@ export class WeatherRenderer {
       const round = Math.floor(cycle);
       const age = cycle - round;
       const at = this.place(scatter(index * 12.9898 + round * 78.233) * WEATHER_BOX.width, scatter(index * 39.3468 + round * 11.135) * WEATHER_BOX.height, view);
-      if (scatter(index * 7.13) >= this.system.strength(entry, at)) continue;
+      if (this.isDry(at) || scatter(index * 7.13) >= this.system.strength(entry, at)) continue;
       ctx.globalAlpha = opacity * (1 - age) * visible;
       ctx.beginPath();
       ctx.ellipse(at.x, at.y, size * (0.25 + age * 0.75), size * (0.25 + age * 0.75) * 0.5, 0, 0, Math.PI * 2);

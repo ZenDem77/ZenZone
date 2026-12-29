@@ -39,6 +39,7 @@ export class KeyGates {
     if (settlements?.settlements.some((town) => town.contains(point, SETTLEMENT_RULES.gateMargin))) return blocked.nearTown;
     if (lair?.lake.contains(point, lake)) return blocked.lake;
     if (map.ponds.some((pond) => pond.contains(point, GATE_KEY.clearance)) || water.inWater(point)) return blocked.water;
+    if (map.landscape?.moonglass?.contains(point, GATE_KEY.clearance)) return blocked.spot;
     if (near(landmarks.camps, camp)) return blocked.camp;
     if (near([entrance, ...game.run.gates.open], gate)) return blocked.gate;
     if (near(game.run.quests.active.map(({ site }) => site).filter(Boolean), QUEST_RULES.gateSiteGap)) return blocked.quest;

@@ -531,7 +531,7 @@ export class CombatState extends State {
     this.skillCast = null;
     if (this.ultimateScene) this.endUltimate();
     const settings = CONFIG.deathEffects.player;
-    this.game.recordDeath();
+    this.recordFall();
     this.sound('playerDeath');
     this.stopStunLoop();
     this.stopSound('charge');
@@ -546,6 +546,12 @@ export class CombatState extends State {
     this.dying = { effect: new PlayerSoulDeath(this.player, this.game.clock, this), waited: 0 };
     this.game.setPointer(false);
   }
+
+  recordFall() {
+    this.game.recordDeath();
+  }
+
+  leave() {}
 
   clearTimeEffects() {
     this.game.time.clear();
@@ -703,6 +709,7 @@ export class CombatState extends State {
     const action = this.pauseMenu.handleInput(input);
     this.game.setPointer(this.pauseMenu.isHovering(input.mouse));
     if (action === 'resume') this.paused = false;
+    if (action === 'leave') this.leave();
     if (action === 'tutorial') this.openHub();
     if (action === 'save') this.game.exitRun(true);
   }

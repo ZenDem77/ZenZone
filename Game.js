@@ -9,6 +9,7 @@ import { MapState } from './states/MapState.js';
 import { PictureShelf } from './render/PictureShelf.js';
 import { BossRoomState } from './states/BossRoomState.js';
 import { DungeonState } from './states/DungeonState.js';
+import { ArenaState } from './states/ArenaState.js';
 import { EndingState } from './states/EndingState.js';
 import { EndState } from './states/EndState.js';
 import { CrossingState } from './states/CrossingState.js';
@@ -104,6 +105,7 @@ export class Game {
       Map: new MapState(this),
       BossRoom: new BossRoomState(this),
       Dungeon: new DungeonState(this),
+      Arena: new ArenaState(this),
       End: new EndState(this),
       Crossing: new CrossingState(this),
       Ending: new EndingState(this),

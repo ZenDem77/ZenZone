@@ -1,7 +1,7 @@
 import { openBrowser, wait } from './browser.mjs';
 
 const throttles = (process.argv[2] ?? '1,4').split(',').map(Number);
-const SCENES = { 'calm Apex map': 0, 'fight, 20 enemies': 20, 'fight, 60 enemies': 60, 'stress, 150 enemies': 150, 'boss room': -1 };
+const SCENES = { 'calm Apex map': 0, 'fight, 20 enemies': 20, 'fight, 60 enemies': 60, 'stress, 150 enemies': 150, 'boss room': -1, 'dungeon boss': -2, 'Moonglass fight': -3 };
 const page = await openBrowser({ name: 'chrome' });
 const rows = [];
 try {
@@ -50,6 +50,20 @@ try {
         player.setPath(['windrunner', 'tempest', 'stormlord'], 4);
         game.changeState('Map', { resume: true, rescale: true, player });
         const state = game.currentState;
+        if (count === -2) {
+          const gate = { id: 1, rank: 'B', theme: 'amber', x: state.map.center.x, y: state.map.center.y, seed: 5, level: 90, progress: { floor: 4, picks: [0, 0, 0, 0, 0], cleared: false, fallen: [], looted: false, held: {}, pending: 0, offers: 0 } };
+          game.run.gates.open = [gate];
+          game.changeState('Dungeon', { player, gate });
+          game.currentState.intro?.skip();
+          return;
+        }
+        if (count === -3) {
+          state.bossList.open();
+          state.sinkInto(state.bossList.entry);
+          state.bossList.close();
+          game.currentState.intro.skip();
+          return;
+        }
         if (count < 0) { game.changeState('BossRoom', { player }); game.currentState.intro.finish(false); return; }
         for (let i = 0; i < count; i++) {
           const far = 150 + (i % 8) * 60;
