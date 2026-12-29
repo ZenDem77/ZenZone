@@ -29,7 +29,7 @@ export class GroundHazard {
     const remaining = this.delay - this.age;
     if (this.type !== 'normal' && !this.cued && remaining <= CONFIG.combat.flashDuration) {
       this.cued = true;
-      if (!this.volley.cued) world.sound('redCue', { at: this });
+      if (!this.volley.cued) world.sound(`${this.type}Cue`, { at: this });
       this.volley.cued = true;
     }
     if (remaining > CONFIG.loop.timeEpsilon) return;
@@ -48,6 +48,10 @@ export class GroundHazard {
     }
     const { outcome } = CombatSystem.resolveHit(this.owner, player, { attackType: this.type, moveId: this.moveId, clock, world, direction: CombatSystem.directionBetween(this, player) });
     if (outcome === 'hit') this.volley.hit = true;
+  }
+
+  goldHitIn(player) {
+    return this.type === 'gold' && !this.landed && !this.volley.hit && this.covers(player) ? this.delay - this.age : Infinity;
   }
 
   covers(target) {

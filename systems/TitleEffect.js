@@ -20,7 +20,7 @@ export class TitleEffect {
   }
 
   static isBoss({ tierId }) {
-    return tierId === 'boss' || tierId === 'kiyo' || tierId in DUNGEON_BOSSES;
+    return tierId === 'boss' || tierId === 'kiyo' || tierId === 'pash' || tierId in DUNGEON_BOSSES;
   }
 
   total(bonus) {

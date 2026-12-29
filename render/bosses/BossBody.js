@@ -1,9 +1,10 @@
 import { FrostArt } from './FrostArt.js';
 import { MoonArt } from './MoonArt.js';
+import { PashArt } from './PashArt.js';
 import { RootArt } from './RootArt.js';
 import { SunArt } from './SunArt.js';
 
-const ARTS = { matt: RootArt, qyrie: MoonArt, moonTwin: MoonArt, terence: FrostArt, frank: SunArt };
+const ARTS = { matt: RootArt, qyrie: MoonArt, moonTwin: MoonArt, terence: FrostArt, frank: SunArt, pash: PashArt };
 
 export class BossBody {
   static under(ctx, boss, body, clock) {

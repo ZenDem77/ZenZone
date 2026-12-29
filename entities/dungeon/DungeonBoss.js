@@ -180,8 +180,8 @@ export class DungeonBoss extends BossBase {
     return { x: Math.sin(this.time * rate) * size, y: Math.cos(this.time * rate * 1.37) * size * 0.5 };
   }
 
-  struck(attackType, clock, world) {
-    super.struck(attackType, clock, world);
+  struck(attackType, clock, world, countsAs) {
+    super.struck(attackType, clock, world, countsAs);
     if (attackType !== 'parry' && !this.collapsed) this.gauge.add(attackType, this.time);
   }
 

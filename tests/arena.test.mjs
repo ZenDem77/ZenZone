@@ -18,7 +18,7 @@ test('every boss entry is complete', () => {
     assert.ok(entry.stun.time > 0 && entry.hits > 0 && entry.stars.length === 3, entry.id);
     assert.ok([entry.hint, ...entry.stars.map(({ text }) => text)].every((text) => text.standard && text.simple), entry.id);
   }
-  assert.deepEqual(ArenaRoster.shown(false).map(({ id }) => id), ['matt', 'frank']);
+  assert.deepEqual(ArenaRoster.shown(false).map(({ id }) => id), ['pash', 'matt', 'frank']);
   assert.deepEqual(ArenaRoster.shown(true), []);
 });
 
@@ -33,7 +33,7 @@ test('a player above the boss fights at its level, one below does not', () => {
 const beastDamage = (level, levelMatch) => {
   const { game, state, player } = apexVisit({ classId: 'summon', level });
   player.levelMatch = levelMatch;
-  const boss = ArenaRoster.create(ARENA_BOSSES[1], { x: player.x + 40, y: player.y }, game.run);
+  const boss = ArenaRoster.create(ARENA_BOSSES.find(({ id }) => id === 'frank'), { x: player.x + 40, y: player.y }, game.run);
   const before = boss.hp;
   const wolf = player.beasts.call('wolf', { x: player.x, y: player.y });
   wolf.hit(boss, 1, game.clock, state, player.beasts);
@@ -235,8 +235,10 @@ const atPool = (options) => {
 
 test('the list turns with the arrows, closes with Escape and fights with Enter', () => {
   const { game, state, list, tap } = atPool();
-  assert.equal(list.entry.id, 'matt');
+  assert.equal(list.entry.id, 'pash');
   tap('ArrowLeft');
+  assert.equal(list.entry.id, 'pash');
+  tap('ArrowRight');
   assert.equal(list.entry.id, 'matt');
   tap('ArrowRight');
   assert.equal(list.entry.id, 'frank');
@@ -245,6 +247,7 @@ test('the list turns with the arrows, closes with Escape and fights with Enter',
   tap('Escape');
   assert.deepEqual([state.bossListOpen, state.paused], [false, false]);
   tap('KeyF');
+  tap('ArrowRight');
   tap('ArrowRight');
   tap('Enter');
   assert.equal(state.storyScene?.entry.id, 'frank');

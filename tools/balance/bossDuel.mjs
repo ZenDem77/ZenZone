@@ -5,6 +5,7 @@ import { lakeVisit, wake } from '../../tests/helpers/kiyo.mjs';
 import { DamageSystem } from '../../systems/DamageSystem.js';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
 import { KatanaBot } from './KatanaBot.mjs';
+import { PashSense } from './PashSense.mjs';
 import { ReaperBot } from './ReaperBot.mjs';
 
 const BOTS = { katana: KatanaBot, scythe: ReaperBot };
@@ -24,6 +25,7 @@ const moonglass = (id) => (classId, path, seed) => {
 };
 
 const ROOMS = {
+  arenaPash: moonglass('pash'),
   arenaMatt: moonglass('matt'),
   arenaFrank: moonglass('frank'),
   kiyo: (classId, path, seed) => {
@@ -55,7 +57,19 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
   const face = () => Object.assign(game.input.mouse, state.camera.worldToScreen(foe));
   const bot = new (BOTS[classId] ?? DuelBot)({ game, state, player, dummy: foe, face }, SKILLS[skill], random);
   let seen = null;
+  const sense = name === 'arenaPash' ? new PashSense(foe, state) : null;
+  const plan = (type) => {
+    bot.faced++;
+    const { answers, perfect } = SKILLS[skill];
+    const at = type === 'gold' ? (random() < perfect ? 0.09 : 0.26) : 0.09;
+    bot.plan = random() < answers ? { type, slip: false, at } : null;
+  };
   bot.sendAttack = () => {
+    if (sense) {
+      bot.attack = sense.next(game.clock);
+      if (bot.attack?.fresh) plan(bot.attack.type);
+      return;
+    }
     const coming = foe.state === 'windup' && ['red', 'gold'].includes(foe.attackType) ? foe.windupStartedAt : null;
     if (coming === null) {
       bot.attack = null;
@@ -64,10 +78,7 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
     bot.attack = { type: foe.attackType, landsAt: game.clock + (foe.hitAt - foe.time) };
     if (coming === seen) return;
     seen = coming;
-    bot.faced++;
-    const { answers, perfect } = SKILLS[skill];
-    const at = foe.attackType === 'gold' ? (random() < perfect ? 0.09 : 0.26) : 0.09;
-    bot.plan = random() < answers ? { type: foe.attackType, slip: false, at } : null;
+    plan(foe.attackType);
   };
   const start = game.clock;
   let hurt = 0;
@@ -84,10 +95,11 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
         player.x += Math.cos(home) * 4.5;
         player.y += Math.sin(home) * 4.5;
       }
+      const leaving = sense?.leaveStorm(player);
       const angle = Math.atan2(player.y - foe.y, player.x - foe.x);
       const far = Math.hypot(player.x - foe.x, player.y - foe.y);
       const reach = REACH[classId];
-      if (!player.captor && Math.abs(far - reach) > 50 && !foe.diving) {
+      if (!leaving && !player.captor && Math.abs(far - reach) > 50 && !foe.diving) {
         const { lake } = state.lair ?? {};
         const step = Math.sign(reach - far) * Math.min(4.5, Math.abs(reach - far));
         const spot = { x: player.x + Math.cos(angle) * step, y: player.y + Math.sin(angle) * step, radius: player.radius };

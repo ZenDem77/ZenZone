@@ -34,6 +34,13 @@ export class MoonSign {
     }));
   }
 
+  static fist(ctx) {
+    ctx.beginPath();
+    ctx.roundRect(-0.7, -0.5, 1.4, 1.1, 0.3);
+    ctx.stroke();
+    MoonSign.lines(ctx, [[[-0.35, -0.5], [-0.35, 0.1]], [[0, -0.5], [0, 0.1]], [[0.35, -0.5], [0.35, 0.1]], [[-0.7, 0.15], [0.3, 0.15]]]);
+  }
+
   static star(ctx) {
     ctx.beginPath();
     for (let index = 0; index < 10; index++) {

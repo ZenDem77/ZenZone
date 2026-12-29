@@ -12,6 +12,7 @@ import { MAGE_SCENE_SOUNDS } from './mage/sceneSounds.js';
 import { MAGE_SOUNDS } from './mage/sounds.js';
 import { KATANA_LOOPS, KATANA_SOUNDS } from './katana/sounds.js';
 import { REAPER_LOOPS, REAPER_SOUNDS } from './reaper/sounds.js';
+import { PASH_LOOPS, PASH_SOUNDS } from './pash/sounds.js';
 import { KIYO_LOOPS, KIYO_SOUNDS } from './kiyo/sounds.js';
 import { ARENA_LOOPS, ARENA_SOUNDS } from './arenaSounds.js';
 import { AAH, OOH, VOID } from './soundParts.js';
@@ -58,6 +59,7 @@ export const SOUNDS = {
   ...KATANA_SOUNDS,
   ...REAPER_SOUNDS,
   ...KIYO_SOUNDS,
+  ...PASH_SOUNDS,
   ...ARENA_SOUNDS,
   ...CROSSING_SOUNDS,
   ...BEAST_SCENE_SOUNDS,
@@ -318,6 +320,7 @@ export const LOOPS = {
   ...KATANA_LOOPS,
   ...REAPER_LOOPS,
   ...KIYO_LOOPS,
+  ...PASH_LOOPS,
   ...ARENA_LOOPS,
   stunLoop: { fadeIn: 0.02, fadeOut: 0.15, tones: [{ from: 1100, level: 0.05, pulse: { rate: 6, depth: 1 } }, { from: 825, level: 0.02, pulse: { rate: 4, depth: 1 } }] },
   heavyHold: { fadeIn: 0.12, fadeOut: 0.08, tones: [{ type: 'triangle', from: NOTE.D4, level: 0.055, pulse: { rate: 7, depth: 0.6 } }, { from: NOTE.A4, level: 0.04, wobble: { rate: 5, depth: 4 } }, { from: NOTE.D2, level: 0.09, pulse: { rate: 7, depth: 0.5 } }], noises: [{ filter: 'bandpass', from: 3200, q: 3, level: 0.03, sweep: { rate: 2.4, depth: 900 } }] },

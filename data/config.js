@@ -1134,8 +1134,8 @@ export const CONFIG = {
     },
   },
   deathEffects: {
-    tiers: { common: 'wisp', elite: 'shatter', legend: 'explosion', target: 'puddle', shieldbearer: 'shatter', bomber: 'wisp', mender: 'wisp', burrower: 'shatter', splitter: 'shatter', summoner: 'shatter', spawnling: 'wisp', matt: 'shatter', qyrie: 'shatter', moonTwin: 'wisp', terence: 'shatter', frank: 'shatter' },
-    sounds: { common: 'commonDeath', elite: 'eliteDeath', legend: 'legendFuse', target: 'enemyDeath', shieldbearer: 'eliteDeath', bomber: 'commonDeath', mender: 'commonDeath', burrower: 'eliteDeath', splitter: 'eliteDeath', summoner: 'eliteDeath', spawnling: 'commonDeath', matt: 'mattDeath', qyrie: 'moonDeath', moonTwin: 'moonChip', terence: 'frostDeath', frank: 'sunDeath' },
+    tiers: { common: 'wisp', elite: 'shatter', legend: 'explosion', target: 'puddle', shieldbearer: 'shatter', bomber: 'wisp', mender: 'wisp', burrower: 'shatter', splitter: 'shatter', summoner: 'shatter', spawnling: 'wisp', matt: 'shatter', qyrie: 'shatter', moonTwin: 'wisp', terence: 'shatter', frank: 'shatter', pash: 'wisp' },
+    sounds: { common: 'commonDeath', elite: 'eliteDeath', legend: 'legendFuse', target: 'enemyDeath', shieldbearer: 'eliteDeath', bomber: 'commonDeath', mender: 'commonDeath', burrower: 'eliteDeath', splitter: 'eliteDeath', summoner: 'eliteDeath', spawnling: 'commonDeath', matt: 'mattDeath', qyrie: 'moonDeath', moonTwin: 'moonChip', terence: 'frostDeath', frank: 'sunDeath', pash: 'pashDeath' },
     maxRemains: 30,
     wisp: {
       duration: 1.15,
@@ -1258,6 +1258,7 @@ export const CONFIG = {
       moonTwin: { pullBack: 24, squashAlong: 0.82, squashAcross: 1.14, wobble: 2 },
       terence: { pullBack: 24, squashAlong: 0.86, squashAcross: 1.1, wobble: 2.5 },
       frank: { pullBack: 22, squashAlong: 0.84, squashAcross: 1.12, wobble: 2.5 },
+      pash: { pullBack: 10, squashAlong: 0.92, squashAcross: 1.06, wobble: 0.6 },
       boss: { pullBack: 30, squashAlong: 0.78, squashAcross: 1.18, wobble: 2.5 },
     },
     preview: {
@@ -1903,7 +1904,7 @@ export const CONFIG = {
   },
   combat: {
     hitFlashDuration: 0.1,
-    hitRecoil: { distance: 6, peakShare: 0.3, excludeTiers: ['boss', 'matt', 'qyrie', 'terence', 'frank', 'kiyo'] },
+    hitRecoil: { distance: 6, peakShare: 0.3, excludeTiers: ['boss', 'matt', 'qyrie', 'terence', 'frank', 'kiyo', 'pash'] },
     flashDuration: 0.5,
     cueRing: { startOffset: 70, lineWidth: 4 },
     blue: {
@@ -2031,6 +2032,7 @@ export const CONFIG = {
           moonTwin: { hp: 1, damage: 0.5 },
           terence: { hp: 1.2, damage: 0.5 },
           frank: { hp: 1.2, damage: 0.5 },
+          pash: { hp: 1, damage: 0.5 },
           kiyo: { hp: 1, damage: 1 },
         },
         zen: { level: 105 },

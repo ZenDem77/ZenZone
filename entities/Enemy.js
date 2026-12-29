@@ -122,6 +122,10 @@ export class Enemy {
     return CONFIG.combat.blue;
   }
 
+  createSurge() {
+    return new Surge(this, this.surgeSettings);
+  }
+
   applySlow(amount, duration) {
     this.slow = { amount: amount * this.controlShare, until: this.time + duration };
   }
@@ -399,7 +403,7 @@ export class Enemy {
     const variation = this.attackType === 'normal' ? 0 : this.brain?.profile.neutralVariation ?? 0;
     const surging = this.attackType === 'blue';
     const windup = surging ? this.surgeSettings.windup + this.surgeSettings.still : this.windupTime() + (Math.random() * 2 - 1) * variation;
-    this.surge = surging ? new Surge(this, this.surgeSettings) : null;
+    this.surge = surging ? this.createSurge() : null;
     this.state = 'windup';
     this.windupStartedAt = this.time;
     this.aimLocked = false;
@@ -494,12 +498,12 @@ export class Enemy {
     if (this.state === 'windup') this.startRecovery();
   }
 
-  struck(attackType, clock, world) {
-    if (this.state === 'windup' && this.surge && !SIDE_HITS.includes(attackType)) this.strikeSurge(attackType, clock, world);
+  struck(attackType, clock, world, countsAs) {
+    if (this.state === 'windup' && this.surge && !SIDE_HITS.includes(attackType)) this.strikeSurge(attackType, clock, world, countsAs);
   }
 
-  strikeSurge(attackType, clock, world) {
-    if (!this.surge.strike(attackType)) return;
+  strikeSurge(attackType, clock, world, countsAs) {
+    if (!this.surge.strike(attackType, countsAs)) return;
     const { stun, shatter, ring } = this.surge.settings;
     const color = CONFIG.theme.telegraph.blue;
     this.surge = null;

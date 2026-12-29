@@ -109,6 +109,10 @@ export const DUNGEON_TIERS = {
     ...ALL_ROOM, name: 'Frank', material: 'armor', sides: 16, radius: 54, color: '#e88f2a', outline: '#6b3417', light: { color: '#ffd76b', opacity: 0.5 }, face: { ink: '#4a1f0c' }, mapDot: { color: '#ffd76b', radius: 5 }, moveSpeed: 140,
     recovery: 1, exp: 450, attackTypeWeights: { normal: 1 },
   },
+  pash: {
+    ...ALL_ROOM, name: 'Master Pash', material: 'armor', sides: 32, radius: 40, color: '#e2b98d', outline: '#3a2418', light: { color: '#f4e6c0', opacity: 0.45 }, face: { ink: '#3a2418' }, mapDot: { color: '#f4e6c0', radius: 5 }, moveSpeed: 0,
+    recovery: 0.5, exp: 0, attackTypeWeights: { normal: 1 },
+  },
 };
 
 export const DUNGEON_BEHAVIORS = {
@@ -142,6 +146,7 @@ export const ENEMY_STAT_TARGETS = {
   moonTwin: { playerHitsToKill: 5, enemyHitsToKill: 12, defenseMultiplier: 1 },
   terence: { playerHitsToKill: 60, enemyHitsToKill: 6, defenseMultiplier: 1 },
   frank: { playerHitsToKill: 63.6, enemyHitsToKill: 6, defenseMultiplier: 1 },
+  pash: { playerHitsToKill: 200, enemyHitsToKill: 6, defenseMultiplier: 1 },
   kiyo: { playerHitsToKill: 200, enemyHitsToKill: 6, defenseMultiplier: 1 },
   dummy: { enemyHitsToKill: 1500, defenseMultiplier: 0 },
   dodge: { enemyHitsToKill: 1500, defenseMultiplier: 0 },

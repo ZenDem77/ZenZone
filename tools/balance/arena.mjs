@@ -4,7 +4,7 @@ import { runAll } from './pool.mjs';
 
 const fights = Number(process.argv[2] ?? 20);
 const skill = process.argv[3] ?? 'decently';
-const FOES = ['arenaMatt', 'arenaFrank'];
+const FOES = process.argv[4]?.split(',') ?? ['arenaPash', 'arenaMatt', 'arenaFrank'];
 const mean = (list) => list.reduce((sum, value) => sum + value, 0) / Math.max(1, list.length);
 const span = (list, fact) => `${Math.min(...list.map(({ facts }) => facts[fact]))}-${Math.max(...list.map(({ facts }) => facts[fact]))}`;
 const jobs = CLASSES.flatMap(({ id, paths }) => FOES.flatMap((foe) => Array.from({ length: fights }, (_, index) => ({ kind: 'boss', classId: id, path: ClassSystem.fullPath(paths[index % paths.length], 3), foe, seed: index + 1, skill, limit: 300 }))));
@@ -20,6 +20,7 @@ for (const foe of FOES) {
       longest: Math.round(Math.max(...mine.map(({ seconds }) => seconds))),
       won: mine.filter(({ left }) => left <= 0).length,
       'first stun': Math.round(mean(mine.map(({ stuns, seconds }) => stuns[0]?.at ?? seconds))),
+      'between stuns': Math.round(mean(mine.flatMap(({ stuns }) => stuns.slice(1).map(({ at }, index) => at - stuns[index].at)))),
       stuns: mean(mine.map(({ stuns }) => stuns.length)).toFixed(1),
       fewest: Math.min(...mine.map(({ stuns }) => stuns.length)),
       'HP per stun': `${Math.round(mean(mine.flatMap(({ stuns }) => stuns.map(({ took }) => took))) * 100)}%`,
