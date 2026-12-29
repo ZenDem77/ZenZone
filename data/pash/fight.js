@@ -7,6 +7,7 @@ export const PASH = {
   brain: { reactionDelay: 0.16, turnRate: 300, aimLead: 0.35 },
   rules: { opening: 1.4 },
   gap: 0.45,
+  stunShare: 0.5,
   moves: {
     surge: { style: 'surge', type: 'blue', ...FAR, pace: { first: 15, cooldown: 25 } },
     long: { style: 'projectile', type: 'red', windup: 0.75, ...FAR, speed: 900, radius: 34, burst: 60 },
@@ -17,6 +18,7 @@ export const PASH = {
     palm: { style: 'cast', type: 'normal', lands: 'red', windup: 0.5, ...FAR, cast: 'fallingPalm', radius: 115, delay: 0.75 },
     hands: { style: 'cast', type: 'normal', lands: 'red', windup: 0.6, ...FAR, cast: 'closingHands', from: 420, delay: 0.8, linger: 0.25, radius: 40 },
     step: { style: 'lunge', type: 'gold', windup: 0.95, reach: 300, maxDistance: 190, travelDuration: 0.2, punch: 70, instead: 'mountain' },
+    rising: { style: 'cast', type: 'normal', lands: 'red', windup: 0.6, ...FAR, cast: 'risingFist', radius: 105, delay: 1, alone: true },
     storm: { style: 'script', type: 'normal', ...FAR, script: 'storm' },
   },
   combos: [
@@ -28,9 +30,12 @@ export const PASH = {
     { intent: 'punish', weight: 1.6, suits: ['near', 'greedy'], moves: ['returning', 'door', 'mountain'] },
     { intent: 'pressure', weight: 1.8, phase: 2, suits: ['far'], moves: ['long', 'hands', 'twins', 'palm'] },
     { intent: 'pressure', weight: 1.8, phase: 2, suits: ['near'], moves: ['step', 'door', 'returning', 'long'] },
+    { intent: 'pressure', weight: 1.8, phase: 2, suits: ['far', 'early'], moves: ['rising', 'mountain', 'hands', 'twins'] },
+    { intent: 'bait', weight: 1.8, phase: 2, suits: ['near', 'greedy'], moves: ['rising', 'step', 'door', 'returning'] },
   ],
   signature: { cooldown: 26, moves: ['storm', 'mountain'], enraged: ['storm', 'twins'] },
   storm: { warn: 1, time: 4, width: 230, turn: 0.35, hitGap: 0.6, share: 0.3, fists: 26, speed: 1050, seed: 7502 },
+  bow: { time: 1.6, down: [0.1, 0.5], up: [0.95, 1.35], robe: 1 },
   breath: { windup: 3, still: 0, marks: 5, stun: 1, strong: ['ultimate'], worth: { normal: 1, heavy: 3, skill: 3, parry: 3 }, apart: { heavy: 0.5 }, pull: 70, hits: 3, spares: 0.5 },
   room: { edge: 130, nearBurst: 150 },
 };
@@ -39,6 +44,6 @@ export const PASH_VIEW = {
   clash: { startRadius: 20, endRadius: 120, duration: 0.3, lineWidth: 8 },
   sentBack: { startRadius: 30, endRadius: 130, duration: 0.3, lineWidth: 9 },
   slam: { magnitude: 7, duration: 0.2, decay: true },
+  rising: { deep: '#05060f', eye: '#ff6a5a', shards: 12 },
   fist: { edge: '#2b1d2b', wind: '#ffffff', trail: 5, bandage: '#f7efdc' },
-  body: { robe: '#7a4b3a', sash: '#e9d3a0', beard: '#f7f4ec', skin: '#e2b98d', hand: 15 },
 };

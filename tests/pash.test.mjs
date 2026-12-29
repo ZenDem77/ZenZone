@@ -7,6 +7,7 @@ import { BossBrain } from '../ai/BossBrain.js';
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
 import { BOSS_LETTERS } from '../data/bossLetters.js';
 import { CLASSES } from '../data/classes.js';
+import { CONFIG } from '../data/config.js';
 import { DUNGEON_BOSSES } from '../data/dungeonBosses.js';
 import { DUNGEON_TIERS } from '../data/enemies.js';
 import { PASH } from '../data/pash/fight.js';
@@ -431,4 +432,23 @@ test('a fist that was sent back still hits him in a stun, without filling the ba
   assert.ok(until(game, () => !fist.alive, 2));
   assert.ok(boss.hp < hp);
   assert.equal(boss.gauge.value, 0);
+});
+
+test('his red and gold hits stun half as long as those of others', () => {
+  const { red, gold } = CONFIG.combat.hitEffects;
+  const cases = { long: [330, red], door: [130, red], palm: [260, red], hands: [280, red], rising: [260, red], mountain: [330, gold], twins: [330, gold], returning: [250, gold], step: [210, gold] };
+  Object.entries(cases).forEach(([id, [distance, { stagger }]]) => {
+    const fight = pashFight();
+    stand(fight, distance);
+    const times = [];
+    const { applyStagger } = fight.player;
+    fight.player.applyStagger = (clock, duration, ...rest) => {
+      times.push(duration);
+      applyStagger.call(fight.player, clock, duration, ...rest);
+    };
+    order(fight, id);
+    frames(fight, 4);
+    assert.ok(times.length > 0, id);
+    times.forEach((time) => assert.ok(Math.abs(time - stagger / 2) < 1e-9, `${id} ${time}`));
+  });
 });

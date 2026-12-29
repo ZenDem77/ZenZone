@@ -37,6 +37,7 @@ export class ArenaState extends CombatState {
     this.intro = null;
     this.result = null;
     this.ending = null;
+    this.farewell = null;
     this.time = 0;
     this.fadeAge = Infinity;
   }
@@ -122,7 +123,7 @@ export class ArenaState extends CombatState {
     player.unseen?.settle(this.foe);
     player.dread?.settle(this.foe);
     this.enemies.push(this.foe);
-    Object.assign(this, { time: 0, result: null, ending: null, stars: new ArenaStars(entry, player), missed: new Set() });
+    Object.assign(this, { time: 0, result: null, ending: null, farewell: null, stars: new ArenaStars(entry, player), missed: new Set() });
     this.banner.clear();
     this.look = this.wantedLook();
     this.camera.follow(this.cameraTarget(), map, CONFIG.mapVisuals.cameraEdgeMargin);
@@ -163,6 +164,7 @@ export class ArenaState extends CombatState {
 
   endIntro() {
     this.intro = null;
+    this.foe.endIntroduction?.();
     this.camera.rest();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
     this.game.input.suppressHeld();
@@ -194,6 +196,7 @@ export class ArenaState extends CombatState {
       this.checkStars();
       return;
     }
+    this.farewell?.update(dt);
     this.ending.wait -= dt;
     if (this.ending.wait <= 0) this.showResult(this.ending.result);
   }
@@ -265,7 +268,8 @@ export class ArenaState extends CombatState {
     const { stars, rewarded } = arena.record(entry.id);
     const allStars = stars.every(Boolean) && !rewarded;
     if (allStars) this.onThreeStars(entry);
-    this.ending = { wait: ARENA_FLOOR.ending, result: { won: true, time, allStars, ...news } };
+    this.farewell = this.foe.farewell?.(this) ?? null;
+    this.ending = { wait: Math.max(ARENA_FLOOR.ending, this.farewell?.length ?? 0), result: { won: true, time, allStars, ...news } };
     this.projectiles = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     player.guard(game.clock, ARENA_FLOOR.ending * 4);
     if (!player.alive) player.hp = 1;
@@ -304,6 +308,11 @@ export class ArenaState extends CombatState {
     if (action === 'again') this.again();
     if (action === 'other') this.leave({ list: true });
     if (action === 'leave') this.leave();
+  }
+
+  renderArea(ctx, clock) {
+    super.renderArea(ctx, clock);
+    if (this.farewell?.alive) this.farewell.render(ctx);
   }
 
   renderPlayer(ctx, clock) {

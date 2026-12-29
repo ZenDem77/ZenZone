@@ -10,6 +10,7 @@ export class Storm {
     this.age = 0;
     this.hitAt = -Infinity;
     this.cued = false;
+    this.loosed = false;
     this.angle = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
     this.length = world.map.edgeDistance(boss, this.angle);
     const random = new SeededRandom(settings.seed);
@@ -36,6 +37,8 @@ export class Storm {
       world.sound('redCue', { at: boss });
     }
     if (this.live) {
+      if (!this.loosed) world.sound('pashStormLet', { at: boss });
+      this.loosed = true;
       const wanted = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
       const away = Math.atan2(Math.sin(wanted - this.angle), Math.cos(wanted - this.angle));
       this.angle += Math.max(-settings.turn * dt, Math.min(settings.turn * dt, away));

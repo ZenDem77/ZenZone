@@ -24,6 +24,10 @@ export const EXPRESSIONS = {
   hurt: { eyes: 'squeeze', mouth: 'grit' },
   dizzy: { eyes: 'spiral', mouth: 'wavy' },
   relieved: { eyes: 'closed', mouth: 'smirk' },
+  laughing: { eyes: 'happy', mouth: 'laugh', brow: { tilt: -0.4, lift: 1.4 } },
+  coughing: { eyes: 'squeeze', mouth: 'open', brow: { tilt: -0.6, lift: 1.3 } },
+  inhaling: { eyes: 'closed', mouth: 'open', brow: { tilt: -0.2, lift: 1.7 } },
+  gentle: { eyes: 'lowered', mouth: 'faint', brow: { tilt: -0.75, lift: 1.3 } },
 };
 
 export const COMBAT_FACES = {

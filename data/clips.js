@@ -33,6 +33,7 @@ export const CLIPS = {
   clothSnap: ['assets/audio/moonless/cloth-1.wav', 'assets/audio/moonless/cloth-2.wav'], wetDrop: ['assets/audio/moonless/drop.wav'],
   bigSplash: lake('splash', 3), waterRoll: lake('roll', 2), waterPour: ['assets/audio/kiyo/pour.wav'], waterGulp: ['assets/audio/kiyo/gulp.wav'], swimLoop: ['assets/audio/kiyo/swim-loop.wav'], bigBubbles: ['assets/audio/kiyo/bubbles.wav'],
   snakeHiss: lake('hiss', 2), snakeHissLong: ['assets/audio/kiyo/hiss-long.wav'], snakeLunge: lake('lunge', 3), snakeSnarl: lake('snarl', 2), snakeBreath: lake('breath', 2),
+  oldLaugh: ['assets/audio/pash/laugh-1.wav'], oldChuckle: ['assets/audio/pash/laugh-2.wav'], oldCough: ['assets/audio/pash/cough-1.wav', 'assets/audio/pash/cough-2.wav'], oldInhale: ['assets/audio/pash/inhale.wav'], oldExhale: ['assets/audio/pash/exhale.wav'],
   wetFall: ['assets/audio/moonless/fall-1.wav', 'assets/audio/moonless/fall-2.wav', 'assets/audio/moonless/fall-3.wav'],
 };
 

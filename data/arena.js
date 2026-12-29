@@ -59,6 +59,8 @@ export const ARENA_FLOOR = {
   calm: 0.34,
 };
 
+export const FLOOR_MIST = { seed: 7533, count: 24, size: [110, 210], opacity: 0.17, flat: 0.5, drift: 46, rate: 0.16, reach: 95, push: 150, back: 1.5, close: 2 };
+
 export const ARENA_SINK = {
   duration: 1.6,
   stone: { from: 0, to: 0.5 },

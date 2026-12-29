@@ -117,6 +117,71 @@ export class FistArt {
     FistArt.shape(ctx, radius * 0.95, false, HAZARD_VIEW.colors[type], 'rgba(255, 238, 232, 0.8)');
   }
 
+  static lurking(ctx, { x, y, radius, age }, share) {
+    const { deep, eye } = PASH_VIEW.rising;
+    const near = radius * (0.35 + 0.6 * share);
+    ctx.save();
+    ctx.translate(x, y);
+    const pit = ctx.createRadialGradient(0, 0, near * 0.2, 0, 0, radius);
+    pit.addColorStop(0, deep);
+    pit.addColorStop(0.8, `${deep}d0`);
+    pit.addColorStop(1, `${deep}00`);
+    ctx.globalAlpha = 0.4 + 0.55 * share;
+    ctx.fillStyle = pit;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = share;
+    ctx.rotate(-TAU / 4);
+    FistArt.closed(ctx, near * 0.62);
+    ctx.fillStyle = 'rgba(70, 60, 110, 0.75)';
+    ctx.fill();
+    ctx.strokeStyle = eye;
+    ctx.lineWidth = 2 + 1.5 * Math.sin(age * 20);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  static rising(ctx, { radius, type }, share) {
+    const color = HAZARD_VIEW.colors[type];
+    const up = 1 - (1 - Math.min(1, share * 3.2)) ** 3;
+    ctx.globalAlpha = 1 - Math.max(0, share - 0.55) / 0.45;
+    FistArt.splash(ctx, radius, share);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-radius * 1.6, -radius * 3, radius * 3.2, radius * 3);
+    ctx.ellipse(0, 0, radius * 0.9, radius * 0.42, 0, 0, TAU / 2);
+    ctx.clip();
+    ctx.translate(0, radius * (1.3 - 1.75 * up));
+    ctx.rotate(-TAU / 4);
+    FistArt.shape(ctx, radius * 0.82, true, color, 'rgba(226, 216, 255, 0.92)');
+    ctx.restore();
+  }
+
+  static splash(ctx, radius, share) {
+    const { shards } = PASH_VIEW.rising;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (let index = 0; index < shards; index++) {
+      const angle = (index / shards) * TAU + 0.3;
+      const far = radius * (0.55 + (0.75 + 0.3 * (index % 3)) * share);
+      const size = radius * 0.13 * (1 - share) * (1 + (index % 2) * 0.6);
+      ctx.save();
+      ctx.translate(Math.cos(angle) * far, Math.sin(angle) * far * 0.6 - Math.sin(share * Math.PI) * radius * 0.5);
+      ctx.rotate(angle + share * 5);
+      ctx.beginPath();
+      [[size, 0], [-size * 0.6, size * 0.6], [-size * 0.5, -size * 0.5]].forEach(([px, py]) => ctx.lineTo(px, py));
+      ctx.closePath();
+      ctx.fillStyle = index % 2 ? '#ffffff' : '#cfe0ff';
+      ctx.fill();
+      ctx.strokeStyle = PASH_VIEW.fist.edge;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   static storm(ctx, { boss, angle, length, settings, live, age, fists }) {
     const { warn, width, speed } = settings;
     const { red } = CONFIG.theme.telegraph;

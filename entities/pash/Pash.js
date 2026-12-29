@@ -1,14 +1,24 @@
 import { PashBrain } from '../../ai/PashBrain.js';
+import { PashExpression } from '../../ai/PashExpression.js';
+import { PashBow } from '../../cinematics/pash/PashBow.js';
 import { CONFIG } from '../../data/config.js';
+import { BOSS_PHASE } from '../../data/dungeonBosses.js';
+import { EXPRESSIONS } from '../../data/expressions.js';
 import { PASH, PASH_VIEW } from '../../data/pash/fight.js';
+import { PASH_INTRO, PASH_LOOK, PASH_POSES } from '../../data/pash/look.js';
 import { PASH_VOICES } from '../../data/pash/sounds.js';
+import { Easing } from '../../cinematics/Easing.js';
+import { RobeFall } from '../../effects/RobeFall.js';
 import { FistArt } from '../../render/bosses/FistArt.js';
+import { PashArt } from '../../render/bosses/PashArt.js';
 import { CombatSystem } from '../../systems/CombatSystem.js';
 import { DamageSystem } from '../../systems/DamageSystem.js';
 import { DungeonBoss } from '../dungeon/DungeonBoss.js';
 import { GroundHazard } from '../dungeon/GroundHazard.js';
 import { AirFist } from './AirFist.js';
 import { CountedSurge } from './CountedSurge.js';
+import { PashFigure } from './PashFigure.js';
+import { RisingFist } from './RisingFist.js';
 import { Storm } from './Storm.js';
 
 const EDGE = 2;
@@ -19,6 +29,14 @@ export class Pash extends DungeonBoss {
     this.waiting = [];
     this.lane = null;
     this.prey = null;
+    this.robed = true;
+    this.fellApart = true;
+    this.coughAt = -Infinity;
+    this.laughed = 0;
+    this.figure = new PashFigure(this);
+    this.other = new PashFigure(this, { echo: true });
+    this.painted = { figure: this.figure };
+    this.expression = new PashExpression(this);
   }
 
   get kit() {
@@ -33,7 +51,21 @@ export class Pash extends DungeonBoss {
     return this.script?.name === 'storm' ? this.lane : null;
   }
 
+  get stunShare() {
+    return this.kit.stunShare;
+  }
+
+  get coughing() {
+    return this.state === 'staggered' && !this.collapsed && this.time < this.coughAt + this.kit.breath.stun;
+  }
+
+  get laughs() {
+    const { age } = this.stun ?? { age: Infinity };
+    return PASH_POSES.kneel.laughs.some(({ at, time }) => age >= at && age < at + time);
+  }
+
   get soundBeds() {
+    if (this.surge) return [];
     return this.storm?.live ? [...super.soundBeds, 'pashStormLoop'] : super.soundBeds;
   }
 
@@ -59,8 +91,134 @@ export class Pash extends DungeonBoss {
     this.prey = world.player;
     super.update(dt, clock, world);
     if (!this.alive) return;
+    const step = this.time - before;
     this.throwWaiting(world);
-    if (this.surge) this.drawIn(this.time - before, world);
+    if (this.surge) this.drawIn(step, world);
+    this.updateLook(step, world);
+  }
+
+  updateLook(dt, world) {
+    const roaring = this.script?.name === 'roar';
+    const { down, up, robe } = this.kit.bow;
+    this.figure.bow = roaring ? Pash.bowed(this.scriptTime, down, up) : 0;
+    if (this.phase > 1 && this.robed && (!roaring || this.scriptTime >= robe)) this.dropRobe(world);
+    if (this.collapsed) this.laugh(world);
+    this.figure.update(dt);
+    this.other.update(dt);
+    this.tearMist(world);
+  }
+
+  static bowed(time, down, up) {
+    const share = ([from, to]) => Easing.inOut(Easing.clamp01((time - from) / (to - from)));
+    return share(down) * (1 - share(up));
+  }
+
+  introduce({ time }, dt) {
+    this.figure.bow = Pash.bowed(time, PASH_INTRO.down, PASH_INTRO.up);
+    this.expression.id = this.figure.bow > 0 ? 'relieved' : 'calm';
+    this.time += dt;
+    this.figure.update(dt);
+  }
+
+  endIntroduction() {
+    this.figure.bow = 0;
+    this.expression.id = 'calm';
+  }
+
+  startRoar(world) {
+    this.phase = 2;
+    this.clearHazards();
+    this.brain.combo = null;
+    this.startScript('roar', world);
+    this.voice('pashBow', world);
+    this.brain.signatureAt = this.time;
+  }
+
+  updateRoar() {
+    if (this.scriptTime < this.kit.bow.time) return;
+    this.script = null;
+    this.state = 'chasing';
+  }
+
+  dropRobe(world) {
+    this.robed = false;
+    this.voice(this.voices.roar, world);
+    world.camera.shake(BOSS_PHASE.shake);
+    world.effects.ring(this.x, this.y, this.kit.colors.glow, BOSS_PHASE.ring);
+    world.effects.add(new RobeFall(this));
+  }
+
+  collapse(world, seconds) {
+    this.laughed = 0;
+    super.collapse(world, seconds);
+  }
+
+  laugh(world) {
+    const next = PASH_POSES.kneel.laughs[this.laughed];
+    if (!next || !this.stun || this.stun.age < next.at || this.stun.trembling) return;
+    this.laughed++;
+    if (this.laughed === 1) this.voice('pashLaugh', world);
+    else this.voice('pashChuckle', world);
+  }
+
+  onSurgeBroken(clock, world) {
+    super.onSurgeBroken(clock, world);
+    this.coughAt = this.time;
+    this.voice('pashCough', world);
+  }
+
+  tearMist({ map, projectiles }) {
+    const mist = map.visuals?.mist;
+    if (!mist) return;
+    const { center } = map;
+    projectiles.filter(({ thrower }) => thrower === this).forEach(({ x, y, angle, radius }) => mist.tear({ x: x - center.x, y: y - center.y, angle, radius }));
+    if (!this.storm?.live) return;
+    const { angle, length } = this.storm;
+    [0.2, 0.5, 0.8].forEach((share) => mist.tear({ x: this.x + Math.cos(angle) * length * share - center.x, y: this.y + Math.sin(angle) * length * share - center.y, angle, radius: this.kit.storm.width / 2 }, 0.06));
+  }
+
+  farewell(world) {
+    return new PashBow(this, world);
+  }
+
+  reflection() {
+    if (this.phase < 2 || this.robed) return null;
+    const { away, rate, drop } = PASH_LOOK.echo;
+    const rising = this.hazards.some((hazard) => hazard instanceof RisingFist) || (this.state === 'windup' && this.moveId === 'rising');
+    return { figure: this.other, x: Math.sin(this.time * rate) * away, y: Math.cos(this.time * rate * 0.7) * away * drop, hidden: rising };
+  }
+
+  paintReflection(ctx, { figure }, body, clock) {
+    this.painted = { figure };
+    super.paintBody(ctx, null, body, clock);
+    this.painted = { figure: this.figure };
+    PashArt.shade(ctx, this, body, clock);
+  }
+
+  bodyColor(clock) {
+    return clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.tier.color;
+  }
+
+  paintWhole(ctx, pose, body, clock) {
+    ctx.save();
+    this.painted.figure.apply(ctx, body, this.radius);
+    super.paintWhole(ctx, pose, body, clock);
+    ctx.restore();
+  }
+
+  renderFace(ctx, clock, body) {
+    if (this.caller) return;
+    ctx.save();
+    this.figure.apply(ctx, body, this.radius);
+    super.renderFace(ctx, clock, body);
+    PashArt.brows(ctx, body, this.radius, EXPRESSIONS[this.expression.id].brow?.tilt);
+    ctx.restore();
+  }
+
+  strike(clock, world) {
+    const { state, moveId } = this;
+    super.strike(clock, world);
+    if (state === 'windup') this.figure.strike(moveId);
   }
 
   launch(world, options) {
@@ -81,6 +239,7 @@ export class Pash extends DungeonBoss {
   releaseSurge(clock, world) {
     const { ring, shake } = CONFIG.combat.blue.blast;
     this.surge = null;
+    this.figure.strike('surge');
     this.surgeVoice(world);
     world.effects.ring(this.x, this.y, CONFIG.theme.telegraph.blue, ring);
     world.camera.shake(shake);
@@ -105,6 +264,7 @@ export class Pash extends DungeonBoss {
     ready.forEach(({ moveId }) => {
       const { type } = this.moves[moveId];
       this.voice(this.voices.moves[moveId][1], world);
+      this.figure.strike(`${moveId}2`);
       this.throwFist(world, { ...this.moves[moveId], moveId, type, angle: Math.atan2(world.player.y - this.y, world.player.x - this.x) });
     });
   }
@@ -229,6 +389,12 @@ export class Pash extends DungeonBoss {
     });
   }
 
+  risingFist(world) {
+    const { radius, delay } = this.move;
+    const { x, y } = world.player;
+    this.hazards.push(new RisingFist(this, { x, y, delay, radius, onLand: () => world.camera.shake(PASH_VIEW.slam) }));
+  }
+
   lunge(clock, world) {
     const { player } = world;
     const direction = CombatSystem.directionBetween(this, player);
@@ -256,7 +422,7 @@ export class Pash extends DungeonBoss {
     const move = this.moves[moveId];
     const { player } = world;
     const answer = (move.lands ?? move.type) === 'red' ? 'dash' : 'defend';
-    if (move.style === 'cast') return [{ answer, at: strikeIn + move.delay }];
+    if (move.style === 'cast') return [{ answer, at: strikeIn + move.delay, alone: move.alone ?? false }];
     if (move.style !== 'projectile') return [{ answer, at: strikeIn }];
     const { count = 1, every = 0, turn } = move;
     const back = turn ? Math.max(turn.notice, turn.hang + Math.max(0, turn.behind - move.radius - player.radius) / turn.back) : 0;
@@ -267,7 +433,7 @@ export class Pash extends DungeonBoss {
   dangers(world) {
     const { player, projectiles } = world;
     const flying = projectiles.filter((shot) => shot.thrower === this && shot.canHit).map((fist) => ({ answer: fist.clenched ? 'dash' : 'defend', at: fist.landsIn(player) }));
-    const ground = this.hazards.filter((hazard) => !hazard.landed && !hazard.volley.hit && this.isNear(hazard, player)).map(({ type, delay, age }) => ({ answer: type === 'red' ? 'dash' : 'defend', at: delay - age }));
+    const ground = this.hazards.filter((hazard) => !hazard.landed && !hazard.volley.hit && this.isNear(hazard, player)).map(({ type, delay, age, alone = false }) => ({ answer: type === 'red' ? 'dash' : 'defend', at: delay - age, alone }));
     const waiting = this.waiting.map(({ at, moveId }) => ({ answer: 'defend', at: at - this.time + this.flightTo(player, this.moves[moveId]) }));
     const winding = this.state === 'windup' && this.attackType !== 'blue' ? this.landings(this.moveId, this.hitAt - this.time, world) : [];
     const storm = this.storm ? [{ answer: 'dash', at: this.storm.landsIn }] : [];

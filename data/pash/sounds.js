@@ -12,6 +12,7 @@ export const PASH_LOOPS = {
 
 export const PASH_VOICES = {
   presence: 'pashPresence',
+  greet: 'pashBow',
   roar: 'pashShout',
   impact: 'pashImpact',
   chip: 'pashFade',
@@ -25,6 +26,8 @@ export const PASH_VOICES = {
     palm: ['pashRaise', 'pashCall'],
     hands: ['pashSpread', 'pashHands'],
     step: ['pashLift', 'pashStep'],
+    rising: ['pashRiseSign', 'pashRiseCall'],
+    storm: ['pashStormCall', 'pashStormLet'],
   },
 };
 
@@ -51,6 +54,15 @@ export const PASH_SOUNDS = {
   pashSentBack: bossRecipe({ gain: 1.1, reverb: 0.4, noises: [air(500, 3000, 0.7, { attack: 0.02, decay: 0.4 })], bells: [stone(440, 0.16, { decay: 0.9 }), stone(659.26, 0.1, { start: 0.03 })] }),
   pashCaught: bossRecipe({ gain: 0.9, drive: 1.8, reverb: 0.4, noises: [air(1400, 260, 1, { attack: 0.002, decay: 0.35 }), low(220, 120, 0.9, { attack: 0.006 })], bells: [stone(220, 0.2, { decay: 0.9 })] }),
   pashStormCall: bossRecipe({ gain: 1.1, reverb: 0.4, noises: [draw(300, 2200, 0.85, 0.7), low(120, 260, 0.7, { attack: 0.85, decay: 0.2 })] }),
+  pashStormLet: bossRecipe({ gain: 1, drive: 1.8, reverb: 0.4, noises: [air(2400, 500, 0.9, { attack: 0.01, decay: 0.6 }), low(240, 130, 0.9, { attack: 0.02, decay: 0.8 })] }),
+  pashRiseSign: bossRecipe({ gain: 1, reverb: 0.4, noises: [draw(700, 220, 0.5, 0.5), low(110, 200, 0.5, { attack: 0.45, decay: 0.2 })], bells: [stone(233.08, 0.06, { start: 0.1 })] }),
+  pashRiseCall: bossRecipe({ gain: 1, reverb: 0.5, noises: [low(100, 300, 0.7, { attack: 0.9, decay: 0.12 }), air(300, 1300, 0.4, { attack: 0.9, decay: 0.1 })], tones: [{ from: 98, to: 233, attack: 0.9, decay: 0.12, peak: 0.07 }] }),
+  pashRise: bossRecipe({ gain: 0.85, drive: 2, reverb: 0.45, noises: [air(700, 3200, 1, { attack: 0.004, decay: 0.4 }), low(240, 130, 0.9, { attack: 0.006, decay: 0.7 })], crackles: [{ filter: 'highpass', from: 2600, to: 1800, speed: 1, decay: 0.5, peak: 0.6 }], bells: [stone(1174.66, 0.05, { decay: 0.7 })] }),
+  pashLaugh: bossRecipe({ gain: 0.9, vary: {}, reverb: 0.25, choirs: [0, 0.22, 0.44, 0.66, 0.9].map((start, index) => ({ notes: [130.81 - index * 6], glide: 0.86, vowel: AAH, start, attack: 0.02, hold: 0.05, decay: 0.12, peak: 0.6 })) }),
+  pashChuckle: bossRecipe({ gain: 0.8, vary: {}, reverb: 0.25, choirs: [0, 0.24, 0.48].map((start, index) => ({ notes: [110 - index * 5], glide: 0.86, vowel: AAH, start, attack: 0.02, hold: 0.05, decay: 0.12, peak: 0.5 })) }),
+  pashCough: bossRecipe({ gain: 1, vary: {}, reverb: 0.2, noises: [0, 0.31].map((start) => air(1100, 420, 0.8, { start, q: 1.4, attack: 0.008, decay: 0.16 })) }),
+  pashBow: bossRecipe({ gain: 0.9, reverb: 0.5, noises: [air(900, 340, 0.4, { attack: 0.25, decay: 0.6 })], bells: [stone(293.66, 0.1, { start: 0.25, decay: 1.5 })] }),
+  pashSink: bossRecipe({ gain: 0.95, reverb: 0.7, noises: [low(420, 120, 0.8, { attack: 0.35, decay: 0.8 }), air(500, 200, 0.4, { attack: 0.3, decay: 0.8 })], bells: [stone(587.33, 0.05, { start: 0.2, decay: 1.4 }), stone(440, 0.05, { start: 0.6, decay: 1.4 })] }),
   pashBreathe: bossRecipe({ gain: 1.1, vary: {}, reverb: 0.4, noises: [draw(260, 3400, 2.7, 0.55), low(110, 300, 0.7, { attack: 2.8, decay: 0.15 })], tones: [{ from: 196, to: 392, attack: 2.7, decay: 0.2, peak: 0.05 }] }),
   pashBreathOut: bossRecipe({ gain: 0.85, drive: 2, reverb: 0.7, noises: [air(2200, 200, 1.1, { attack: 0.004, decay: 1.1 }), low(230, 110, 1.1, { attack: 0.02, decay: 1.4 })], bells: [stone(146.83, 0.16, { decay: 1.4 })] }),
   pashShout: bossRecipe({ gain: 0.8, drive: 1.6, reverb: 0.7, choirs: [{ notes: [146.83, 220], glide: 0.84, vowel: AAH, attack: 0.05, hold: 0.25, decay: 0.7, peak: 0.6 }], noises: [air(700, 240, 0.7, { decay: 1.1 }), low(200, 120, 0.8, { decay: 1.1 })] }),

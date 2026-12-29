@@ -15,7 +15,7 @@ export class PashBrain extends BossBrain {
     if (script || type === 'blue') return enemy.isQuiet(world);
     const { gap } = enemy.kit;
     const dangers = enemy.dangers(world);
-    return enemy.landings(moveId, wait + windup, world).every((own) => dangers.every((other) => (own.answer === 'dash' && other.answer === 'dash') || Math.abs(own.at - other.at) >= gap));
+    return enemy.landings(moveId, wait + windup, world).every((own) => dangers.every((other) => (own.answer === 'dash' && other.answer === 'dash' && !own.alone && !other.alone) || Math.abs(own.at - other.at) >= gap));
   }
 
   decide(distance, world, at) {

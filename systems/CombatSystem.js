@@ -25,7 +25,7 @@ export class CombatSystem {
     else if (!OWN_SOUND.includes(attackType)) world?.sound(CombatSystem.hitSound(attacker, attackType, target), { at: target, pitch: TIER_PITCH[target.tierId] });
     if (attackType === 'normal' && attacker === world?.player) target.recoil?.(direction ?? CombatSystem.directionBetween(attacker, target), clock);
     if (target.alive) target.struck?.(attackType, clock, world, countsAs);
-    const stagger = targetIsPlayer ? effects.stagger : effects.enemyStagger ?? effects.stagger;
+    const stagger = targetIsPlayer ? effects.stagger * (attacker.stunShare ?? 1) : effects.enemyStagger ?? effects.stagger;
     if (stagger > 0 && target.applyStagger) {
       target.applyStagger(clock, stagger, { type: attackType, direction: direction ?? CombatSystem.directionBetween(attacker, target), world });
     }

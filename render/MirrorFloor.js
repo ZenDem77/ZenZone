@@ -1,5 +1,6 @@
 import { ARENA_FLOOR, MOONGLASS_SIGHT, MOONGLASS_VIEW } from '../data/arena.js';
 import { GlowDisc } from '../effects/GlowDisc.js';
+import { FloorMist } from './FloorMist.js';
 import { GiantShade } from './GiantShade.js';
 import { MoonglassRenderer } from './MoonglassRenderer.js';
 import { SeededRandom } from './SeededRandom.js';
@@ -16,6 +17,7 @@ export class MirrorFloor {
     this.calm = 0;
     this.clock = 0;
     this.rings = [];
+    this.haze = new FloorMist(map.floor);
     this.grass = { hasPlantNear: () => false, pinwheelNear: () => null };
     const random = new SeededRandom(ARENA_FLOOR.seed);
     this.stars = Array.from({ length: ARENA_FLOOR.stars.count }, () => {
@@ -23,6 +25,10 @@ export class MirrorFloor {
       const reach = Math.sqrt(random.next()) * map.floor * 1.3;
       return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, size: random.range(0.8, 2.4), phase: random.next() * TAU };
     });
+  }
+
+  get mist() {
+    return this.look.drifts ? this.haze : null;
   }
 
   step(player, world) {
@@ -33,6 +39,7 @@ export class MirrorFloor {
 
   update(dt) {
     this.time += dt;
+    this.mist?.update(dt);
     this.rings.forEach((ring) => { ring.age += dt; });
     this.rings = this.rings.filter(({ age }) => age < MOONGLASS_VIEW.rings.time);
   }
@@ -54,6 +61,7 @@ export class MirrorFloor {
     ctx.clip();
     this.renderDepth(ctx, eye);
     this.renderReflections(ctx, actors);
+    this.mist?.render(ctx, this.look.mist);
     this.renderRings(ctx);
     ctx.restore();
     this.renderRim(ctx);
@@ -140,14 +148,19 @@ export class MirrorFloor {
   }
 
   mirrorFoe(ctx, foe, { x, y }) {
+    const other = foe.reflection?.(this.clock);
+    if (other?.hidden) return;
     const pose = foe.animator.current(foe);
     const body = pose ? foe.animator.place(foe, pose) : { x: foe.x, y: foe.y };
     ctx.save();
     ctx.globalAlpha = ARENA_FLOOR.reflection;
-    ctx.translate(x, y);
+    ctx.translate(x + (other?.x ?? 0), y + (other?.y ?? 0));
     ctx.scale(1, -1);
     ctx.translate(-foe.x, -foe.y);
-    foe.paintBody(ctx, pose, body, this.clock);
+    if (other) {
+      ctx.globalAlpha = 1;
+      foe.paintReflection(ctx, other, body, this.clock);
+    } else foe.paintBody(ctx, pose, body, this.clock);
     ctx.restore();
   }
 

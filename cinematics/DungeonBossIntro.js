@@ -47,10 +47,11 @@ export class DungeonBossIntro {
   update(realDt) {
     this.time += realDt;
     this.boss.expression.changedAt = -Infinity;
+    this.boss.introduce?.(this, realDt);
     if (!this.slammed && this.time >= BOSS_INTRO.slam.at + BOSS_INTRO.slam.time) {
       this.slammed = true;
       this.state.sound('bossName', { at: this.boss });
-      this.boss.voice(this.boss.voices.roar, this.state);
+      this.boss.voice(this.boss.voices.greet ?? this.boss.voices.roar, this.state);
       this.state.camera.shake(BOSS_INTRO.shake);
     }
     this.frame();
