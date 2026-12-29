@@ -10,6 +10,7 @@ import { BarStun } from '../entities/arena/BarStun.js';
 import { MomentStun } from '../entities/arena/MomentStun.js';
 import { BreakGauge } from '../entities/dungeon/BreakGauge.js';
 import { Projectile } from '../entities/Projectile.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { DamageSystem } from '../systems/DamageSystem.js';
 import { DungeonSpawner } from '../systems/DungeonSpawner.js';
@@ -218,11 +219,61 @@ for (const classDef of CLASSES) {
   });
 }
 
-test('the stun opens the Ronin\'s Flicker uses and the Reaper\'s Payback', () => {
-  const ronin = stunned({ classId: 'katana', path: fullPath(getClass('katana')) });
-  assert.equal(ronin.player.pathSkill.chainOpen(ronin.game.clock), true);
-  const reaper = stunned({ classId: 'scythe', path: fullPath(getClass('scythe')) });
-  assert.ok(reaper.player.chain.paybackUntil > reaper.game.clock);
+const skillNow = ({ pathSkill, chain }, clock) => ({
+  uses: pathSkill?.extraUses(clock) ?? null,
+  status: pathSkill?.status(clock) ?? null,
+  buff: pathSkill?.saveBuff(clock) ?? null,
+  route: chain?.routeAt(clock) ?? null,
+  clicks: chain?.clicks ?? null,
+});
+
+for (const classDef of CLASSES) {
+  for (const path of classDef.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3))) {
+    for (const id of ['matt', 'frank']) {
+      test(`${path.at(-1)}: breaking ${id}'s blue attack with normal hits never changes the E skill`, () => {
+        const { game, state, player } = arenaFight({ classId: classDef.id, path, id });
+        const boss = state.foe;
+        boss.dormantUntil = -Infinity;
+        Object.assign(boss, state.map.center);
+        Object.assign(player, { x: boss.x, y: boss.y + 300 });
+        if (id === 'matt') boss.gauge.value = 0.8;
+        else boss.hp = boss.maxHp * 0.751;
+        run(game, 1 / 60);
+        boss.gauge.openAt = -Infinity;
+        boss.perform('surge', 0, state);
+        player.chain?.click(game.clock);
+        const before = skillNow(player, game.clock);
+        while (boss.surge) CombatSystem.resolveHit(player, boss, { attackType: 'normal', clock: game.clock, world: state });
+        run(game, 0.1);
+        assert.equal(boss.collapsed, true);
+        assert.deepEqual(skillNow(player, game.clock), before);
+        assert.equal(player.pathSkill?.isReady(game.clock) ?? true, true);
+      });
+    }
+  }
+}
+
+test('a Flicker on a stunned boss gives the second cut and both extra uses', () => {
+  const { game, state, player } = stunned({ classId: 'katana', path: fullPath(getClass('katana')) });
+  const skill = player.pathSkill;
+  let cuts = 0;
+  const { strikePath } = skill;
+  skill.strikePath = (...parameters) => { cuts++; return strikePath.apply(skill, parameters); };
+  assert.equal(skill.extraUses(game.clock), null);
+  assert.equal(skill.use(game.clock, state, { x: 0, y: 0 }), true);
+  assert.ok(until(game, () => skill.extraUses(game.clock) !== null, 4));
+  assert.equal(cuts, 2);
+  assert.equal(skill.extraUses(game.clock).left, 2);
+});
+
+test('extra uses the Ronin earned before the stun stay', () => {
+  const { game, player } = stunned({ classId: 'katana', path: fullPath(getClass('katana')), prepare: ({ game: { clock }, player: fighter }) => fighter.pathSkill.openChain(3, 1, clock) });
+  assert.equal(player.pathSkill.extraUses(game.clock).left, 1);
+});
+
+test('a Payback the Reaper earned before the stun stays', () => {
+  const { game, player } = stunned({ classId: 'scythe', path: fullPath(getClass('scythe')), prepare: ({ game: { clock }, player: fighter }) => fighter.chain.pay(clock) });
+  assert.equal(player.chain.routeAt(game.clock), 'wound');
 });
 
 test('a combo in full swing gets up to 1s more, and only then', () => {

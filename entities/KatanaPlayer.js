@@ -61,11 +61,6 @@ export class KatanaPlayer extends Player {
     for (const id of ['zanshin', 'unseen', 'petal']) this[id] = extras[id] ? new extras[id].type(extras[id], this) : null;
   }
 
-  greetStun(clock, world) {
-    super.greetStun(clock, world);
-    this.pathSkill?.openUses?.(clock, world);
-  }
-
   midCombo(clock) {
     return super.midCombo(clock) || Boolean(this.pathSkill?.chainOpen?.(clock));
   }

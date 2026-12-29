@@ -170,7 +170,7 @@ These rules are the same for every boss, whatever its method and time.
 2. **The break:** a short freeze, a loud crack, and every shot and ground attack of the boss disappears at once.
 3. **Safe:** until the stun ends, nothing can hurt or push the player.
 4. **In reach:** the boss falls in open ground, never against a wall or in water, and does not slide away from hits.
-5. **Ready:** the E skill is ready at once when the stun starts. For the Ronin, the break counts as slipping through an attack, so the full Flicker combo works. For the Reaper, it counts as a perfect dodge, so Payback works.
+5. **Ready:** the E skill is ready at once when the stun starts. It is never swapped for another version of itself: the first Flicker that hits the stunned boss gives the Ronin the second cut and the extra uses, and the Reaper opens a wound with swings, as always. What was earned before the stun stays.
 6. **Length:** the boss's own stun time. Ultimates stop the clock, so they take no time away from it.
 7. **Damage:** 30% more, as today. A counter shows the hits and total damage of this stun, and the best total is kept per boss.
 8. **The end is announced:** for the last 2s the boss trembles, and a bar under its HP shows the time left during every stun, also for a boss without a stun bar. Then it gets up and pushes the player back gently, without damage, and waits 1.5s before its first attack.

@@ -85,11 +85,6 @@ export class ReaperPlayer extends Player {
     this.body?.wear(id);
   }
 
-  greetStun(clock, world) {
-    super.greetStun(clock, world);
-    if (this.path.length > 0) this.chain.pay(clock);
-  }
-
   midCombo(clock) {
     return super.midCombo(clock) || this.chain.open || this.drinking !== null;
   }
