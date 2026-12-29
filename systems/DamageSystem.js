@@ -48,18 +48,10 @@ export class DamageSystem {
     return constant / (constant + defense * (1 - penetration));
   }
 
-  static matchedLevel({ level, levelMatch = null }) {
-    return levelMatch === null ? level : Math.min(level, levelMatch);
-  }
-
-  static levelGap(attacker, target) {
-    return DamageSystem.matchedLevel(attacker) - DamageSystem.matchedLevel(target);
-  }
-
   static calculate(attacker, target, attackType, multiplier = 1) {
     const rules = CONFIG.damage;
     const levelFactor = Math.min(
-      Math.max(1 + rules.levelFactorPerLevel * DamageSystem.levelGap(attacker, target), target.weakestHit ?? rules.levelFactorMin),
+      Math.max(1 + rules.levelFactorPerLevel * (attacker.level - target.level), target.weakestHit ?? rules.levelFactorMin),
       rules.levelFactorMax,
     );
     const mitigation = DamageSystem.mitigation(target.stat('defense'), attacker.stat('penetration'), target.level);

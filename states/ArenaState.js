@@ -129,7 +129,7 @@ export class ArenaState extends CombatState {
     this.stopStunLoop();
     this.enemies = [];
     this.drops.clear();
-    this.visit.prepare(clock, entry);
+    this.visit.prepare(clock);
     Object.assign(player, { x: map.center.x, y: map.center.y + spawn.player });
     this.resetCombat();
     player.guard(clock, guard);

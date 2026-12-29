@@ -22,29 +22,35 @@ test('every boss entry is complete', () => {
   assert.deepEqual(ArenaRoster.shown(true), []);
 });
 
-test('a player above the boss fights at its level, one below does not', () => {
-  const gap = (level, levelMatch) => DamageSystem.levelGap({ level, levelMatch }, { level: 75 });
-  assert.equal(gap(100, 75), 0);
-  assert.equal(gap(70, 75), -5);
-  assert.equal(gap(100, null), 25);
-  assert.equal(DamageSystem.levelGap({ level: 75 }, { level: 100, levelMatch: 75 }), 0);
+const blows = (level) => {
+  const { state, player } = arenaFight({ id: 'pash', level });
+  const share = (attacker, target) => DamageSystem.calculate(attacker, target, 'red') / target.maxHp;
+  return { dealt: share(player, state.foe), taken: share(state.foe, player) };
+};
+
+test('a higher level hits an arena boss harder and is hurt less', () => {
+  const [same, above, top] = [75, 85, 100].map(blows);
+  assert.ok(above.dealt > same.dealt * 1.2, `${above.dealt} ${same.dealt}`);
+  assert.ok(above.taken < same.taken * 0.8, `${above.taken} ${same.taken}`);
+  assert.ok(top.taken < above.taken * 0.7, `${top.taken} ${above.taken}`);
+  const below = blows(70);
+  assert.ok(below.dealt < same.dealt && below.taken > same.taken);
 });
 
-const beastDamage = (level, levelMatch) => {
-  const { game, state, player } = apexVisit({ classId: 'summon', level });
-  player.levelMatch = levelMatch;
-  const boss = ArenaRoster.create(ARENA_BOSSES.find(({ id }) => id === 'frank'), { x: player.x + 40, y: player.y }, game.run);
+const beastDamage = (level) => {
+  const { game, state, player } = arenaFight({ classId: 'summon', id: 'frank', level });
+  const boss = state.foe;
+  Object.assign(player, { x: boss.x - 40, y: boss.y });
   const before = boss.hp;
   const wolf = player.beasts.call('wolf', { x: player.x, y: player.y });
   wolf.hit(boss, 1, game.clock, state, player.beasts);
   return (before - boss.hp) / player.stat('damage');
 };
 
-test('beasts follow the level rule of their owner', () => {
-  const same = beastDamage(75, null);
+test('beasts of a higher level hit an arena boss harder too', () => {
+  const same = beastDamage(75);
   assert.ok(same > 0);
-  assert.ok(Math.abs(beastDamage(100, 75) / same - 1) < 0.06);
-  assert.ok(beastDamage(100, null) / same > 1.25);
+  assert.ok(beastDamage(100) / same > 1.25);
 });
 
 test('a boss has as much HP as its entry says', () => {
@@ -74,7 +80,6 @@ test('every fight starts the same', () => {
   assert.equal(player.dashCharges, 2);
   assert.equal(player.ultimate?.charge ?? 0, 0);
   assert.equal(player.pathSkill?.isReady(game.clock) ?? true, true);
-  assert.equal(player.levelMatch, 75);
   assert.equal(state.foe.level, 75);
 });
 
@@ -90,7 +95,7 @@ test('a fall costs nothing', () => {
   assert.equal(game.currentStateName, 'Map');
   assert.ok(Math.abs(player.hp - player.maxHp * 0.4) < 1);
   assert.equal(player.dashCharges, 1);
-  assert.deepEqual([player.level, JSON.stringify(player.inventory.serialize()), player.levelMatch], [level, items, null]);
+  assert.deepEqual([player.level, JSON.stringify(player.inventory.serialize())], [level, items]);
   assert.deepEqual({ x: player.x, y: player.y }, place.edge);
   assert.ok(game.currentState.moonglass.near);
 });

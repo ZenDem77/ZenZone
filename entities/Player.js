@@ -42,7 +42,6 @@ export class Player {
     this.title = null;
     this.sheltered = false;
     this.beyondHarm = false;
-    this.levelMatch = null;
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
     this.aimAngle = 0;

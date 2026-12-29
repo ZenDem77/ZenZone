@@ -18,10 +18,9 @@ export class ArenaVisit {
     player.healSkill.endsAt = clock;
   }
 
-  prepare(clock, { level }) {
+  prepare(clock) {
     const { player } = this;
     this.settle(clock);
-    player.levelMatch = level;
     player.totem.off = true;
     player.title.off = true;
     SnapshotSystem.restorePlayer(player, { x: player.x, y: player.y, hp: player.maxHp, dashCharges: CONFIG.dash.charges }, clock);
@@ -30,7 +29,6 @@ export class ArenaVisit {
   leave(clock) {
     const { player } = this;
     this.settle(clock);
-    player.levelMatch = null;
     player.totem.off = false;
     player.title.off = false;
     player.counters = structuredClone(this.counters);

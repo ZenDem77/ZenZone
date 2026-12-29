@@ -32,7 +32,7 @@
 5. **After a defeat:** the same buttons. Again starts at once, without the intro.
 
 - **When it opens:** as soon as the player reaches Apex. It is for fun, so nobody should have to earn it.
-- **Boss strength (agreed):** each boss has its own fixed level, chosen when it is created. Its card shows it as the recommended level. There is no difficulty to choose. **Agreed:** a player above that level fights as if they had the same level, so an old boss never becomes harmless.
+- **Boss strength (agreed):** each boss has its own fixed level, chosen when it is created. Its card shows it as the recommended level. There is no difficulty to choose. **Agreed (changed 2026-12-29):** levels count as everywhere else, so a player above that level hits harder and takes less damage. An old boss gets easier as the player levels up.
 - **Leaving** is possible at any time from the pause menu and counts as nothing.
 - **More bosses than fit on the screen:** the cards turn like those on Class Select, with arrows, keys or a swipe.
 

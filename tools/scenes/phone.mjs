@@ -180,6 +180,26 @@ export default async (page) => {
     window.step(1);
     if (!state.foe.stun.active) throw new Error('No stun');
   });
+  await scene('46-moonglass-pash-breath', () => {
+    const state = window.game.currentState;
+    if (state.entry.id !== 'pash') throw new Error('Another boss');
+    state.again();
+    Object.assign(state.foe, { dormantUntil: -Infinity, state: 'chasing' });
+    state.foe.brain.restUntil = Infinity;
+    window.step(0.5);
+    state.foe.perform('surge', 0, state);
+    window.step(1.5);
+  });
+  await scene('46-moonglass-pash-scene', () => {
+    const state = window.game.currentState;
+    for (let index = 0; index < 60 && !state.ultimateScene; index++) window.step(0.1);
+    window.step(state.ultimateScene.beats.hit + 0.2);
+  });
+  await scene('46-moonglass-pash-after', () => {
+    const state = window.game.currentState;
+    window.step(4);
+    if (state.ultimateScene) throw new Error('The scene never ends');
+  });
   await scene('47-moonglass-pause', () => { window.key('Escape'); window.step(0.3); });
   await scene('48-moonglass-result', () => {
     const state = window.game.currentState;

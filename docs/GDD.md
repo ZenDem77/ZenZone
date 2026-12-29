@@ -979,7 +979,7 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
 - **First sight:** once per world, a 9s scene that cannot be skipped. The mirror shows giants, then the player, then the name.
 - **Looking in:** F at the edge, or the hand button on a phone. Touching the water does nothing.
 - **The list (ui/arena/):** one boss at a time with its picture, recommended level, how it is stunned, 3 stars, best time and best stun. Arrows, A and D, the wheel or a swipe change the boss; Enter or Fight starts, Escape or Close leaves.
-- **The fight (states/ArenaState.js):** a round floor with a radius of 640 px over a dark mirror. The player starts with full HP, both dashes and every skill ready, and an empty ultimate. A player above the boss's level fights as if they had the same level; a player below keeps their own.
+- **The fight (states/ArenaState.js):** a round floor with a radius of 640 px over a dark mirror. The player starts with full HP, both dashes and every skill ready, and an empty ultimate. Levels count as everywhere else: each boss has a fixed level, so a higher player hits harder (up to 30% more, from 10 levels above) and is hurt less (down to 30%, from 24 levels above), and a lower one the other way round.
 - **The safe stun (entities/arena/, numbers in ARENA_STUN in data/arena.js):** every boss has its own stun time and way to get stunned, set in its entry.
   - **Ways:** a bar (BarStun.js) filled like a dungeon break bar, plus a little from normal hits, or moments (MomentStun.js) at fixed HP marks shown on the HP bar. A mark passed during a stun waits until 4s after it. Matt has a bar and a 12s stun, Frank is stunned at 75%, 50% and 25% HP for 6s.
   - **During it:** the boss lies still, cannot be pushed and takes the usual 30% more damage. The E skill is ready at once, but nothing else about it changes: the Ronin's extra uses only open when a Flicker hits the stunned boss, and the Reaper's Payback still needs a perfect dodge or a hook. Nothing can hurt the player until it ends. A boss with a full bar starts no new attack, and its projectiles vanish.
@@ -1013,7 +1013,7 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
 - **Look (data/pash/look.js, render/bosses/PashArt.js):** a thin old man with a white beard, a topknot, an open robe and wrapped hands that float apart from his body. Every attack has its own first pose of the hands. Hands, beard, topknot and cloth move on springs, so they follow late and settle (entities/pash/PashFigure.js). He is calm in the first phase and determined in the second, breathes in with round cheeks, coughs when his breath is broken, and kneels and laughs during his stun.
 - **Mist:** thin mist drifts over his floor. Flying fists tear holes in it that close within 2.5s (render/FloorMist.js).
 - **Bows:** he bows in the intro. Beaten, he bows with a sad smile and sinks through the mirror in 2.4s (cinematics/pash/PashBow.js). The win counts the moment he is beaten, also when the player leaves during the bow.
-- **Measured with bots (12 fights per class, decent play):** 82s for the Ronin to 117s for the Swordsman, first stun after 18 to 21s, then one every 23 to 25s, never a win before the third stun.
+- **Measured with bots (20 fights per class, decent play):** 82s for the Ronin to 116s for the Swordsman and the Mage, first stun after 17 to 21s, then one every 23 to 26s, never a win before the third stun. They break 86 to 94% of his breaths. These numbers are for level 75. From level 85 fights last 65 to 90s, and at 100 his hits do 30% of the damage; below 75 he quickly gets too strong (docs/specs/master-pash.md §11).
 
 ## 11. Difficulty and End Screen
 
@@ -2749,7 +2749,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
 - Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
-- **Moonglass (§10.7):** parts 1 to 3 and the fight, look and sounds of Master Pash are built and wait for the user's playtest. His two scenes are built in 2D and 3D. Open: balance, stars and reward, whether old bosses join the list, and who built the place
+- **Moonglass (§10.7):** parts 1 to 3 and the fight, look and sounds of Master Pash are built and wait for the user's playtest. His two scenes are built in 2D and 3D. His balance is measured. Open: stars and reward, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
 

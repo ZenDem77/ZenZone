@@ -1,6 +1,6 @@
 # Spec: Master Pash, the first boss of Moonglass
 
-**Status:** approved 2026-12-29. Nothing is built. The rules for every Moonglass boss are in `docs/specs/boss-arena.md`.
+**Status:** approved 2026-12-29. Parts 1 to 7 are built; the stars and the reward are open. The rules for every Moonglass boss are in `docs/specs/boss-arena.md`.
 
 - **Agreed** marks what the user decided. Everything else is a proposal.
 - All numbers without that mark are first values, to be measured and played.
@@ -27,7 +27,7 @@
 |---|---|
 | Level | **75 (agreed)** |
 | Stun | **Stun bar, 9s (agreed)** |
-| HP | 200 normal hits, as a start |
+| HP | 262 normal hits (measured, started at 200) |
 | Stuns in one fight | About 4, one every 20 to 25s |
 | Length | 90 to 120s for a decent player |
 | Attack types | **Only red, gold and blue. No normal attacks (agreed)** |
@@ -42,9 +42,9 @@ Stats stop growing at 75, so above it only the level gap counts:
 | 90 | 55% | 130% |
 | 100 | 30% | 130% |
 
-At level 100 he would be harmless. Below 75 he quickly becomes too strong, because the player's stats are much lower.
+At level 100 he is easy. Below 75 he quickly becomes too strong, because the player's stats are much lower.
 
-**Agreed:** in Moonglass, a player above the boss's level fights as if they had the same level, so he stays a real fight for good. A player below 75 may try, and the card says "Recommended: level 75". Worn titles still work.
+**Agreed (changed 2026-12-29):** the table counts. A player above his level hits harder and takes less damage; the first rule, fighting as if at the same level, was removed. A player below 75 may try, and the card says "Recommended: level 75". Worn titles still work.
 
 ## 4. Attacks
 
@@ -171,6 +171,41 @@ For the scenes, the grab rules of Zen (`entities/zen/`) and the scene rules of F
 | 7. Balance and bug hunt | All classes, computer and phone |
 | 8. Stars and reward | Discussed with the user after playing him |
 
-## 11. Open
+## 11. Measured
+
+Bots, 2026-12-29, `node tools/balance/arena.mjs 20 <skill> arenaPash`. Seconds are means of 20 fights per class.
+
+| Class | Badly | Decently | Mastered | First stun | Between stuns | Stuns |
+|---|---|---|---|---|---|---|
+| Swordsman | 153s | 116s | 102s | 17s | 24s | 4.8 |
+| Archer | 120s | 100s | 88s | 19s | 25s | 3.8 |
+| Summoner | 114s | 98s | 93s | 21s | 26s | 3.5 |
+| Mage | 140s | 116s | 101s | 20s | 24s | 4.2 |
+| Ronin | 121s | 82s | 77s | 17s | 23s | 3.2 |
+| Reaper | 151s | 95s | 80s | 21s | 24s | 3.9 |
+
+The last three columns are for decent play. The table is for a player of level 75.
+
+- **Goals:** the slowest class needs 1.41 times the fastest (at most 1.5), the first stun comes within 25s, and nobody won before the third stun. The Ronin ends 8s under the 90s goal: more HP would push the Swordsman and the Mage over 120s.
+- **Deep Breath:** decent bots break 86 to 94% of them with every class (10 fights each), bad ones 56 to 95% (6 fights each).
+- **Above 75** (8 fights per class): from level 85 decent bots need 90s with the Swordsman, 87s Mage, 79s Archer, 77s Summoner, 76s Reaper and 65s Ronin, with 2.4 to 3.6 stuns. The Ronin and the Summoner sometimes win after only two stuns. At level 100 one Long Fist takes 3 to 5% of the HP.
+- **Below 75** one Long Fist takes 20 to 29% of the HP at level 70, 38 to 55% at 65 and 62 to 91% at 60, instead of 10 to 15%. At 60 no bot won, and nothing broke.
+
+## 12. The list of boss-arena.md §6
+
+| Line | Proof |
+|---|---|
+| Idea, name, level, colors, stun method and time | Decided by the user, §1 to §3 |
+| Own first sign for every move, signature, second phase | `tests/pashLook.test.mjs`, screenshots of every attack (`tools/scenes/pash.mjs`) |
+| Stun rules, own fall and getting up | `tests/arenaStun.test.mjs`, `tests/pashLook.test.mjs` |
+| Every class reaches him | He never walks and pulls players in; `tests/pashStun.test.mjs` |
+| Body, floor, intro, defeat, ultimates, sounds, credits | Parts 4 to 6, looked at in screenshots |
+| All classes win and stun him about equally often | §11 |
+| Every combo fits into 9s, unhurt, target in reach | `tests/pashStun.test.mjs`; The Long Way in `tests/arenaStun.test.mjs` |
+| Phone sizes | `tools/scenes/phone.mjs`: 0 texts and buttons too small; every attack seen at 667x375 |
+| Bug hunt | 297 bot fights in a row without a problem, with both scenes in 2D and 3D, leaving, pausing, resizing and 3D failures |
+| Played by the user, stars, reward | **Open**, part 8 |
+
+## 13. Open
 
 1. His 3 star conditions and the first 3-star reward, after he is built.

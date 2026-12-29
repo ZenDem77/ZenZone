@@ -19,8 +19,8 @@ const ready = (player, path) => {
   player.hp = player.maxHp;
 };
 
-const moonglass = (id) => (classId, path, seed) => {
-  const visit = arenaFight({ classId, path, seed, id });
+const moonglass = (id) => (classId, path, seed, level) => {
+  const visit = arenaFight({ classId, path, seed, id, level });
   return { ...visit, foe: visit.state.foe };
 };
 
@@ -49,9 +49,9 @@ const ROOMS = {
   },
 };
 
-export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', limit = 420 }) => {
+export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', limit = 420, level }) => {
   seedRandom(seed);
-  const { game, state, player, foe } = ROOMS[name](classId, path, seed);
+  const { game, state, player, foe } = ROOMS[name](classId, path, seed, level);
   let turn = seed * 7919;
   const random = () => { turn = (turn * 16807 + 11) % 2147483647; return turn / 2147483647; };
   const face = () => Object.assign(game.input.mouse, state.camera.worldToScreen(foe));
@@ -86,6 +86,9 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
   let last = player.hp;
   const stuns = [];
   let down = false;
+  const breaths = { all: 0, broken: 0 };
+  let breathing = false;
+  let coughedAt = foe.coughAt;
   for (let guard = limit * 120; guard > 0 && game.clock - start < limit; guard--) {
     if ((state.lair && state.lair.head !== foe) || state.storyScene || foe.hp <= 1 || !foe.alive || game.currentState !== state) break;
     if (!state.cinematic) {
@@ -111,6 +114,10 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
     if (foe.collapsed && !down) stuns.push({ at: game.clock - start, hp: foe.hp });
     if (!foe.collapsed && down) stuns.at(-1).took = stuns.at(-1).hp - foe.hp;
     down = foe.collapsed;
+    if (foe.surge && !breathing) breaths.all++;
+    breathing = Boolean(foe.surge);
+    if (foe.coughAt !== coughedAt) breaths.broken++;
+    coughedAt = foe.coughAt;
     if (player.hp < last) hurt += last - player.hp;
     if (player.hp < player.maxHp * HEAL) {
       falls++;
@@ -118,5 +125,5 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
     }
     last = player.hp;
   }
-  return { stars: state.stars?.result?.(!foe.alive), facts: state.stars && { defends: state.stars.facts.defends, stunHits: state.stars.facts.stunHits }, seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
+  return { stars: state.stars?.result?.(!foe.alive), breaths, facts: state.stars && { defends: state.stars.facts.defends, stunHits: state.stars.facts.stunHits }, seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
 };
