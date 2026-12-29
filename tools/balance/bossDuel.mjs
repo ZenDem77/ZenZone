@@ -1,5 +1,6 @@
 import { newRun, seedRandom } from '../../tests/helpers/headless.mjs';
 import { bossRoom } from '../../tests/helpers/bossRoom.mjs';
+import { arenaFight } from '../../tests/helpers/moonglass.mjs';
 import { lakeVisit, wake } from '../../tests/helpers/kiyo.mjs';
 import { DamageSystem } from '../../systems/DamageSystem.js';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
@@ -17,7 +18,14 @@ const ready = (player, path) => {
   player.hp = player.maxHp;
 };
 
+const moonglass = (id) => (classId, path, seed) => {
+  const visit = arenaFight({ classId, path, seed, id });
+  return { ...visit, foe: visit.state.foe };
+};
+
 const ROOMS = {
+  arenaMatt: moonglass('matt'),
+  arenaFrank: moonglass('frank'),
   kiyo: (classId, path, seed) => {
     const visit = wake(lakeVisit({ classId, path, seed }));
     return { ...visit, foe: visit.state.lair.head };
@@ -65,6 +73,8 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
   let hurt = 0;
   let falls = 0;
   let last = player.hp;
+  const stuns = [];
+  let down = false;
   for (let guard = limit * 120; guard > 0 && game.clock - start < limit; guard--) {
     if ((state.lair && state.lair.head !== foe) || state.storyScene || foe.hp <= 1 || !foe.alive || game.currentState !== state) break;
     if (!state.cinematic) {
@@ -86,6 +96,9 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
       }
     }
     game.update();
+    if (foe.collapsed && !down) stuns.push({ at: game.clock - start, hp: foe.hp });
+    if (!foe.collapsed && down) stuns.at(-1).took = stuns.at(-1).hp - foe.hp;
+    down = foe.collapsed;
     if (player.hp < last) hurt += last - player.hp;
     if (player.hp < player.maxHp * HEAL) {
       falls++;
@@ -93,5 +106,5 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
     }
     last = player.hp;
   }
-  return { seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced };
+  return { seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
 };

@@ -56,3 +56,33 @@ export const arenaFight = ({ classId = 'melee', path = [], id = 'matt', hp = 0.4
   }
   return { ...visit, map, state };
 };
+
+export const PATHS = {
+  melee: ['barbarian', 'berserker', 'warbringer'],
+  ranged: ['windrunner', 'tempest', 'stormlord'],
+  summon: null,
+  mage: null,
+  katana: ['duelist', 'blademaster', 'kensei'],
+  scythe: ['laughing', 'psycho', 'death'],
+};
+
+export const fullPath = (classDef) => {
+  if (PATHS[classDef.id]) return PATHS[classDef.id];
+  const [first] = classDef.paths;
+  return [first.id, first.next.id, first.next.finals?.[0]?.id ?? first.finals[0].id];
+};
+
+export const stunned = ({ at = 110, ...options } = {}) => {
+  const fight = arenaFight(options);
+  const { game, state, player } = fight;
+  const boss = state.foe;
+  boss.dormantUntil = -Infinity;
+  Object.assign(boss, state.map.center);
+  Object.assign(player, { x: boss.x, y: boss.y + at });
+  Object.assign(game.input.mouse, state.camera.worldToScreen(boss));
+  const setup = { ...fight, boss, stun: boss.stun };
+  options.prepare?.(setup);
+  boss.collapse(state);
+  run(game, 0.13);
+  return setup;
+};

@@ -2,7 +2,7 @@ export const ARENA_FRANK = {
   id: 'frank',
   kind: 'frank',
   level: 75,
-  hits: 200,
+  hits: 215,
   rank: 'B',
   finished: false,
   color: '#ffd76b',

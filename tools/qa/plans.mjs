@@ -144,6 +144,7 @@ const arenaProblem = (game, kept) => {
   const { currentState: state, currentStateName } = game;
   const { player } = state;
   if (!player) return null;
+  if (player.beyondHarm && !(currentStateName === 'Arena' && state.foe.stun.active) && !(currentStateName === 'Arena' && !state.foe.alive)) return 'the player stays beyond harm after a stun';
   if (currentStateName !== 'Arena') return player.levelMatch !== null || player.totem?.off || player.title?.off ? 'the arena rules stay on outside' : null;
   if (player.levelMatch !== state.entry.level) return 'the level is not matched';
   if (state.enemies.length > 1) return `${state.enemies.length} enemies in the arena`;
@@ -220,6 +221,7 @@ export const PLANS = {
         return arenaProblem(game);
       }
       kept ??= belongings(game);
+      if (random() < 0.004 && !state.cinematic && !state.paused && state.foe.alive && !state.foe.collapsed) state.foe.collapse(state);
       if (random() < 0.002 && !state.cinematic && !state.paused) state.foe.hp = 1;
       if (random() < 0.0015 && !state.cinematic && !state.paused) state.player.hp = 1;
       if (state.result && random() < 0.05) {

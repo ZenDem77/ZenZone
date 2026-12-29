@@ -1,5 +1,5 @@
 import { DungeonBossIntro } from '../cinematics/DungeonBossIntro.js';
-import { ARENA_FLOOR, MOONGLASS_VIEW } from '../data/arena.js';
+import { ARENA_FLOOR, ARENA_STUN, MOONGLASS_VIEW, STUN_COUNTER } from '../data/arena.js';
 import { ARENA_TEXT } from '../data/arenaText.js';
 import { CONFIG } from '../data/config.js';
 import { BOSS_CAMERA } from '../data/dungeonBosses.js';
@@ -9,6 +9,7 @@ import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
 import { ArenaRoster } from '../systems/ArenaRoster.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { ArenaResult } from '../ui/arena/ArenaResult.js';
+import { StunCounter } from '../ui/arena/StunCounter.js';
 import { BossPanel } from '../ui/BossPanel.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { ArenaMap } from '../world/ArenaMap.js';
@@ -196,6 +197,9 @@ export class ArenaState extends CombatState {
   }
 
   updateRealtime(realDt) {
+    const { visuals } = this.map;
+    const change = realDt / ARENA_STUN.calm;
+    visuals.calm = Math.max(0, Math.min(1, visuals.calm + (this.foe?.stun.active ? change : -change)));
     this.banner.update(realDt);
     this.fadeAge += realDt;
     super.updateRealtime(realDt);
@@ -218,7 +222,21 @@ export class ArenaState extends CombatState {
     if (enemy === this.foe && !this.ending && !this.dying) this.win();
   }
 
+  keepStun({ damage }) {
+    this.game.run.arena.noteStun(this.entry.id, damage);
+    this.game.saveRun();
+  }
+
+  counterOpacity() {
+    const { stun, time } = this.foe;
+    const { hold, time: fade } = STUN_COUNTER.fade;
+    if (stun.active) return 1;
+    if (!this.foe.alive) return stun.hits > 0 && this.ending ? 1 : 0;
+    return Math.max(0, Math.min(1, (stun.endedAt + hold + fade - time) / fade));
+  }
+
   win() {
+    this.foe.stun.close(this);
     const { game, player, entry, time } = this;
     const stars = entry.stars.map((star) => STAR_RULES[star.kind]?.(star, this) ?? false);
     this.ending = { wait: ARENA_FLOOR.ending, result: { won: true, time, ...game.run.arena.noteWin(entry.id, { time, stars }) } };
@@ -272,6 +290,8 @@ export class ArenaState extends CombatState {
 
   renderHud(ctx) {
     if (this.boss) this.bossPanel.render(ctx, this.boss);
+    const { hits, damage } = this.foe.stun;
+    StunCounter.render(ctx, { hits, damage, best: this.game.run.arena.record(this.entry.id).stun, simple: this.simple, opacity: this.counterOpacity() });
   }
 
   renderHudLayer(ctx, clock) {

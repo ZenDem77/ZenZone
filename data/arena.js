@@ -86,3 +86,29 @@ export const ARENA_PANEL = {
   result: { width: 800, height: 520, y: 104, titleY: 60, title: 40, lineY: 106, line: 24, timeY: 152, time: 26, star: 212, stars: 52, button: { width: 226, gap: 20 } },
   open: 7,
 };
+
+export const ARENA_STUN = {
+  freeze: 0.12,
+  tremble: 2,
+  grace: 1,
+  wait: 1.5,
+  rest: 4,
+  open: 200,
+  settle: 0.3,
+  push: { distance: 90, duration: 0.4, easePower: 2.4, reach: 220 },
+  shiver: { rate: 34, size: [1, 3.4] },
+  label: 1.6,
+  calm: 0.4,
+  wave: { startRadius: 50, endRadius: 420, duration: 0.7, lineWidth: 8 },
+};
+
+export const STUN_COUNTER = {
+  x: 26,
+  y: 236,
+  width: 250,
+  height: 112,
+  hits: { y: 20, size: 36 },
+  damage: { y: 60, size: 28 },
+  best: { y: 94, size: 20 },
+  fade: { hold: 1.8, time: 0.6 },
+};

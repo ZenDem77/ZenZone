@@ -6,7 +6,7 @@ const OWN_SOUND = ['beast', 'burst'];
 
 export class CombatSystem {
   static resolveHit(attacker, target, { attackType = 'normal', clock, world, direction = null, multiplier = 1, source = attacker, shot = attacker, effects = CONFIG.combat.hitEffects[attackType] }) {
-    if (!target.alive || target.sheltered) return { outcome: 'ignored', amount: 0 };
+    if (!target.alive || target.sheltered || target.beyondHarm) return { outcome: 'ignored', amount: 0 };
     if (attackType !== 'blue' && target.isInvincible?.(clock)) {
       target.onDashAvoid?.(attackType, clock, world);
       return { outcome: 'avoided', amount: 0 };

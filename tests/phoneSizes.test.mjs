@@ -2,24 +2,29 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
 import { bossRoom } from './helpers/bossRoom.mjs';
+import { stunned } from './helpers/moonglass.mjs';
 import { CONFIG } from '../data/config.js';
 import { GUIDE_MOMENTS } from '../data/guide.js';
 import { CLASS_SELECT_TEXT } from '../data/menuText.js';
 import { PHONE_SIZES } from '../data/phoneSizes.js';
 import { STORY_PROMPTS } from '../data/storyText.js';
+import { TOUCH } from '../data/touch.js';
 import { KEYBOARD_WORDS } from '../data/touchWords.js';
 import { GuideTarget } from '../guide/GuideTarget.js';
 import { Spotlight } from '../guide/Spotlight.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
+import { ScreenFit } from '../systems/ScreenFit.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { BigPage } from '../ui/BigPage.js';
+import { StunCounter } from '../ui/arena/StunCounter.js';
 import { Enlarged } from '../ui/Enlarged.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 
 afterEach(() => {
   PhoneSizes.reset();
+  ScreenFit.reset();
   TouchMode.on = false;
   TouchTargets.clear();
 });
@@ -79,6 +84,31 @@ test('the skill buttons keep apart and stay on screen at phone size', () => {
   spots.forEach((spot, index) => {
     assert.ok(spot.x + spot.radius <= CONFIG.canvas.width && spot.y + spot.radius <= CONFIG.canvas.height);
     spots.slice(index + 1).forEach((other) => assert.ok(Math.hypot(spot.x - other.x, spot.y - other.y) > spot.radius + other.radius));
+  });
+});
+
+[{ long: 844, short: 390, notch: 47 }, { long: 667, short: 375 }].forEach((screen) => {
+  test(`the stun counter covers no fighter, boss bar, stick or button at ${screen.long}x${screen.short}`, () => {
+    phone();
+    ScreenFit.use(screen);
+    const { game, state, player, boss } = stunned();
+    TouchTargets.clear();
+    game.render();
+    const { x, y, width, height } = StunCounter.rect;
+    const apart = (left, top, wide, tall) => left >= x + width || left + wide <= x || top >= y + height || top + tall <= y;
+    [player, boss].forEach((fighter) => {
+      const at = state.camera.worldToScreen(fighter);
+      assert.ok(apart(at.x - fighter.radius, at.y - fighter.radius, fighter.radius * 2, fighter.radius * 2));
+    });
+    const bar = CONFIG.bossRoom.bossHpBar;
+    assert.ok(apart(CONFIG.canvas.width / 2 - bar.width / 2, 0, bar.width, bar.y + bar.height * 3));
+    const { radius, rest } = TOUCH.stick;
+    assert.ok(apart(ScreenFit.edge + rest.x - radius, rest.y - radius, radius * 2, radius * 2));
+    const { buttons } = game.touchLayout();
+    assert.ok(buttons.length > 3);
+    buttons.forEach((button) => assert.ok(apart(button.x - button.radius, button.y - button.radius, button.radius * 2, button.radius * 2), JSON.stringify(button)));
+    TouchTargets.list.forEach((target) => assert.ok(apart(target.x, target.y, target.width, target.height), JSON.stringify(target)));
+    assert.ok(x >= ScreenFit.edge);
   });
 });
 

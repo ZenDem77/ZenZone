@@ -14,7 +14,7 @@ export class ArenaVisit {
     player.endSpells?.();
     player.beasts?.dismiss();
     player.poison.clear();
-    Object.assign(player, { staggeredUntil: -Infinity, staggerEndPending: false, guardUntil: -Infinity, invincibleUntil: -Infinity, defend: null, feedback: null });
+    Object.assign(player, { beyondHarm: false, staggeredUntil: -Infinity, staggerEndPending: false, guardUntil: -Infinity, invincibleUntil: -Infinity, defend: null, feedback: null });
     player.healSkill.endsAt = clock;
   }
 

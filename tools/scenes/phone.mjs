@@ -172,6 +172,14 @@ export default async (page) => {
     window.game.currentState.intro.skip();
     window.step(1);
   });
+  await scene('46-moonglass-stun', () => {
+    const state = window.game.currentState;
+    window.game.run.arena.noteStun(state.entry.id, 90000);
+    state.foe.dormantUntil = -Infinity;
+    state.foe.collapse(state);
+    window.step(1);
+    if (!state.foe.stun.active) throw new Error('No stun');
+  });
   await scene('47-moonglass-pause', () => { window.key('Escape'); window.step(0.3); });
   await scene('48-moonglass-result', () => {
     const state = window.game.currentState;

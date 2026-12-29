@@ -1,6 +1,8 @@
 import { clip, record } from './clips.js';
 
 export const ARENA_RECORDINGS = {
+  stunCrack: record(0.7, 0.7, clip('shatter', 0.75, { rate: 0.8 }), clip('iceCrack', 0.6, { rate: 0.7 })),
+  stunWave: record(0.5, 0.7, clip('waterPour', 0.35, { rate: 0.8, attack: 0.05, length: 0.9 })),
   arenaSink: record(0.6, 0.7, clip('waterGulp', 0.7, { rate: 0.75 }), clip('bigBubbles', 0.5, { rate: 0.8, start: 0.3 })),
   arenaWake: record(0.5, 0.7, clip('waterPour', 0.5, { rate: 0.9, attack: 0.3, length: 1.2 }), clip('wetDrop', 0.6, { start: 0.9 })),
   arenaWon: record(0.5, 0.9, clip('shimmer', 0.35, { rate: 0.8, attack: 0.2 })),

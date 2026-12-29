@@ -18,6 +18,9 @@ export const ARENA_LOOPS = {
 };
 
 export const ARENA_SOUNDS = {
+  stunCrack: bossRecipe({ gain: 1.2, reverb: 0.9, tones: [glass(2349.3, 0.9, 0.1), glass(3136, 0.7, 0.07, 0.02), glass(1568, 1.3, 0.08, 0.03), deep(73.42, 61, 0.34, { attack: 0.06, decay: 1.2 })], noises: [air(5200, 1500, 0.34, { attack: 0.002, decay: 0.28, q: 1.4 }), air(3000, 700, 0.14, { start: 0.08, attack: 0.01, decay: 0.7 })] }),
+  stunRise: bossRecipe({ gain: 0.9, reverb: 0.6, tones: [deep(196, 392, 0.1, { attack: 1.7, decay: 0.3 }), deep(293.66, 587.3, 0.06, { attack: 1.8, decay: 0.25 }), deep(49, 98, 0.16, { attack: 1.7, decay: 0.3 })], noises: [air(500, 2600, 0.08, { attack: 1.8, decay: 0.2 })] }),
+  stunWave: bossRecipe({ gain: 1, reverb: 0.85, tones: [deep(98, 49, 0.28, { attack: 0.03, decay: 0.9 }), glass(587.3, 1.2, 0.05)], noises: [air(1600, 220, 0.24, { filter: 'lowpass', attack: 0.05, decay: 0.8 })] }),
   arenaChoose: bossRecipe({ gain: 1, reverb: 0.95, tones: [glass(440, 1.2, 0.1), glass(659.26, 1.1, 0.07, 0.08), deep(55, 73.42, 0.22, { attack: 0.5, decay: 0.8 })] }),
   arenaSink: bossRecipe({ gain: 1, reverb: 0.8, tones: [deep(110, 41, 0.3, { attack: 0.1, decay: 1.1 }), { from: 300, to: 620, start: 0.15, attack: 0.01, decay: 0.09, peak: 0.07 }, { from: 240, to: 520, start: 0.32, attack: 0.01, decay: 0.09, peak: 0.06 }], noises: [air(900, 140, 0.3, { filter: 'lowpass', attack: 0.15, decay: 1 })] }),
   arenaWake: bossRecipe({ gain: 0.95, reverb: 0.8, tones: [deep(41, 98, 0.24, { attack: 0.4, decay: 0.7 }), glass(880, 1.1, 0.05, 0.75), glass(1318.5, 0.9, 0.03, 0.85)], noises: [air(160, 1300, 0.26, { filter: 'lowpass', attack: 0.5, decay: 0.8 })] }),

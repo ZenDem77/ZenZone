@@ -2,7 +2,7 @@ export const ARENA_MATT = {
   id: 'matt',
   kind: 'matt',
   level: 75,
-  hits: 200,
+  hits: 230,
   rank: 'B',
   finished: false,
   color: '#ffb347',

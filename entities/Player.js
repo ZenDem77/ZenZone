@@ -41,6 +41,7 @@ export class Player {
     this.totem = null;
     this.title = null;
     this.sheltered = false;
+    this.beyondHarm = false;
     this.levelMatch = null;
     this.inventory = new Inventory();
     this.checkpoint = { level: 1 };
@@ -399,6 +400,20 @@ export class Player {
     const { x, y } = this.lock?.target?.alive && !this.handAiming ? this.lock.aimSpot(this) : point;
     this.aimAngle = Math.atan2(y - this.y, x - this.x);
     this.aimPoint = { x, y };
+  }
+
+  greetStun(clock, world) {
+    this.captor = null;
+    this.poison.clear();
+    if (this.isStaggered(clock)) world.stopStunLoop?.();
+    this.staggeredUntil = -Infinity;
+    this.staggerEndPending = false;
+    if (this.forcedMove?.knockback) this.forcedMove = null;
+    if (this.pathSkill) this.pathSkill.readyAt = -Infinity;
+  }
+
+  midCombo(clock) {
+    return Boolean(this.pathSkill?.pending) || clock < this.nextAttackAt;
   }
 
   seize(captor) {

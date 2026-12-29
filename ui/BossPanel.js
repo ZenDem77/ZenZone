@@ -23,6 +23,8 @@ export class BossPanel {
       ctx.fillStyle = notch.color;
       ctx.fillRect(left + width * BOSS_PHASE.at - notch.width / 2, y, notch.width, height);
     }
+    ctx.fillStyle = notch.color;
+    boss.gauge.marks.filter((mark) => boss.hp > boss.maxHp * mark).forEach((mark) => ctx.fillRect(left + width * mark - notch.width / 2, y, notch.width, height));
     this.renderBreak(ctx, boss, left, y + height + gap, width);
     ctx.textBaseline = 'bottom';
     ctx.textAlign = 'left';
@@ -35,7 +37,7 @@ export class BossPanel {
     const { height, back, color, full, flash } = BOSS_PANEL.bar;
     const { gauge, collapsed, time } = boss;
     const share = collapsed ? boss.collapseLeft : gauge.value;
-    const fresh = time - gauge.gainedAt < flash || (collapsed && Math.sin(time * 18) > 0);
+    const fresh = time - gauge.gainedAt < flash || (collapsed && (boss.stun?.trembling ?? true) && Math.sin(time * 18) > 0);
     ctx.fillStyle = back;
     ctx.beginPath();
     ctx.roundRect(left - 2, y - 2, width + 4, height + 4, height / 2 + 2);

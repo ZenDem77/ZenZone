@@ -22,5 +22,8 @@ export const ARENA_TEXT = {
   other: both('Other boss', 'Other boss'),
   leave: same('Leave'),
   leaveWater: both('Leave the water', 'Leave'),
+  stunHits: both('{hits} hits', '{hits} hits'),
+  stunBest: both('Best: {damage}', 'Best: {damage}'),
+  stunNewBest: both('New best', 'New best'),
   firstVisit: both('Nothing is lost here. Fall as often as you like.', 'You lose nothing here. Just have fun.'),
 };

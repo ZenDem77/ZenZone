@@ -462,6 +462,14 @@ export const GLOSSARY_TERMS = [
     },
   },
   {
+    id: 'safe stun',
+    term: { standard: 'Safe stun', simple: 'Safe stun' },
+    definition: {
+      standard: 'In [[Moonglass|moonglass]] a stunned boss lies still for a long time, and nothing can hurt you until it ends, so play your longest combo. The bar under its HP shows the time left. It trembles in the last {safeStunWarning}s, then pushes you away. Each boss is stunned in its own way, shown on its card.',
+      simple: 'In Moonglass a stunned boss cannot hurt you. Hit it as much as you can. It shakes before it wakes.',
+    },
+  },
+  {
     id: 'moonglass',
     term: { standard: 'Moonglass', simple: 'Moonglass' },
     definition: {

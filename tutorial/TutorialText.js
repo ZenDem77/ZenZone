@@ -5,6 +5,7 @@ import { BEAST_RULES } from '../data/beasts.js';
 import { ELEMENTS } from '../data/mage/elements.js';
 import { MAGE_HEAVY } from '../data/mage/combat.js';
 import { TUTORIAL_DEFEND, TUTORIAL_HEAVY } from '../data/tutorial.js';
+import { ARENA_STUN } from '../data/arena.js';
 import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 import { ZEN_SKILLS } from '../data/zenSkills.js';
@@ -149,6 +150,7 @@ export class TutorialText {
       zenUltStun: ZEN_ULTIMATE.parry.stun,
       blueBreakPct: percent(BOSS_BREAK.gains.strikeBack),
       breakTime: BOSS_BREAK.collapse,
+      safeStunWarning: ARENA_STUN.tremble,
       breakBonusPct: percent(BOSS_BREAK.vulnerable),
       restHealPct: percent(DUNGEON_RULES.restHeal),
       storyGateLevel: DUNGEON_RANKS[STORY_GATE.rank].levels[0],

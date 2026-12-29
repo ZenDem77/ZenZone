@@ -4,6 +4,7 @@ const CALM = ['idle', 'returning'];
 
 export class DamageSystem {
   static deal(attacker, target, { attackType = 'normal', clock, flat = null, world = null, multiplier = 1, leaves = 0 }) {
+    if (target.beyondHarm) return 0;
     const sneaks = flat === null && target.isOffGuard === true && attacker !== null && attacker === world?.player;
     const boost = sneaks ? multiplier * CONFIG.damage.sneakMultiplier * (attacker.title?.sneakScale() ?? 1) : multiplier;
     const bonus = (attacker?.passive?.damageDealt(target) ?? 1) * (target.passive?.damageTaken() ?? 1) * (1 + (target.vulnerableBonus ?? 0)) * (attacker?.blessings?.damageDealt(attackType, target) ?? 1) * (attacker?.title?.damageDealt(target) ?? 1);
@@ -21,6 +22,7 @@ export class DamageSystem {
     if (worth > 0) attacker?.ultimate?.gain(worth, target, clock);
     const calm = CALM.includes(target.state);
     target.takeDamage(amount, clock, attacker);
+    target.stun?.note(amount, attackType);
     if (world && attacker) attacker.unseen?.provoke(target, world, calm);
     if (world && attacker) attacker.dread?.provoke(target, world, calm);
     if (attackType !== 'burn') attacker?.noteCombat?.(clock);
