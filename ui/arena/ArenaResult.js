@@ -12,7 +12,7 @@ import { BossCard } from './BossCard.js';
 import { RewardLine } from './RewardLine.js';
 import { StarRow } from './StarRow.js';
 
-const ACTIONS = ['again', 'other', 'leave'];
+const ACTIONS = ['leave', 'other', 'again'];
 
 export class ArenaResult {
   constructor() {
@@ -27,7 +27,7 @@ export class ArenaResult {
       height: button.height,
       fontSize: button.fontSize,
       label: '',
-      quiet: index > 0,
+      quiet: action !== 'again',
       sound: 'uiPress',
     }), { action }));
     this.shown = 0;

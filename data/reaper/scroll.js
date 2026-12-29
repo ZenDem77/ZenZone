@@ -19,7 +19,6 @@ const strip = [[-0.86, -0.62], [0.62, -0.86], [0.86, -0.4], [-0.6, -0.12]];
 
 export const REAPER_TAB = {
   label: 'Bandage Notes',
-  ribbonColor: '#5a1a1e',
   icon: [
     { type: 'fill', points: strip },
     { type: 'fill', points: [[-0.72, 0.06], [0.74, -0.2], [0.84, 0.24], [-0.62, 0.5]] },

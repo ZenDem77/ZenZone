@@ -139,7 +139,9 @@ export const STORY_SPOTS = {
 
 export const MEMORIES_TEXT = {
   subtitle: same('{count} of {max}'),
-  hint: both('Click a memory to live it again', 'Click one to see it again'),
+  play: both('Live it again', 'See it again'),
+  read: both('Read the list', 'Read it'),
+  close: both('Put the list away', 'Close it'),
   busy: both('Not while fighting or inside a gate', 'Not now'),
   unseen: both('This page is still blank.', 'Empty page'),
   names: {

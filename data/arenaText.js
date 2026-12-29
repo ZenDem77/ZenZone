@@ -7,7 +7,6 @@ export const ARENA_TEXT = {
   empty: same('The water shows nothing yet.'),
   level: both('Recommended: level {level}', 'Good at level {level}'),
   fight: same('Fight'),
-  close: same('Close'),
   bestTime: both('Best time: {time}', 'Best time: {time}'),
   bestStun: both('Most damage in one stun: {damage}', 'Best stun: {damage}'),
   noRecord: both('Not beaten yet', 'Not beaten yet'),

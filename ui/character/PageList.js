@@ -7,12 +7,9 @@ import { NewsDot } from '../NewsDot.js';
 import { TextFit } from '../TextFit.js';
 
 export class PageList {
-  constructor() {
+  constructor(look = {}) {
+    this.look = { ...CHARACTER_VIEW.list, ...look };
     this.hovered = null;
-  }
-
-  get look() {
-    return CHARACTER_VIEW.list;
   }
 
   get right() {

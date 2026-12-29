@@ -1,5 +1,8 @@
 import { newRun, run } from './headless.mjs';
 import { ArenaRoster } from '../../systems/ArenaRoster.js';
+import { StandIns } from './StandIns.mjs';
+
+StandIns.join();
 
 export const apexVisit = ({ classId = 'melee', path = [], level = 85, seen = true, seed = 1 } = {}) => {
   const game = newRun(classId, seed);

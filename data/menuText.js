@@ -6,7 +6,6 @@ export const MENU_TEXT = {
   tutorial: { standard: 'Tutorial', simple: 'Tutorial' },
   settings: { standard: 'Settings', simple: 'Settings' },
   back: { standard: 'Back', simple: 'Back' },
-  done: { standard: 'Done', simple: 'Done' },
 };
 
 export const PAUSE_TEXT = {
@@ -20,27 +19,31 @@ export const PAUSE_TEXT = {
 
 export const CLASS_SELECT_TEXT = {
   title: { standard: 'Who crosses over?', simple: 'Pick your hero' },
-  subtitle: { standard: 'Choose your class', simple: 'Choose your class' },
   groups: [
     { value: 'beginner', name: { standard: 'Beginner', simple: 'Beginner' } },
     { value: 'advanced', name: { standard: 'Advanced', simple: 'Advanced' } },
   ],
+  tabs: [
+    { value: 'about', name: { standard: 'About', simple: 'About' } },
+    { value: 'upgrades', name: { standard: 'Upgrades', simple: 'Upgrades' } },
+  ],
+  choose: { standard: 'Choose {name}', simple: 'Play as {name}' },
+  level: { standard: 'Level {level}', simple: 'Level {level}' },
   strengths: { standard: 'Strengths', simple: 'Good at' },
   defense: { standard: 'Space: {skill}', simple: 'Space: {skill}', touch: { standard: 'Guard button: {skill}', simple: 'Guard button: {skill}' } },
-  paths: { standard: 'Can become, at levels {firstUpgradeLevel}, {secondUpgradeLevel} and {finalLevel}', simple: 'Can become, at levels {firstUpgradeLevel}, {secondUpgradeLevel} and {finalLevel}' },
 };
 
 export const SAVE_TEXT = {
   title: { standard: 'Your journeys', simple: 'Your saves' },
-  subtitle: { standard: 'Open one to see it, or start a new one in an empty slot', simple: 'Pick a save to open it' },
   newTitle: { standard: 'Where will this journey be kept?', simple: 'Pick a slot' },
-  newSubtitle: { standard: 'Choose one of the {slotCount} save slots', simple: 'An empty slot is best' },
   slot: { standard: 'Slot {slot}', simple: 'Slot {slot}' },
   unnamed: { standard: 'Journey {slot}', simple: 'Journey {slot}' },
   empty: { standard: 'Empty slot', simple: 'Empty' },
   begin: { standard: 'Begin a new journey', simple: 'Start a new game' },
   copyName: { standard: '{name} II', simple: '{name} II' },
   enter: { standard: 'Enter the world', simple: 'Play' },
+  open: { standard: 'Open Save Book', simple: 'Look at it' },
+  replace: { standard: 'Replace this save', simple: 'Replace this save' },
   rename: { standard: 'Rename', simple: 'Rename' },
   copy: { standard: 'Copy', simple: 'Copy' },
   copied: { standard: 'Copied to slot {slot}', simple: 'Copied to slot {slot}' },
@@ -64,7 +67,7 @@ export const OTHER_TAB_TEXT = {
   note: { standard: 'The game stopped here, so your newest progress stays safe.', simple: 'The game stopped here to keep your save safe.' },
   choice: { standard: 'Play here loads the newest save and stops the other tab.', simple: 'Play here stops the other tab.' },
   play: { standard: 'Play here', simple: 'Play here' },
-  menu: { standard: 'Main menu', simple: 'Main menu' },
+  menu: { standard: 'Main Menu', simple: 'Main Menu' },
 };
 
 export const UPDATE_TEXT = {
@@ -93,7 +96,7 @@ export const NAME_TEXT = {
   hint: { standard: 'Type a name, or let fate decide', simple: 'Type a name' },
   suggest: { standard: 'Let fate decide', simple: 'Pick one for me' },
   begin: { standard: 'Step through the portal', simple: 'Start' },
-  keep: { standard: 'Keep this name', simple: 'OK' },
+  keep: { standard: 'Save name', simple: 'Save' },
   cancel: { standard: 'Back', simple: 'Back' },
 };
 

@@ -66,29 +66,23 @@ export const QUEST_VIEW = {
 export const QUEST_PANEL = {
   x: 16,
   y: 252,
-  width: 250,
-  height: 88,
+  width: 286,
+  height: 102,
   padding: 12,
   radius: 12,
   background: '#17142a',
   opacity: 0.78,
   edge: '#ffd35c',
   edgeWidth: 1.5,
-  title: 15,
-  body: 13,
-  bodyTop: 32,
-  bodyHeight: 34,
-  distance: 13,
+  title: 17,
+  body: 15,
+  bodyTop: 36,
+  bodyHeight: 40,
+  distance: 15,
   text: '#ffffff',
   muted: '#ffe6a3',
   metersPerPixel: 0.05,
   story: { background: '#221845', edge: '#c9b6ff', muted: '#d9ccff', flower: { right: 20, top: 20, radius: 10 } },
-};
-
-export const QUEST_PAGE = {
-  card: { height: 80, gap: 6, padding: 10, title: 16, goal: 38, small: 13, lineHeight: 14, trackedWidth: 2.5 },
-  button: { width: 76, height: 24, gap: 6, fontSize: 12 },
-  trust: { height: 56, title: 16, row: 33, gap: 16, bar: { top: 41, height: 8 } },
 };
 
 export const QUESTS = {

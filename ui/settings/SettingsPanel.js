@@ -4,10 +4,11 @@ import { SETTINGS_ROWS, SETTINGS_TABS } from '../../data/settingsMenu.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
-import { Button } from '../Button.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
+import { CloseButton } from '../character/CloseButton.js';
+import { MenuLayout } from '../menu/MenuLayout.js';
 import { Choice } from './Choice.js';
 import { SettingsDesk } from './SettingsDesk.js';
 import { Slider } from './Slider.js';
@@ -23,7 +24,7 @@ export class SettingsPanel {
     const steps = { volume: CONFIG.audio.volumeStep, music: CONFIG.audio.musicStep };
     const make = { switch: (row) => new Switch(row), choice: (row) => new Choice(row), slider: (row, id) => new Slider({ step: steps[id] }) };
     this.controls = Object.fromEntries(Object.entries(SETTINGS_ROWS).map(([id, row]) => [id, make[row.control](row, id)]));
-    this.doneButton = new Button({ x: 0, y: 0, width: 0, height: 0, label: '', sound: null });
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
     this.place();
   }
 
@@ -40,10 +41,10 @@ export class SettingsPanel {
   }
 
   place() {
-    const { width, height, done } = this.settings;
+    const { width, height } = this.settings;
     const { canvas } = CONFIG;
     this.panel = { x: (canvas.width - width) / 2, y: (canvas.height - height) / 2, width, height };
-    Object.assign(this.doneButton, { x: (canvas.width - done.width) / 2, y: this.panel.y + height - done.bottom - done.height, width: done.width, height: done.height, fontSize: done.fontSize });
+    Object.assign(this.closeButton, MenuLayout.corner(this.panel));
   }
 
   rowRect(index) {
@@ -62,7 +63,7 @@ export class SettingsPanel {
   }
 
   isHovering(mouse) {
-    return this.doneButton.isHovered(mouse) || this.tabs.contains(mouse) || this.rows.some((id) => this.controls[id].contains(mouse));
+    return this.closeButton.isHovered(mouse) || this.tabs.contains(mouse) || this.rows.some((id) => this.controls[id].contains(mouse));
   }
 
   update(input) {
@@ -70,7 +71,7 @@ export class SettingsPanel {
     this.desk.handleKeys(input);
     this.rows.forEach((id) => this.controls[id].handleInput(input, this.desk.get(id), (value) => this.desk.set(id, value), () => this.desk.mute(id)));
     this.tabs.handleInput(input, this.tab, (tab) => { this.tab = tab; });
-    if (!this.doneButton.isClicked(input) && !input.wasPressed('Escape')) return;
+    if (!this.closeButton.isClicked(input) && !input.wasPressed('Escape')) return;
     UiSounds.emit('uiClose');
     this.close();
   }
@@ -93,8 +94,7 @@ export class SettingsPanel {
     ctx.fillText(TutorialText.pick(MENU_TEXT.settings, this.simple), canvas.width / 2, y + title.y);
     this.tabs.draw(ctx, { x: x + padding, y: y + tabs.y, width: width - padding * 2, height: tabs.height }, { value: this.tab, mouse, simple: this.simple, fontSize: tabs.fontSize });
     this.rows.forEach((id, index) => this.renderRow(ctx, id, this.rowRect(index), index, mouse));
-    this.doneButton.label = TutorialText.pick(MENU_TEXT.done, this.simple);
-    this.doneButton.render(ctx, mouse);
+    this.closeButton.render(ctx, mouse);
     ctx.restore();
   }
 

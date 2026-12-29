@@ -128,7 +128,9 @@ test('every settings row stays inside the panel, on a computer and on a phone', 
         panel.tab = id;
         game.render();
         const last = panel.rowRect(panel.rows.length - 1);
-        assert.ok(last.y + last.height <= panel.doneButton.y, `${id} ${touch}`);
+        const { y, height } = panel.panel;
+        assert.ok(last.y + last.height <= y + height - 16, `${id} ${touch}`);
+        assert.ok(panel.closeButton.y + panel.closeButton.height <= panel.rowRect(0).y, `${id} ${touch}`);
       }
       panel.close();
     }

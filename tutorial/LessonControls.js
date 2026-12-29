@@ -6,13 +6,11 @@ import { TutorialText } from './TutorialText.js';
 
 export class LessonControls {
   constructor() {
-    const { width, height, fontSize } = LessonControls.settings;
-    const make = (sound) => new Button({ x: 0, y: 0, width, height, label: '', fontSize, quiet: true, sound });
-    this.back = make('uiBack');
-    this.skip = make();
-    this.next = make(null);
-    this.next.quiet = false;
+    const make = (sound, quiet = true) => new Button({ x: 0, y: 0, width: 0, height: 0, label: '', quiet, sound });
     this.replay = make();
+    this.back = make('uiBack');
+    this.main = make(null, false);
+    this.skips = false;
   }
 
   static get settings() {
@@ -20,22 +18,23 @@ export class LessonControls {
   }
 
   get buttons() {
-    return [this.back, this.skip, this.next, this.replay];
+    return [this.replay, this.back, this.main];
   }
 
   place(centerX, y) {
-    const { width, height, gap, fontSize } = LessonControls.settings;
-    const total = this.buttons.length * width + (this.buttons.length - 1) * gap;
-    this.buttons.forEach((button, index) => {
-      Object.assign(button, { x: centerX - total / 2 + index * (width + gap), y, width, height, fontSize });
+    const { main, width, height, gap, fontSize } = LessonControls.settings;
+    let x = centerX - (width * 2 + main + gap * 2) / 2;
+    this.buttons.forEach((button) => {
+      Object.assign(button, { x, y, width: button === this.main ? main : width, height, fontSize });
+      x += button.width + gap;
     });
   }
 
-  setLabels(simple, nextLabel = TUTORIAL_UI.next) {
-    this.back.label = TutorialText.pick(TUTORIAL_UI.back, simple);
-    this.skip.label = TutorialText.pick(TUTORIAL_UI.skip, simple);
-    this.next.label = TutorialText.pick(nextLabel, simple);
+  show(simple, { goes, skips, label = TUTORIAL_UI.next }) {
+    this.skips = skips && !goes;
     this.replay.label = TutorialText.pick(TUTORIAL_UI.replay, simple);
+    this.back.label = TutorialText.pick(TUTORIAL_UI.back, simple);
+    Object.assign(this.main, { label: TutorialText.pick(this.skips ? TUTORIAL_UI.skip : label, simple), quiet: this.skips, enabled: goes || this.skips });
   }
 
   isHovering(mouse) {
@@ -43,10 +42,9 @@ export class LessonControls {
   }
 
   handleInput(input) {
-    if (this.back.isClicked(input)) return 'back';
-    if (this.skip.isClicked(input)) return 'skip';
-    if (this.next.isClicked(input)) return 'next';
     if (this.replay.isClicked(input)) return 'replay';
+    if (this.back.isClicked(input)) return 'back';
+    if (this.main.enabled && this.main.isClicked(input)) return this.skips ? 'skip' : 'next';
     return null;
   }
 

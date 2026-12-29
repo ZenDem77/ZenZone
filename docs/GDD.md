@@ -35,10 +35,10 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | State | Purpose |
 | --- | --- |
 | Menu | Continue (the save played last), New Game, Saves, Tutorial and Settings |
-| Class Select | A switch at the top right, or in the middle on a phone, shows **Beginner** classes (Swordsman, Archer, Summoner, Mage) or **Advanced** ones (Ronin, Reaper); it opens on Beginner, and `group` in each class entry decides. Three cards show at a time; the arrows, A and D, the arrow keys, the mouse wheel or a click on a card at the edge move to the next one (ui/CardPager.js). Each card says what the class focuses on, its starting stats, and its paths: what each path focuses on and its upgrades, with both final classes where a path forks. Attack and movement speed are words from Very slow to Very fast instead of numbers (data/speedWords.js, ui/SpeedWords.js); the character screen still shows the numbers. The advanced cards show the class as it really is: its full look and the looks of its upgrades, how it plays, and a list of strengths (`focus.strengths`) in place of the path texts. The texts are the `focus` entries of each class and path, each in a standard and a simple version |
-| Slot Select | Six save slots as parchment cards. For a new game: pick a slot (a filled one asks first, and replacing it means holding a button for 1.5s). From Saves: a save opens its Save Book, an empty slot starts a new game there. Deleted saves lists the last 3 deleted or replaced saves, each with Restore |
-| Save Book | Shows one save without entering it, with Back, Rename, Copy, Delete (a pop-up names the save, and its button must be held for 1.5s), Watch the ending (once the true ending has played) and Enter the world |
-| Ending | Plays the true ending again from the Save Book and returns there; Esc leaves, Enter skips one scene |
+| Class Select | The same layout on a computer and a phone, on one screen without scrolling: the classes in a list on the left, the chosen one large in the middle, a panel on the right and one button below it. A switch above the list shows **Beginner** classes (Swordsman, Archer, Summoner, Mage) or **Advanced** ones (Ronin, Reaper); it opens on Beginner, and `group` in each class entry decides. There is room for five classes in a group. Choosing a class only shows it; Choose goes on, and the red X goes back. **About** says what the class focuses on, its guard skill, and five starting stats as bars measured against the best of all classes. Attack and movement speed are words from Very slow to Very fast instead of numbers (data/speedWords.js, ui/SpeedWords.js); the character screen still shows the numbers. **Upgrades** shows each path, what it focuses on and its looks with their levels, both final classes where a path forks, and for a class with one path a list of strengths (`focus.strengths`). A tap on a look puts it on the large character. The texts are the `focus` entries of each class and path, each in a standard and a simple version. Up and down or W and S change the class, and so does a swipe; Enter chooses, Esc goes back |
+| Slot Select | The Saves screen: six cards, three in a row, all visible at once. A tap selects a card and the buttons below act on it, so no single tap can start, replace or delete a game. It opens on the save played last. A save can be played at once with Enter the world, or looked at with Open Save Book; an empty slot starts a new game there. For a new game the same screen opens on the first empty slot, and a filled one has Replace this save, which asks first and must be held for 1.5s. Deleted saves lists the last 3 deleted or replaced saves, each with Restore |
+| Save Book | An extra page that shows one save without entering it, in the style of the character screen: its pages in a list, the character in the middle, the chosen page on the right, and below them Rename, Copy, Delete (a pop-up names the save, and its button must be held for 1.5s) and Enter the world. Nothing scrolls. Without an empty slot, Copy says why it can't copy |
+| Ending | Plays the true ending again from the Memories page and returns there; Esc leaves, Enter skips one scene |
 | Memory | Plays one memory of the four friends, The Door or The Night Before (§10.3), then returns to the map or the Save Book. Enter skips it, Esc pauses |
 | Name Journey | Names a new game before it starts; the old save in a replaced slot is only removed here, on confirm |
 | Map | Main play area with enemies and obstacles |
@@ -47,9 +47,9 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Arena | A fight inside Moonglass on Apex (§10.7). The run waits unchanged at the edge of the pool until the player leaves |
 | Dying | Plays when player HP reaches 0 on the Map or in the Boss Room: hit-stop and flash, the player breaks into light over a summoning circle and the soul rises in a beam while enemies freeze, enemies move again once it ends, and the End Screen opens 1s later. Input, pause, and the character screen and Journal are blocked. In a tutorial lesson HP refills instead. |
 | Crossing | The trip to the next world after beating Zen on Casual or Challenger (§12). No input, cannot be skipped, then opens the Map |
-| End Screen | Shows defeat on any difficulty and victory on Apex, with playtime and world; after a win offers Stay, Fight Zen again, or End, after a loss offers Revive or Main Menu |
+| End Screen | Shows defeat on any difficulty and victory on Apex, with playtime and world; after a win offers Stay, Fight Zen again, or Main Menu, after a loss offers Revive or Main Menu |
 | Pause (Esc) | Overlay on the Map and Boss Room that freezes the game: shows the save's name, character, class, level, difficulty and playtime, with Resume, Settings (§12), Tutorial, and Save & Exit. It also opens by itself when the window loses focus during play; scenes and lessons keep running |
-| Tutorial Hub | Lesson list, glossary and Simple Mode toggle, opened from the menu, or from the pause menu during a run, which it returns to when closed (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
+| Tutorial Hub | The lessons in three groups, the glossary and the Simple Mode switch, on one screen without scrolling (§12). Opened from the menu, or from the pause menu during a run, which it returns to when closed (the run stays suspended, so a fight, Zen's last wait or the ending goes on from the same moment) |
 | Tutorial | Runs one lesson in a practice room, then returns to the hub, the run, or new game setup |
 | Training Yard | Practice room of the Moon Scroll and the Bandage Notes (§12.3), for one chapter at a time. Esc returns to the page and to the same moment of the run |
 
@@ -501,7 +501,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - Defeating enemies drops exp materials. Materials stay in the inventory until they are spent on levels in one step on the Level page of the character screen.
 - Materials: each difficulty has its own three materials, Shard (common), Crystal (rare) and Core (epic), worth 10 / 50 / 250 exp on Casual, 50 / 250 / 1,250 on Challenger and 250 / 1,250 / 6,250 on Apex (data/items.js). A stack holds up to 9,999.
 - **Drops: a kill is worth the tier exp × (1 + 0.1 × (enemy level − 1)) × the difficulty's exp multiplier (Casual ×4, Challenger ×8, Apex ×1.5; expMultiplier in difficulty.levels), with common 10, elite 35 and legend 150, so an elite is worth 3.5 commons and a legend about 4 elites. On Challenger, enemies in the soft start (§9.1) give less: half at enemy level 20, rising evenly to the full amount at level 45. Enemies on the Apex map give only a fifth (overworld.expShare), so dungeons and quests are the main source of exp there. The value splits into the difficulty's materials, largest first; any leftover drops one more smallest material with a chance of leftover / its value, so the average matches the exp exactly. Drops pop out of the body over 0.4s, merge with matching drops within 40 px after 2s, are pulled to the player within 250 px (magnetRadius), and vanish after 60s, blinking for the last 5s. At most 100 drops exist at once; the oldest merges into its nearest match. Legends drop at their explosion, and enemies killed by an explosion drop too.**
-- Inventory: picked-up materials go to the inventory, shown as a satchel grid on the Inventory page of the Journal. Materials are not converted there; they are only spent from the Level page of the character screen. Clicking a usable item opens a panel with a Use button, which gives the reason when it cannot be used (§10.5).
+- Inventory: picked-up materials go to the inventory, shown as a satchel grid on the Inventory page of the Journal. Materials are not converted there; they are only spent from the Level page of the character screen. Choosing an item shows what it is and does; for a usable one the big button says Use, or the reason when it cannot be used (§10.5).
 
 **Starting values**
 
@@ -793,7 +793,7 @@ A hidden boss, a giant black python in Lake Stillwater on Apex. The design is in
 | Captive | Guards around a cage; freeing the captive gives two blessings |
 | Boss | The theme's boss (§9.2) |
 
-- **Blessings:** after a fight the game pauses and the player picks 1 of 3 (13 in data/blessings.js; systems/BlessingSystem.js): plain stats, stronger heavies or first hits, healing on a kill, lightning on a parry or perfect dodge, one saved life per dungeon, a faster skill or ultimate. Most stack 2 or 3 times. They show as violet icons in the bottom left with a tooltip. They end on leaving or falling. There are no curses.
+- **Blessings:** after a fight the game pauses and the player picks 1 of 3. A tap or 1, 2, 3 only chooses a card; Take, Enter or the same number again takes it (13 in data/blessings.js; systems/BlessingSystem.js): plain stats, stronger heavies or first hits, healing on a kill, lightning on a parry or perfect dodge, one saved life per dungeon, a faster skill or ultimate. Most stack 2 or 3 times. They show as violet icons in the bottom left with a tooltip. They end on leaving or falling. There are no curses.
 - **No way out:** a dungeon can only be left by beating its boss or by falling. The teal portal is not there until then: it opens 0.8s after the boss room is cleared, with its own sound (DUNGEON_RULES.exit in data/dungeons.js). The gate and the map say so before the player goes in. Leaving the world or closing the game changes nothing: the save brings the player back to the same room, with the same enemies, HP and blessings, and to the open portal if the boss is already beaten. The story gate follows the same rule.
 - **Falling** costs the usual levels; the gate stays, but its rooms start over.
 - **Look:** four themes by where the gate stands: Hollow of Falling Leaves (Challenger), Vault of the Quiet Moon (highland), Frozen Reliquary (snow) and Sunken Sun Temple (desert). Terence's room has ice pillars instead of stone ones.
@@ -837,7 +837,7 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 - **Defend:** raiders drain the banner by 3.5% per second each while they stand at it without fighting. If it falls, or the player goes more than 1500 px away, the raid resets and can be tried again.
 - **Quest enemies** are always exactly at the player's level, whatever their kind. They appear when the player comes near, never respawn, and are not stored in the saved moment. The quest remembers which ones fell, so they come back without them.
 - **Dying** keeps quests and trust; a raid under way starts over. Quests, trust, waiting times and counts are saved with the run (world/QuestLog.js); older saves start with an empty log.
-- **Quests page** in the Journal: the story section on top, then a card per quest with goal, reward, Track and Give up (second click confirms), and trust in each place side by side.
+- **Quests page** in the Journal, in three parts. **List:** the story quest on top, then up to three others, with goal and reward of the chosen one below. The big button tracks it; Give up asks for a second press. **Story:** the five chapters; each one can be chosen once it has begun. **Trust:** the trust in each place and the people who live there.
 - **Files:** one class per type in quests/, run by systems/QuestSystem.js; render/QuestRenderer.js, ui/QuestPanel.js, ui/character/QuestsTab.js.
 
 **The story, "Five Walked In":** five one-time quests in order, then three moments without a quest. They are offered before the resident's usual quest. They have no twists. The Quests page always says where the story goes next.
@@ -874,7 +874,7 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 | The Night Before | Near Zen's Threshold | Talk to the guests around the fire, then sit until morning |
 
 - **Night guests:** the main story's residents always come, plus up to 3 others whose quests the player finished (QuestLog.helped).
-- **Memories page** in the Journal and the Save Book: the packing list, the campfires, The Door and the ending, each playable again once seen. Unseen ones are blank.
+- **Memories page** in the Journal and the Save Book: the packing list, the campfires, The Door and the ending, each playable again once seen. A tap chooses one and the big button plays it; the list opens in the panel. Unseen ones are blank.
 - **Older saves:** a finished old chain continues with the campfires, and The Door then opens through Ysolde's book. A seen ending stays seen. Rewards are never paid twice.
 
 - **The Gate Without a Number** (STORY_GATE in data/dungeons.js) opens 800–1700 px from Ysolde for step 5. It is rank S, does not take a gate slot, and disappears when cleared or when the quest is given up.
@@ -921,7 +921,7 @@ Titles (data/titles.js) are rewards for deeds. Up to 3 are worn at once (TITLE_L
 | Dreamwalker (hidden) | Finish “What Noor Dreams” | Enemies notice the player from 25% closer |
 | What the Lake Let Go (hidden) | Win against Kiyo (§9.5) | Water no longer slows the player or shortens dashes, rivers included |
 
-- **Titles page** in the Journal: two tabs, Everyday and Renowned, with every title's emblem, effect, and how to earn it or the progress. Hidden ones show ??? and a hint. A click wears or takes off a title. With 3 worn, one has to come off first. The three Title slots under the portrait show the worn ones and open this page.
+- **Titles page** in the Journal: two tabs, Everyday and Renowned, with every title's emblem, effect, and how to earn it or the progress. Hidden ones show ??? and a hint. A tap chooses a title and the big button wears it or takes it off. With 3 worn, the button says that one has to come off first. The three slots under the character show the worn ones, and a tap on one finds it in the list.
 - **Echoes** count as dungeon bosses for Untouchable and Last One Standing.
 - **Status icons** above the HP bar show when Untouchable or Last One Standing is ready.
 - **Files:** world/TitleBook.js (saved with the run; older saves start empty), systems/TitleEffect.js, ui/character/TitlesTab.js, ui/TitleCard.js, quests/FountainRace.js, quests/StillWater.js, quests/TrialQuest.js.
@@ -947,7 +947,6 @@ Data, texts and chances are in data/usableItems.js; systems/ItemUseSystem.js dec
 - **Keys** drop only on Apex; below level 70 a dropped Key S becomes a Key A. The first press on Use names the dungeon and its level, the second opens it 120 px in front of the player. The place decides the dungeon. A key does not work in water, or within 420 px of a town, 320 px of a camp, 300 px of a gate or Zen’s entrance, 380 px of a quest’s place or 200 px of Lake Stillwater’s shore.
 - A camp chest gives one key or none (70% none).
 - One round of all eight Apex camps gives on average 2.8 baits, 1.2 Key B, 0.8 Key A and 0.4 Key S.
-- On a phone, picking an item in the bag scrolls its Use button into view.
 
 **The Fifth Flower** is a keepsake, not a usable item: Ebba gives it in The Night Before, it cannot be lost, and it is laid down in the last fight.
 
@@ -981,24 +980,23 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
 - **Looking in:** F at the edge, or the hand button on a phone. Touching the water does nothing.
 - **The list (ui/arena/):** one boss at a time with its picture, recommended level, how it is stunned, 3 stars, best time and best stun. Arrows, A and D, the wheel or a swipe change the boss; Enter or Fight starts, Escape or Close leaves.
 - **The fight (states/ArenaState.js):** a round floor with a radius of 640 px over a dark mirror. The player starts with full HP, both dashes and every skill ready, and an empty ultimate. Levels count as everywhere else: each boss has a fixed level, so a higher player hits harder (up to 30% more, from 10 levels above) and is hurt less (down to 30%, from 24 levels above), and a lower one the other way round.
-- **Every real boss has a place of its own:** its entry names it (`place`), and world/ArenaMap.js picks the renderer. It is only for looks: the floor stays round, 640 px wide from the middle, and nothing stands on it. Matt and Frank, the stand-ins, keep the plain mirror.
+- **Every real boss has a place of its own:** its entry names it (`place`), and world/ArenaMap.js picks the renderer. It is only for looks: the floor stays round, 640 px wide from the middle, and nothing stands on it. A boss without one gets the plain mirror.
   - **The Stone Palm (Master Pash; render/arena/, numbers in data/pash/palm.js):** the open palm of a giant stone hand high above the clouds, with old fist marks in the stone and a thin layer of water that still mirrors both fighters. Four fingers, one of them broken off, and a thumb rise around the edge, with a small pine, a lantern and a strip of cloth. In his second phase the fingers slowly close within 3.4s, with falling dust, a small shake and grinding stone; they never reach over the floor, and a new try opens them again.
 - **The safe stun (entities/arena/, numbers in ARENA_STUN in data/arena.js):** every boss has its own stun time and way to get stunned, set in its entry.
   - **Ways:** a bar (BarStun.js) filled like a dungeon break bar, plus a little from normal hits, or moments (MomentStun.js) at fixed HP marks shown on the HP bar. A mark passed during a stun waits until 4s after it. Matt has a bar and a 12s stun, Frank is stunned at 75%, 50% and 25% HP for 6s.
   - **During it:** the boss lies still, cannot be pushed and takes the usual 30% more damage. The E skill is ready at once, but nothing else about it changes: the Ronin's extra uses only open when a Flicker hits the stunned boss, and the Reaper's Payback still needs a perfect dodge or a hook. Nothing can hurt the player until it ends. A boss with a full bar starts no new attack, and its projectiles vanish.
   - **Ending:** it trembles for the last 2s, then a wave pushes a player within 220 px back by 90 px. A combo still running stretches the stun by up to 1s. The boss waits at least 1.5s before its next attack.
   - **Counter (ui/arena/StunCounter.js):** hits, damage and the best stun so far, at the left edge. A better total is saved.
-  - **Measured with bots (tools/balance/arena.mjs, 20 fights per class):** Matt 72 to 121s with a first stun after 15 to 20s, Frank 84 to 116s with a first stun after 25 to 31s.
 - **Nothing counts (systems/ArenaVisit.js):** no exp, drops, titles or quest progress, and totems and titles do not save the player. Leaving gives back the exact HP, cooldowns and place from before. Closing the game during a fight loads the save at the edge of the pool.
-- **Falling** opens the result, not the End Screen, and costs nothing. Again starts over with the intro, which can be skipped; Other boss opens the list; Leave wakes the player at the edge. The pause menu has its own four choices: Resume, Retry (from the start, with the intro), Settings and Leave the water.
+- **Falling** opens the result, not the End Screen, and costs nothing. Again, the main button at the right, starts over with the intro, which can be skipped; Other boss opens the list; Leave wakes the player at the edge. The pause menu has its own four choices: Resume, Retry (from the start, with the intro), Settings and Leave the water.
 - **Winning** is saved at once. If both fall together, the player wins.
 - **Stars:** 1 to 3 per boss, each with its own condition, and they may come from different fights. A fall earns none.
-  - **Conditions (systems/ArenaStars.js):** win, a time limit, a number of parries or evades, never being hit by one named attack, never letting the boss finish a Deep Breath, or a number of hits in one stun. Every star also needs a win. Matt: win, within 120s, 2 parries or evades. Frank: win, never hit by his turning beams, 7 hits in one stun. The numbers were lowered from 8 and 20 after bots showed that no class could reach 8, the Reaper wins after 2 at most, and the Swordsman lands 9 hits at most.
+  - **Conditions (systems/ArenaStars.js):** win, a time limit, a number of parries or evades, never being hit by one named attack, never letting the boss finish a Deep Breath, or a number of hits in one stun. Every star also needs a win. Keep counts low: bots showed that no class reaches 8 parries in a fight, and that the Swordsman lands 9 hits at most in a 6s stun.
   - **During the fight:** a condition that fails shows one small notice, unless that star is already owned. The pause menu lists all three beside its buttons: earned, done, still possible, how far, or missed (ui/arena/StarPanel.js). Time in the pause menu and in ultimate scenes does not count.
   - **Names of attacks (effects/MoveSign.js, MOVE_SIGN in data/arena.js):** when a boss starts a move, its name appears above his head with a line in the color of the attack, stays at least 0.7s and fades once it fired or was broken. Near the top of the screen it moves below him, so it never covers his face. Every move of a real boss needs a name.
-  - **Result:** new stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). The stand-ins give no reward; each real boss brings its own.
+  - **Result:** new stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). Each boss brings its own reward.
   - **Reward (systems/ArenaReward.js):** a boss entry can name one item, given once per run when all three stars are owned. The boss card and the result show it. With a full bag it waits, and is handed over the next time the player looks into the water with room for it.
-- **Bosses (data/arenaBosses/):** level 75 and up, HP measured in player hits. Master Pash (docs/specs/master-pash.md) is the first finished one. Matt and Frank are stand-ins for testing: an entry with `finished: false` never shows in a release; without any boss the list says "The water shows nothing yet."
+- **Bosses (data/arenaBosses/):** level 75 and up, HP measured in player hits. Master Pash (docs/specs/master-pash.md) is the only one so far. The tests add two stand-ins of their own (tests/helpers/StandIns.mjs), which the game never sees. An entry with `finished: false` never shows in a release; without any boss the list says "The water shows nothing yet."
 
 #### Master Pash, The Far Fist
 
@@ -1046,10 +1044,18 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **Status icons:** a row of 26 px icons (46 px on a phone) sits just above the HP bar, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn, Eye of the Storm, The Great Hunt, Falling Mountain and One Heart. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned, Frost (on Terence's ice) and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
   - The player's HP bar is green on a dark frame and turns orange (#ff9a5c) at 30% HP or less. **Poison on the bar:** the end of the HP that poison will still take is drawn dark green with moving light stripes. It is part of the same shape as the HP: it ends where the HP ends now and begins where the HP will be once the poison is over, so that edge stands still while the stripes shrink toward it (ui/PoisonPart.js, `bar` in data/kiyo/fight.js, tests/healthBar.test.mjs). While a shield is up (Aegis or Last Dawn), a blue outline wraps the HP bar and shrinks from the right as the shield absorbs damage, leaving a faint track; two shields count together, a hit flashes it white, and it fades when the shield is gone (ui/ShieldOutline.js, hud.shieldOutline). Enemy HP bars are pale violet (#c9a2ff). Labels in the world are white with a dark outline.
   - Menus show one violet button for the main action (Continue, or New Game without a save; Enter the world; Resume; Revive); all other buttons are leather brown.
-- **Theme:** everything to read sits on parchment, in a stitched leather frame or in the leather book, with dark brown ink; HUD pieces are night violet with thin brass edges. Every button is a plaque with cut corners and a brass line (ui/PlaqueRenderer.js), buttons inside the Journal excepted. One serif font is used everywhere (theme.font). Panels come from ui/ThemePanel.js.
+- **Theme:** everything to read sits on parchment, in a stitched leather frame, with dark brown ink; HUD pieces are night violet with thin brass edges. Every button is a plaque with cut corners and a brass line (ui/PlaqueRenderer.js). One serif font is used everywhere (theme.font). Panels come from ui/ThemePanel.js.
+- **Rules every page and window follows** (tested in tests/uiRules.test.mjs, tests/journal.test.mjs and tests/lessonMenu.test.mjs):
+  - The same layout on a computer and a phone, on one screen without scrolling. What does not fit gets tabs or arrows.
+  - A page has its list on the left, what is chosen large in the middle, a panel on the right and its main button below the panel (places in ui/menu/MenuLayout.js).
+  - One purple main button, at the right. The others are brown. Deleting and giving up are red, stand apart and need a held or a second press.
+  - A tap only chooses; the main button does it. The chosen thing shows by a frame or a tick, not only by its color.
+  - A button that cannot be used says why.
+  - The red X at the top right closes every page and window. The pause menu, the end screen and windows that need an answer have buttons instead.
 - **Menu scene (render/MenuScene.js, data/menuScene.js):** all screens outside the world share one living night scene: stars and falling stars, another world hanging in the sky, floating islands, a lit castle, hills, fireflies and a turning rune portal, moving slightly with the mouse. The character of the save played last stands before the portal. Now and then Zen's eyes open inside it and follow the mouse. After a win the same land lies in dawn light without the portal; after a loss it is dark.
 - **Entering the world:** Continue, Enter the world and a named new game dive into the portal for 1.05s (ui/PortalDive.js) before loading.
-- **Saves:** each card shows the save's name, character, class, level, difficulty, area, playtime, a wax seal per difficulty where Zen was beaten, and when it was last played. The Save Book looks like the Journal, in read-only form: a Journey page (class path, level progress, place, seals, deeds) plus Stats, Skills, Titles and Inventory.
+- **Saves:** each card shows the save's name, character, class, level, difficulty, area, playtime, a wax seal per difficulty where Zen was beaten, and when it was last played. The chosen card is lifted, has a thick frame and a tick, and is the only one whose buttons show. The Save Book is read-only: a Journey page (class path, level progress, place, seals, deeds) plus Stats, Skills, Titles, Companion, Memories and Inventory, each only once the save can use it.
+- **One look for the menus (ui/menu/, data/menuScreens.js):** Class Select, Saves and the Save Book share their places on every screen size: the title at the top left, the red X at the top right, and the main button at the bottom right under the thumb. Only that button is purple, and Delete is red and stands apart. What is selected shows by its shape (it slides out, or gets a frame and a tick), not only by its color. A newly chosen character grows into place over 0.2s and swings its weapon once with its own sound (`swingSound` in the class entry). Arrow keys and WASD move the selection, Enter presses the main button and Esc does what the red X does.
 - **Names:** up to 24 characters (save.nameLength), typed or picked at random from JOURNEY_NAMES. A save without a name shows as Journey and its slot number.
 - **Loading screen:** whenever a map or the boss room has to be drawn first, or the player travels, a loading screen covers the pause: a sky in the area's colors, rising stars, a turning magic circle with runes, the place's name, a gameplay tip and a progress line. From Challenger on, the tip on the way into Zen's room is about Zen. It lasts at least 1.5s for maps and 0.9s for the boss room and travel, and the game clock waits (CONFIG.loading, data/loading.js).
 - **World map (M or click the minimap):** pauses the game and shows the whole area painted in its own colors with place names, waypoints, discovered camps, Zen's entrance, the player and one pin. Drag moves it, the wheel zooms, clicking a mark shows its details (with Travel on awake waypoints and the player’s own waystone) and clicking empty ground sets a pin, which the minimap also shows. M, Esc or × closes it. A camp appears after the player comes within 620 px of it. Awake waypoints, found camps and pins are saved with the run and survive death.
@@ -1080,21 +1086,33 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
 - **The Stone Palm (render/arena/):** StonePalm.js builds on MirrorFloor.js, so reflections, rings, mist and the bright stun work the same. CloudSea.js draws the drifting clouds and peaks far below, PalmStone.js paints the stone once and keeps the picture (smaller on phones), and PalmFingers.js draws the fingers live, leaning with the camera so they look tall. Weak devices show fewer clouds and no glints. His two 3D scenes stand on the same hand (cinematics/pash/solid/HandModel.js, shaders/stone.js): real stone fingers around the water, as open or closed as in the fight, the painted palm below the water, and clouds and peaks instead of the shadow giants. A finger that would stand between the camera and the fighters is left out of that shot.
 - **Moonglass (render/MoonglassRenderer.js, render/MirrorFloor.js):** the pool reflects the moon, the standing stones, the player and now and then a boss. Choosing a boss plays a 1.6s scene: its stone glows, its shape rises, the player sinks. Inside, the floor takes the boss's colors, with a huge moon below, flipped reflections of both fighters and faint giants around the edge. During a stun it turns bright and still in 0.4s. Weak devices show fewer stars and no reflections.
 - **Master Pash's scenes in 3D (cinematics/pash/solid/, data/pash/solid.js):** a violet night against one warm moon. Fists are made of moving wind with bright edges and tear apart as they fade. The hit is always seen from the side, so nothing covers the player. Under the mirror the light falls through the broken plates into deep blue water. Researched first: water with reflections and refractions ([GPU Gems 2](https://developer.nvidia.com/gpugems/GPUGems2/gpugems2_chapter19.html), [jbouny/ocean](https://www.github.com/jbouny/ocean/blob/master/water-material.js), [WebGL water](https://levelup.gitconnected.com/implementing-animated-water-with-reflections-and-refractions-in-webgl-1104b556d5c1), [OpenMW](https://sources.debian.org/src/openmw/0.47.0-3/files/shaders/water_fragment.glsl)), light under water ([Renou](https://medium.com/@martinRenou/real-time-rendering-of-water-caustics-59cda1d74aa), [Ameye](https://alexanderameye.github.io/notes/realtime-caustics/), [Babylon.js forum](https://forum.babylonjs.com/t/chilling-undersea/56478)), melted shapes ([fast-surface-nets](https://docs.rs/fast-surface-nets), [SignedDistanceFieldJS](https://github.com/codegonite/SignedDistanceFieldJS)) and wind ([Real Time VFX](https://realtimevfx.com/t/wind-effect-breaking-sonic-barrier-need-help-with-the-texture/27462), [80.lv](https://80.lv/articles/check-out-this-stylized-ribbon-vfx-made-in-unreal-engine-5), [dissolve](https://gamedeveloper.com/programming/the-great-disappearing-act-creating-dissolve-vfx-with-unity-surface-shaders)).
-- **HUD: a diep.io-like flat theme. HP bar at the bottom center, a slim line of 250 × 12 px, 24 px above the edge (310 × 18 px and 22 px on a phone), after the one in Genshin Impact: long enough to read, too thin to hide an enemy. Its text lies over it and rounds both current and max HP up, with commas, so a full bar reads 1,250 / 1,250. The level (Lv N) stands to its left as plain outlined text without a box, the skill display at the bottom right, three round-cornered buttons at the top right (Pause, Character with a pulsing gold dot when a level is affordable, and Journal with a dot when a page has something new; ui/TopButton.js, glyphs in data/topGlyphs.js; with a mouse, pointing at one shows its name and key, ui/TopLabel.js), difficulty and playtime under them, and Zen's HP bar at the top of the boss room. Every boss bar (Zen, dungeon bosses and Kiyo) shows the boss's level after its name, like KIYO · Lv 85. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (11 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
+- **HUD: a diep.io-like flat theme. HP bar at the bottom center, a slim line of 250 × 14 px, 26 px above the edge (310 × 18 px and 22 px on a phone), after the one in Genshin Impact: long enough to read, too thin to hide an enemy. Its text lies over it and rounds both current and max HP up, with commas, so a full bar reads 1,250 / 1,250. The level (Lv N) stands to its left as plain outlined text without a box, the skill display at the bottom right, three round-cornered buttons at the top right (Pause, Character with a pulsing gold dot when a level is affordable, and Journal with a dot when a page has something new; ui/TopButton.js, glyphs in data/topGlyphs.js; with a mouse, pointing at one shows its name and key, ui/TopLabel.js), difficulty and playtime under them, and Zen's HP bar at the top of the boss room. Every boss bar (Zen, dungeon bosses and Kiyo) shows the boss's level after its name, like KIYO · Lv 85. Skill display (arranged like Zenless Zone Zero's touch controls): four round icons, or five with a class skill, placed as offsets from the bottom-right corner: Attack (−139, −98) 86 px, the largest; Dash (−52, −48) 64 px at its lower right; Parry or Evade (−52, −146) 64 px above Dash; the class skill, once learned, (−226, −48) 64 px to the left of Attack with the key label E; and Heal (−304, −42) 44 px with a plus glyph to the left of the class skill. Attack and heavy attack share the Attack button: a ring around it in the class's heavy color is full when the heavy attack is ready, empties when it is used and refills over its cooldown with the time left above it, while the button itself stays bright because normal attacks still work. Each is a dark circle (#1b2330 at 70%) with a 3 px white outline at 60%, a centered vector glyph, and a pill key label (13 px bold) at its lower right: LMB, RMB, SPACE, E, Z. Glyphs come from each class's entry in data/classes.js (melee: sword, big sword with burst lines, double chevron, blade block; ranged: bow with arrow, large arrow with speed lines, double chevron, swirl arrows). Cooldowns show a clockwise dark sweep with the remaining time (14 px, one decimal): dash over 0.8s and heal over 60s; the dash icon has 2 pips (6 px) for its charges. When an ability becomes ready its ring flashes for 0.2s and the icon pops 1.0x → 1.2x → 1.0x over 0.15s. Pressing a key shrinks its icon to 0.92x and back over 0.1s. While charging, the Attack button shows the heavy glyph and fills with the class's heavy color by the charge fraction and shimmers at full charge. With stance lock on, the parry or evade icon pulses a white outline during the stance. The Ultimate button (Q, 76 px, above the class skill) looks locked until it can be used: a gray outline, a darker button, a faded glyph and a padlock in the middle (skillCluster.locked). The class color still rises behind the padlock as it charges, and while it is on cooldown the time left shows under the padlock. When both the charge and the cooldown are ready, the padlock disappears with the usual flash and pop, and the full button shimmers. Pressing Q or clicking the locked button shows a small box above it for 2s (skillCluster.ultimateHint) that says what is missing: the charge, the cooldown, or both, with live numbers. It closes early once the ultimate is ready, and clicking the button still attacks as usual. While staggered, all icons drop to 40% opacity tinted in the stun color.**
 - **Character screen (ui/character/CharacterScreen.js, numbers in data/characterScreen.js): one design for computer and phone, built like the character screens of Genshin Impact, Honkai: Star Rail, Wuthering Waves and Zenless Zone Zero. Press C or the character button; the game pauses underneath, and Esc, C or the red X at the top right closes it. It cannot open during the boss intro. The night sky of the menus fills the screen. Top left: the class name, level / cap and difficulty. Left: the pages as large named buttons with a dot when one has something new. Middle: the character, drawn large with the real player renderer over a round stage with an HP bar, always in view; it breathes, follows the mouse, attacks only when clicked itself, wears the look chosen on the Class page and glows on a level-up. Top right: the three class crystals with their counts; pointing at one or tapping it tells what it is for and where it comes from. Right: a parchment panel with the chosen page. It opens on Class when an upgrade is affordable, on Level when a level is, on the scroll when a chapter is unread, and otherwise on the page used last.**
   - **Stats:** six tiles; clicking one shows its breakdown below (base, level growth, titles and class).
   - **Level:** the level, the progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), Take back, stats with green +X gains, the next checkpoint and what is at risk if you fall, and Level Up.
   - **Skills:** one tile per ability with its glyph; the chosen one shows its key, cooldown, description and numbers (data/skillCards.js).
   - **Class:** each path as one line of three looks with its small upgrades as points between them; the chosen one is described below. One button upgrades after a second click or says what is missing (§4.1).
   - **Moon Scroll or Bandage Notes:** only in a Ronin or Reaper run, there from the start (§12.3). On this page the character steps aside and fades out (`hidesFigure` in ui/character/ScrollTab.js), so the page fills the screen beside the page list and the drawing is up to 1.2 times as big. All its signs stand in one row, and the character is back on the next page.
-- **Journal (ui/character/Journal.js): press B or the Journal button; Esc, B or the red X closes it. It holds what you collect: Inventory from the start, Quests and Memories on Apex, Companion once Snow is found, and Titles with the first title or from Challenger on. A page appears only once it can be used (systems/BookPages.js), as on the character screen and in the Save Book. It looks like an adventurer's ragged book, drawn with canvas shapes only and seeded (bookSeed) so it looks the same every time: a worn leather cover with brass corners and two 530 × 600 px parchment pages with torn edges, burn marks, stains and fibers, in a serif ink font. It rises 40 px into place over 0.25s with ease-out-back and drops 20 px as it closes over 0.15s. The pages are colored cloth ribbons with their names on the right edge (data/characterTabs.js); switching plays a 0.24s page turn (the page folds into the spine and opens again) with a paper sound. The left page shows a large picture of what is chosen on the right: the item, Snow and her bond, a quest, the memory, or on Titles the character with the three Title slots (§10.4; data/journalAside.js). Inventory is a satchel grid of sketched slots with counts and rarity ink washes.**
+- **Journal (ui/character/Journal.js, numbers in data/journalView.js, texts in data/journalText.js):** the same design as the character screen, for computer and phone, without scrolling. Press B or the Journal button; Esc, B or the red X closes it. It holds what you collect: Inventory from the start, Quests and Memories on Apex, Companion once Snow is found, and Titles with the first title or from Challenger on. A page appears only once it can be used (systems/BookPages.js), as on the character screen and in the Save Book.
+  - **Layout:** the pages in a list on the left, a stage in the middle that shows what is chosen, a parchment panel on the right, and one big button below it for what can be done.
+
+    | Page | Stage | Panel | Big button |
+    | --- | --- | --- | --- |
+    | Inventory | The item, large | A grid with room for every item, and what the chosen one does | Use, or why not. A Gate Key asks a second time |
+    | Quests | The giver, or the story's flower | List, Story and Trust (§10.3) | Track; Give up stands apart in red |
+    | Titles | The character with the three title slots | Everyday and Renowned, with arrows | Wear it, Take it off, or why not |
+    | Companion | Snow, who can be petted | Bond (what it gives now and next) and Keepsakes (her charm too) | Mend the charm, or let her wear a keepsake |
+    | Memories | The memory's sign | All seven, and the packing list when it is read | Play, Read or Put it away |
+
+  - **Keys:** up and down turn the pages, left and right turn the parts or arrows of a page first, Enter presses the big button.
+  - **Sound:** it opens and closes with the sound of a book.
   - **News:** a page gets a dot when it holds something new: a new item that is not a material, a finished quest, a new title, a memory, a keepsake or a higher bond (systems/JournalNews.js). The Journal opens on that page first, else on the page used last. The dots are not saved; loading a game starts without any.
-- **Save Book:** the same book with the character on its left page (ui/saves/SaveBook.js).
+- **Save Book (states/SaveDetailState.js, ui/saves/SaveBook.js):** the character screen's list, character and panel instead of a book. Stats and Skills are the same pages as on the character screen; the others have a version made for the panel. Titles shows five at a time with arrows, Everyday and Renowned apart. A tap on a keepsake or an item explains it below. In Memories a tap on a seen one plays it and comes back to the same page. Up and down change the page; left and right turn the titles first.
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
-- **Tutorial hub: Tutorial in the menu opens a hub of 14 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry, evade or blink, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving, what comes later). Nothing is locked; finished lessons show a check, and the four Basics lessons are marked Start here. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the pause button and says to choose Tutorial there. Each lesson runs in a practice room, step by step, with a Ready or Next button, Skip step, Replay, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The character screen in the materials lesson shows Stats, Level, Skills and Class for the practice hero, and there is no Journal. The menu's lessons offer the Swordsman, the Archer, the Summoner and the Mage. During a Ronin run the list has 13 lessons in plain wording, without the one about class skills (without in data/tutorial.js, tutorial/LessonList.js). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
+- **Tutorial hub: Tutorial in the menu opens a hub of 14 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry, evade or blink, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving, what comes later). The three groups and the glossary are a list on the left, the class stands in the middle with arrows to change it, and the lessons of the group are in the panel. Nothing is locked; finished lessons show a check, the first unfinished one is chosen and marked Start here, and one button starts the chosen lesson. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the pause button and says to choose Tutorial there. Each lesson runs in a practice room, step by step, with Replay, Back and one main button that says Ready, Next or, while the task is open, Skip step, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The character screen in the materials lesson shows Stats, Level, Skills and Class for the practice hero, and there is no Journal. The menu's lessons offer the Swordsman, the Archer, the Summoner and the Mage. During a Ronin run the list has 13 lessons in plain wording, without the one about class skills (without in data/tutorial.js, tutorial/LessonList.js). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
 - **Simple Mode: a toggle in the hub that switches every lesson and glossary text to a short, plain version in larger type (26 px instead of 18 px). The choice is saved with tutorial progress.**
-- **Glossary: an open book with the terms on the left page and the chosen one on the right, 73 game terms in data/glossary.js (one of them, Batak, appears only once the player has met it), each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in violet and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character screen, choosing a target level, the six stats, and what a fall can cost.**
+- **Glossary: the last page of the hub, with 16 words at a time, arrows for more and the chosen one in the panel. 73 game terms in data/glossary.js (one of them, Batak, appears only once the player has met it), each with a standard and a simple definition, including level progress and target level. Linked words inside lesson and glossary text are shown in violet and open their entry. Lesson 10 (materials and leveling) covers defeating targets, picking up the materials they drop, leveling up on the Level page of the character screen, choosing a target level, the six stats, and what a fall can cost.**
 - **Minimap:** a circular minimap in the top left (200 px across, 16 px from the edges), shown on the map only and hidden in the boss room. It shows a circle of world space twice the camera width across (2560 px), centered on the player and not rotating. Its background is the same painted picture as the world map, so grass, water, paths, trees and rocks keep the area's colors. On top: the player as a white arrow with a view cone, enemies as violet dots that grow with their tier, waypoints, camps, the boss entrance and the pin. The entrance and the pin stay at the rim when they are far away. The frame is dark violet with a pale inner ring and brightens on hover, with an "M Map" hint below. It is drawn in screen space, so camera zoom and shake do not affect it.
 - **Reach indicator:** a dashed aim line for the Archer, the Summoner and the Mage (260 px). The Summoner's starts at the bell and ends where the bolt ends, 210 px on. The Archer's (2 px, 8 px on and 8 px off, white at 35% opacity) runs from the bow tip, 26 px from the player's center, toward where the shot will go, ending where the arrow ends: 300 px from where the arrow leaves the bow (the arrowMaxRange setting), or at the first obstacle or map edge, matching arrow collision. From 180 px, where the arrow starts to slow, the line fades to 12% opacity. At its end is a white diamond outline 10 px across with four corner brackets (no ring, so it is not confused with red and gold telegraphs). While the line crosses an enemy within reach, the line and marker turn mint (#8dffc0); this can be turned off with reachIndicatorEnemyHighlight. During the draw the line rises to 80% opacity and the brackets close from 18 px to 12 px; at full draw the marker flashes to full opacity for 0.05s, and on release the line drops back to 35%. An optional faint circle (1 px, 12% opacity) shows the full reach around the player when showReachCircle is on (off by default). It shows on the map and in the boss room only, is drawn above the ground and below the player and enemies, and fades out over 0.15s while the player is staggered or dead.
 - **Boss intro:** on entering the boss room, a 7.4s cinematic plays on real time (bossIntro in data/config.js). The 80 px black bars are in place from the start and the HUD is hidden. 0.05–0.5s: the picture fades in at 1.5x zoom while a round violet portal (60 px radius, effects/WorldPortal.js) spins open at the bottom of the room, with spiral arms, a rippling bright rim, a ring of runes and sparks pulled into its center. 0.45–0.85s: the player rises out of its center, growing and turning in its light, then steps forward to the entry spot by 1.25s. 1.3–1.6s: the portal collapses behind the player with a 5 px shake and leaves a faint sealed rune circle on the ground. 1.75–2.85s: the camera glides to the boss spot with ease-in-out while the room dims to 70% brightness from 2.3s and a dark vignette fades in. 2.05s: thunder rumbles. 2.4s: light is drawn in toward the boss spot. 2.6s: lightning strikes it, flares, throws sparks and strikes again along the same path, leaving a thin bright crack in the air. 3.15–3.55s: it rips open into a jagged dimensional rift (256 px tall, 160 px wide) with a dark starry void inside, cracks in space around it, flying fragments and a 5 px shake; smaller bolts keep jumping from its edges. 3.5–4.4s: two glowing eyes open in the dark and Zen comes closer inside the rift, a black shape growing from 0.3x to 0.62x. 4.38–4.7s: he leaps out to full size with overshoot; at 4.5s a second strike lights him up and the scene holds still for 0.08s, a ring grows from 40 px to 300 px over 0.4s, the screen flashes white at 30% for 0.2s and the camera shakes 8 px for 0.2s. Violet energy fades from his body by 5.0s and small bolts crawl over him, while the camera pushes in from 1.5x to 1.62x. The rift stays open behind him and closes at 6.25–6.65s, leaving a thin scar of light that shrinks away over 0.45s. Every shake in the rift scenes lasts 0.2–0.3s and fades. Lightning flashes the whole screen at most twice in any second, at 22% opacity. 4.8s: the name card (cinematics/BossNameCard.js, nameCard in data/config.js) tears open below him: a horizontal rift, 500 px wide and about 90 px tall, with the same dark void and glowing edges. ZEN slams into it from 2x to 1x over 0.18s in jagged 54 px letters drawn as shapes, white fading to violet, with a glow and flying fragments. At 5.2s a crack splits the letters and shifts the halves apart while small bolts run along the tear. ONLY ONE WALKS OUT then spreads out from its middle on the lower black bar, between two thin spikes of light. From 6.4s to 6.7s the tear snaps shut on the name. 6.7–7.4s: the camera zooms back to 1.0x, the bars retract from 6.8s, and the HUD and boss HP bar fade in from 7.0s. At 7.4s the battle starts. Press Enter to skip shows (14 px, 60% opacity) from 0.5s until 6.7s; skipping fades to black over 0.3s, cuts to the final framing with the player on the entry spot, and fades back in over 0.3s, and the 1.0s grace period still applies. A save made during the intro stores the entry spot. The boss room lesson plays the same intro.
@@ -1792,6 +1810,7 @@ data/
   loading.js
   looks.js
   menuScene.js
+  menuScreens.js
   menuText.js
   saveTabs.js
   sceneText.js
@@ -1806,7 +1825,9 @@ data/
   characterScreen.js
   characterTabs.js
   characterText.js
-  journalAside.js
+  journalText.js
+  journalView.js
+  lessonView.js
   phoneSizes.js
   areas.js
   biomes.js
@@ -2002,9 +2023,7 @@ data/
     sounds.js
     yard.js
   arenaBosses/
-    frank.js
     index.js
-    matt.js
     pash.js
   pash/
     fight.js
@@ -2542,7 +2561,7 @@ tutorial/
   HintArrow.js
   InstructionPanel.js
   KeyCap.js
-  LessonCard.js
+  LessonPage.js
   LessonControls.js
   LessonList.js
   MapPreview.js
@@ -2561,13 +2580,32 @@ tutorial/
   TouchWords.js
   TutorialText.js
 ui/
+  menu/
+    ArrowButton.js
+    ClassAbout.js
+    ClassFigure.js
+    ClassList.js
+    ClassUpgrades.js
+    DangerButton.js
+    Entrance.js
+    MenuFigure.js
+    MenuKeys.js
+    MenuLayout.js
+    Pager.js
+    StatBars.js
   saves/
     DeletedPanel.js
     DeletePrompt.js
     JourneyTab.js
     SaveBook.js
+    SaveCompanionTab.js
+    SaveFigure.js
+    SaveInventoryTab.js
     SaveLabel.js
+    SaveMemoriesTab.js
     SavePreview.js
+    SaveStatsTab.js
+    SaveTitlesTab.js
     SealRenderer.js
   settings/
     Choice.js
@@ -2591,9 +2629,7 @@ ui/
   DungeonPanel.js
   AlertMark.js
   Backdrop.js
-  BigPage.js
   Button.js
-  ClassCard.js
   ClearSpot.js
   CueRing.js
   Enlarged.js
@@ -2614,7 +2650,6 @@ ui/
   OutlinedText.js
   PauseButton.js
   PauseMenu.js
-  PhoneShelf.js
   PlaqueRenderer.js
   PoisonPart.js
   PortalDive.js
@@ -2634,7 +2669,7 @@ ui/
   PageNote.js
   Subtitle.js
   SwitchButton.js
-  CardPager.js
+  ScreenTitle.js
   ScrollGlow.js
   TimingBar.js
   TopButton.js
@@ -2642,11 +2677,9 @@ ui/
   TouchHud.js
   TurnPhone.js
   character/
-    AsidePage.js
-    BookRenderer.js
-    BookScreen.js
+    BondFacts.js
+    BondPart.js
     CharacterFigure.js
-    CharacterPortrait.js
     CharacterScreen.js
     CharacterTab.js
     ClassTab.js
@@ -2655,15 +2688,26 @@ ui/
     HeroFigure.js
     InventoryTab.js
     Journal.js
+    JournalHero.js
+    JournalPart.js
+    JournalStage.js
+    KeepsakePart.js
     LevelTab.js
     LevelUpAnimation.js
+    NightPlate.js
     PageList.js
     PanelTab.js
+    PartsTab.js
     PathText.js
-    PhoneBook.js
+    QuestList.js
     QuestsTab.js
-    StorySection.js
+    RowList.js
+    SnowStage.js
+    StoryChapters.js
+    StoryStage.js
+    TabScreen.js
     TitlesTab.js
+    TrustPlaces.js
     SkillsTab.js
     StatsTab.js
     CompanionTab.js
@@ -2750,6 +2794,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Drop chances, bond points and scene timings are first values **(proposed)**
 - The recorded combat and cutscene sounds were matched to the old ones by measurement only and have not been heard yet; tools/sounds/index.html compares them
 - The new menu sounds (portal dive, quill, menu wind) have not been heard yet
+- Class Select, Saves, Save Book, Journal, lessons, glossary and the changed windows in real play, on a computer and on a real phone (docs/specs/menu-screens.md, docs/specs/journal-and-ui.md)
 - Zen's ultimate on other computers: the 3D scene holds about 180 frames per second at 1.25× size on the development PC, but has not been tried on weaker ones
 - tools/ultimates/index.html plays both versions outside the fight; keep it as a viewer or remove it
 - Zen's ultimate in real play: how often the meter fills before 25% HP, whether the parry is clear the first time, and how the scene sounds
@@ -2769,7 +2814,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Leveling speed has not been tuned for the exp from camp chests
 - Not confirmed yet: waypoints, the new Common and Elite deaths on Casual, and where the Apex biomes sit (they change looks only)
 - The tutorial, glossary and guide texts have not been proofread
-- Some drawing proportions (icon outlines, tutorial/LessonCard.js, entities/Player.js) are still in code instead of data/config.js
+- Some drawing proportions (icon outlines, entities/Player.js) are still in code instead of data/config.js
 - **Moonglass (§10.7):** the place and Master Pash, the first boss, are finished. Open: the next boss, whether old bosses join the list, and who built the place
 
 ## 16. Phone Version
@@ -2792,10 +2837,9 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - Code in play reads input.play, never the mouse directly, so the attack button and a tap on the screen stay apart. A new skill that is aimed works when tapped and when dragged.
 - Every text that names a key or the mouse also needs touch words. data/touchWords.js swaps the common ones by itself; a text that needs its own wording gets a touch entry with standard and simple beside the normal ones. node tools/check.mjs reports any data text that still names a key on a phone.
 - Everything in a menu that can be tapped registers its area with TouchTargets while it is drawn. Buttons do it by themselves. A window that covers the screen clears the list first.
-- Sizes on a phone: text at least 20 px and buttons at least 64 px high, better 80, because 720 px is only about 7 cm on a phone. The computer keeps its own sizes. Pick the simplest way that fits:
+- Sizes on a phone: text at least 20 px and buttons at least 64 px high, better 80, because 720 px is only about 7 cm on a phone. The computer keeps its own sizes. A new page fits on one screen without scrolling, with tabs or arrows for what is left over, and follows the rules for pages and windows in §12; use ui/menu/MenuLayout.js for the places. For everything else pick the simplest way that fits:
   - A number that only needs to be bigger goes in PHONE_SIZES in data/phoneSizes.js. systems/PhoneSizes.js writes these over the normal settings once, before the game loads, on phones only.
   - A small window is drawn through Enlarged (ui/Enlarged.js) with a scale in PHONE_SCALE.
-  - A page with a lot on it is drawn through BigPage (ui/BigPage.js), or PhoneShelf for rows of cards. It is enlarged to the full width and scrolls with a finger.
   - A layout that differs for every touch screen, not only phones, gets a touch block read through TouchMode.fit().
 - Add every new screen to tools/scenes/phone.mjs. `LIST=9 node tools/shot.mjs tools/scenes/phone.mjs <folder> --phone=1280x720x0` reports each text and button that is too small and each text that names a key. A smaller button passes only when a finger landing anywhere in a 60 px square around it still picks it. Run it at 1560x720x90 too.
 - New decoration that costs time to draw looks at Smoothness.look and is reduced or left out at the lower levels. Attack warnings, enemies, items and anything else the player must see are never reduced.
@@ -2845,13 +2889,12 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - **Pause button:** the first of the three buttons at the top right (Pause, Character, Journal), which are bigger on a phone. In a lesson it leaves the lesson, as Esc does.
 - **Scenes:** a tap in the bottom right corner skips. Against World's End a tap anywhere parries. In memories the stick walks and a tap acts.
 - **Upright phone:** the game pauses, goes silent and asks to turn the phone.
-- **Menus:** a tap counts when the finger lifts, and lands on the nearest button within 30 px. A swipe up or down scrolls, and a swipe sideways turns the page.
+- **Menus:** a tap counts when the finger lifts, and lands on the nearest button within 30 px. A swipe does what the arrow keys do: it turns pages, parts and lists. Nothing scrolls.
 - **Zoom:** two fingers enlarge any menu page up to 3 times, drawn sharper while enlarged. On the world map they zoom the map, and one finger moves it.
 - **Typing a name:** a tap on the field opens the phone's keyboard.
 - **Bigger layouts:** every screen has its own phone size. A tap anywhere on a switch's row flips it.
   - **Character screen:** the same design as on a computer (§12), with bigger text and buttons that keep clear of the notch.
-  - **Journal and Save Book:** one page at a time, as wide as possible, with named tiles on the right instead of ribbons: Close and one tile for each page, plus You (the character page) in the Save Book. In the Save Book, the buttons for the save are under the tiles.
-  - **Class Select, Saves, lessons and glossary:** two or three big cards in a row that scroll up and down. A round arrow at the bottom shows that there is more.
+  - **Class Select, Saves, Save Book, Journal, lessons and glossary:** exactly the computer's design (§12), all on one screen without scrolling. The lists and buttons only move out to the edges on a wider phone and keep clear of the notch.
   - **Lessons:** the panel leaves out the key picture and shows the progress in its top corner, so the training targets stay visible.
 - **Stick in scenes:** hidden together with the other readouts while an ultimate or story scene plays.
 - **Lessons:** key pictures show the button's name instead, and the real button glows.

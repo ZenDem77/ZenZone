@@ -11,7 +11,6 @@ export const WAYSTONE_SHARD = {
   sound: 'pickupRare',
   stackLimit: 5,
   lines: ['Sets down your own waypoint.', 'You can travel back to it once.'],
-  hint: 'Click it, then press Use',
 };
 
 export const CAMPFIRE_KIT = {
@@ -25,7 +24,6 @@ export const CAMPFIRE_KIT = {
   sound: 'pickupRare',
   stackLimit: 5,
   lines: ['Lights a small fire. Stand still', 'beside it to sit down and heal.'],
-  hint: 'Click it, then press Use',
 };
 
 export const FATE_COIN = {
@@ -39,7 +37,6 @@ export const FATE_COIN = {
   sound: 'pickupEpic',
   stackLimit: 3,
   lines: ['Changes all three blessing', 'choices. Once per dungeon visit.'],
-  hint: 'Toss it while choosing a blessing',
 };
 
 export const HUNTERS_WHISTLE = {
@@ -53,7 +50,6 @@ export const HUNTERS_WHISTLE = {
   sound: 'pickupEpic',
   stackLimit: 3,
   lines: ['Calls one Legend. It comes', 'hunting you, so be ready.'],
-  hint: 'Click it, then press Use',
 };
 
 export const LUCKY_CLOVER = {
@@ -67,7 +63,6 @@ export const LUCKY_CLOVER = {
   sound: 'pickupEpic',
   stackLimit: 1,
   lines: ['The next Legend that falls', 'surely drops a Penta Crystal.'],
-  hint: 'Click it, then press Use',
 };
 
 export const BAIT = {
@@ -103,7 +98,6 @@ export const MEAT_BAIT = {
   sound: 'pickup',
   stackLimit: 5,
   lines: [`Up to ${BAIT.most} enemies come to eat. Something`, 'in Lake Stillwater would like it too.'],
-  hint: 'Click it, then press Use',
 };
 
 export const GATE_KEY = {
@@ -131,7 +125,6 @@ const gateKey = (rank, rarity, color, line) => ({
   sound: rank === 'B' ? 'pickupRare' : 'pickupEpic',
   stackLimit: 2,
   lines: [`Opens an extra rank ${rank} dungeon`, line],
-  hint: 'Click it, then press Use',
 });
 
 export const GATE_KEYS = {
@@ -219,7 +212,7 @@ export const FATE_TOSS = {
   spins: 5,
   radius: 26,
   coin: { face: '#ffe08a', edge: '#b9822f', ink: '#7a4f16' },
-  button: { width: 268, height: 42, y: 628, fontSize: 17 },
+  button: { width: 290, fontSize: 19 },
 };
 
 export const WHISTLE = {

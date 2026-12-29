@@ -26,8 +26,6 @@ const moonglass = (id) => (classId, path, seed, level) => {
 
 const ROOMS = {
   arenaPash: moonglass('pash'),
-  arenaMatt: moonglass('matt'),
-  arenaFrank: moonglass('frank'),
   kiyo: (classId, path, seed) => {
     const visit = wake(lakeVisit({ classId, path, seed }));
     return { ...visit, foe: visit.state.lair.head };

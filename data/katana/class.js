@@ -12,6 +12,7 @@ export const KATANA_CLASS = {
   group: 'advanced',
   color: KATANA_CLASS_COLOR,
   weapon: 'Katana',
+  swingSound: 'katanaCut',
   range: 'Short',
   ownGuide: true,
   spaceSkill: { name: 'Parry', description: 'Fills the moon on success' },

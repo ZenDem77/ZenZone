@@ -80,7 +80,7 @@ export class EndState extends State {
     const { run } = this.game;
     const entries = [{ label: `Stay in ${run.difficultyName}`, primary: true, sound: 'uiConfirm', action: () => this.stayInDifficulty() }];
     entries.push({ label: `Fight ${CONFIG.boss.name} again`, sound: 'uiConfirm', action: () => this.fightAgain() });
-    entries.push({ label: this.game.leavesUnsaved ? this.pick(PAUSE_TEXT.leave) : 'End', sound: null, action: () => this.leave() });
+    entries.push({ label: this.game.leavesUnsaved ? this.pick(PAUSE_TEXT.leave) : 'Main Menu', sound: null, action: () => this.leave() });
     return this.layout(entries);
   }
 

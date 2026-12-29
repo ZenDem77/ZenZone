@@ -344,24 +344,21 @@ test('the song waits for its last note, and Batak is said seven times', () => {
 test('the Memories page shows only what was seen and asks to replay it', () => {
   const { game, state } = onMap(3, 90);
   const tab = new MemoriesTab({ id: 'memories', label: 'Memories' });
-  const rect = { x: 0, y: 0, width: 460, height: 560 };
   const { story, quests } = game.run;
+  const context = { state };
   story.remember('fires', 'matt');
-  const click = (index) => {
-    const row = tab.rowRect(rect, index);
-    const input = { mouse: { x: row.x + 10, y: row.y + 10 }, wasPressed: (key) => key === 'Mouse0' };
-    tab.update(input, rect, { state });
-    tab.render(game.ctx, rect, { state });
-    return tab.takeRequest();
-  };
-  assert.equal(click(1), 'matt');
-  assert.equal(click(2), null);
-  assert.equal(click(0), null);
-  assert.equal(tab.reading, false);
+  tab.onOpen(context);
+  assert.deepEqual(MemoriesTab.entries(game.run).filter(({ id }) => id).map(({ id }) => id), ['matt']);
+  assert.equal(tab.chosen, 'matt');
+  tab.act(context);
+  assert.equal(tab.takeRequest(), 'matt');
+  assert.equal(tab.takeRequest(), null);
   quests.finished.push('pages');
-  click(0);
-  assert.equal(tab.reading, true);
-  assert.ok(tab.rowRect(rect, 6).y + tab.rowRect(rect, 6).height < rect.height - 14);
+  tab.chooseRow('list');
+  tab.act(context);
+  assert.deepEqual([tab.reading, tab.takeRequest()], [true, null]);
+  tab.act(context);
+  assert.equal(tab.reading, false);
   game.openMemory('ending');
   assert.equal(game.currentStateName, 'Ending');
   press(game, 'Escape');

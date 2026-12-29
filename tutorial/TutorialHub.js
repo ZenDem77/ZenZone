@@ -1,203 +1,199 @@
-import { CONFIG } from '../data/config.js';
+import { CHARACTER_VIEW } from '../data/characterScreen.js';
 import { CLASSES, getClass } from '../data/classes.js';
-import { TUTORIAL_GROUPS, TUTORIAL_BASICS, TUTORIAL_UI } from '../data/tutorial.js';
-import { Button } from '../ui/Button.js';
-import { SwitchButton } from '../ui/SwitchButton.js';
-import { PhoneShelf } from '../ui/PhoneShelf.js';
-import { ThemePanel } from '../ui/ThemePanel.js';
+import { LESSON_VIEW } from '../data/lessonView.js';
+import { MENU_LAYOUT } from '../data/menuScreens.js';
+import { TUTORIAL_GROUPS, TUTORIAL_UI } from '../data/tutorial.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
 import { Backdrop } from '../ui/Backdrop.js';
-import { LessonCard } from './LessonCard.js';
-import { LessonList } from './LessonList.js';
-import { PhoneSizes } from '../systems/PhoneSizes.js';
-import { TutorialText } from './TutorialText.js';
-import { GlossaryPage } from './GlossaryPage.js';
+import { Button } from '../ui/Button.js';
+import { ScreenTitle } from '../ui/ScreenTitle.js';
+import { SwitchButton } from '../ui/SwitchButton.js';
+import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { CloseButton } from '../ui/character/CloseButton.js';
+import { PageList } from '../ui/character/PageList.js';
+import { ArrowButton } from '../ui/menu/ArrowButton.js';
+import { Entrance } from '../ui/menu/Entrance.js';
+import { MenuFigure } from '../ui/menu/MenuFigure.js';
+import { MenuKeys } from '../ui/menu/MenuKeys.js';
+import { MenuLayout } from '../ui/menu/MenuLayout.js';
+import { GlossaryPage } from './GlossaryPage.js';
+import { LessonPage } from './LessonPage.js';
+import { TutorialText } from './TutorialText.js';
 
-const OFFERED = CLASSES.filter(({ ownGuide }) => !ownGuide);
+const OFFERED = CLASSES.filter(({ ownGuide }) => !ownGuide).map(({ id }) => id);
 
 export class TutorialHub {
   constructor(progress) {
     this.progress = progress;
-    this.time = 0;
-    this.classId = OFFERED[0].id;
+    this.classId = OFFERED[0];
     this.allowClassChange = true;
-    this.closeLabel = TUTORIAL_UI.back;
-    this.shelf = new PhoneShelf('lessons');
-    this.cards = this.buildCards();
-    this.glossary = new GlossaryPage(progress);
-    this.page = 'lessons';
-    const { buttons, toggle } = CONFIG.tutorial.hub;
-    const toggleY = buttons.y + (buttons.height - toggle.height) / 2;
-    this.closeButton = new Button({ x: 0, y: buttons.y, width: buttons.width, height: buttons.height, label: '', fontSize: buttons.fontSize, quiet: true, sound: null });
-    const { fontSize } = toggle;
-    this.simpleButton = new SwitchButton({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize });
-    this.classButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize, quiet: true, sound: 'uiToggle' });
-    this.glossaryButton = new Button({ x: 0, y: toggleY, width: toggle.width, height: toggle.height, label: '', fontSize, quiet: true, sound: 'uiOpen' });
-    this.placeButtons();
-  }
-
-  placeButtons() {
-    const { spacing } = CONFIG.tutorial.hub.buttons;
-    const row = this.buttons;
-    const total = row.reduce((sum, button) => sum + button.width, 0) + spacing * (row.length - 1);
-    let x = (CONFIG.canvas.width - total) / 2;
-    row.forEach((button) => {
-      button.x = x;
-      x += button.width + spacing;
-    });
-  }
-
-  get left() {
-    return (CONFIG.canvas.width - this.across) / 2;
-  }
-
-  get across() {
-    const { card, columns } = CONFIG.tutorial.hub;
-    const longest = Math.min(columns, Math.max(...TUTORIAL_GROUPS.map((group) => group.lessons.length)));
-    return longest * card.width + (longest - 1) * card.gap;
-  }
-
-  get groupTops() {
-    const { card, top, columns, groupLabelHeight, groupGap } = CONFIG.tutorial.hub;
-    let y = top;
-    return TUTORIAL_GROUPS.map(({ lessons }) => {
-      const start = y;
-      const rows = Math.ceil(lessons.length / columns);
-      y += groupLabelHeight + rows * card.height + (rows - 1) * card.gap + groupGap;
-      return start;
-    });
-  }
-
-  buildCards() {
-    const { card, columns, groupLabelHeight } = CONFIG.tutorial.hub;
-    const { left, groupTops } = this;
-    const cards = [];
-    const open = LessonList.for(this.classId);
-    TUTORIAL_GROUPS.forEach((group, groupIndex) => {
-      const y = groupTops[groupIndex] + groupLabelHeight;
-      const lessons = group.lessons.map((id) => open.find((entry) => entry.id === id)).filter(Boolean);
-      lessons.forEach((lesson, index) => cards.push(new LessonCard(lesson, left + (index % columns) * (card.width + card.gap), y + Math.floor(index / columns) * (card.height + card.gap), cards.length)));
-    });
-    this.shelf.fit(cards, { across: this.across, down: card.height, above: groupLabelHeight });
-    return cards;
-  }
-
-  open({ classId = null, allowClassChange = true, closeLabel = TUTORIAL_UI.back } = {}) {
-    this.time = 0;
-    this.shelf.open();
-    this.page = 'lessons';
-    if (classId) this.classId = classId;
-    this.cards = this.buildCards();
-    this.allowClassChange = allowClassChange;
-    this.closeLabel = closeLabel;
-    this.placeButtons();
+    this.players = new Map();
+    this.pages = [...TUTORIAL_GROUPS.map((group) => new LessonPage(group, progress)), new GlossaryPage(progress)];
+    this.page = this.pages[0];
+    this.list = new PageList();
+    this.figure = new MenuFigure();
+    this.opening = new Entrance();
+    this.turning = new Entrance();
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
+    this.startButton = new Button({ x: 0, y: 0, width: 0, height: 0, label: '', fontSize: MENU_LAYOUT.action.fontSize, sound: 'uiConfirm' });
+    this.simpleButton = new SwitchButton({ x: 0, y: 0, ...LESSON_VIEW.simple, label: '' });
+    this.classArrows = [-1, 1].map((side) => new ArrowButton(side, { sound: 'uiToggle' }));
+    this.place();
   }
 
   get simple() {
     return this.progress.simpleMode;
   }
 
+  get player() {
+    const { players, classId } = this;
+    const classDef = getClass(classId);
+    if (!players.has(classId)) players.set(classId, new classDef.entity(classDef, 0, 0));
+    return players.get(classId);
+  }
+
+  get middle() {
+    return MenuLayout.between(this.list.right);
+  }
+
+  get teaches() {
+    return this.page instanceof LessonPage;
+  }
+
+  get picksClass() {
+    return this.teaches && this.allowClassChange;
+  }
+
+  get nextId() {
+    return this.pages.map((page) => page.next?.(this.classId)).find(Boolean)?.id ?? null;
+  }
+
+  context(mouse = null) {
+    return { classId: this.classId, nextId: this.nextId, place: this.middle, values: TutorialText.values(getClass(this.classId)), mouse };
+  }
+
   get buttons() {
-    const row = [this.closeButton, this.simpleButton];
-    if (this.allowClassChange) row.push(this.classButton);
-    if (this.page === 'lessons') row.push(this.glossaryButton);
-    return row;
+    return [this.closeButton, this.simpleButton, ...(this.teaches ? [this.startButton] : []), ...(this.picksClass ? this.classArrows : [])];
   }
 
-  get values() {
-    return TutorialText.values(getClass(this.classId));
+  place() {
+    const { action, close } = MenuLayout;
+    const { y, reach } = LESSON_VIEW.classPick;
+    const { x } = this.middle;
+    Object.assign(this.closeButton, close);
+    Object.assign(this.startButton, action);
+    Object.assign(this.simpleButton, { x: MenuLayout.left, y: action.y });
+    this.classArrows.forEach((arrow) => Object.assign(arrow, { x: x + arrow.side * reach - arrow.width / 2, y }));
+    this.figure.stand(this.middle);
   }
 
-  showPage(page) {
+  open({ classId = null, allowClassChange = true } = {}) {
+    if (classId) this.classId = classId;
+    this.allowClassChange = allowClassChange;
+    this.place();
+    this.pages.forEach((page) => page.onOpen(this.context()));
+    this.page = this.pages.find((page) => page.next?.(this.classId)) ?? this.pages[0];
+    this.figure.show(this.player);
+    this.opening.start();
+    this.turning.start();
+  }
+
+  showPage(id) {
+    const page = this.pages.find(({ definition }) => definition.id === id);
+    if (page === this.page) return;
     this.page = page;
-    this.placeButtons();
+    page.onOpen(this.context());
+    this.turning.start();
   }
 
-  update(realDt, mouse) {
-    this.time += realDt;
-    this.shelf.update(realDt);
-    this.glossary.update(realDt);
-    const point = this.shelf.mouse(mouse);
-    if (this.page === 'lessons') this.cards.forEach((card) => card.update(realDt, point));
+  turnTo(index) {
+    const page = this.pages[index];
+    if (!page || page === this.page) return;
+    UiSounds.emit('uiPress');
+    this.showPage(page.definition.id);
+  }
+
+  changeClass(side) {
+    this.classId = OFFERED[(OFFERED.indexOf(this.classId) + side + OFFERED.length) % OFFERED.length];
+    this.figure.show(this.player);
   }
 
   isHovering(mouse) {
-    const content = this.page === 'lessons' ? this.cards.some((card) => card.isHovered(this.shelf.mouse(mouse))) : this.glossary.isHovering(mouse);
-    return content || this.buttons.some((button) => button.isHovered(mouse));
+    return this.list.hovered !== null || this.page.isHovering(mouse) || this.buttons.some((button) => button.isHovered(mouse)) || (this.teaches && this.figure.hoveredCharacter === true);
   }
 
-  handleInput(input) {
-    const leaving = input.wasPressed('Escape') || this.closeButton.isClicked(input);
-    if (leaving) UiSounds.emit(this.page === 'glossary' ? 'uiBack' : 'uiClose');
-    if (leaving && this.page === 'glossary') {
-      this.showPage('lessons');
-      return null;
+  update(realDt, input) {
+    this.opening.update(realDt);
+    this.turning.update(realDt);
+    if (this.teaches) this.figure.update(realDt, input, { player: this.player }, MenuLayout.columnArea(this.middle));
+    if (input.wasPressed('Escape') || this.closeButton.isClicked(input)) {
+      UiSounds.emit('uiClose');
+      return { type: 'close' };
     }
-    if (leaving) return { type: 'close' };
     if (this.simpleButton.isClicked(input)) this.progress.setSimpleMode(!this.simple);
-    if (this.page === 'lessons' && this.glossaryButton.isClicked(input)) {
-      this.glossary.refresh();
-      this.showPage('glossary');
-      return null;
-    }
-    if (this.allowClassChange && this.classButton.isClicked(input)) {
-      const index = OFFERED.findIndex((entry) => entry.id === this.classId);
-      this.classId = OFFERED[(index + 1) % OFFERED.length].id;
-    }
-    if (this.page === 'glossary') {
-      this.glossary.handleInput(input);
-      return null;
-    }
-    if (!input.wasPressed('Mouse0')) return null;
-    const card = this.cards.find((entry) => entry.isHovered(this.shelf.mouse(input.mouse)));
-    if (card) UiSounds.emit('uiConfirm');
-    return card ? { type: 'start', lessonId: card.lesson.id, classId: this.classId } : null;
+    const arrow = this.picksClass && this.classArrows.find((button) => button.isClicked(input));
+    if (arrow) this.changeClass(arrow.side);
+    if (this.starts(input)) return this.page.act(this.context());
+    if (!this.choosePage(input) && !this.useKeys(input)) this.page.update(input, MenuLayout.content, this.context());
+    return null;
+  }
+
+  starts(input) {
+    if (!this.teaches) return false;
+    this.startButton.enabled = this.page.action(this.context()).enabled;
+    return this.startButton.isClicked(input) ? this.startButton.enabled : input.wasPressed('Enter') !== null && this.startButton.enabled;
+  }
+
+  choosePage(input) {
+    const index = this.list.at(input.mouse, this.pages.length);
+    this.list.hovered = index === this.pages.indexOf(this.page) ? null : index;
+    if (this.list.hovered === null) return false;
+    UiSounds.hover(`lessons-${index}`);
+    if (!input.wasPressed('Mouse0')) return false;
+    this.turnTo(index);
+    return true;
+  }
+
+  useKeys(input) {
+    const across = MenuKeys.across(input);
+    const down = MenuKeys.down(input);
+    if (across !== 0 && !this.page.turn(across)) this.turnTo(this.pages.indexOf(this.page) + across);
+    else if (down !== 0) this.page.step(down, this.context());
+    return across !== 0 || down !== 0;
   }
 
   render(ctx, mouse) {
-    const simple = this.simple;
+    const { simple, opening, turning } = this;
+    const { x, y, width, height } = MenuLayout.panel;
+    const context = this.context(mouse);
+    TouchTargets.clear();
     ctx.save();
     Backdrop.render(ctx, 'page');
-    const onGlossary = this.page === 'glossary';
-    if (onGlossary) {
-      this.glossary.render(ctx, mouse, simple, this.values);
-    } else {
-      ThemePanel.heading(ctx, TutorialText.pick(TUTORIAL_UI.hubTitle, simple), CONFIG.tutorial.hub.titleY, PhoneSizes.on ? null : TutorialText.pick(TUTORIAL_UI.hubSubtitle, simple));
-      this.shelf.render(ctx, mouse, () => this.renderLessons(ctx, simple));
+    if (this.teaches) this.renderClass(ctx, mouse);
+    else turning.render(ctx, 0, () => this.page.renderStage(ctx, context));
+    opening.render(ctx, -1, () => {
+      ScreenTitle.render(ctx, TutorialText.pick(TUTORIAL_UI.hubTitle, simple), TutorialText.pick(TUTORIAL_UI.hubSubtitle, simple));
+      this.list.render(ctx, this.pages, { active: this.pages.indexOf(this.page), fresh: () => false });
+      Object.assign(this.simpleButton, { label: TutorialText.pick(TUTORIAL_UI.simpleMode, simple), on: simple });
+      this.simpleButton.render(ctx, mouse);
+    });
+    opening.render(ctx, 1, () => {
+      ThemePanel.board(ctx, x, y, width, height);
+      turning.render(ctx, 1, () => this.page.render(ctx, MenuLayout.content, context));
+    });
+    if (this.teaches) {
+      Object.assign(this.startButton, this.page.action(context));
+      this.startButton.render(ctx, mouse);
     }
-    this.closeButton.label = TutorialText.pick(onGlossary ? TUTORIAL_UI.back : this.closeLabel, simple);
-    this.glossaryButton.label = TutorialText.pick(TUTORIAL_UI.glossary, simple);
-    this.simpleButton.label = TutorialText.pick(TUTORIAL_UI.simpleMode, simple);
-    this.simpleButton.on = simple;
-    this.classButton.label = `${TutorialText.pick(TUTORIAL_UI.classLabel, simple)}: ${getClass(this.classId).name}`;
-    this.buttons.forEach((button) => button.render(ctx, mouse));
+    this.closeButton.render(ctx, mouse);
     ctx.restore();
   }
 
-  renderLessons(ctx, simple) {
-    this.renderGroupLabels(ctx, simple);
-    this.cards.forEach((card) => card.render(ctx, this.time, {
-      simple,
-      finished: this.progress.isFinished(card.lesson.id),
-      startHere: TUTORIAL_BASICS.includes(card.lesson.id),
-    }));
-  }
-
-  renderGroupLabels(ctx, simple) {
-    const { theme } = CONFIG;
-    const { groupLabelHeight, group: label } = CONFIG.tutorial.hub;
-    const { left, groupTops } = this;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.fillStyle = label.color;
-    ctx.strokeStyle = label.outline;
-    ctx.lineWidth = label.outlineWidth;
-    ctx.font = `bold ${label.size}px ${theme.font}`;
-    TUTORIAL_GROUPS.forEach((group, index) => {
-      const y = groupTops[index] + groupLabelHeight / 2 - 2;
-      ctx.strokeText(TutorialText.pick(group.title, simple), left, y);
-      ctx.fillText(TutorialText.pick(group.title, simple), left, y);
-    });
+  renderClass(ctx, mouse) {
+    const { name, nameY, reach } = LESSON_VIEW.classPick;
+    this.figure.render(ctx, { player: this.player });
+    ScreenTitle.write(ctx, getClass(this.classId).name, this.middle.x, { ...CHARACTER_VIEW.title, y: nameY, size: name }, { bold: true, width: reach * 2 - this.classArrows[0].width, align: 'center' });
+    if (this.picksClass) this.classArrows.forEach((arrow) => arrow.render(ctx, mouse));
   }
 }

@@ -61,7 +61,7 @@ const slay = ({ game, state }) => {
 const pickAll = ({ game, state }) => {
   for (let i = 0; i < 40 && state.progress.pending > 0; i++) {
     run(game, 0.5);
-    if (state.picker.active) press(game, 'Digit1');
+    if (state.picker.active) ['Digit1', 'Enter'].forEach((key) => press(game, key));
     run(game, 0.1);
   }
   assert.equal(state.progress.pending, 0);

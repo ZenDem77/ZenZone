@@ -1,241 +1,149 @@
 import { CONFIG } from '../data/config.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
+import { LESSON_ICONS, LESSON_VIEW } from '../data/lessonView.js';
+import { MENU_LAYOUT } from '../data/menuScreens.js';
 import { TUTORIAL_UI } from '../data/tutorial.js';
-import { BookRenderer } from '../ui/character/BookRenderer.js';
+import { TouchTargets } from '../systems/TouchTargets.js';
+import { ScreenTitle } from '../ui/ScreenTitle.js';
 import { TextFit } from '../ui/TextFit.js';
-import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { PanelTab } from '../ui/character/PanelTab.js';
+import { Pager } from '../ui/menu/Pager.js';
 import { RichText } from './RichText.js';
 import { TutorialText } from './TutorialText.js';
-import { TouchMode } from '../systems/TouchMode.js';
-import { Button } from '../ui/Button.js';
-import { TouchTargets } from '../systems/TouchTargets.js';
-import { PhoneSizes } from '../systems/PhoneSizes.js';
-import { ScreenFit } from '../systems/ScreenFit.js';
-import { PHONE_CARDS } from '../data/phoneSizes.js';
-import { BigPage } from '../ui/BigPage.js';
 
-export class GlossaryPage {
+export class GlossaryPage extends PanelTab {
   constructor(progress) {
+    super({ id: 'glossary', icon: LESSON_ICONS.glossary });
     this.progress = progress;
-    this.selectedId = GLOSSARY_TERMS[0].id;
-    this.sheet = 0;
-    this.boxes = [];
-    this.book = new BookRenderer();
+    this.pager = new Pager();
+    this.hovered = null;
+    this.links = [];
     this.refresh();
-    this.sides = PhoneSizes.on ? this.enlarge() : null;
+    this.selectedId = this.terms[0].id;
   }
 
-  enlarge() {
-    const { left, right } = this.book.pages;
-    const { width, height } = CONFIG.canvas;
-    const wide = (width - ScreenFit.edge * 2) / 2;
-    const tall = height - PHONE_CARDS.glossary.bottom;
-    const sides = { left: new BigPage(), right: new BigPage() };
-    sides.left.fit(left, { x: ScreenFit.edge, y: 0, width: wide, height: tall });
-    sides.right.fit(right, { x: ScreenFit.edge + wide, y: 0, width: wide, height: tall });
-    return sides;
+  get label() {
+    return TutorialText.pick(TUTORIAL_UI.glossary, this.progress.simpleMode);
   }
 
-  fitDefinition(needed) {
-    const { right } = this.book.pages;
-    const side = this.sides?.right;
-    if (side) side.fit({ ...right, height: Math.max(side.view.height / side.scale, needed) }, side.view);
+  get perPage() {
+    const { columns, rows } = LESSON_VIEW.words;
+    return columns * rows;
   }
 
-  get definitionHeight() {
-    return this.sides?.right.page.height ?? this.book.pages.right.height;
-  }
-
-  point(side, mouse) {
-    return this.sides?.[side].toPage(mouse) ?? mouse;
-  }
-
-  update(realDt) {
-    Object.values(this.sides ?? {}).forEach((side) => side.update(realDt));
+  get entry() {
+    return this.terms.find(({ id }) => id === this.selectedId);
   }
 
   refresh() {
     this.terms = GLOSSARY_TERMS.filter(({ id, locked }) => !locked || this.progress.words.has(id));
-    this.sheet = 0;
+    this.pager.fit(Math.ceil(this.terms.length / this.perPage));
   }
 
-  get settings() {
-    return TouchMode.fit(CONFIG.tutorial.glossaryPage);
-  }
-
-  get perSheet() {
-    const { rows, columns } = this.settings;
-    return rows ? rows * columns : this.terms.length;
-  }
-
-  get sheets() {
-    return Math.ceil(this.terms.length / this.perSheet);
-  }
-
-  get chips() {
-    const from = Math.min(this.sheet, this.sheets - 1) * this.perSheet;
-    return this.terms.slice(from, from + this.perSheet).map((entry, index) => ({ entry, ...this.chipRect(index) }));
-  }
-
-  turners() {
-    if (this.sheets === 1) return [];
-    const { left } = this.book.pages;
-    const { margin, turner } = this.settings;
-    const { width, height, bottom, fontSize } = turner;
-    const y = left.y + left.height - bottom - height;
-    return [[-1, left.x + margin, '<'], [1, left.x + left.width - margin - width, '>']].map(([step, x, label]) => {
-      const to = this.sheet + step;
-      return { to, button: new Button({ x, y, width, height, label, fontSize, enabled: to >= 0 && to < this.sheets, quiet: true, sound: 'pageTurn' }) };
-    });
-  }
-
-  turnTo(sheet) {
-    this.sheet = Math.min(this.sheets - 1, Math.max(0, sheet));
-  }
-
-  swipe(input) {
-    const step = Number(Boolean(input.wasPressed('ArrowRight'))) - Number(Boolean(input.wasPressed('ArrowLeft')));
-    const before = this.sheet;
-    if (step !== 0) this.turnTo(before + step);
-    if (this.sheet !== before) UiSounds.emit('pageTurn');
-  }
-
-  chipRect(index) {
-    const { top, margin, columns, columnGap, chipHeight, chipGap } = this.settings;
-    const { left } = this.book.pages;
-    const width = (left.width - margin * 2 - columnGap * (columns - 1)) / columns;
-    const rows = this.settings.rows ?? Math.ceil(this.terms.length / columns);
-    return { x: left.x + margin + Math.floor(index / rows) * (width + columnGap), y: left.y + top + (index % rows) * (chipHeight + chipGap), width, height: chipHeight };
-  }
-
-  chipAt(point) {
-    return this.chips.find((chip) => point.x >= chip.x && point.x <= chip.x + chip.width && point.y >= chip.y && point.y <= chip.y + chip.height) ?? null;
-  }
-
-  isHovering(mouse) {
-    return this.chipAt(this.point('left', mouse)) !== null || RichText.termAt(this.boxes, this.point('right', mouse)) !== null;
+  onOpen() {
+    this.refresh();
+    this.hovered = null;
   }
 
   select(termId) {
-    if (!this.terms.some((entry) => entry.id === termId)) return;
+    const index = this.terms.findIndex(({ id }) => id === termId);
+    if (index === -1) return;
     this.selectedId = termId;
-    this.sides?.right.top();
-    this.turnTo(Math.floor(this.terms.findIndex(({ id }) => id === termId) / this.perSheet));
+    this.pager.page = Math.floor(index / this.perPage);
     UiSounds.emit('pageTurn');
   }
 
-  handleInput(input) {
-    this.swipe(input);
-    if (!input.wasPressed('Mouse0')) return;
-    const turner = this.turners().find(({ button }) => button.isClicked(this.sides?.left.input(input) ?? input));
-    if (turner) {
-      this.turnTo(turner.to);
-      return;
-    }
-    const chip = this.chipAt(this.point('left', input.mouse));
-    if (chip) this.select(chip.entry.id);
-    const link = RichText.termAt(this.boxes, this.point('right', input.mouse));
-    if (link) this.select(link);
+  turn(side) {
+    return this.pager.turn(side);
   }
 
-  render(ctx, mouse, simple, values) {
-    if (!this.sides) {
-      this.book.render(ctx);
-      this.renderTerms(ctx, mouse, simple, values);
-      this.renderDefinition(ctx, simple, values);
-      return;
-    }
-    this.sides.left.render(ctx, mouse, (point) => {
-      this.book.render(ctx);
-      this.renderTerms(ctx, point, simple, values);
-    });
-    this.sides.right.render(ctx, mouse, () => {
-      this.book.render(ctx);
-      this.renderDefinition(ctx, simple, values);
-    });
+  step(by) {
+    const next = this.terms[this.terms.indexOf(this.entry) + by];
+    if (next) this.select(next.id);
+    return Boolean(next);
   }
 
-  renderTerms(ctx, mouse, simple, values) {
+  chips({ x, room }) {
+    const { columns, rows, top, height, gap, margin, most } = LESSON_VIEW.words;
+    const wide = Math.min(most, room - margin * 2);
+    const width = (wide - gap * (columns - 1)) / columns;
+    const from = this.pager.page * this.perPage;
+    return this.terms.slice(from, from + this.perPage).map((entry, index) => ({
+      entry,
+      x: x - wide / 2 + Math.floor(index / rows) * (width + gap),
+      y: top + (index % rows) * (height + gap),
+      width,
+      height,
+    }));
+  }
+
+  placePager({ x }) {
+    const { action } = MENU_LAYOUT;
+    this.pager.place(x + Pager.width / 2, action.y + (action.height - this.pager.arrows[0].height) / 2);
+  }
+
+  update(input, rect, { place }) {
+    this.placePager(place);
+    this.hovered = this.chips(place).find((chip) => TouchTargets.holding(chip, input.mouse))?.entry.id ?? null;
+    if (this.hovered) UiSounds.hover(`term-${this.hovered}`);
+    if (this.pager.update(input) || !input.wasPressed('Mouse0')) return;
+    const picked = this.hovered ?? RichText.termAt(this.links, input.mouse);
+    if (picked) this.select(picked);
+  }
+
+  isHovering(mouse) {
+    return this.hovered !== null || this.pager.isHovering(mouse) || RichText.termAt(this.links, mouse) !== null;
+  }
+
+  renderStage(ctx, { place, values, mouse }) {
+    const { count } = LESSON_VIEW.words;
+    this.placePager(place);
+    this.chips(place).forEach((chip) => this.renderChip(ctx, chip, values));
+    this.pager.render(ctx, { text: (surface, value, x, y) => ScreenTitle.write(surface, value, x, { ...count, y: y + count.size * 0.32 }, { bold: true, align: 'center' }) }, mouse);
+  }
+
+  renderChip(ctx, { entry, x, y, width, height }, values) {
+    const { radius, padding, size, line, chosenLine } = LESSON_VIEW.words.chip;
+    const { active, activeInk } = this.view.list;
     const { theme } = CONFIG;
-    const { titleY, titleSize, dividerY, margin } = this.settings;
-    const { left } = this.book.pages;
-    const centerX = left.x + left.width / 2;
-    ctx.save();
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = theme.text;
-    ctx.font = `bold ${titleSize}px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossaryTitle, simple), centerX, left.y + titleY);
-    ThemePanel.divider(ctx, centerX, left.y + dividerY, left.width - margin * 2);
-    const hovered = this.chipAt(mouse);
-    this.chips.forEach((chip) => this.renderChip(ctx, chip, chip.entry === hovered?.entry, simple, values));
-    this.renderTurners(ctx, mouse);
-    ctx.restore();
-  }
-
-  renderTurners(ctx, mouse) {
-    const turners = this.turners();
-    if (turners.length === 0) return;
-    const { left } = this.book.pages;
-    const { turner, titleSize } = this.settings;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = CONFIG.theme.text;
-    ctx.font = `bold ${titleSize * 0.75}px ${CONFIG.theme.font}`;
-    ctx.fillText(`${this.sheet + 1} / ${this.sheets}`, left.x + left.width / 2, turners[0].button.y + turner.height / 2);
-    turners.forEach(({ button }) => button.render(ctx, mouse));
-  }
-
-  renderChip(ctx, { entry, x, y, width, height }, hovered, simple, values) {
-    const { theme } = CONFIG;
-    const { selected, chipSize, chipPadding, wash } = this.settings;
     const chosen = entry.id === this.selectedId;
     TouchTargets.add({ x, y, width, height });
-    if (hovered) UiSounds.hover(`term-${entry.id}`);
-    if (chosen || hovered) {
-      ctx.save();
-      ctx.globalAlpha *= chosen ? 1 : wash;
-      ctx.fillStyle = selected;
-      ctx.beginPath();
-      ctx.roundRect(x, y, width, height, 4);
-      ctx.fill();
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fillStyle = chosen ? active : entry.id === this.hovered ? theme.buttonQuietHover : theme.buttonQuiet;
+    ctx.fill();
+    ctx.strokeStyle = chosen ? activeInk : theme.buttonTrim;
+    ctx.lineWidth = chosen ? chosenLine : line;
+    ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.fillStyle = chosen ? theme.buttonText : theme.text;
-    TextFit.fillLine(ctx, TutorialText.pick(entry.term, simple, values), x + chipPadding, y + height / 2 + 1, width - chipPadding * 2, chipSize, { bold: chosen });
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = chosen ? activeInk : theme.buttonText;
+    TextFit.fillLine(ctx, TutorialText.pick(entry.term, this.progress.simpleMode, values), x + padding, y + height / 2 + 1, width - padding * 2, size, { bold: true, family: this.font });
+    ctx.restore();
   }
 
-  renderDefinition(ctx, simple, values) {
-    const { theme } = CONFIG;
-    const { padding, titleSize, titleY, dividerY, textY, hintBottom, hintSize } = this.settings;
-    const { right } = this.book.pages;
-    const entry = GLOSSARY_TERMS.find((term) => term.id === this.selectedId);
-    const width = right.width - padding * 2;
-    const centerX = right.x + right.width / 2;
+  layout(ctx, width, values) {
+    const { size, simple, lineGap } = LESSON_VIEW.words.text;
+    const { simpleMode } = this.progress;
+    const fontSize = simpleMode ? simple : size;
     ctx.save();
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = theme.text;
-    TextFit.fillLine(ctx, TutorialText.pick(entry.term, simple, values), centerX, right.y + titleY, width, titleSize, { bold: true });
-    ThemePanel.divider(ctx, centerX, right.y + dividerY, width);
-    ctx.fillStyle = theme.textMuted;
-    ctx.font = `italic ${hintSize}px ${theme.font}`;
-    ctx.fillText(TutorialText.pick(TUTORIAL_UI.glossarySubtitle, simple), centerX, right.y + this.definitionHeight - hintBottom);
-    ctx.textBaseline = 'top';
-    const size = TutorialText.size(simple);
-    ctx.font = `bold ${size}px ${theme.font}`;
-    const layout = RichText.layout(ctx, TutorialText.pickRich(entry.definition, simple, values), width);
-    this.boxes = RichText.render(ctx, layout, {
-      x: right.x + padding,
-      y: right.y + textY,
-      lineHeight: size * CONFIG.tutorial.text.lineGap,
-      fontSize: size,
-      align: 'left',
-      color: theme.text,
-    });
-    this.fitDefinition(textY + layout.lines.length * size * CONFIG.tutorial.text.lineGap + hintBottom * 2);
+    ctx.font = TextFit.font(fontSize, { family: this.font });
+    const lines = RichText.layout(ctx, TutorialText.pickRich(this.entry.definition, simpleMode, values), width);
     ctx.restore();
+    return { lines, fontSize, lineHeight: fontSize * lineGap };
+  }
+
+  render(ctx, rect, { values }) {
+    const { y, hintUp } = LESSON_VIEW.words.text;
+    const { words } = this;
+    const { lines, fontSize, lineHeight } = this.layout(ctx, rect.width, values);
+    this.heading(ctx, rect, TutorialText.pick(this.entry.term, this.progress.simpleMode, values));
+    ctx.save();
+    ctx.font = TextFit.font(fontSize, { family: this.font });
+    this.links = RichText.render(ctx, lines, { x: rect.x, y: rect.y + y, lineHeight, fontSize, align: 'left', color: words.color });
+    ctx.restore();
+    if (this.links.length > 0) this.text(ctx, TutorialText.pick(TUTORIAL_UI.glossaryNote, this.progress.simpleMode), rect.x + rect.width / 2, rect.y + rect.height - hintUp, { size: words.small, color: words.muted, align: 'center' });
   }
 }

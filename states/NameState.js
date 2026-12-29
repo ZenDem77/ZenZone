@@ -37,7 +37,7 @@ export class NameState extends State {
     const action = this.prompt.update(this.game.step, input);
     if (action === 'cancel') {
       if (input.wasPressed('Escape')) UiSounds.emit('uiBack');
-      this.game.changeState('SlotSelect', { mode: 'new', classId: this.classId });
+      this.game.changeState('SlotSelect', { mode: 'new', classId: this.classId, slot: this.slot });
     }
     if (action === 'confirm') this.begin(this.prompt.entry.name);
   }
@@ -46,7 +46,7 @@ export class NameState extends State {
     const { classId, slot, game } = this;
     game.enterWorld(() => {
       if (SaveSystem.deleteSlot(slot, game.now())) game.startRun(classId, slot, name);
-      else game.changeState('SlotSelect', { mode: 'new', classId });
+      else game.changeState('SlotSelect', { mode: 'new', classId, slot });
     });
   }
 

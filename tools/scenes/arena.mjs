@@ -57,8 +57,7 @@ export default async (page) => {
   };
   await page.open();
   await page.evaluate(enter);
-  await scene('01-list', list, 'matt');
-  await scene('02-list-frank', list, 'frank');
+  await scene('01-list', list, 'pash');
   await scene('03-sink', choose, 0.6);
   await scene('03-sink-late', () => window.step(0.55));
   await scene('04-intro', () => {
@@ -77,7 +76,7 @@ export default async (page) => {
   });
   await scene('07-missed', () => {
     const state = window.game.currentState;
-    state.noteBossHit('hands');
+    state.noteBossHit('storm');
     window.step(0.8);
   });
   await scene('07-pause', () => {

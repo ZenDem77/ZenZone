@@ -50,7 +50,9 @@ const openSave = (game, slot) => {
 };
 
 test('there are six save slots and every card fits the screen without touching another', () => {
-  const { cards } = saved().states.SlotSelect;
+  const game = saved();
+  game.changeState('SlotSelect', { mode: 'load' });
+  const { cards } = game.currentState;
   assert.equal(CONFIG.save.slotCount, 6);
   assert.equal(cards.length, 6);
   for (const [index, card] of cards.entries()) {
@@ -65,9 +67,14 @@ test('a new game goes from the menu to a class, a slot and a name, then through 
   const game = saved();
   click(game, game.currentState.entry('newGame').button);
   assert.equal(game.currentStateName, 'ClassSelect');
-  click(game, game.currentState.cards[1]);
+  click(game, game.currentState.list.rect(1));
+  assert.equal(game.currentStateName, 'ClassSelect');
+  click(game, game.currentState.chooseButton);
   assert.equal(game.currentStateName, 'SlotSelect');
+  assert.equal(game.currentState.slot, 2);
   click(game, game.currentState.cards[4]);
+  assert.equal(game.currentStateName, 'SlotSelect');
+  click(game, game.currentState.mainButton);
   assert.equal(game.currentStateName, 'NameJourney');
   const { prompt } = game.currentState;
   type(game, Array(40).fill('Backspace'));
@@ -85,15 +92,18 @@ test('a new game goes from the menu to a class, a slot and a name, then through 
 test('replacing a save needs a held button, and backing out of naming keeps the old save', () => {
   const game = saved();
   game.changeState('SlotSelect', { mode: 'new', classId: 'ranged' });
-  const [card] = game.currentState.cards;
-  click(game, card);
-  click(game, card);
+  click(game, game.currentState.cards[0]);
+  assert.equal(game.currentState.deletePrompt.active, false);
+  click(game, game.currentState.mainButton);
+  click(game, game.currentState.mainButton);
   assert.equal(game.currentStateName, 'SlotSelect');
+  assert.equal(game.currentState.deletePrompt.active, true);
   hold(game, game.currentState.deletePrompt.holdButton);
   assert.equal(game.currentStateName, 'NameJourney');
   press(game, 'Escape');
   game.update();
   assert.equal(game.currentStateName, 'SlotSelect');
+  assert.equal(game.currentState.slot, 1);
   assert.equal(SaveSystem.load(1).name, 'First Light');
 });
 
@@ -101,7 +111,7 @@ test('opening a save shows its real build on every page without changing the sav
   const game = saved();
   const before = storage.get('zenzone.save.1');
   game.changeState('SlotSelect', { mode: 'load' });
-  click(game, game.currentState.cards[0]);
+  click(game, game.currentState.openButton);
   assert.equal(game.currentStateName, 'SaveDetail');
   run(game, 1);
   const { book, preview } = game.currentState;
@@ -194,7 +204,7 @@ test('menu settings change volume, comfort and Simple Mode and are saved', () =>
   change(game, settingsPanel, 'volume', 0.4);
   assert.equal(SaveSystem.loadSettings().volume, 0.4);
   change(game, settingsPanel, 'flashes');
-  click(game, settingsPanel.doneButton);
+  click(game, settingsPanel.closeButton);
   assert.equal(settingsPanel.active, false);
 });
 

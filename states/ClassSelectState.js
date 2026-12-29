@@ -1,52 +1,41 @@
 import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
-import { CLASSES } from '../data/classes.js';
-import { CLASS_SELECT_TEXT, MENU_TEXT } from '../data/menuText.js';
+import { CLASSES, getClass } from '../data/classes.js';
+import { CLASS_VIEW, MENU_LAYOUT } from '../data/menuScreens.js';
+import { CLASS_SELECT_TEXT } from '../data/menuText.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from '../ui/Button.js';
-import { CardPager } from '../ui/CardPager.js';
-import { ClassCard } from '../ui/ClassCard.js';
-import { PhoneShelf } from '../ui/PhoneShelf.js';
+import { ScreenTitle } from '../ui/ScreenTitle.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
 import { UiSounds } from '../ui/UiSounds.js';
+import { CloseButton } from '../ui/character/CloseButton.js';
+import { ClassAbout } from '../ui/menu/ClassAbout.js';
+import { ClassFigure } from '../ui/menu/ClassFigure.js';
+import { ClassList } from '../ui/menu/ClassList.js';
+import { ClassUpgrades } from '../ui/menu/ClassUpgrades.js';
+import { Entrance } from '../ui/menu/Entrance.js';
+import { MenuKeys } from '../ui/menu/MenuKeys.js';
+import { MenuLayout } from '../ui/menu/MenuLayout.js';
 import { Choice } from '../ui/settings/Choice.js';
-import { PhoneSizes } from '../systems/PhoneSizes.js';
-import { ScreenFit } from '../systems/ScreenFit.js';
+
+const IN_ORDER = CLASS_SELECT_TEXT.groups.flatMap(({ value }) => CLASSES.filter(({ group }) => group === value));
 
 export class ClassSelectState extends State {
   constructor(game) {
     super(game);
-    const { width, height, y } = CONFIG.menus.classSelect.card;
-    this.groups = Object.fromEntries(CLASS_SELECT_TEXT.groups.map(({ value }) => {
-      const cards = CLASSES.filter(({ group }) => group === value).map((classDef) => new ClassCard(classDef, 0, y, width, height));
-      return [value, { cards, pager: new CardPager(cards, CONFIG.menus.classSelect) }];
-    }));
-    this.group = CLASS_SELECT_TEXT.groups[0].value;
+    this.players = new Map(CLASSES.map((classDef) => [classDef.id, new classDef.entity(classDef, 0, 0)]));
+    this.list = new ClassList();
+    this.figure = new ClassFigure();
+    this.panels = { about: new ClassAbout(), upgrades: new ClassUpgrades() };
     this.filter = new Choice({ options: CLASS_SELECT_TEXT.groups });
-    this.filter.place(this.filterBox);
-    this.backButton = new Button({ ...CONFIG.menus.backButton, x: ScreenFit.edge + CONFIG.menus.backButton.x, label: '', quiet: true, sound: null });
+    this.tabs = new Choice({ options: CLASS_SELECT_TEXT.tabs });
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
+    this.chooseButton = new Button({ ...MenuLayout.action, label: '', fontSize: MENU_LAYOUT.action.fontSize, sound: null });
+    this.opening = new Entrance();
+    this.turning = new Entrance();
+    this.tab = CLASS_SELECT_TEXT.tabs[0].value;
     this.slot = null;
-    const { perPage } = CONFIG.menus.classSelect.pager;
-    this.shelf = new PhoneShelf('classes');
-    this.shelf.fit(this.cards, { across: perPage * width + (perPage - 1) * CONFIG.menus.classSelect.card.gap });
-  }
-
-  get cards() {
-    return this.groups[this.group].cards;
-  }
-
-  get pager() {
-    return this.groups[this.group].pager;
-  }
-
-  get filterBox() {
-    const { width, height, y, right } = CONFIG.menus.classSelect.filter;
-    return { x: right === null ? ScreenFit.middle - width / 2 : ScreenFit.right - right - width, y, width, height };
-  }
-
-  showGroup(group) {
-    this.group = group;
-    this.shelf.open();
+    this.classDef = IN_ORDER[0];
   }
 
   get backdrop() {
@@ -57,53 +46,147 @@ export class ClassSelectState extends State {
     return CONFIG.audio.ambience.menu;
   }
 
-  enter({ slot = null } = {}) {
-    this.shelf.open();
+  get group() {
+    return this.classDef.group;
+  }
+
+  get classes() {
+    return IN_ORDER.filter(({ group }) => group === this.group);
+  }
+
+  get player() {
+    return this.players.get(this.classDef.id);
+  }
+
+  get panel() {
+    return this.panels[this.tab];
+  }
+
+  get context() {
+    return { classDef: this.classDef, player: this.player, previewId: this.panel.previewId?.() ?? null, state: this };
+  }
+
+  get filterBox() {
+    const { top, height } = CLASS_VIEW.filter;
+    return { x: MenuLayout.left, y: top, width: CLASS_VIEW.list.width, height };
+  }
+
+  get tabsBox() {
+    const { top, height, gap } = CLASS_VIEW.tabs;
+    const { x } = MenuLayout.action;
+    return { x, y: top, width: MenuLayout.close.x - gap - x, height };
+  }
+
+  get place() {
+    return MenuLayout.between(this.list.right);
+  }
+
+  enter({ slot = null, classId = null } = {}) {
     this.slot = slot;
+    this.tab = CLASS_SELECT_TEXT.tabs[0].value;
+    Object.assign(this.closeButton, MenuLayout.close);
+    Object.assign(this.chooseButton, MenuLayout.action);
+    this.filter.place(this.filterBox);
+    this.tabs.place(this.tabsBox);
+    this.figure.stand(this.place);
+    this.panels.about.onOpen();
+    this.opening.start();
+    this.select(classId ? getClass(classId) : IN_ORDER[0]);
+  }
+
+  select(classDef) {
+    this.classDef = classDef;
+    this.panels.upgrades.onOpen();
+    this.figure.show(this.player);
+    this.turning.start();
+  }
+
+  showGroup(group) {
+    this.select(IN_ORDER.find((classDef) => classDef.group === group));
+  }
+
+  showTab(tab) {
+    this.tab = tab;
+    this.panels.upgrades.onOpen();
+    this.turning.start();
+  }
+
+  step(by) {
+    const next = IN_ORDER[IN_ORDER.indexOf(this.classDef) + by];
+    if (!next) return;
+    UiSounds.emit('uiTick');
+    this.select(next);
   }
 
   update() {
     const { input } = this.game;
-    if (this.backButton.isClicked(input) || input.wasPressed('Escape')) {
-      UiSounds.emit('uiBack');
-      if (this.slot) this.game.changeState('SlotSelect', { mode: 'load' });
-      else this.game.changeState('Menu');
+    const { mouse } = input;
+    if (this.closeButton.isClicked(input) || input.wasPressed('Escape')) {
+      this.leave();
       return;
     }
-    this.game.setPointer(this.backButton.isHovered(input.mouse) || this.filter.contains(input.mouse) || this.pager.isHovering(input.mouse) || this.cards.some((card) => card.contains(this.shelf.mouse(input.mouse))));
-    if (this.filter.contains(input.mouse) && input.wasPressed('Mouse0') !== null) {
-      this.filter.handleInput(input, this.group, (group) => this.showGroup(group));
+    if (this.chooseButton.isClicked(input) || input.wasPressed('Enter')) {
+      this.choose();
       return;
     }
-    if (this.pager.update(input)) return;
-    const shelfInput = this.shelf.input(input);
-    const chosen = this.cards.find((card) => card.isClicked(shelfInput));
-    if (!chosen) return;
-    if (this.pager.isOpen(chosen)) this.choose(chosen.classDef.id);
-    else if (this.pager.turn(this.pager.sideOf(chosen))) UiSounds.emit('pageTurn');
+    const by = MenuKeys.step(input);
+    if (by !== 0) this.step(by);
+    this.filter.handleInput(input, this.group, (group) => this.showGroup(group));
+    this.tabs.handleInput(input, this.tab, (tab) => this.showTab(tab));
+    const under = this.list.at(mouse, this.classes);
+    if (under && under !== this.classDef && input.wasPressed('Mouse0')) {
+      UiSounds.emit('uiTick');
+      this.select(under);
+    }
+    this.panel.update(input, MenuLayout.content, this.context, this.game.step);
+    this.figure.update(this.game.step, input, this.context, MenuLayout.columnArea(this.place));
+    this.game.setPointer(this.isHovering(mouse));
   }
 
-  choose(classId) {
+  isHovering(mouse) {
+    const buttons = [this.closeButton, this.chooseButton].some((button) => button.isHovered(mouse));
+    return buttons || this.filter.contains(mouse) || this.tabs.contains(mouse) || this.list.at(mouse, this.classes) !== null || this.figure.hoveredCharacter || this.panel.isHovering(mouse);
+  }
+
+  leave() {
+    UiSounds.emit('uiBack');
+    if (this.slot) this.game.changeState('SlotSelect', { mode: 'load', slot: this.slot });
+    else this.game.changeState('Menu');
+  }
+
+  choose() {
+    const { slot, classDef: { id: classId } } = this;
     UiSounds.emit('uiConfirm');
-    if (this.slot) this.game.changeState('NameJourney', { classId, slot: this.slot });
+    if (slot) this.game.changeState('NameJourney', { classId, slot });
     else this.game.changeState('SlotSelect', { mode: 'new', classId });
   }
 
   updateRealtime(realDt) {
-    this.pager.updateRealtime(realDt);
-    this.shelf.update(realDt);
-    const mouse = this.shelf.mouse(this.game.input.mouse);
-    this.cards.forEach((card) => card.update(realDt, mouse));
+    this.opening.update(realDt);
+    this.turning.update(realDt);
+    this.list.update(realDt, this.game.input.mouse, this.classes, this.classDef);
   }
 
   render(ctx) {
     const { mouse } = this.game.input;
-    const simple = this.game.tutorialProgress.simpleMode;
-    if (!PhoneSizes.on) ThemePanel.heading(ctx, TutorialText.pick(CLASS_SELECT_TEXT.title, simple), CONFIG.menus.classSelect.titleY, TutorialText.pick(CLASS_SELECT_TEXT.subtitle, simple));
-    this.shelf.render(ctx, mouse, (point) => this.pager.renderCards(ctx, (card) => card.render(ctx, point, simple)));
-    this.pager.render(ctx, mouse);
-    this.filter.draw(ctx, this.filterBox, { value: this.group, mouse, simple, fontSize: CONFIG.menus.classSelect.filter.fontSize });
-    this.backButton.label = TutorialText.pick(MENU_TEXT.back, simple);
-    this.backButton.render(ctx, mouse);
+    const { simpleMode: simple } = this.game.tutorialProgress;
+    const { context } = this;
+    this.figure.render(ctx, context);
+    this.opening.render(ctx, -1, () => {
+      ScreenTitle.render(ctx, TutorialText.pick(CLASS_SELECT_TEXT.title, simple));
+      this.filter.draw(ctx, this.filterBox, { value: this.group, mouse, simple, fontSize: CLASS_VIEW.filter.fontSize });
+      this.list.render(ctx, this.classes, this.classDef);
+    });
+    this.opening.render(ctx, 1, () => this.renderPanel(ctx, mouse, simple, context));
+    this.closeButton.render(ctx, mouse);
+  }
+
+  renderPanel(ctx, mouse, simple, context) {
+    const { x, y, width, height } = MenuLayout.panel;
+    ThemePanel.board(ctx, x, y, width, height);
+    this.tabs.draw(ctx, this.tabsBox, { value: this.tab, mouse, simple, fontSize: CLASS_VIEW.tabs.fontSize });
+    this.turning.render(ctx, 1, () => this.panel.render(ctx, MenuLayout.content, context));
+    this.chooseButton.label = TutorialText.pick(CLASS_SELECT_TEXT.choose, simple, { name: this.classDef.name });
+    this.chooseButton.render(ctx, mouse);
   }
 }

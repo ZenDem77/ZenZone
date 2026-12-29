@@ -64,7 +64,7 @@ export class Choice {
     this.parts.forEach((part, index) => {
       const lit = mouse && (!TouchMode.on || TouchMode.pressing) && this.partAt(mouse) === part;
       if (lit) UiSounds.hover(`${part.x},${part.y}`);
-      ctx.fillStyle = index === chosen ? theme.buttonText : lit ? theme.accent : theme.text;
+      ctx.fillStyle = index === Math.round(this.slid) ? theme.buttonText : lit ? theme.accent : theme.text;
       TextFit.fillLine(ctx, TutorialText.pick(this.options[index].name, simple), part.x + share / 2, box.y + box.height / 2 + 1, share - inset * 4, fontSize, { bold: true });
     });
     ctx.restore();

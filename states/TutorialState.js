@@ -363,7 +363,7 @@ export class TutorialState extends PracticeState {
     this.options.render(ctx, mouse, this.simple);
     const simple = this.simple;
     const values = this.textValues;
-    this.panel.controls.setLabels(simple, this.waitingForReady ? TUTORIAL_UI.ready : TUTORIAL_UI.next);
+    this.panel.controls.show(simple, { goes: this.canNext(), skips: this.phase === 'step', label: this.waitingForReady ? TUTORIAL_UI.ready : TUTORIAL_UI.next });
     this.panel.render(ctx, {
       header: `${TutorialText.pick(TUTORIAL_UI.lessonOf, simple, this.lesson)} · ${TutorialText.pick(this.lesson.title, simple)} · ${TutorialText.pick(TUTORIAL_UI.stepOf, simple, { step: this.stepIndex + 1, steps: this.lesson.steps.length })}`,
       escLabel: TutorialText.pick(TUTORIAL_UI.escToLeave, simple),
@@ -373,7 +373,6 @@ export class TutorialState extends PracticeState {
       keys: this.shownKeys,
       pending: this.phase === 'step' && !this.tracker.done,
       progress: this.progressLine(simple),
-      canNext: this.canNext(),
       canBack: this.stepIndex > 0,
     }, mouse);
     this.renderStepVisual(ctx, simple);

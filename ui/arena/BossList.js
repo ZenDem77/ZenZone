@@ -7,6 +7,9 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Button } from '../Button.js';
 import { ThemePanel } from '../ThemePanel.js';
 import { UiSounds } from '../UiSounds.js';
+import { CloseButton } from '../character/CloseButton.js';
+import { ArrowButton } from '../menu/ArrowButton.js';
+import { MenuLayout } from '../menu/MenuLayout.js';
 import { BossCard } from './BossCard.js';
 
 const TURNS = [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]];
@@ -23,15 +26,15 @@ export class BossList {
     const { width } = CONFIG.canvas;
     this.panel = { ...panel, x: (width - panel.width) / 2 };
     const y = panel.y + (panel.height - arrow.height) / 2;
-    this.arrows = [-1, 1].map((side) => ({ side, button: new Button({ x: side < 0 ? this.panel.x - arrow.gap - arrow.width : this.panel.x + panel.width + arrow.gap, y, width: arrow.width, height: arrow.height, label: '', quiet: true, sound: null }) }));
-    const row = { y: panel.y + panel.height - button.bottom - button.height, height: button.height, fontSize: button.fontSize, label: '' };
-    const left = (width - button.fight - button.close - button.gap) / 2;
-    this.closeButton = new Button({ ...row, x: left, width: button.close, quiet: true, sound: 'uiClose' });
-    this.fightButton = new Button({ ...row, x: left + button.close + button.gap, width: button.fight, sound: null });
+    this.arrows = [-1, 1].map((side) => Object.assign(new ArrowButton(side, { sound: null }), { x: side < 0 ? this.panel.x - arrow.gap - arrow.width : this.panel.x + panel.width + arrow.gap, y, width: arrow.width, height: arrow.height }));
+    this.closeButton = new CloseButton({ x: 0, y: 0, width: 0 });
+    this.closeButton.sound = 'uiClose';
+    this.fightButton = new Button({ x: (width - button.fight) / 2, y: panel.y + panel.height - button.bottom - button.height, width: button.fight, height: button.height, fontSize: button.fontSize, label: '', sound: null });
   }
 
   open({ entries = ArenaRoster.shown(), at = null } = {}) {
     this.active = true;
+    Object.assign(this.closeButton, MenuLayout.close);
     this.entries = entries;
     this.index = Math.max(0, entries.findIndex(({ id }) => id === at));
     this.shown = 0;
@@ -63,7 +66,7 @@ export class BossList {
   }
 
   get buttons() {
-    return [this.closeButton, ...(this.entry ? [this.fightButton] : []), ...this.arrows.filter(({ side }) => this.canTurn(side)).map(({ button }) => button)];
+    return [this.closeButton, ...(this.entry ? [this.fightButton] : []), ...this.arrows.filter(({ side }) => this.canTurn(side))];
   }
 
   isHovering(mouse) {
@@ -77,7 +80,7 @@ export class BossList {
     }
     if (this.closeButton.isClicked(input)) return 'close';
     if (this.entry && (input.wasPressed('Enter') || this.fightButton.isClicked(input))) return { fight: this.entry };
-    const arrow = this.arrows.find(({ side, button }) => this.canTurn(side) && button.isClicked(input));
+    const arrow = this.arrows.find((button) => this.canTurn(button.side) && button.isClicked(input));
     const side = arrow?.side ?? TURNS.find(([key]) => input.wasPressed(key))?.[1] ?? Math.sign(input.takeWheel());
     if (side) this.turn(side);
     return null;
@@ -109,29 +112,10 @@ export class BossList {
       ctx.font = `bold 28px ${CONFIG.theme.font}`;
       ctx.fillText(say(ARENA_TEXT.empty), width / 2, panel.y + panel.height * 0.4);
     }
-    this.closeButton.label = say(ARENA_TEXT.close);
     this.fightButton.label = say(ARENA_TEXT.fight);
     this.buttons.forEach((button) => button.render(ctx, mouse));
-    this.renderChevrons(ctx);
     this.renderDots(ctx);
     ctx.restore();
-  }
-
-  renderChevrons(ctx) {
-    const { glyph, line } = ARENA_PANEL.arrow;
-    ctx.strokeStyle = CONFIG.theme.buttonText;
-    ctx.lineWidth = line;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    this.arrows.filter(({ side }) => this.canTurn(side)).forEach(({ side, button }) => {
-      const x = button.x + button.width / 2;
-      const y = button.y + button.height / 2;
-      ctx.beginPath();
-      ctx.moveTo(x - side * glyph * 0.5, y - glyph);
-      ctx.lineTo(x + side * glyph * 0.5, y);
-      ctx.lineTo(x - side * glyph * 0.5, y + glyph);
-      ctx.stroke();
-    });
   }
 
   renderDots(ctx) {

@@ -275,14 +275,22 @@ test('the Titles page hides secret names and wears a title on a click', () => {
   const tab = new TitlesTab({ id: 'titles', label: 'Titles' });
   const rect = { x: 0, y: 0, width: 462, height: 532 };
   titles.earned = ['swiftest'];
-  tab.group = 'great';
-  const row = tab.rowRect(rect, tab.ids.indexOf('swiftest'));
-  const mouse = { x: row.x + 20, y: row.y + 20 };
-  tab.update({ mouse, wasPressed: (code) => code === 'Mouse0' }, rect, { player, state });
+  const context = { player, state };
+  tab.onOpen(context);
+  tab.pickOut('swiftest');
+  assert.equal(tab.group, 'great');
+  tab.act(context);
   assert.deepEqual(titles.worn, ['swiftest']);
+  assert.equal(tab.action(context).quiet, true);
+  tab.act(context);
+  assert.deepEqual(titles.worn, []);
+  const hidden = Object.keys(TITLES).find((id) => TITLES[id].hidden);
+  assert.equal(TitlesTab.facts(hidden, state.game.run, false).name, '???');
+  tab.pickOut(hidden);
+  assert.equal(tab.action(context).enabled, false);
   for (const group of ['easy', 'great']) {
-    tab.group = group;
-    const last = tab.rowRect(rect, tab.ids.length - 1);
+    tab.show(group);
+    const last = tab.rows.rect(rect, tab.shown.length - 1);
     assert.ok(last.y + last.height <= rect.height);
   }
 });

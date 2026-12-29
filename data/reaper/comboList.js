@@ -4,7 +4,7 @@ const note = {
   standard: 'Mouse: click. Mouse with drops: hold. The number is the total damage to one enemy, without wounds. Others around it take less.',
   simple: 'Mouse: click. Mouse with drops: hold. A bigger number hits harder.',
   touch: {
-    standard: 'Scythe: tap attack. Scythe with drops: hold it. Square: skill button. The number is the total damage to one enemy, without wounds. Others around it take less.',
+    standard: 'Scythe: tap. With drops: hold. Square: skill button. % is the total damage to one enemy.',
     simple: 'Scythe: tap attack. With drops: hold. Square: skill button. A bigger number hits harder.',
   },
 };

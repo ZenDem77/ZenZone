@@ -28,7 +28,6 @@ import { DropSystem } from '../systems/DropSystem.js';
 import { InventoryDebugView } from '../ui/InventoryDebugView.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 import { TutorialHub } from '../tutorial/TutorialHub.js';
-import { TUTORIAL_UI } from '../data/tutorial.js';
 import { PathfindingSystem } from '../systems/PathfindingSystem.js';
 import { CharacterScreen } from '../ui/character/CharacterScreen.js';
 import { Journal } from '../ui/character/Journal.js';
@@ -671,7 +670,7 @@ export class CombatState extends State {
   openHub() {
     this.paused = true;
     this.hubOpen = true;
-    this.hub.open({ classId: this.game.run.classId, allowClassChange: false, closeLabel: TUTORIAL_UI.resume });
+    this.hub.open({ classId: this.game.run.classId, allowClassChange: false });
   }
 
   reopenHub() {
@@ -680,9 +679,8 @@ export class CombatState extends State {
 
   updateHub() {
     const { input } = this.game;
-    this.hub.update(this.game.step, input.mouse);
+    const action = this.hub.update(this.game.step, input);
     this.game.setPointer(this.hub.isHovering(input.mouse));
-    const action = this.hub.handleInput(input);
     if (action?.type === 'start') this.game.startLessonFromRun({ lessonId: action.lessonId, classId: this.game.run.classId });
     if (action?.type === 'close') this.hubOpen = false;
   }

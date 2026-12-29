@@ -17,7 +17,6 @@ import { ScreenFit } from '../systems/ScreenFit.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
-import { BigPage } from '../ui/BigPage.js';
 import { StunCounter } from '../ui/arena/StunCounter.js';
 import { Enlarged } from '../ui/Enlarged.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
@@ -33,11 +32,6 @@ const phone = () => {
   PhoneSizes.use();
   TouchMode.on = true;
 };
-const tall = () => {
-  const page = new BigPage();
-  page.fit({ x: 0, y: 0, width: 500, height: 900 }, { x: 100, y: 50, width: 1000, height: 600 });
-  return page;
-};
 
 test('phone sizes leave no trace on a computer', () => {
   const before = JSON.stringify(PHONE_SIZES.map(([target]) => target));
@@ -47,26 +41,6 @@ test('phone sizes leave no trace on a computer', () => {
   PhoneSizes.reset();
   assert.equal(JSON.stringify(PHONE_SIZES.map(([target]) => target)), before);
   assert.equal(PhoneSizes.scale('prompt'), 1);
-});
-
-test('a page wider than its text scrolls with the finger and stops at both ends', () => {
-  const page = tall();
-  assert.equal(page.scale, 2);
-  assert.equal(page.most, 1200);
-  page.pull(300);
-  assert.equal(page.scroll, 300);
-  assert.deepEqual(page.toPage({ x: 300, y: 50 }), { x: 100, y: 150 });
-  page.pull(5000);
-  assert.equal(page.scroll, 1200);
-  page.pull(-9000);
-  assert.equal(page.scroll, 0);
-});
-
-test('an enlarged page never answers to a tap outside it', () => {
-  const page = tall();
-  const { x, y } = page.toPage({ x: 40, y: 300 });
-  assert.equal(x < 0 && y < 0, true);
-  assert.equal(page.seen({ x: 10, y: 800, width: 50, height: 50 }), null);
 });
 
 test('buttons inside an enlarged panel are tapped where they are seen', () => {
@@ -185,8 +159,8 @@ const bookPage = (id, prepare = () => {}) => {
   book.selectTab(book.indexOf(id));
   run(game, 1);
   game.render();
-  const [{ view }] = TouchTargets.pages;
-  return TouchTargets.list.filter(({ x, y, width, height }) => x >= view.x && x + width <= view.x + view.width && y > view.y && y + height < view.y + view.height);
+  const panel = book.panelRect;
+  return TouchTargets.list.filter(({ x, y }) => x >= panel.x && y >= panel.y && y < panel.y + panel.height);
 };
 
 test('the small points on the class page take a whole finger', () => {
@@ -239,34 +213,4 @@ test('a tip never covers the player it is about, even on a narrow phone', () => 
     game.guide.moment = null;
     assert.equal(GuideTarget.overlaps({ left: x, top: y, right: x + width, bottom: y + height }, Spotlight.obstacle(view.target)), false, `${definition.id} ${page + 1}`);
   }));
-});
-
-test('tapping an item on a phone brings its Use button into view', () => {
-  phone();
-  const game = newRun();
-  const state = game.currentState;
-  const { player } = state;
-  state.enemies = [];
-  state.spawner.update = () => {};
-  player.inventory.add('meatBait', 1);
-  const show = (seconds) => {
-    run(game, seconds);
-    game.render();
-  };
-  state.openJournal();
-  show(1);
-  const book = state.journal;
-  book.selectTab(book.indexOf('inventory'));
-  show(1);
-  const tab = book.activeTab;
-  const page = book.phone.tabPage;
-  const { x, y, size } = tab.slotRect(tab.grid(book.contentRect), 0);
-  const slot = page.toScreen({ x, y, width: size, height: size });
-  game.input.touch.start(1, { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 });
-  show(1 / 30);
-  game.input.touch.end(1);
-  show(0.5);
-  assert.equal(tab.selectedId, 'meatBait');
-  const { y: top, height } = page.toScreen(tab.usePanel(book.contentRect));
-  assert.ok(top >= page.view.y && top + height <= page.view.y + page.view.height + 1);
 });

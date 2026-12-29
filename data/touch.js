@@ -5,13 +5,6 @@ export const TOUCH = {
   still: 14,
   snap: { reach: 30, inset: 3 },
   swipe: { across: 80, down: 34 },
-  scroll: {
-    smooth: 0.45,
-    slow: 3.6,
-    most: 3200,
-    bar: { width: 7, margin: 7, least: 60, color: '#5a3b22', opacity: 0.5 },
-    more: { radius: 24, bottom: 34, line: 3.5, arm: 10, fade: 40 },
-  },
   zoom: { most: 3, mapStep: 1.12, sharpness: 2, step: 0.5 },
   keyboard: { scale: 1.3, top: 0.2, style: { position: 'fixed', left: '50%', top: '20%', width: '2px', opacity: '0', border: '0', fontSize: '16px', pointerEvents: 'none', userSelect: 'text', webkitUserSelect: 'text' } },
   stick: { side: 0.5, radius: 74, dead: 0.22, knob: 34, rest: { x: 168, y: 556 }, line: 3, color: '#ffffff', fill: '#1d1a33', fillOpacity: 0.35, restOpacity: 0.3, opacity: 0.7 },

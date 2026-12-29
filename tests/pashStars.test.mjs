@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { run } from './helpers/headless.mjs';
 import { apexVisit, arenaFight, standAt, until } from './helpers/moonglass.mjs';
 import { ARENA_PASH } from '../data/arenaBosses/pash.js';
-import { ARENA_MATT } from '../data/arenaBosses/matt.js';
+import { StandIns } from './helpers/StandIns.mjs';
 import { TOTEM } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
 import { ArenaReward } from '../systems/ArenaReward.js';
@@ -132,7 +132,7 @@ test('a boss without a reward gives nothing, and the list still draws', () => {
   visit.game.run.arena.noteWin('matt', { time: 80, stars: [true, true, true] });
   visit.state.openBossList('matt');
   visit.game.render();
-  assert.equal(ArenaReward.state(ARENA_MATT, visit.game.run.arena), null);
+  assert.equal(ArenaReward.state(StandIns.get('matt'), visit.game.run.arena), null);
   assert.equal(visit.player.inventory.count(TOTEM.id), 0);
 });
 

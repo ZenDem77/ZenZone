@@ -9,6 +9,7 @@ import { KeyGates } from '../systems/KeyGates.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { TouchTargets } from '../systems/TouchTargets.js';
+import { InventoryTab } from '../ui/character/InventoryTab.js';
 import { SettingsPanel } from '../ui/settings/SettingsPanel.js';
 
 const TICK = 1 / 60;
@@ -68,16 +69,17 @@ test('a tap just beside a button still presses it, and a far one does nothing', 
   assert.equal(game.currentStateName, 'ClassSelect');
 });
 
-test('sliding a finger over a button does not press it, and turns the class cards', () => {
+test('sliding a finger does not press anything, and shows the next class', () => {
   const { game, show, swipe } = start();
   game.changeState('ClassSelect');
   show();
-  const { pager } = game.currentState;
-  swipe({ x: 900, y: 400 }, { x: 500, y: 410 });
+  const state = game.currentState;
+  assert.equal(state.classDef.id, 'melee');
+  swipe({ x: 640, y: 400 }, { x: 340, y: 410 });
   assert.equal(game.currentStateName, 'ClassSelect');
-  assert.equal(pager.first, 1);
-  swipe({ x: 500, y: 400 }, { x: 900, y: 410 });
-  assert.equal(pager.first, 0);
+  assert.equal(state.classDef.id, 'ranged');
+  swipe({ x: 340, y: 400 }, { x: 640, y: 410 });
+  assert.equal(state.classDef.id, 'melee');
 });
 
 test('a tap on the class filter switches between beginner and advanced classes', () => {
@@ -85,7 +87,7 @@ test('a tap on the class filter switches between beginner and advanced classes',
   game.changeState('ClassSelect');
   show();
   const state = game.currentState;
-  const ids = () => state.cards.map(({ classDef }) => classDef.id);
+  const ids = () => state.classes.map(({ id }) => id);
   assert.deepEqual(ids(), ['melee', 'ranged', 'summon', 'mage']);
   const { x, y, width, height } = state.filterBox;
   tap({ x: x + width * 0.75, y: y + height / 2 });
@@ -155,11 +157,11 @@ test('the settings page changes its layout when a finger replaces the mouse', ()
   const { game } = start();
   TouchMode.on = false;
   const panel = new SettingsPanel(game);
-  const { width } = panel.doneButton;
+  const { width } = panel.panel;
   TouchMode.on = true;
   panel.open();
   panel.update(game.input);
-  assert.ok(panel.doneButton.width > width);
+  assert.ok(panel.panel.width > width);
 });
 
 test('materials can be added and taken back with taps', () => {
@@ -185,18 +187,21 @@ test('the glossary is split into pages of big words that taps and swipes turn', 
   game.startTutorial();
   show(1);
   const { hub } = game.currentState;
-  tap(hub.glossaryButton);
-  const { glossary } = hub;
-  assert.ok(glossary.sheets > 1);
-  assert.ok(glossary.chips.every(({ height }) => height >= 36));
+  hub.pages.forEach((page, index) => {
+    tap(hub.list.rect(index));
+    assert.equal(hub.page, page);
+  });
+  const { page: glossary } = hub;
+  const place = hub.middle;
+  assert.ok(glossary.pager.count > 1);
+  assert.ok(glossary.chips(place).every(({ height }) => height >= 55));
   swipe({ x: 500, y: 300 }, { x: 250, y: 300 });
-  assert.equal(glossary.sheet, 1);
-  const wanted = glossary.chips[4];
+  assert.equal(glossary.pager.page, 1);
+  const wanted = glossary.chips(place)[4];
   tap(wanted);
   assert.equal(glossary.selectedId, wanted.entry.id);
-  assert.equal(glossary.sheet, 1);
-  TouchMode.on = false;
-  assert.equal(glossary.sheets, 1);
+  tap(glossary.pager.arrows[0]);
+  assert.equal(glossary.pager.page, 0);
 });
 
 test('tapping the name opens the phone keyboard and what is typed arrives once', () => {
@@ -349,11 +354,9 @@ test('new items are used from the bag with taps, and a gate key asks first', () 
     book.selectTab(book.indexOf('inventory'));
     show(1);
     const tab = book.activeTab;
-    const entries = tab.entries(player);
-    const { x, y, size } = tab.slotRect(tab.grid(book.contentRect), entries.findIndex(({ item }) => item.id === id));
-    tap({ x, y, width: size, height: size });
-    assert.equal(tab.selectedId, id);
-    return () => tap(tab.useButton(book.contentRect, tab.selected(tab.entries(player)).item, state));
+    tap(tab.slotRect(book.contentRect, InventoryTab.entries(player).findIndex(({ item }) => item.id === id)));
+    assert.equal(tab.chosen, id);
+    return () => tap(book.actionButton);
   };
   choose('luckyClover')();
   show(1);

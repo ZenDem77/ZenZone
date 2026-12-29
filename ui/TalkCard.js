@@ -49,8 +49,8 @@ export class TalkCard {
     const { width, bottom, padding, choice } = TALK_CARD;
     const right = (CONFIG.canvas.width + width) / 2 - padding;
     const y = CONFIG.canvas.height - bottom - choice.bottom - choice.height;
-    const make = (entry, column, sound) => new Button({ x: right - (column + 1) * choice.width - column * choice.gap, y, width: choice.width, height: choice.height, label: this.pick(entry), fontSize: choice.fontSize, style: this.book.button.style, font: this.book.font, sound });
-    return { accept: make(QUEST_TEXT.accept, 0, null), decline: make(QUEST_TEXT.decline, 1, 'uiBack') };
+    const make = (entry, column, quiet, sound) => new Button({ x: right - (column + 1) * choice.width - column * choice.gap, y, width: choice.width, height: choice.height, label: this.pick(entry), fontSize: choice.fontSize, quiet, sound });
+    return { accept: make(QUEST_TEXT.accept, 0, false, null), decline: make(QUEST_TEXT.decline, 1, true, 'uiBack') };
   }
 
   isHovering(mouse) {

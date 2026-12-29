@@ -4,7 +4,7 @@ import { runAll } from './pool.mjs';
 
 const fights = Number(process.argv[2] ?? 20);
 const skill = process.argv[3] ?? 'decently';
-const FOES = process.argv[4]?.split(',') ?? ['arenaPash', 'arenaMatt', 'arenaFrank'];
+const FOES = process.argv[4]?.split(',') ?? ['arenaPash'];
 const level = Number(process.argv[5] ?? 85);
 const mean = (list) => list.reduce((sum, value) => sum + value, 0) / Math.max(1, list.length);
 const span = (list, fact) => `${Math.min(...list.map(({ facts }) => facts[fact]))}-${Math.max(...list.map(({ facts }) => facts[fact]))}`;

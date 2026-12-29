@@ -17,8 +17,8 @@ export class ChoiceWindow {
     this.y = (CONFIG.canvas.height - height) / 2;
     const y = this.y + height - padding - button.height;
     const make = (x, size, options) => new Button({ x, y, width: size, height: button.height, label: '', fontSize: button.fontSize, ...options });
-    this.firstButton = make(this.x + padding, button.first, {});
-    this.secondButton = make(this.x + width - padding - button.second, button.second, { quiet: true, sound: 'uiBack' });
+    this.firstButton = make(this.x + width - padding - button.first, button.first, {});
+    this.secondButton = make(this.x + padding, button.second, { quiet: true, sound: 'uiBack' });
   }
 
   get big() {

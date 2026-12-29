@@ -29,17 +29,13 @@ export const CHAPTER_CARD = {
 };
 
 export const STORY_PAGE = {
-  height: 158,
   radius: 10,
   background: ['#2b2150', '#171030'],
   border: '#cfd3e6',
+  chosen: '#ffd98a',
   inner: '#6f64a3',
-  stars: { count: 26, seed: 505, color: '#d9ccff', size: [0.5, 1.4] },
-  flower: { x: 46, y: 52, radius: 30, glow: 52 },
-  text: { x: 92, right: 12, title: 18, body: 13, line: 12, small: 11, color: '#f4efff', muted: '#b7aadb', accent: '#c8b2ff', reward: '#ffe08a', done: '#b8f0c8' },
-  rows: { label: 20, title: 40, body: 58, lineHeight: 15, line: 91, reward: 75 },
-  chapters: { y: 109, dot: 6, name: 126, lineHeight: 12, side: 10 },
-  button: { width: 62, height: 22, gap: 6, top: 8, fontSize: 12, style: { fill: '#4d3f86', hover: '#6552ab', disabled: '#2f2658', outline: '#a99bdc', text: '#f4efff', lineWidth: 1.5, radius: 6 } },
+  stars: { count: 22, seed: 505, color: '#d9ccff', size: [0.5, 1.4] },
+  text: { color: '#f4efff', muted: '#c9bdea', reward: '#ffe08a', done: '#b8f0c8' },
 };
 
 export const STORY_HINTS = {

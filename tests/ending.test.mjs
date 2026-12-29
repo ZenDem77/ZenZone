@@ -175,7 +175,7 @@ test('a broken or unsupported scene falls back to its next version', () => {
   console.warn = warn;
 });
 
-test('the ending can be watched again from the save book and returns there', () => {
+test('the ending can be watched again from the save book and returns to the same page', () => {
   const visit = zenRoom(3);
   const { game } = visit;
   readyForEnding(game);
@@ -183,11 +183,14 @@ test('the ending can be watched again from the save book and returns there', () 
   game.exitRun(true);
   game.changeState('SaveDetail', { slot: 1 });
   run(game, 0.2);
-  const book = game.currentState;
-  assert.ok(book.buttons.includes(book.watchButton));
+  const { book } = game.currentState;
+  book.selectTab(book.indexOf('memories'));
   const before = SaveCopy(game);
-  game.changeState('Ending', { slot: 1, run: book.preview.run });
+  book.activeTab.request = 'ending';
+  run(game, 1 / 60);
+  assert.equal(game.currentStateName, 'Ending');
   assert.ok(until(game, () => game.currentStateName === 'SaveDetail', 100));
+  assert.equal(game.currentState.book.activeTab.definition.id, 'memories');
   assert.deepEqual(SaveCopy(game), before);
 });
 

@@ -40,7 +40,7 @@ export const BLESSING_VIEW = {
   titleY: 150,
   titleSize: 34,
   subtitleSize: 16,
-  hintY: 596,
-  card: { y: 226, width: 250, height: 320, gap: 28, radius: 16, padding: 20, fill: '#221d3d', hover: '#332b5c', edge: '#8d7fd0', edgeHover: '#e9ddff', edgeWidth: 3, glyphY: 92, glyph: 40, nameY: 176, name: 21, textY: 208, text: 15, footer: 13, footerY: 294, color: '#f1e6ff', muted: '#b9b0dc' },
+  take: { y: 590, width: 340, height: 58, gap: 20, fontSize: 22 },
+  card: { y: 226, width: 250, height: 320, gap: 28, radius: 16, padding: 20, fill: '#221d3d', hover: '#332b5c', edge: '#8d7fd0', edgeHover: '#e9ddff', edgeWidth: 3, chosen: { edge: '#ffe08a', width: 6, lift: 12, mark: { radius: 19, inset: 4, line: 4, fill: '#8a5a24' } }, glyphY: 92, glyph: 40, nameY: 176, name: 21, textY: 208, text: 15, footer: 13, footerY: 294, color: '#f1e6ff', muted: '#b9b0dc' },
   bar: { x: 24, bottom: 34 },
 };

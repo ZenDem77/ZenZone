@@ -464,7 +464,7 @@ export const PLANS = {
       const { shownBook: book } = game.currentState;
       if (!book || random() < 0.35) return null;
       if (phone && TouchTargets.list.length) return TouchTargets.list.filter(({ width }) => width > 0);
-      return [...book.tabs.map((_, index) => (book.tabRect ? book.tabRect(index) : book.ribbonRect(index))), book.contentRect, book.contentRect, book.contentRect];
+      return [...book.tabs.map((_, index) => book.tabRect(index)), book.contentRect, book.contentRect, book.contentRect];
     };
     return { setup, go: () => {
       setup.bot = new Bot(game, random, { quiet: true });
