@@ -2,6 +2,7 @@ import { CONFIG } from '../../data/config.js';
 import { DAGGER_HEAVY_ART } from '../../data/dagger/effects.js';
 import { DAGGER_BODY } from '../../data/dagger/figure.js';
 import { DAGGER_TEMPO } from '../../data/dagger/motion.js';
+import { DAGGER_WIRE_ART } from '../../data/dagger/wire.js';
 import { BoltArt } from '../../effects/dagger/BoltArt.js';
 import { DaggerArt } from '../../effects/dagger/DaggerArt.js';
 import { Comfort } from '../../systems/Comfort.js';
@@ -96,11 +97,38 @@ export class DaggerBody {
     return { x: center.x + at.x, y: center.y + at.y };
   }
 
+  joints(clock) {
+    const pose = this.shown(clock);
+    const { player, facing } = this;
+    const center = this.figure.frame(player, pose, facing);
+    const at = (from, x, y) => {
+      const turned = DaggerFigure.turn({ x, y }, facing);
+      return { x: from.x + turned.x, y: from.y + turned.y };
+    };
+    const { length } = this.figure.settings.blade;
+    const tip = (side) => at(center, pose[`${side}X`] + Math.cos(pose[`${side}Blade`]) * length, pose[`${side}Y`] + Math.sin(pose[`${side}Blade`]) * length);
+    return {
+      body: { x: center.x, y: center.y },
+      head: this.figure.headFrame(center, pose, facing),
+      right: at(center, pose.rightX, pose.rightY),
+      left: at(center, pose.leftX, pose.leftY),
+      tipR: tip('right'),
+      tipL: tip('left'),
+      footR: at(player, pose.footRX, pose.footRY),
+      footL: at(player, pose.footLX, pose.footLY),
+    };
+  }
+
+  get wired() {
+    return Boolean(this.player.liveWire?.active);
+  }
+
   held(clock) {
     const { player } = this;
     if (player.rush && !player.rush.still) return 'flash';
     if (player.heavy.charging) return 'charge';
     if (player.inStance(clock)) return 'guard';
+    if (this.wired && (player.moveInput.x !== 0 || player.moveInput.y !== 0)) return 'sprint';
     return player.domain ? 'domain' : null;
   }
 
@@ -110,9 +138,10 @@ export class DaggerBody {
     const { x, y } = still ? { x: 0, y: 0 } : player.moveInput;
     const dashing = player.isDashing(clock);
     const moving = x !== 0 || y !== 0;
+    const pace = moving ? player.moveSpeed(clock) : 0;
     return {
-      aim: player.aimAngle,
-      move: dashing ? { ...player.dashDirection, speed: CONFIG.dash.speed } : { x, y, speed: moving ? player.moveSpeed(clock) : 0 },
+      aim: this.wired && moving ? Math.atan2(y, x) : player.aimAngle,
+      move: dashing ? { ...player.dashDirection, speed: CONFIG.dash.speed } : { x, y, speed: this.wired ? Math.min(DAGGER_WIRE_ART.pace, pace) : pace },
       calm: clock - player.lastCombatAt > DAGGER_TEMPO.calm,
       held: this.held(clock),
     };
@@ -208,7 +237,8 @@ export class DaggerBody {
       open: still ? 0 : this.open,
       bolts: still ? [] : this.bolts,
       climbing: still ? [] : this.climbing,
-      flare: still ? 0 : Math.sin(Math.min(1, this.flare * 1.4) * Math.PI / 2) * FLARE.grow,
+      flare: still ? 0 : Math.sin(Math.min(1, this.flare * 1.4) * Math.PI / 2) * FLARE.grow + (player.liveWire?.aura.rise ?? 0),
+      wired: !still && this.wired,
       strength: player.hushed ?? 1,
       streak: player.isDashing(clock) ? Math.atan2(player.dashDirection.y, player.dashDirection.x) : null,
     });

@@ -113,7 +113,7 @@ export class BaitSystem {
     for (const enemy of guests) {
       enemy.meal?.end(enemy);
       if (!enemy.alive || !CALM.includes(enemy.state)) continue;
-      if (player.alive && !player.unseen?.hides(enemy) && !player.dread?.holds(enemy)) enemy.startAlert(player, world);
+      if (player.alive && !player.hidesFrom(enemy) && !player.dread?.holds(enemy)) enemy.startAlert(player, world);
       else enemy.state = 'returning';
     }
   }

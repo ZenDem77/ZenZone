@@ -193,7 +193,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 - **Three more passives (all from level 50, data/reaper/extras.js):**
   - **Scent (label Tracking):** wounded enemies cannot heal, not even through a Mender. Before Scent, a wound only adds damage. They leave a dark trail and stay marked at the edge of the screen.
   - **Dread (label Fear):** enemies that notice him tremble, stare and step back instead of attacking. Only the ones he hits fight back, until they have walked home. Bosses, Zen, quest enemies that come in waves or attack someone else, and the Legend a whistle calls are not afraid.
-  - **Not Done Yet (label Last stand):** with at least half blood, a deadly hit takes all the blood instead and leaves him at 10% HP. Once per boss fight, every 90s elsewhere.
+  - **Not Done Yet (label Last stand):** with at least half blood, a deadly hit takes all the blood instead and leaves him at 10% HP. Once per boss fight, every 90s elsewhere. It plays its own 2s scene (§8, Saved from death).
 - **What stays quiet:** outside a run nothing says that he notices how he is played and talks about it. Inside a run, the Bandage Notes teach the class (§12.3).
 
 **Assassin:** a hunter who stays on one enemy, cuts from every side and strikes from behind. Low HP and defense, the fastest attacks and the fastest feet. Measured against one enemy, an Umbra with all minors deals about 87% of a normal class's damage when played badly, 115% decently and 164% when mastered; against five it is 63%, 82% and 85%. The full design is in docs/specs/assassin.md. Numbers are in data/dagger/, code in entities/DaggerPlayer.js, entities/dagger/ and effects/dagger/. In data and saves the class is `dagger`.
@@ -267,7 +267,7 @@ Each class has two paths, except the Ronin, the Reaper and the Assassin, who hav
 | Mage | Tide Mage | Shatter: the next hit on a frozen enemy breaks the ice for ×2.5, and ×0.8 to others within 110 px. Each missing soak makes both a third weaker. It ends the freeze. Water bolts and Ice come with it (§4) | Ice breaker |
 | Ronin | Duelist | Unbroken: each perfect dodge or parry gives +3% damage, up to 5 times. A red hit takes one, a gold hit three, and all fade 15s after the last one. Threads of light on the blade show the count. Three more passives come with it: Zanshin, Unseen and Falling Petal (§4) | Perfect streak |
 | Reaper | Laughing Reaper | Hysterics: each finished combo makes him attack 4% faster, up to 3 times, for 12s. A dropped combo ends it. **Bloodletting (E) comes with it**, 30 levels earlier than other skills | Frenzy |
-| Assassin | Shadowbound | Second Shadow: a dodge or parry leaves a double for 4s, at most every 10s. Enemies attack it, it repeats Black Bolt more weakly, and it stuns those near it when it vanishes (§4). A second passive comes with it, Live Wire (Speed: with three full links, +15% movement speed and 25% longer dashes) | Decoy |
+| Assassin | Shadowbound | Second Shadow: a dodge or parry leaves a double for 4s, at most every 10s. Enemies attack it, it repeats Black Bolt more weakly, and it stuns those near it when it vanishes (§4). Two more passives come with it. Live Wire (Speed): outside a fight, holding dash for 0.5s calls lightning down on himself, and for 3s he runs 700 px/s faster, enemies cannot see him, moving or not, and he runs through them. When the 3s run out he stays unseen, and walks through enemies, for 1s more. Bosses, quest attackers and a whistled legend still find him. Giving or taking a hit, a stun, a heavy charge or the ultimate ends it early. When it ends, both dashes are used up and come back after the usual 0.8s. Never There (Confusion): from the second cut in a row on, white attacks miss him until 0.5s after his last cut; a boss falls for it at most every 3s, and red, gold and blue attacks still hit | Decoy |
 
 | From | Second upgrade (level 50) | Skill on E | Cooldown |
 | --- | --- | --- | --- |
@@ -579,7 +579,12 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 - Hexa Crystals are kept in the same inventory (up to 3), are never used for leveling, and are spent on class upgrades (§4.1).
 - Penta Crystals (up to 99) drop from Legends and rank S dungeon bosses, are never used for leveling, and are spent on minor upgrades (§4.1).
 - Octa Crystals come from rank A dungeon bosses, are never used for leveling, and are spent on the final class (§4.1).
-- Totems (up to 3) come from some quests (§10.3) and are never used for leveling. A deadly hit breaks one instead (TOTEM_BREAK in data/items.js, systems/TotemGuard.js): the player keeps 30% HP, nothing hurts them for 2s, and enemies within 220 px are pushed 130 px away (bosses aren’t). It works everywhere: once per boss fight, and once every 3 minutes elsewhere; both are saved. Second Dawn and Last One Standing go first, so no Totem is wasted. The Totem cracks above the player for 0.3s, then splits in green light (effects/TotemBreak.js). A status icon shows whether one is ready. A fall still costs the level.
+- Totems (up to 3) come from some quests (§10.3) and are never used for leveling. A deadly hit breaks one instead (TOTEM_BREAK in data/items.js, systems/TotemGuard.js): the player keeps 30% HP, nothing hurts them for 2s, and enemies within 220 px are pushed 130 px away (bosses aren’t). It works everywhere: once per boss fight, and once every 3 minutes elsewhere; both are saved. Second Dawn and Last One Standing go first, so no Totem is wasted. The moment plays as a 2.05s scene that stops the game like an ultimate (cinematics/TotemScene.js, numbers in data/totemScene.js): the screen goes dark with one heartbeat, the Totem spins up out of the player until it fills the middle, its eyes light up, it cracks three times and bursts, and its light flows back into the player. Only then are the enemies pushed away and the 2s of safety start. It cannot be skipped, held keys and fingers keep working after it, and if another scene is playing it waits for the end of that one. A status icon shows whether one is ready. A fall still costs the level.
+- **Saved from death (cinematics/RescueScene.js, data/rescueScenes.js):** every effect that stops a deadly hit has its own scene of about 2s, and the game stands still for it. It can’t be skipped, held keys and fingers carry on after it, it flashes once (weaker with Reduced Flashes), and the safety starts when it ends. HP and limits are set at once. Only one plays at a time: it waits for any other scene.
+  - **Totem:** it spins up, cracks and breaks in two (TotemScene).
+  - **Not Done Yet (Reaper, §4):** his spilled blood flies back into him, two eyes and a huge grin open in the dark, and his scythe cuts the grin in half (GrinScene).
+  - **Second Dawn (blessing):** night, then the sun rises behind the player and petals fly (DawnScene).
+  - **Last One Standing (title):** a battlefield of broken swords at dusk, where a gold banner slams down behind the player and unfurls (BannerScene).
 - **Limits:** items with a limit (§10.5, and Totems) show it as 5/5 in the inventory, gold when full, and “Carry up to 5” in their description. Walking up to one that doesn’t fit shows “Full 5/5” above it with a soft knock, once per approach. The last one that fits says “Campfire Kit 5/5”.
 - **Dungeon exp:** enemies in a dungeon give 1.2× the exp of the same enemy at the same level outside (DUNGEON_RULES.expBonus). Chests are worth a set number of dungeon Legends and add roughly half as much again, like camp chests.
 
@@ -1157,7 +1162,15 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **Calm on purpose:** standing still with full links, no step changes more pixels than the Ronin or the Reaper. tools/scenes/calm.mjs measures it.
   - **Shackle (effects/dagger/ShackleArt.js, DAGGER_SHACKLE in data/dagger/effects.js):** the chain hangs loose between hand and enemy, drawn below enemies and warnings. In its last second it pulls straight and turns white, and a white ring closes on the skill button. Snap scatters its links; when time runs out they just fall. With Long Chain the free end waits on the ground.
   - **Slipping through a red or gold attack (cinematics/dagger/SlipScene.js, solid/SlipPlay.js, numbers in data/dagger/slip.js):** a mini ultimate in 3D, with the same beats in 2D as the backup. Time stops, the attack cuts through smoke in its own color, a chain shoots out of the dark and winds around the enemy, light runs along it while the Assassin stands behind with glowing eyes, then 0.14s of silence, and the chain pulls tight in one strike.
-  - **Live Wire (effects/dagger/FootSparks.js):** a few tiny sparks at the feet while running with full links.
+  - **Live Wire (numbers in data/dagger/wire.js):** made after hand-drawn anime lightning.
+    - **Hold:** sparks climb from the feet to the head, the hair rises, a buzz grows louder and the dash button fills. A tap is only a dash, and letting go early calls nothing.
+    - **Strike (effects/dagger/SkyStrike.js):** he throws his arms wide, a thick white bolt comes down from above the screen and he stands in it as a dark figure for one moment. Then a short blank, a second bolt of another shape, and thin remains. Light and small bolts run along the ground. The game stops for 0.07s.
+    - **Aura (effects/dagger/WireAura.js):** spikes of lightning cover the whole body and get a new shape at uneven times, 0.04s to 0.13s apart. Bolts jump between hands, feet, head and blades, the hair turns to bright lightning, and the light falls on him and the ground. When he runs, the spikes stream backwards.
+    - **Trail (effects/dagger/WireTrail.js):** three jagged lines, from the body and both hands, that break up at the end, with blue afterimages between them and sparks on sharp turns.
+    - **View:** the camera eases out to 0.76 zoom during the run, about 30% more in every direction, and back after it. In the safe second his body is half see-through.
+    - **Sounds:** wireGather while holding, wireCall for the strike (crack, tearing and a short rumble), wireAura as a crackling loop with small wireCrackle snaps over it, more often while running, and wireEnd.
+    - With reduced flashes one calm bolt fades slowly, nobody turns dark, and the aura is dimmer and keeps its shape. On a phone it is a thumb held on the dash button, and the button empties while the lightning lasts.
+  - **Never There:** a missed attack shows Miss! over the player, a ? under the enemy and a burning shadow where he stood. It does not count as a dodge.
   - **Nowhere to Run as a place (effects/dagger/DomainArt.js, data/dagger/place.js):** the ground turns into dark water-like shadow with slow blue flames, twelve chains stand at its edge, and the world outside is gray and far away. Enemies keep their colors and are drawn on top of it, and the whole picture stays as bright as the quiet beats of Moonless Night. Flames out of view are not drawn.
   - **Attacks inside:** each dash is one thick white bolt with a blue glow, three side branches, a second flicker, light on the ground and sparks at the enemy (effects/dagger/DashStreak.js). Every finished combo, up to four, makes it wider and adds a branch. There is no flash over the screen, and with reduced flashes the bolt is dimmer with one branch and no flicker or sparks. E throws a chain (effects/dagger/ChainLash.js) that wraps around the enemy and stays staked to the ground, and one chain at the edge shakes at every press. Thousand Cuts is eight dashes that form a star, Gallows pulls the enemy off the ground on five chains (effects/dagger/GallowsArt.js), and Execution goes up and falls on the enemy as one bolt.
   - **What stays (effects/dagger/DomainTrace.js):** every dash leaves a faint line on the ground and every E its chain. Each finished combo makes the lines brighter, lights three more chains at the edge and lets three more shadows stand around the enemy, up to twelve. All of it is gone when the domain closes.
@@ -1357,7 +1370,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **The song (data/song.js, systems/Song.js, systems/MusicSystem.js):** Snow's laugh has five notes, C, A, B♭, G and F, one for each friend and the last for Zen. Played slowly on a synthesized piano, music box and strings, they are the game's only music.
   - It plays near someone with a story chapter, at the campfires, in story talks, memories and the ending, and never in fights.
   - A friend's note joins once the player has met them. The fifth note is missing until Zen laughs. After that the song is complete.
-- **Chapters:** each chapter card plays one more note of the friends’ song. The fifth repeats the four notes over a longer chord, because Zen’s note belongs to the true ending. A Totem breaks with two dry cracks, then a low swell with glass and a choir.
+- **Chapters:** each chapter card plays one more note of the friends’ song. The fifth repeats the four notes over a longer chord, because Zen’s note belongs to the true ending. A Totem has five sounds of its own: a dark hush over one heartbeat, a rising swirl with bells while it spins up, three dry cracks, a burst of stone and glass over a low tone, and a choir that swells as the light returns. Not Done Yet, Second Dawn and Last One Standing have three each, all after the same single heartbeat: blood rushing in, a laugh and the cut; a quiet night, a rising choir and the dawn with birds; wind, the banner landing and its cloth snapping open.
 - **Story scenes:** data/storySounds.js, layered over the wind, snow, ice and rockfall recordings the endings already use.
 - **Living map:** wind with occasional birds (only while no enemy is fighting) and leaf gusts in the meadow; a low drone and distant chimes in the boss room. Water laps near ponds, the boss entrance hums and whispers within 640 px, and Legends and Zen give off a low pulse when near. Footsteps differ on grass, in the arena and in water, plants sometimes rustle, and pinwheels tinkle when passed. Water sounds are described under "Water look and feel" in section 12.
 - **Biomes and weather:** snow crunches and sand hisses underfoot. The snowfield has a thin whistling wind and rare ice chimes, the desert a low wind and sand gusts. Rain and blowing sand are loops that follow the weather's strength where the player stands.
@@ -1402,6 +1415,7 @@ A contextual guide teaches the essentials while playing. When something happens 
 - **Try-its:** moving, dashing, and parry or evade. After the card, the game resumes and the card shrinks over 0.25s into a parchment banner at the top center showing the keys, until the player does the action once; then the Good job banner plays. Skip tip and Skip guide also work on the banner.
 - **Freeze moments:** the red and gold cards open on the very tick the cue ring appears; if they cannot show then, they wait for the next red or gold attack. The world desaturates slightly over 0.15s while the attacker and its ring stay in full color, and game audio ducks to 30% over 0.1s, returning over 0.2s on resume. Guide sounds are not ducked.
 - **Sounds:** recipes in data/sounds.js, played with the master volume and mute. Card opens: a paper rustle and a soft wooden thock. Text: very quiet pen-scratch ticks, one every 3 characters. Spotlight: two airy glass notes. Continue: the page-turn sound. Freeze: a muffled time-stop sweep. Try-it success: the tutorial chime. Skip tip: a paper flick. Skip guide: a closing-book thud.
+- **Immunity:** on Casual and Challenger, a card that opens during a fight leaves the player immune for 2s after it closes (`immunity` in the guide block of data/config.js). Attacks that land do nothing and show Immune!, poison too. Dodges and parries still count, so the lesson can be practiced. Apex gives no immunity.
 - **Progress:** stored per save slot (see 13); saves made before the guide count as fully guided and show no moments.
 
 ### 12.3 Moon Scroll, Bandage Notes and The Loose Link
@@ -1472,7 +1486,8 @@ A second guide, only for special classes and only inside a run. Each such class 
   | Second Shadow | Shadowbound | A boss attacks the double | Even Zen falls for it |
   | Shackle | Stormbound | Snap in the last second | The late Snap |
   | Long Chain | Stormbound | The chain takes the next enemy | |
-  | Live Wire | Shadowbound | Dash with a full bar | |
+  | Live Wire | Shadowbound | Call the lightning | |
+  | Never There | Shadowbound | Make a white attack miss | |
   | Nowhere to Run | Umbra | Finish a row of four | |
   | Last Link | Umbra | Last Link after at least one row | Rows make it stronger |
   | The Whole Order | Umbra | Black Bolt right before Nowhere to Run, then two rows and Last Link inside | The best order |
@@ -1581,6 +1596,7 @@ cinematics/
   DungeonBossIntro.js
   Easing.js
   ArenaSink.js
+  BannerScene.js
   MoonglassSight.js
   crossing/
     CrossingTitle.js
@@ -1620,13 +1636,17 @@ cinematics/
   StoryScene.js
   VioletCharm.js
   CarryOut.js
+  DawnScene.js
   DialogueBox.js
   DialogueScene.js
   FireRest.js
   StoryVoice.js
   EchoScene.js
+  GrinScene.js
   MercyWait.js
+  RescueScene.js
   SceneCamera.js
+  TotemScene.js
   agony/
     shaders/
       eye.js
@@ -2056,6 +2076,8 @@ data/
   arenaRecordings.js
   arenaSounds.js
   arenaText.js
+  rescueScenes.js
+  totemScene.js
   kiyo/
     body.js
     deep.js
@@ -2211,6 +2233,7 @@ data/
     solid.js
     sounds.js
     volley.js
+    wire.js
   pash/
     fight.js
     look.js
@@ -2258,7 +2281,6 @@ effects/
   SpeedLinesEffect.js
   StunIndicator.js
   StunStarBurst.js
-  TotemBreak.js
   VignetteEffect.js
   WaterDroplet.js
   WorldPortal.js
@@ -2277,7 +2299,6 @@ effects/
     DashStreak.js
     DomainArt.js
     DomainTrace.js
-    FootSparks.js
     GallowsArt.js
     HeavyVisual.js
     LinkDrift.js
@@ -2285,7 +2306,10 @@ effects/
     RowSign.js
     ShackleArt.js
     ShadowArt.js
+    SkyStrike.js
     ThrownChain.js
+    WireAura.js
+    WireTrail.js
     Wisps.js
   mage/
     ArcaneBloom.js
@@ -2454,6 +2478,7 @@ entities/
     FallingPetal.js
     LiveWire.js
     LongChain.js
+    NeverThere.js
     SecondShadow.js
     Unseen.js
     Zanshin.js
@@ -2661,6 +2686,7 @@ render/
   WalkerRenderer.js
   CampLeftovers.js
   MoonShape.js
+  TotemArt.js
 scroll/
   BloodSign.js
   ComboScript.js

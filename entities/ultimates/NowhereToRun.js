@@ -115,6 +115,7 @@ export class NowhereToRun extends Ultimate {
     this.charge = 0;
     this.usedAt = clock;
     this.player.counters.ultimates++;
+    this.player.liveWire?.stop(clock, world);
     if (this.settings.scene) this.play(world);
     else this.land(clock, world);
     return true;

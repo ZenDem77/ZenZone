@@ -138,7 +138,7 @@ Chains the player to one enemy.
 | Level | Class | What it gives |
 | --- | --- | --- |
 | 1 | **Assassin** | The string, follow-ups, Chain Guard, shadows, Current and all heavy levels |
-| 20 | **Shadowbound** | Passives **Second Shadow** (the clone) and Live Wire |
+| 20 | **Shadowbound** | Passives **Second Shadow** (the clone), Live Wire and Never There |
 | 50 | **Stormbound** | **Shackle**, and the passive Long Chain |
 | 75 | **Umbra** | **Nowhere to Run** and **Last Link** |
 
@@ -163,7 +163,8 @@ Chains the player to one enemy.
 ### More passives, level 50 (agreed)
 
 - **Long Chain, label Carry over:** when the shackled enemy dies, its shadow drags the chain to the nearest enemy within 300 px and Shackle starts again with its full time. With nobody near, it waits 3s for someone.
-- **Live Wire, label Speed:** with a full bar, 15% more move speed and dashes that go 25% farther. The number of dashes and their cooldown stay the same.
+- **Live Wire, label Speed** (level 20, replaced on 2026-12-31 at the user's request, after Killua's Godspeed): outside a fight, holding dash for 0.5s calls lightning down on himself. It covers his body for 3s and adds 700 px/s, with a trail while he moves, and enemies cannot see him, even while he stands still, and he runs through them. The camera pulls back meanwhile. When the time runs out he stays unseen for 1s more (bosses, quest attackers and a whistled legend still do). Giving or taking a hit, a stun, a heavy charge or the domain ends it early. After it, dash is used up and comes back after its usual 0.8s.
+- **Never There, label Confusion** (level 20, asked for by the user on 2026-12-31): from the second cut in a row on, white attacks miss until 0.5s after the last cut. Red, gold and blue still hit, a boss falls for it at most every 3s, and a miss does not count as a dodge.
 
 **Stats:** class id `dagger`; damage ×1, HP ×0.85, defense ×0.8, move speed 220.
 
@@ -419,7 +420,7 @@ The real bots were stronger than the rough model of this spec: 112% badly, 133% 
 - **Strengths shown there:** reaches its target from far away; leaves a double that enemies attack; heavy attack without a cooldown; can stop everyone nearby at the end.
 - **What players find out:** that shadows fill the bar, that Snap is worth waiting for, that combos make Last Link stronger, the best order around the domain, and that the clone fools even Zen.
 - **The guide: The Loose Link.** One link falls off the chain at the start of a run, and more join it with every class step until the chain is whole.
-- **Chapters:** The String · Shadows · Current · Spark, Surge, Black Bolt · Backstab and Reel In · Second Shadow · Shackle · Long Chain · Live Wire · Nowhere to Run · Last Link · the whole order in one fight.
+- **Chapters:** The String · Shadows · Current · Spark, Surge, Black Bolt · Backstab and Reel In · Second Shadow · Shackle · Long Chain · Live Wire · Never There · Nowhere to Run · Last Link · the whole order in one fight.
 - **Combo page:** the follow-ups and the three domain combos with their buttons.
 - Outside a run, lessons, glossary and tips stay quiet, as for the other special classes.
 

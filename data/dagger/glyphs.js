@@ -81,6 +81,12 @@ export const DAGGER_GLYPHS = {
     link([0.58, -0.2], -0.32, 0.34, 0.19),
     { type: 'line', points: [[0.5, 0.34], [0.84, 0.24], [0.76, 0.6]] },
   ],
+  neverThere: [
+    { type: 'line', points: curve(0.36, 0, Math.PI * 2, [0.42, 0], 16) },
+    { type: 'line', points: curve(0.36, 1.9, 4.4, [-0.08, 0], 10) },
+    { type: 'line', points: curve(0.36, 2.2, 4.1, [-0.5, 0], 8) },
+    { type: 'line', points: [[-0.9, 0.78], [0.9, -0.78]] },
+  ],
   liveWire: [
     { type: 'fill', points: small(BOLT.points, 0.86, [0.3, 0]) },
     { type: 'line', points: [[-0.94, -0.36], [-0.4, -0.36]] },

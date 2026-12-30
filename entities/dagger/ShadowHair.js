@@ -1,7 +1,9 @@
 import { DAGGER_BODY } from '../../data/dagger/figure.js';
+import { DAGGER_WIRE_ART } from '../../data/dagger/wire.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { FlameTongue } from './FlameTongue.js';
 
+const { hair: WIRED } = DAGGER_WIRE_ART;
 const TAU = Math.PI * 2;
 const STILL = { x: 0, y: 0 };
 const SWAY = 0.85;
@@ -61,15 +63,15 @@ export class ShadowHair {
     this.strands.forEach((strand) => FlameTongue.trace(ctx, this.strand(strand, layer, options), options.clock));
   }
 
-  render(ctx, { share = 0, wind = STILL, clock = 0, flash = null, ink = this.settings.ink, out = 0, flare = 0 } = {}) {
+  render(ctx, { share = 0, wind = STILL, clock = 0, flash = null, ink = this.settings.ink, out = 0, flare = 0, wired = false } = {}) {
     const { length, line } = this.settings;
     const rise = this.rise(share) * (1 - DAGGER_BODY.hair.out * out) * (1 + flare);
     const options = { rise, wind, clock };
-    const layers = this.layers(share);
+    const layers = wired ? WIRED.layers : this.layers(share);
     layers.forEach((color, layer) => {
       this.traceLayer(ctx, layer, options);
       if (layer === 0) {
-        ctx.strokeStyle = ink;
+        ctx.strokeStyle = wired ? WIRED.ink : ink;
         ctx.lineWidth = line;
         ctx.stroke();
       }
@@ -93,8 +95,8 @@ export class ShadowHair {
     ctx.globalAlpha = opacity;
   }
 
-  renderFringe(ctx, { clock = 0, flash = null, inner }) {
-    const { layers } = this.settings;
+  renderFringe(ctx, { clock = 0, flash = null, inner, wired = false }) {
+    const { layers } = wired ? WIRED : this.settings;
     for (const [layer, size] of FRINGE) {
       ctx.beginPath();
       this.fringe.forEach(({ place, rate, phase }) => FlameTongue.trace(ctx, {

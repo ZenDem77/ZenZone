@@ -3,6 +3,8 @@ import { DAGGER_SHADOWS } from '../../data/dagger/combat.js';
 const PATIENCE = 90;
 
 export class DaggerWatch {
+  static calls = 0;
+
   constructor() {
     this.last = null;
     this.lost = 0;
@@ -16,7 +18,7 @@ export class DaggerWatch {
     if (player.classDef.id !== 'dagger') return held.length ? `${held[0].tierId} is held without an Assassin` : null;
     const moved = this.last?.player === player && this.last.name !== name && this.last.name !== 'Arena';
     this.last = { player, name };
-    return DaggerWatch.leftovers(player, moved) ?? DaggerWatch.domain(state, held, clock) ?? DaggerWatch.numbers(player, clock) ?? this.chain(state) ?? this.grip(state, clock);
+    return DaggerWatch.leftovers(player, moved) ?? DaggerWatch.domain(state, held, clock) ?? DaggerWatch.numbers(player, clock) ?? this.wire(player, clock) ?? this.sight(state) ?? this.chain(state) ?? this.grip(state, clock);
   }
 
   static leftovers(player, moved) {
@@ -51,6 +53,24 @@ export class DaggerWatch {
     if (odd) return `${odd[0]} is ${odd[1]}`;
     if ((passive?.clones ?? []).some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) return 'a double is nowhere';
     return nextAttackAt - clock > 5 ? `the next cut comes in ${nextAttackAt - clock}` : null;
+  }
+
+  wire({ liveWire, domain, dashCharges, alive }, clock) {
+    const was = this.wired;
+    this.wired = liveWire?.active ? liveWire : null;
+    if (this.wired && !was) DaggerWatch.calls += 1;
+    if (!this.wired) return was && was === liveWire && alive && Number.isFinite(liveWire.beganAt) && dashCharges > 0 ? 'the lightning ended and dash is still ready' : null;
+    if (liveWire.endsAt - clock > liveWire.settings.lasts + 0.05) return `the lightning lasts ${liveWire.endsAt - clock}`;
+    if (clock > liveWire.endsAt + 0.5) return 'the lightning does not end';
+    return domain ? 'the lightning goes on inside the domain' : null;
+  }
+
+  sight({ player, enemies }) {
+    const calm = this.calm ?? new Set();
+    const live = Boolean(player.liveWire?.active);
+    this.calm = new Set(live ? enemies.filter(({ state, hunts, fearless }) => ['idle', 'returning'].includes(state) && !hunts && !fearless) : []);
+    const awake = live && enemies.find((enemy) => calm.has(enemy) && enemy.state === 'alerted');
+    return awake ? `${awake.tierId} notices him in the lightning` : null;
   }
 
   grip({ player, ultimateScene, cinematic }, clock) {

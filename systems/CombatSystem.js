@@ -13,7 +13,8 @@ export class CombatSystem {
     }
     if (target.blocksHit?.(source, attackType, world)) return { outcome: 'blocked', amount: 0 };
     if (attackType === 'gold' && target.tryDefend?.(attacker, clock, world, shot)) return { outcome: 'defended', amount: 0 };
-    if (target.driftsPast?.(attackType, direction ?? CombatSystem.directionBetween(source, target), clock, world)) return { outcome: 'avoided', amount: 0 };
+    if (target.refuseHarm?.(clock, world)) return { outcome: 'immune', amount: 0 };
+    if (target.driftsPast?.(attackType, direction ?? CombatSystem.directionBetween(source, target), clock, world, attacker)) return { outcome: 'avoided', amount: 0 };
     const amount = DamageSystem.deal(attacker, target, { attackType, clock, world, multiplier });
     const targetIsPlayer = target === world?.player;
     if (targetIsPlayer) {

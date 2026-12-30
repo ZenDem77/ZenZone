@@ -91,14 +91,20 @@ export class TitleEffect {
 
   stand(clock, world) {
     const { player } = this;
-    const { amount, guard, color, ring } = TITLES.lastOneStanding;
+    const { amount, guard } = TITLES.lastOneStanding;
     player.blessings.progress.standUsed = true;
     player.hp = player.maxHp * amount;
     player.guard(clock, guard);
-    player.showFeedback(TitleEffect.source('lastOneStanding'), color, clock);
-    world?.sound('secondDawn');
-    world?.effects.ring(player.x, player.y, color, ring);
+    if (world) world.rescue = { id: 'lastOneStanding', guard: this };
     return 0;
+  }
+
+  release(world) {
+    const { player } = this;
+    const { guard, color, ring } = TITLES.lastOneStanding;
+    player.guard(world.game.clock, guard);
+    player.showFeedback(TitleEffect.source('lastOneStanding'), color, world.game.clock);
+    world.effects.ring(player.x, player.y, color, ring);
   }
 
   isRested(clock) {

@@ -40,7 +40,11 @@ const CASES = {
   agonyDivine: ['death', ({ state, player, clock }) => player.ultimate.land(clock, state)],
   secondShadow: ['umbra', ({ state, player, clock }) => player.passive.send(clock, state)],
   secondShadowRests: ['umbra', ({ player, clock }) => { player.passive.readyAt = clock + player.passive.settings.rest; }],
-  liveWire: ['umbra', ({ player }) => player.current.set(1)],
+  liveWire: ['umbra', ({ state, player, clock }) => player.liveWire.call(clock, state)],
+  liveWireFade: ['umbra', ({ state, player, clock }) => {
+    player.liveWire.call(clock, state);
+    player.liveWire.fade(clock, state);
+  }],
   nowhereToRun: ['umbra', ({ state, player, clock }) => player.ultimate.land(clock, state)],
   notDoneYet: ['death', ({ player, clock }) => { player.notDoneYet.readyAt = clock + player.notDoneYet.settings.rest; }],
   totem: ['astralHunter', ({ player }) => player.inventory.add('totem', 1)],

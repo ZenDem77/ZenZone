@@ -2102,6 +2102,7 @@ export const CONFIG = {
     freezeTypes: ['red', 'gold'],
     freeze: { saturation: 0.55, fadeIn: 0.15, fadeOut: 0.2, duck: { level: 0.3, down: 0.1, up: 0.2 } },
     continueKey: 'Enter',
+    immunity: { difficulties: [1, 2], lasts: 2, text: 'Immune!', color: '#fff3c4', sound: 'immuneHit' },
     dim: { color: '#000000', opacity: 0.45, fadeIn: 0.2, fadeOut: 0.2 },
     spotlight: { padding: 12, feather: 18, cornerRadius: 12, close: 0.35, glide: 0.3, outline: { color: '#ffffff', width: 3, opacity: 0.9, pulse: { frequency: 1.2, min: 0.45 } } },
     arrow: { extent: 56 },

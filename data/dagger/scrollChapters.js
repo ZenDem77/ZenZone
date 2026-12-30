@@ -76,10 +76,23 @@ export const DAGGER_CHAPTERS = [
     rank: 1,
     title: { standard: 'Live Wire', simple: 'Live Wire' },
     pages: [
-      { scene: 'wire', text: { standard: 'While all three links are full, you run {wirePacePct}% faster and dash {wireDashPct}% farther. Keep them full when you need to get away.', simple: 'With a full bar you run faster and dash farther. Keep it full to get away.' } },
+      { scene: 'wire', text: { standard: 'With no fight around, dash and keep holding for {wireHold}s. You call lightning down on yourself, and it stays: for {wireTime}s you run {wireBonus} px/s faster.', simple: 'No fight around? Dash and keep holding. Lightning strikes you, and you run very fast.' } },
+      { scene: 'wirePast', text: { standard: 'You are too fast for eyes: enemies can’t see you, even while you stand still, and you run right through them. Only bosses and enemies sent after you still see you.', simple: 'Enemies can’t see you, and you run through them.' } },
+      { scene: 'wirePast', text: { standard: 'When time runs out, you stay unseen for {wireFade}s more. Giving or taking a hit ends it at once. After it, dash needs its usual rest.', simple: 'You stay unseen for a moment after. A hit ends it. Then dash needs a short rest.' } },
     ],
-    goal: { event: 'wireDash', count: 1, text: { standard: 'Dash with a full bar', simple: 'Dash with a full bar' } },
-    yard: { attack: false, current: 1 },
+    goal: { event: 'wireRun', count: 1, text: { standard: 'Call the lightning', simple: 'Call the lightning' } },
+    yard: { attack: false },
+  },
+  {
+    id: 'neverThere',
+    rank: 1,
+    title: { standard: 'Never There', simple: 'Never There' },
+    pages: [
+      { scene: 'never', text: { standard: 'You circle an enemy so fast that it loses you. From the second cut in a row on, white attacks miss, until {missTime}s after your last cut.', simple: 'Keep cutting. You are so fast that white attacks miss you.' } },
+      { scene: 'neverRed', text: { standard: 'Red, gold and blue attacks still find you, so guard and dodge those. A boss falls for it at most every {missRest}s.', simple: 'Red, gold and blue still hit you. Dodge or guard those.' } },
+    ],
+    goal: { event: 'missed', count: 1, text: { standard: 'Make a white attack miss while you cut', simple: 'Make a white attack miss you' } },
+    yard: { attack: { types: ['normal'], style: 'slash' } },
   },
   {
     id: 'shackle',

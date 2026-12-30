@@ -2,6 +2,7 @@ import { CONFIG } from '../../data/config.js';
 
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 const ACTIONS = ['Space', 'Space', 'KeyE', 'KeyE', 'KeyQ', 'KeyQ', 'Mouse2', 'Mouse2', CONFIG.heal.key, 'KeyF'];
+const CALM_TICKS = 75;
 const MENUS = ['Escape', 'Escape', CONFIG.characterScreen.key, CONFIG.journal.key, CONFIG.worldMap.key];
 
 export const randomFrom = (seed) => {
@@ -18,6 +19,7 @@ export class Bot {
   constructor(game, random, { menus = 0.004, aims = 0.8, quiet = false } = {}) {
     Object.assign(this, { game, random, menus, aims, quiet });
     this.log = [];
+    this.calm = 0;
   }
 
   pick(list) {
@@ -77,6 +79,19 @@ export class Bot {
     this.press(this.random() < 0.5 ? 'KeyQ' : 'KeyE');
   }
 
+  holdsDash({ player }) {
+    if (!player.liveWire) return false;
+    if (this.calm === 0 && this.random() < 0.006) {
+      this.letGo('Mouse0');
+      this.letGo('Mouse2');
+      this.press('Mouse2');
+      this.calm = CALM_TICKS;
+    }
+    if (this.calm > 0) this.calm -= 1;
+    if (this.calm === 1 && this.random() < 0.7) this.letGo('Mouse2');
+    return this.calm > 0;
+  }
+
   tick() {
     const { game, random } = this;
     const state = game.currentState;
@@ -95,6 +110,7 @@ export class Bot {
     }
     if (random() < 0.05) this.target = this.aim();
     if (random() < 0.03) this.walk(this.target);
+    if (this.holdsDash(state)) return;
     if (random() < 0.08) this.press('Mouse0');
     else if (random() < 0.05) this.letGo('Mouse0');
     if (random() < 0.05) this.press(this.pick(ACTIONS));

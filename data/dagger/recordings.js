@@ -21,6 +21,10 @@ export const DAGGER_RECORDINGS = {
   daggerHitWood: record(0.34, 0.6, clip('slice', 0.5, { rate: 1.2 }), clip('woodCrack', 0.45, { rate: 1.3 })),
   boltHit: record(0.44, 0.6, clip('slice', 0.8, { rate: 0.95 }), clip('arc', 0.4, { rate: 1.2 })),
   shadowCut: record(0.16, 0.8, steel(0.7, 0.85, 0, { length: 0.16 }), clip('clothSnap', 0.3, { rate: 1.2, length: 0.12 })),
+  wireCall: record(0.72, 0.7, thunder(0.85, 1.12, 0, 1.3), strike(0.8, 1.15, 0.004, 0.9), clip('arcLong', 0.6, { rate: 1.1, start: 0.09 }), clip('deepThunder', 0.4, { rate: 1.1, start: 0.12, length: 1.4 })),
+  wireCrackle: record(0.3, 0.7, clip('arc', 0.8, { rate: 1.25 })),
+  wireEnd: record(0.4, 0.7, clip('arcLong', 0.6, { rate: 1.5, length: 0.4 }), clip('airSweep', 0.5, { rate: 0.9 })),
+  neverThere: record(0.3, 0.8, clip('airSweep', 0.6, { rate: 1.8 }), clip('clothSnap', 0.6, { rate: 1.1, length: 0.18 })),
   cloneRise: record(0.24, 0.8, clip('airRise', 0.6, { rate: 0.8, length: 0.34 }), clip('clothSnap', 0.5, { rate: 0.7, start: 0.12, length: 0.24 })),
   cloneCut: record(0.13, 0.9, clip('clothSnap', 0.6, { rate: 0.75, length: 0.14 }), steel(0.3, 0.6, 0, { length: 0.14 })),
   cloneGone: record(0.34, 0.8, clip('clothSnap', 0.8, { rate: 0.6, length: 0.4 }), clip('chainRattle', 0.35, { rate: 0.6, start: 0.05, length: 0.4 })),
@@ -71,4 +75,9 @@ export const DAGGER_RECORDINGS = {
   slipCrawl: record(0.7, 0.8, clip('arcLong', 1.4, { rate: 1.3, length: 0.25 }), clip('arc', 0.6, { rate: 1.2, start: 0.03, length: 0.22 })),
   slipBreak: record(0.9, 0.75, clip('chainSlam', 1, { rate: 0.8 }), clip('chainTight', 0.8, { rate: 0.9 }), strike(0.8, 1, 0, 1), thunder(0.6, 0.85, 0.005, 1.7), clip('shatter', 0.4, { rate: 0.9, start: 0.01, length: 0.4 })),
   chainStep: record(0.09, 0.7, clip('chainClink', 1, { rate: 1.2 })),
+};
+
+export const DAGGER_LOOP_RECORDINGS = {
+  wireGather: record(0.7, 0.9, clip('arcLong', 0.6, { rate: 1.45 })),
+  wireAura: record(0.8, 0.8, clip('arcLong', 0.42, { rate: 0.86 }), clip('arcLong', 0.32, { rate: 1.23 })),
 };

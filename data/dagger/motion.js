@@ -2,6 +2,7 @@ export const DAGGER_POSES = {
   home: { lean: [0, 0], turn: 0, long: 1, wide: 1, right: [17, 27], rightBlade: 24, left: [15, -27], leftBlade: -143, chain: [50, 4], feet: [-4, -15, 4, 15], tip: 0, gaze: 1, out: 0, fall: 0 },
   ready: { lean: [3, 0], turn: 14, long: 1, wide: 1, right: [15, 29], rightBlade: 16, left: [21, -23], leftBlade: -124, chain: [53, 6], feet: [9, -14, -10, 14], tip: 1, gaze: 0.9, out: 0, fall: 0 },
   domain: { lean: [0, 0], turn: 0, long: 1, wide: 1, right: [13, 32], rightBlade: 52, left: [13, -32], leftBlade: -52, chain: [47, 0], feet: [-2, -14, -2, 14], tip: 0, gaze: 1.15, out: 0, fall: 0 },
+  sprint: { lean: [11, 0], turn: 0, long: 1.12, wide: 0.92, right: [-17, 25], rightBlade: 166, left: [-17, -25], leftBlade: -166, chain: [-42, 0], feet: [9, -12, -10, 12], tip: 6, gaze: 1.25, out: 0, fall: 0 },
   fallen: { lean: [2, 0], turn: 6, long: 0.95, wide: 1.05, right: [6, 31], rightBlade: 100, left: [4, -31], leftBlade: -104, chain: [38, 8], feet: [-6, -13, 6, 14], tip: 6, gaze: 0.12, out: 0, fall: 1 },
 };
 
@@ -237,6 +238,19 @@ export const DAGGER_MOTION = {
       [0.03, { turn: 0, lean: [10, 0], right: [-19, 24], rightBlade: 170, left: [-19, -24], leftBlade: -170, chain: [-46, 0], long: 1.08, wide: 0.94, feet: [-17, -10, 16, 9], tip: 5, gaze: 0.7, out: 0 }, 'hold'],
       [0.13, {}, 'smooth'],
       [0.28, READY],
+    ],
+  },
+  call: {
+    from: 'ready',
+    hit: 0,
+    locks: 0.18,
+    length: 0.6,
+    keys: [
+      [0.001, { turn: 0, lean: [-6, 0], right: [-3, 45], rightBlade: 104, left: [-3, -45], leftBlade: -104, chain: [38, 0], long: 0.9, wide: 1.16, feet: [-4, -19, -4, 19], tip: -7, gaze: 1.5, out: 0 }, 'hold'],
+      [0.16, {}, SNAP],
+      [0.24, { lean: [9, 0], right: [18, 31], rightBlade: 46, left: [18, -31], leftBlade: -46, chain: [46, 0], long: 1.08, wide: 0.95, feet: [12, -16, -14, 16], tip: 5, gaze: 1.35 }, SETTLE],
+      [0.34, {}, 'smooth'],
+      [0.6, READY],
     ],
   },
   hurt: {

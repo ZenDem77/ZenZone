@@ -424,3 +424,17 @@ test('the hand button looks into the Moonglass, and only stands there at the poo
   run(game, 0.05);
   assert.equal(state.bossListOpen, true);
 });
+
+test('a thumb held on the dash button calls the Assassin’s lightning', () => {
+  const { game, player, touch, spot } = arena('dagger', ['shadowbound']);
+  run(game, 1);
+  touch.start(1, { x: 220, y: 500 });
+  touch.move(1, { x: 290, y: 500 });
+  touch.start(2, spot('dash'));
+  run(game, 0.65);
+  assert.equal(player.liveWire.active, true);
+  touch.end(2);
+  run(game, 0.5);
+  assert.equal(player.liveWire.active, true, 'it lasts with the thumb away');
+  assert.ok(player.moveSpeed(game.clock) > 900);
+});

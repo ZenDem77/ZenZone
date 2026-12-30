@@ -45,8 +45,12 @@ export class LinkWatcher extends PageWatcher {
     this.score('carried');
   }
 
-  onWireDash() {
-    this.score('wireDash');
+  onWireRun() {
+    this.score('wireRun');
+  }
+
+  onMissed() {
+    this.score('missed');
   }
 
   onPlace() {

@@ -221,3 +221,11 @@ The spec (`docs/specs/assassin.md`) and the plan left these open. Each line says
 - the player ends on the far side of the enemy, wherever there is room — the scene shows them crossing, so the fight must agree — cost if wrong: `spot` in LastLink.js
 - the split goes for everyone inside, and the domain stays open until the second strike so that both parts get its 20% — cost if wrong: `split` in data/dagger/final.js
 - damage numbers are unchanged
+
+- Live Wire, second version (replaces the +100 px/s run): the press still dashes at once and the hold (0.5s since the user's second round, 0.8s before) counts from it, so a tap stays a normal dodge — cost if wrong: `press` in entities/passives/LiveWire.js
+- it can only be called outside a fight; enemies cannot see him while it lasts, asked for by the user — bosses, quest attackers and a whistled legend are left out like for the Ronin's Unseen, so no quest gets stuck — cost if wrong: `hides` in entities/passives/LiveWire.js
+- the dash cooldown starts when the lightning ends, with both charges used up — cost if wrong: one call in `end`
+- Never There covers white attacks only, starts at the second cut, and rests 3s per boss — otherwise plain clicking would beat a boss's white attacks — cost if wrong: `neverThere` in data/dagger/extras.js
+- a miss is not a dodge: no double, no Reel In, no dash back — cost if wrong: one call in entities/passives/NeverThere.js
+- the guide immunity lasts 2s after the card closes, and dodges and parries still count — cost if wrong: `immunity` in data/config.js
+- every effect that saves from death has its own 2s scene on one base (cinematics/RescueScene.js); Untouchable and the Revive button on the game over screen are left out, since neither stops a deadly hit — cost if wrong: one more scene class

@@ -103,7 +103,7 @@ export const DAGGER_SHACKLE = {
   wire: { name: 'shackleWire', from: 0.35 },
 };
 
-export const DAGGER_LIVE_WIRE = { every: 3, life: 0.16, count: 3, long: [4, 8], wide: 1.7, off: [4, 11], fan: 1.1, foot: { back: 9, apart: 9 } };
+export const DAGGER_NEVER_THERE = { id: 'left', time: 0.08 };
 
 export const DAGGER_GAUGE = {
   size: 8,

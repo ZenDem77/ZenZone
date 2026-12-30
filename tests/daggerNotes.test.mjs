@@ -30,7 +30,7 @@ const TICK = 1 / 60;
 const PATH = STEPS.umbra;
 const NEW = () => new ScrollRecord(null, 'dagger');
 const chapter = (id) => DAGGER_CHAPTERS.find((entry) => entry.id === id);
-const RANKS = [['string', 'shadows', 'current', 'bolts', 'answers'], ['double', 'liveWire'], ['shackle', 'longChain'], ['nowhere', 'lastLink', 'order']];
+const RANKS = [['string', 'shadows', 'current', 'bolts', 'answers'], ['double', 'liveWire', 'neverThere'], ['shackle', 'longChain'], ['nowhere', 'lastLink', 'order']];
 const SECRETS = { shadows: ['shadowFill'], shackle: ['snapLate'], double: ['doubleBoss'], lastLink: ['lastLinkRows'], order: ['orderInside'] };
 
 afterEach(() => {
@@ -137,9 +137,22 @@ const DOINGS = {
     } };
   },
   liveWire: () => {
-    const setup = watched(PATH.slice(0, 2), { current: 1 });
-    foe(setup, 200);
-    return { setup, act: () => dash(setup) };
+    const setup = watched(PATH.slice(0, 2));
+    return { setup, act: () => {
+      wait(setup, 0.5);
+      setup.game.input.keysDown.add('KeyD');
+      setup.game.input.mouse.buttons.add('Mouse2');
+      dash(setup);
+      wait(setup, 1);
+    } };
+  },
+  neverThere: () => {
+    const setup = watched(PATH.slice(0, 1));
+    const enemy = foe(setup, 60);
+    return { setup, act: () => {
+      clicks(setup, 2);
+      strike(setup, enemy, 'normal');
+    } };
   },
   shackle: () => {
     const setup = watched(PATH.slice(0, 2));
@@ -431,6 +444,9 @@ test('the drawings really show what their page says', () => {
   once('snapLate', two, ({ player }) => player.pathSkill.blow?.late === true);
   once('snap', two, ({ player }) => player.pathSkill.blow?.late === false);
   once('wire', two, ({ player, scene }) => player.liveWire.active && player.x > scene.at[0] + 200);
+  once('wirePast', two, ({ player, enemies }) => player.liveWire.active && player.x > enemies[1].x && enemies.every(({ state }) => state === 'idle'));
+  once('never', one, ({ player }) => player.feedback?.text === 'Miss!');
+  once('neverRed', one, ({ player }) => player.counters.dodges.red === 1);
   once('nowhere', PATH, ({ player, enemies }) => player.domain && enemies.some(({ held }) => held));
   let first = null;
   let second = null;

@@ -29,6 +29,28 @@ export const DAGGER_LOOPS = close({
     ],
     noises: [{ filter: 'bandpass', from: 3300, q: 14, level: 0.05, sweep: { rate: 0.9, depth: 520 } }],
   },
+  wireGather: {
+    fadeIn: 0.08,
+    fadeOut: 0.06,
+    tones: [
+      { type: 'sawtooth', from: NOTE.B2, level: 0.045, pulse: { rate: 47, depth: 0.9 } },
+      { type: 'triangle', from: NOTE.B3 * 1.01, level: 0.045, wobble: { rate: 9, depth: 9 } },
+    ],
+    noises: [{ filter: 'bandpass', from: 4600, q: 3.5, level: 0.18, pulse: { rate: 29, depth: 0.95 } }],
+  },
+  wireAura: {
+    fadeIn: 0.05,
+    fadeOut: 0.14,
+    tones: [
+      { from: NOTE.E2, level: 0.09, wobble: { rate: 5.3, depth: 2 } },
+      { type: 'sawtooth', from: NOTE.B2 * 1.006, level: 0.02, pulse: { rate: 53, depth: 0.85 } },
+      { type: 'triangle', from: NOTE.E4, level: 0.014, wobble: { rate: 7.7, depth: 12 } },
+    ],
+    noises: [
+      { filter: 'bandpass', from: 1300, q: 0.9, level: 0.06, sweep: { rate: 1.1, depth: 420 } },
+      { filter: 'highpass', from: 5600, q: 0.8, level: 0.05, pulse: { rate: 19, depth: 0.95 } },
+    ],
+  },
   daggerCharge: {
     fadeIn: 0.08,
     fadeOut: 0.05,
@@ -90,6 +112,10 @@ export const DAGGER_SOUNDS = close({
   daggerHitWood: struck({ filter: 'bandpass', from: 2100, to: 760, q: 0.9, attack: 0.001, decay: 0.05, peak: 0.24 }),
   boltHit: { vary: SOFT, voices: 4, gap: 0.02, noises: [edge(0.16, 0, 0.05), { filter: 'bandpass', from: 3600, to: 800, q: 0.8, attack: 0.001, decay: 0.08, peak: 0.26 }], bells: [clank(980, 0.04, 0, 0.16)], tones: [under(104, 76, 0.16, 0.12)] },
   shadowCut: { vary: SOFT, voices: 3, gap: 0.03, noises: [{ filter: 'bandpass', from: 2400, to: 760, q: 1.4, attack: 0.012, decay: 0.07, peak: 0.09 }, smoke(700, 200, 0.08, { attack: 0.02, decay: 0.1 })] },
+  wireCall: { priority: true, reverb: 0.55, noises: [edge(0.6, 0, 0.06), { filter: 'bandpass', from: 3200, to: 260, q: 0.6, attack: 0.001, decay: 0.17, peak: 0.55 }, edge(0.3, 0.085, 0.04), air(5200, 900, 0.2, { start: 0.09, attack: 0.004, decay: 0.26 }), tail(0.4, 0.05, 1.1)], tones: [tear(1700, 190, 0.12), tear(1300, 240, 0.07, 0.086, 0.18), under(88, 41, 0.42, 0.6)], crackles: [snap(1.2, 0, { decay: 0.16 }), snap(0.8, 0.088, { decay: 0.2 }), snap(0.35, 0.3, { decay: 0.24 })] },
+  wireCrackle: { vary: LIVELY, voices: 5, gap: 0.05, reverb: 0.2, noises: [edge(0.08, 0, 0.02)], crackles: [snap(0.4, 0, { decay: 0.1 })], tones: [tear(1250, 460, 0.025, 0, 0.05)] },
+  wireEnd: { reverb: 0.35, noises: [air(4200, 420, 0.2, { attack: 0.006, decay: 0.26 }), edge(0.1, 0, 0.03)], crackles: [snap(0.5, 0, { decay: 0.12 }), snap(0.22, 0.16, { decay: 0.12 })], tones: [tear(620, 90, 0.05, 0, 0.24)] },
+  neverThere: { vary: LIVELY, voices: 4, gap: 0.05, reverb: 0.2, noises: [air(2400, 700, 0.18, { attack: 0.015, decay: 0.12 }), smoke(500, 1300, 0.1, { decay: 0.14 })] },
   cloneRise: { priority: true, reverb: 0.25, noises: [smoke(260, 1100, 0.2, { attack: 0.12, decay: 0.16 }), smoke(700, 180, 0.12, { start: 0.1, attack: 0.03, decay: 0.24 })], tones: [under(82, 123, 0.12, 0.2, 0.02)] },
   cloneCut: { vary: LIVELY, voices: 2, gap: 0.04, noises: [smoke(1050, 340, 0.17, { attack: 0.014, decay: 0.07 }), smoke(420, 160, 0.1, { start: 0.02, attack: 0.02, decay: 0.09 })], tones: [{ type: 'triangle', from: 176, to: 138, attack: 0.004, decay: 0.05, peak: 0.05 }] },
   cloneGone: { priority: true, reverb: 0.3, noises: [smoke(1300, 190, 0.3, { attack: 0.008, decay: 0.24 }), air(1500, 420, 0.1, { attack: 0.01, decay: 0.2 })], bells: [clank(247, 0.05, 0.02, 0.4)], tones: [under(110, 62, 0.2, 0.3)] },

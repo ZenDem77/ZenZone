@@ -272,7 +272,7 @@ export class DaggerFigure {
     ctx.restore();
   }
 
-  renderHead(ctx, center, pose, facing, { flash = null, share = 0, flare = 0, time = 0, open = 0 }) {
+  renderHead(ctx, center, pose, facing, { flash = null, share = 0, flare = 0, time = 0, open = 0, wired = false }) {
     const { ink, inner, head } = this.settings;
     const { radius, line } = DAGGER_BODY.head;
     const { x, y, angle } = this.headFrame(center, pose, facing);
@@ -288,9 +288,9 @@ export class DaggerFigure {
     ctx.fill();
     if (!flash) this.renderMask(ctx, head.mask);
     const wind = DaggerFigure.turn(this.stream, -angle);
-    this.hair.render(ctx, { share, flare, wind, clock: this.hairClock, flash, ink, out: pose.fall });
+    this.hair.render(ctx, { share, flare, wind, clock: this.hairClock, flash, ink, out: pose.fall, wired });
     if (!flash) this.renderEyes(ctx, pose, time, open);
-    this.hair.renderFringe(ctx, { clock: this.hairClock, flash, inner });
+    this.hair.renderFringe(ctx, { clock: this.hairClock, flash, inner, wired });
     ctx.restore();
   }
 

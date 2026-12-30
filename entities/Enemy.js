@@ -347,7 +347,7 @@ export class Enemy {
     this.sense(quarry, player);
     const seen = this.brain ? this.brain.perceived() : quarry;
     const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
-    const detects = seen.alive && !player.unseen?.hides(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
+    const detects = seen.alive && !player.hidesFrom(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
     this.foresight.update(world);
     const terror = this.terrorOf(player, detects, world);
@@ -607,6 +607,7 @@ export class Enemy {
     world.camera.shake(blast.shake);
     if (!player.alive) return;
     const { outcome } = CombatSystem.resolveHit(this, player, { attackType: 'blue', clock, world, multiplier: this.hitShare });
+    if (outcome === 'immune') return;
     player.drainDashes(clock);
     if (outcome === 'hit' && player.alive) this.onSurgeHit(clock, world);
   }

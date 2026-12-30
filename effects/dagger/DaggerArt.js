@@ -1,4 +1,4 @@
-import { DAGGER_BOLT, DAGGER_CLONE, DAGGER_CUTS, DAGGER_FEEL, DAGGER_WISPS } from '../../data/dagger/effects.js';
+import { DAGGER_BOLT, DAGGER_CLONE, DAGGER_CUTS, DAGGER_FEEL, DAGGER_NEVER_THERE, DAGGER_WISPS } from '../../data/dagger/effects.js';
 import { DAGGER_DOMAIN_CUTS } from '../../data/dagger/place.js';
 import { BoltFlash } from './BoltFlash.js';
 import { ChainLash } from './ChainLash.js';
@@ -81,6 +81,13 @@ export class DaggerArt {
     const { id, x, y, target } = shadow;
     const facing = target ? DaggerArt.toward(shadow, target) : player.aimAngle;
     shadow.print = world.effects.add(new ShadowArt(player, { pose: { id, time: hits[0] }, x, y, facing }));
+  }
+
+  static leftover(player, { x, y }, target, world) {
+    const { id, time } = DAGGER_NEVER_THERE;
+    const print = world.effects.add(new ShadowArt(player, { pose: { id, time }, x, y, facing: DaggerArt.toward({ x, y }, target) }));
+    print?.burn();
+    DaggerArt.smoke(player, [{ x, y }], 'burn', world);
   }
 
   static shadowCut(player, shadow, world) {

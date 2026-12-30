@@ -42,9 +42,6 @@ export const REAPER_EXTRAS = {
     guard: 1.2,
     shout: 'Not done yet!',
     color: '#efe6d8',
-    sound: 'notDoneYet',
     ring: { startRadius: 20, endRadius: 190, duration: 0.45, lineWidth: 5 },
-    shake: { magnitude: 13, duration: 0.35, decay: true },
-    stop: 0.28,
   },
 };

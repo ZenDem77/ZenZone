@@ -8,7 +8,7 @@ import { MAGE_SCENE_RECORDINGS } from './mage/sceneRecordings.js';
 import { MAGE_RECORDINGS } from './mage/recordings.js';
 import { KATANA_RECORDINGS } from './katana/recordings.js';
 import { REAPER_RECORDINGS } from './reaper/recordings.js';
-import { DAGGER_RECORDINGS } from './dagger/recordings.js';
+import { DAGGER_LOOP_RECORDINGS, DAGGER_RECORDINGS } from './dagger/recordings.js';
 import { KIYO_LOOP_RECORDINGS, KIYO_RECORDINGS } from './kiyo/recordings.js';
 import { CROSSING_RECORDINGS } from './crossingRecordings.js';
 import { PASH_RECORDINGS } from './pash/recordings.js';
@@ -66,7 +66,12 @@ const PLAYER = {
   zeroStar: record(1.36, 0.55, clip('iceBurst', 0.8), clip('blast', 0.7, { rate: 1.1 }), clip('tinkle', 0.6, { rate: 0.7, start: 0.12 })),
   eyeOfTheStorm: record(0.75, 0.4, clip('thunderCrack', 1, { from: 1.1, length: 2 }), clip('gust', 0.7), clip('crackle', 0.5)),
   thunderAnswer: record(0.52, 0.4, clip('thunderCrack', 1, { from: 1.1, rate: 1.15, length: 1.4 }), clip('spark', 0.5)),
-  secondDawn: record(0.57, 0.8, clip('magicSwell', 0.7), clip('flare', 0.4)),
+  dawnNight: record(0.8, 0.9, clip('shimmer', 0.4, { rate: 0.7 })),
+  dawnRise: record(0.75, 0.9, clip('magicSwell', 0.7, { rate: 0.95 }), clip('airRise', 0.4, { rate: 0.75 })),
+  dawnBreak: record(1.7, 0.9, clip('flare', 0.6, { rate: 0.8 }), clip('shimmer', 0.6), clip('dawnBirds', 0.5, { start: 0.15, length: 1.4, attack: 0.1 })),
+  bannerField: record(0.6, 0.8, clip('coldWind', 0.7, { rate: 0.9, attack: 0.15, length: 1.1 })),
+  bannerPlant: record(0.95, 0.7, clip('rockBreak', 0.7, { rate: 0.85 }), clip('woodKnock', 0.8, { rate: 0.7 }), clip('block', 0.4, { rate: 0.7 }), clip('clothSnap', 0.8, { rate: 0.8, start: 0.08 })),
+  bannerFly: record(1.05, 0.8, clip('clothSnap', 1, { rate: 0.7 }), clip('gust', 0.6, { rate: 1.1 }), clip('bladeRing', 0.5, { rate: 0.8 })),
   sneakHit: record(0.3, 0.5, clip('slice'), clip('body', 0.6)),
 };
 
@@ -136,6 +141,11 @@ const CUTSCENES = {
 };
 
 const ITEMS = {
+  totemWake: record(0.5, 0.9, clip('airRise', 0.35, { rate: 0.7, length: 0.5 })),
+  totemRise: record(0.6, 0.8, clip('airRise', 0.7, { rate: 1.5 }), clip('magicRise', 0.5, { rate: 1.7 })),
+  totemCrack: record(0.75, 0.6, clip('woodCrack', 0.8, { rate: 0.9 }), clip('rockBreak', 0.55, { rate: 1.25, start: 0.12, length: 0.3 }), clip('woodCrack', 1, { rate: 0.75, start: 0.24 })),
+  totemBurst: record(1.15, 0.6, clip('rockBreak', 0.9, { rate: 0.8 }), clip('shatter', 0.9, { rate: 0.85 }), clip('blast', 0.6, { rate: 0.9 }), clip('tinkle', 0.6, { rate: 0.8, start: 0.12 })),
+  totemReturn: record(0.75, 0.9, clip('magicSwell', 0.55, { rate: 1.5 }), clip('shimmer', 0.6, { rate: 1.1, start: 0.3 })),
   baitLand: record(0.35, 0.7, clip('wetFall', 0.8, { rate: 1.3 })),
   baitTaken: record(0.6, 0.7, clip('waterGulp', 1, { rate: 0.85 }), clip('bigBubbles', 0.6, { rate: 0.9, start: 0.12 })),
   keyTurn: record(0.35, 0.9, clip('glint', 0.4, { rate: 0.8 }), clip('chain', 0.5, { rate: 1.3, start: 0.44, length: 0.3 })),
@@ -144,6 +154,7 @@ const ITEMS = {
 
 const LOOPS = {
   ...KIYO_LOOP_RECORDINGS,
+  ...DAGGER_LOOP_RECORDINGS,
   sunBeamBurn: record(1, 0.6, clip('fireLoop', 0.7, { rate: 0.8 }), clip('fireLoop', 0.5, { rate: 1.13 })),
   sandDig: record(1, 0.5, clip('sandLoop', 0.7, { rate: 0.9 }), clip('sandLoop', 0.5, { rate: 1.37 })),
   frostPresence: record(1, 0.8, clip('coldWind', 0.6)),

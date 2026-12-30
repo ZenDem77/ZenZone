@@ -53,6 +53,10 @@ import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { UltimateCinematic } from '../cinematics/ultimates/UltimateCinematic.js';
 import { Companion } from '../entities/Companion.js';
 import { MemoryScene } from '../cinematics/MemoryScene.js';
+import { BannerScene } from '../cinematics/BannerScene.js';
+import { DawnScene } from '../cinematics/DawnScene.js';
+import { GrinScene } from '../cinematics/GrinScene.js';
+import { TotemScene } from '../cinematics/TotemScene.js';
 import { MEMORY, MEMORY_DELAY } from '../data/storyScenes.js';
 import { COMPANION_TEXT } from '../data/companionText.js';
 import { BOND } from '../data/companion.js';
@@ -73,6 +77,7 @@ import { ScreenFit } from '../systems/ScreenFit.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
 import { ClearSpot } from '../ui/ClearSpot.js';
 import { PlayView } from '../systems/PlayView.js';
+const RESCUE_SCENES = { totem: TotemScene, notDoneYet: GrinScene, secondDawn: DawnScene, lastOneStanding: BannerScene };
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -132,6 +137,7 @@ export class CombatState extends State {
     this.companion = new Companion();
     this.showsCompanion = true;
     this.storyScene = null;
+    this.rescue = null;
     this.queuedItem = null;
     this.queuedMemory = null;
     this.bondNews = null;
@@ -143,7 +149,7 @@ export class CombatState extends State {
   }
 
   get keepsInput() {
-    return this.ultimateScene?.keepsInput ?? false;
+    return this.ultimateScene?.keepsInput ?? this.storyScene?.keepsInput ?? false;
   }
 
   get cinematic() {
@@ -193,8 +199,15 @@ export class CombatState extends State {
     this.companion.puppet = null;
     this.camera.rest();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
-    this.game.input.suppressHeld();
+    if (!scene.keepsHands) this.game.input.suppressHeld();
     scene.finish();
+  }
+
+  playRescue() {
+    if (!this.rescue || this.cinematic || this.dying) return;
+    const { id, guard } = this.rescue;
+    this.rescue = null;
+    this.playScene(new RESCUE_SCENES[id](this, guard));
   }
 
   playMemories(dt) {
@@ -379,6 +392,7 @@ export class CombatState extends State {
     this.ultimateScene?.leave?.();
     this.ultimateScene = null;
     this.storyScene = null;
+    this.rescue = null;
     this.queuedItem = null;
     this.queuedMemory = null;
     this.memoryWait = MEMORY_DELAY;
@@ -447,7 +461,7 @@ export class CombatState extends State {
 
   get touchMode() {
     if (this.paused || this.dying || !this.player) return 'menu';
-    return this.cinematic && !this.ultimateScene ? 'scene' : 'play';
+    return this.cinematic && !this.ultimateScene && !this.storyScene?.keepsHands ? 'scene' : 'play';
   }
 
   get litKeys() {
@@ -957,6 +971,7 @@ export class CombatState extends State {
   }
 
   updateRealtime(realDt) {
+    this.playRescue();
     if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
     this.updateAutosave(realDt);
     const { pace = 1, bodyPace = 1 } = this.ultimateScene ?? {};
@@ -967,6 +982,7 @@ export class CombatState extends State {
     this.deathEffects.update(realDt * pace);
     this.damageNumbers.update(realDt);
     if (!this.framed) this.playView.update(realDt, this);
+    this.camera.wide = this.framed ? 1 : this.player?.viewScale ?? 1;
     this.camera.updateFeel(realDt);
     this.skillCast?.update(realDt);
     if (this.skillCast?.finished) this.skillCast = null;
@@ -1153,7 +1169,7 @@ export class CombatState extends State {
     const { player } = this;
     if (!player.alive || player.captor || player.isDashing(clock) || player.isHeavyDashing()) return;
     for (const enemy of this.enemies) {
-      if (enemy.intangible) continue;
+      if (enemy.intangible || player.passesThrough(enemy)) continue;
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const distance = Math.hypot(dx, dy);

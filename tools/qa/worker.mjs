@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { DaggerWatch } from './DaggerWatch.mjs';
 import { PLANS } from './plans.mjs';
 
 const [plan, from, step, budget, only] = process.argv.slice(2);
@@ -26,6 +27,8 @@ for (let seed = Number(from); performance.now() < until; seed += Number(step)) {
     const { dodges, ...rest } = counters;
     Object.entries({ ...rest, dodges: dodges.normal + dodges.red + dodges.gold }).forEach(([name, amount]) => note(name, amount));
   }
+  note('lightning calls', DaggerWatch.calls);
+  DaggerWatch.calls = 0;
   note('playedMinutes', (setup?.played ?? 0) / 3600);
   note(`end in ${setup?.game.currentStateName}`, 1);
   if (problem) results.failures.push({ plan, seed, tick: setup?.tick, about: setup?.about, state: setup?.game.currentStateName, problem, log: setup?.bot?.log, save: only ? setup?.save : undefined });

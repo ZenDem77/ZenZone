@@ -22,7 +22,7 @@ export class FootstepSystem {
     this.last = { x: player.x, y: player.y };
     if (moved === 0 || moved > this.settings.maxStep) return;
     this.passPinwheel(world, player);
-    if (player.isDashing(clock) || player.forcedMove) return;
+    if (player.isDashing(clock) || player.forcedMove || player.floats) return;
     this.walked += moved;
     if (this.walked < this.settings.stride) return;
     this.walked -= this.settings.stride;

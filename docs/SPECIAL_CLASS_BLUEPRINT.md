@@ -164,7 +164,7 @@ Fill this in for the new class and show it to the user with the spec. At least s
 | Motion rule | Stillness, one cut, stillness | Loose, loose, vicious | Smoke, then a spark | |
 | Theme and colors | Moon, ink, silver, pale violet | Blood, bandages, ash gray, bone | Living shadow, deep blue, a few white bolts | |
 | Material of its sound | Thin steel and silence | Rusty iron, wet cloth and a voice | Heavy iron chain and close, dry thunder | |
-| More passives | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | A decoy, a chain that takes the next enemy, speed with a full bar | |
+| More passives | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | A decoy, a chain that takes the next enemy, a lightning run outside fights, white attacks that miss | |
 | Ultimate's story | Takes the moon, gives it back | Hurts himself until the world is his eye | Chains everyone to the spot, then every shadow strikes at once | |
 
 **The last test:** a player who has mastered the Ronin, the Reaper and the Assassin should have to learn this class from the beginning.

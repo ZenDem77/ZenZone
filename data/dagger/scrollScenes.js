@@ -9,6 +9,7 @@ const AWAY = [[{ before: 0.12 }, 'dash', -1, 0], [0.16, 'walk', 0, 0]];
 const FOLLOW = [TAP(0.55), TAP(0.46)];
 const PACE = 0.3;
 const ROW = (keys, first = PACE) => [...keys].map((key, index) => (key === 'L' ? TAP : E)(index === 0 ? first : PACE));
+const LAP = (wait) => [[wait, 'walk', 1, 0], [0.42, 'walk', 0, -1], [0.1, 'walk', -1, 0], [0.42, 'walk', 0, 1]];
 const LATE = ({ player, clock }) => player.pathSkill.isLate(clock);
 const CALM = ({ enemies: [foe] }) => foe.state === 'idle';
 
@@ -38,7 +39,10 @@ export const DAGGER_SCENES = {
   snap: { ...NEAR, at: [-140, 14], script: [E(0.5), TAP(0.9), TAP(), E(0.7), END(1.5)] },
   snapLate: { ...NEAR, at: [-140, 14], script: [E(0.5), TAP(0.9), TAP(), TAP(), TAP(), [LATE, 'pause'], E(0.45), END(1.6)] },
   carry: { ...NEAR, zoom: 0.76, at: [-150, 26], foes: [[0, 26], [140, -40]], script: [E(0.5), TAP(0.9), TAP(), [0.5, 'fell', 0], END(2)] },
-  wire: { zoom: 0.8, at: [-210, 14], foes: [], current: 1, script: [[0.4, 'walk', 1, 0], [0.9, 'dash', 1, 0], [0.3, 'walk', -1, 0], [0.7, 'dash', -1, 0], [0.3, 'walk', 0, 0], END(1.1)] },
+  wire: { zoom: 0.62, at: [-330, 40], foes: [], script: [[0.6, 'sprint', 1, 0], [0.16, 'walk', 0, 0], ...LAP(0.75), ...LAP(0.1), [0.22, 'halt'], END(1.6)] },
+  wirePast: { zoom: 0.62, at: [-400, 0], foes: [[60, -46], [150, 48], [250, -40]], script: [[0.6, 'sprint', 1, 0], [0.16, 'walk', 0, 0], [0.75, 'walk', 1, 0], [0.4, 'walk', 0, 0], [0.8, 'walk', 1, 0], [0.24, 'halt'], END(1.1)] },
+  never: { ...DUEL, zoom: 0.9, script: [[0.4, 'attack', 0, 'normal'], TAP(0.1), TAP(), TAP(), TAP(), END(1.4)] },
+  neverRed: { ...DUEL, zoom: 0.86, script: [TAP(0.5), TAP(), [0.1, 'attack', 0, 'red'], TAP(0.3), ...AWAY, END(1.5)] },
   nowhere: { ...PLACE, zoom: 0.52, script: [Q(0.7), END(2.6)] },
   domainCuts: { ...PLACE, open: true, script: [...ROW('LLELLEEL', 0.6), END(1.4)] },
   domainRow: { ...PLACE, zoom: 0.74, foes: [[70, 34]], open: true, script: [...ROW('LELE', 0.6), END(1.6)] },

@@ -100,7 +100,7 @@ export class SkillCluster {
     const gray = row !== null;
     return {
       attack: { stunned, mark: row?.attack, charge, ring: this.heavyRing(player, clock) },
-      dash: { stunned, gray, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },
+      dash: { stunned, gray, charge: player.dashFill?.(clock) ?? null, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },
       defend: { stunned, gray, stance: CONFIG.defend.stanceLockEnabled && player.inStance(clock) },
       skill: row ? { stunned, mark: row.skill } : { stunned, cooldown: this.skillCooldown(player.pathSkill, clock), ...this.extraUses(player.pathSkill, clock) },
       ultimate: player.ultimate?.lastState?.(clock) ?? { stunned, locked: player.ultimate ? !player.ultimate.isReady(clock) : false, charge: this.ultimateCharge(player), cooldown: this.skillCooldown(player.ultimate, clock) },

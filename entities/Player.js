@@ -70,6 +70,7 @@ export class Player {
     this.lastDashScale = 1;
     this.invincibleUntil = -Infinity;
     this.guardUntil = -Infinity;
+    this.immuneUntil = -Infinity;
     this.captor = null;
     this.poison = new Poison();
     this.forcedMove = null;
@@ -241,6 +242,18 @@ export class Player {
     return StatSystem.value(this, key);
   }
 
+  get viewScale() {
+    return 1;
+  }
+
+  passesThrough() {
+    return false;
+  }
+
+  hidesFrom(enemy) {
+    return Boolean(this.unseen?.hides(enemy));
+  }
+
   isDashing(clock) {
     return clock < this.dashEndsAt - CONFIG.loop.timeEpsilon;
   }
@@ -255,6 +268,22 @@ export class Player {
 
   guard(clock, duration) {
     this.guardUntil = Math.max(this.guardUntil, clock + duration);
+  }
+
+  makeImmune(clock, duration) {
+    this.immuneUntil = Math.max(this.immuneUntil, clock + duration);
+  }
+
+  isImmune(clock) {
+    return clock < this.immuneUntil - CONFIG.loop.timeEpsilon;
+  }
+
+  refuseHarm(clock, world) {
+    if (!this.isImmune(clock)) return false;
+    const { text, color, sound } = CONFIG.guide.immunity;
+    this.showFeedback(text, color, clock);
+    world?.sound(sound);
+    return true;
   }
 
   isDefending() {
@@ -391,10 +420,6 @@ export class Player {
     return 0;
   }
 
-  get dashStretch() {
-    return 1;
-  }
-
   get extraReach() {
     return 0;
   }
@@ -522,7 +547,7 @@ export class Player {
   pressDash({ time }, moveDirection, clock, aimPoint, world) {
     if (this.canDash(clock)) {
       this.startDash(time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
-      this.dashSpeedScale = world.water.dashMultiplier(this) * this.dashStretch;
+      this.dashSpeedScale = world.water.dashMultiplier(this);
       if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
       this.skillAim?.reset();
       world.sound('dash');

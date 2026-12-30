@@ -26,7 +26,7 @@ import { Footwork } from './dagger/Footwork.js';
 
 const EPSILON = CONFIG.loop.timeEpsilon;
 const TAU = Math.PI * 2;
-const EXTRAS = ['longChain', 'liveWire'];
+const EXTRAS = ['longChain', 'liveWire', 'neverThere'];
 
 export class DaggerPlayer extends Player {
   constructor(classDef, x, y) {
@@ -59,6 +59,7 @@ export class DaggerPlayer extends Player {
     this.dashedFrom = null;
     this.longChain = null;
     this.liveWire = null;
+    this.neverThere = null;
     this.scroll = null;
   }
 
@@ -136,8 +137,24 @@ export class DaggerPlayer extends Player {
     return Boolean(enemy) && this.pathSkill?.target === enemy;
   }
 
-  get dashStretch() {
-    return this.liveWire?.stretch ?? 1;
+  get viewScale() {
+    return this.liveWire?.viewScale ?? 1;
+  }
+
+  passesThrough(enemy) {
+    return Boolean(this.liveWire?.gone) && !enemy.swims;
+  }
+
+  hidesFrom(enemy) {
+    return Boolean(this.liveWire?.hides(enemy)) || super.hidesFrom(enemy);
+  }
+
+  get floats() {
+    return Boolean(this.liveWire?.active);
+  }
+
+  driftsPast(attackType, direction, clock, world, attacker) {
+    return this.neverThere?.misses(attackType, attacker, clock, world) ?? false;
   }
 
   leftBehind(clock) {
@@ -157,6 +174,7 @@ export class DaggerPlayer extends Player {
     const { lateDash } = this;
     this.lateDash = null;
     if (lateDash !== null && clock - lateDash <= this.attackConfig.buffer + EPSILON) this.pressDash({ time: clock }, this.readMoveDirection(input), clock, aimPoint, world);
+    this.liveWire?.listen(clock, input, world);
     super.updateActions(dt, clock, input, aimPoint, world);
   }
 
@@ -187,8 +205,12 @@ export class DaggerPlayer extends Player {
     if (input.wasPressed(CONFIG.classUpgrades.key)) this.pathSkill?.remember(clock);
   }
 
+  dashFill(clock) {
+    return this.liveWire?.fill(clock) ?? null;
+  }
+
   moveSpeed(clock) {
-    return super.moveSpeed(clock) * (this.liveWire?.pace ?? 1) * (this.heavy.charging ? this.heavy.settings.moveShare / CONFIG.heavyAttack.heavyChargeMoveMultiplier : 1);
+    return super.moveSpeed(clock) * (this.heavy.charging ? this.heavy.settings.moveShare / CONFIG.heavyAttack.heavyChargeMoveMultiplier : 1) + (this.inStance(clock) ? 0 : this.liveWire?.bonus ?? 0);
   }
 
   pressDefend(press, world) {
@@ -228,6 +250,7 @@ export class DaggerPlayer extends Player {
     this.ultimate?.reset();
     this.pathSkill?.reset();
     this.passive?.reset();
+    this.liveWire?.reset();
     this.shadows.clear();
   }
 
@@ -278,6 +301,7 @@ export class DaggerPlayer extends Player {
   }
 
   followUp({ id, target, multiplier, travel, hit, perfect, sound }, clock, world) {
+    if (id !== 'throw') this.neverThere?.seen(clock);
     this.body.play(id, clock, Math.atan2(target.y - this.y, target.x - this.x));
     world.sound(sound);
     if (id === 'reel') this.thrown.keep(clock + hit);
@@ -312,6 +336,7 @@ export class DaggerPlayer extends Player {
     const { target } = this.lock;
     this.body.play(cut.id, clock, this.aimAngle);
     world.sound(cut.sound);
+    if (target && cut.id !== 'rush') this.neverThere?.seen(clock);
     const spot = this.captor ? null : this.stepFor(cut, target, world);
     this.shadows.record(cut.id, cut.hits[0], this, target);
     if (cut.id === 'behind') {
@@ -453,7 +478,7 @@ export class DaggerPlayer extends Player {
   startDash(time, direction, timeScale) {
     this.dashedFrom = { x: this.x, y: this.y };
     super.startDash(time, direction, timeScale);
-    if (this.liveWire?.active) this.scroll?.onWireDash();
+    this.liveWire?.press(time);
     this.strikes = [];
     this.string.hold(time + CONFIG.dash.duration);
     if (!this.heavy.charging) this.body.dash(time, Math.atan2(direction.y, direction.x));
@@ -470,6 +495,7 @@ export class DaggerPlayer extends Player {
   }
 
   updateWeapon(clock, world) {
+    this.liveWire?.tick(clock, world);
     this.shadows.update(clock, world);
     if (this.isStaggered(clock)) {
       this.dropAttack();
@@ -511,7 +537,7 @@ export class DaggerPlayer extends Player {
     this.gauge.update(realDt, this, clock);
     this.body.live(realDt, clock, world.map?.wind);
     this.pathSkill?.live(realDt, clock, world);
-    this.liveWire?.live(world);
+    this.liveWire?.live(realDt, clock, world);
   }
 
   updateChargeSound(clock, world) {
@@ -525,6 +551,8 @@ export class DaggerPlayer extends Player {
   }
 
   heldSound(clock) {
+    const wire = this.liveWire?.heldSound();
+    if (wire) return wire;
     if (!this.heavy.charging) return this.pathSkill?.heldSound(clock) ?? null;
     const { name, levels } = this.heavy.settings.hum;
     return { name, level: levels[Math.max(0, this.heavy.phase(clock))] };
@@ -543,7 +571,12 @@ export class DaggerPlayer extends Player {
   renderFigure(ctx, clock, stunned) {
     if (this.isGone(clock)) return;
     this.applyStunTransform(ctx, clock, stunned);
-    this.body.render(ctx, clock, { flash: clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : null, unarmed: this.unarmed });
+    this.liveWire?.renderUnder(ctx, clock);
+    ctx.save();
+    ctx.globalAlpha *= this.liveWire?.bodyShare(clock) ?? 1;
+    this.body.render(ctx, clock, { flash: clock < this.hitFlashUntil ? CONFIG.theme.hitFlash : this.liveWire?.aura.ink ?? null, unarmed: this.unarmed });
+    ctx.restore();
+    this.liveWire?.renderOver(ctx, clock);
     if (!stunned) return;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, TAU);

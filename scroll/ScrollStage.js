@@ -170,6 +170,17 @@ export class ScrollStage {
     this.input.press('Mouse2', this.clock);
   }
 
+  sprint(x, y) {
+    this.input.steer(x, y);
+    this.input.press('Mouse2', this.clock);
+    this.input.held.add('Mouse2');
+  }
+
+  halt() {
+    this.input.steer(0, 0);
+    this.input.held.delete('Mouse2');
+  }
+
   space() {
     this.note(this.book.colors.note ?? this.book.colors.mark);
     this.input.press('Space', this.clock);

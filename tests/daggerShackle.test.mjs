@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../data/config.js';
-import { DAGGER_LIVE_WIRE, DAGGER_SHACKLE } from '../data/dagger/effects.js';
+import { DAGGER_SHACKLE } from '../data/dagger/effects.js';
 import { DAGGER_LOOPS, DAGGER_SOUNDS } from '../data/dagger/sounds.js';
 import { BoltFlash } from '../effects/dagger/BoltFlash.js';
-import { FootSparks } from '../effects/dagger/FootSparks.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 import { SnapshotSystem } from '../systems/SnapshotSystem.js';
 import { run } from './helpers/headless.mjs';
@@ -330,31 +329,6 @@ test('if the enemy dives, leaves or is removed, the chain is gone and Snap does 
   }
 });
 
-test('Live Wire is there only with a full bar', () => {
-  const setup = stormbound();
-  const { player, game } = setup;
-  const calm = player.moveSpeed(game.clock);
-  const reach = (full) => {
-    const other = stormbound({ current: full ? 1 : 0.99 });
-    const from = { x: other.player.x, y: other.player.y };
-    dash(other);
-    const { dashCharges, dashCooldownEndsAt } = other.player;
-    wait(other, 0.3);
-    return { far: Math.hypot(other.player.x - from.x, other.player.y - from.y), dashCharges, cooldown: dashCooldownEndsAt - other.game.clock };
-  };
-  player.current.set(1);
-  assert.ok(near(player.moveSpeed(game.clock) / calm, 1.15), `${player.moveSpeed(game.clock) / calm}`);
-  player.current.set(0.99);
-  assert.equal(player.moveSpeed(game.clock), calm);
-  const [with_, without] = [reach(true), reach(false)];
-  assert.ok(near(with_.far / without.far, 1.25, 0.01), `${with_.far / without.far}`);
-  assert.equal(with_.dashCharges, without.dashCharges);
-  assert.ok(near(with_.cooldown, without.cooldown));
-  assert.ok(arena(STEPS.shadowbound).player.liveWire, 'from level 20');
-  assert.equal(arena([]).player.liveWire, null, 'not before level 20');
-  assert.equal(arena(STEPS.shadowbound).player.longChain, null);
-});
-
 test('each minor changes exactly its number', () => {
   const read = (minors) => {
     const { player } = stormbound({ minors });
@@ -612,28 +586,6 @@ test('with Long Chain the free end waits on the ground and flies to the next ene
   assert.ok(setup.player.isShackled(next));
   assert.equal(bolts.length, 1);
   assert.equal(played.filter(({ name }) => name === 'shackleLock').length, 1);
-});
-
-test('Live Wire shows only small sparks at the feet', () => {
-  const setup = arena(STEPS.stormbound, { current: 1 });
-  const { player, game } = setup;
-  const sparks = collect(setup, FootSparks);
-  const bolts = collect(setup, BoltFlash);
-  wait(setup, 2);
-  assert.equal(sparks.length, 0, 'none while standing still');
-  game.input.keysDown.add('KeyD');
-  wait(setup, 1);
-  const walked = sparks.length;
-  assert.ok(walked >= 2 && walked <= 8, `${walked}`);
-  for (const spark of sparks) {
-    assert.ok(Math.hypot(spark.x - player.x, spark.y - player.y) < 300);
-    assert.ok(spark.lines.every(({ long }) => long <= DAGGER_LIVE_WIRE.long[1]));
-  }
-  assert.ok(DAGGER_LIVE_WIRE.long[1] <= 9, 'small');
-  player.current.set(0.5);
-  wait(setup, 1);
-  assert.ok(sparks.length <= walked + 1, 'none without a full bar');
-  assert.equal(bolts.length, 0);
 });
 
 test('E during the own heavy slips through a red attack at once', () => {

@@ -97,15 +97,21 @@ export class BlessingSystem {
   survive(amount, clock, world) {
     const { player, progress } = this;
     if (amount < player.hp || this.count('secondDawn') === 0 || progress.dawnUsed) return amount;
-    const { amount: share, guard, color, ring } = BLESSINGS.secondDawn;
+    const { amount: share, guard } = BLESSINGS.secondDawn;
     progress.dawnUsed = true;
     delete progress.held.secondDawn;
     player.hp = player.maxHp * share;
     player.guard(clock, guard);
-    player.showFeedback(BlessingSystem.source('secondDawn'), color, clock);
-    world?.sound('secondDawn');
-    world?.effects.ring(player.x, player.y, color, ring);
+    if (world) world.rescue = { id: 'secondDawn', guard: this };
     return 0;
+  }
+
+  release(world) {
+    const { player } = this;
+    const { guard, color, ring } = BLESSINGS.secondDawn;
+    player.guard(world.game.clock, guard);
+    player.showFeedback(BlessingSystem.source('secondDawn'), color, world.game.clock);
+    world.effects.ring(player.x, player.y, color, ring);
   }
 
   static values(id, count = 1) {
