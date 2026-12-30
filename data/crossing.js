@@ -75,6 +75,7 @@ export const VISTAS = {
 
 export const ARRIVAL_TEXT = {
   crystal: { standard: 'You gained a Hexa Crystal. Spend it on your Class page.', simple: 'You got a Hexa Crystal! Use it on your Class page.' },
+  materials: { standard: 'Your old materials are worth only {oldWorth%} here.', simple: 'Your old materials are worth very little here.' },
   2: { standard: 'Each fall now costs {challengerLoss} level, but never takes you below your last checkpoint.', simple: 'If you fall now, you lose {challengerLoss} level.' },
   3: { standard: 'Each fall costs {apexLoss} level here, and Legends start at level {apexLegendLevel}. Leave them for later.', simple: 'Legends are very strong here. Leave them for later.' },
 };

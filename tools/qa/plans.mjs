@@ -123,7 +123,7 @@ const kiyoProblem = ({ lair, enemies, player }) => {
   return null;
 };
 
-const wealth = ({ level, levelProgress, inventory }) => Array.from({ length: level - 1 }, (_, index) => LevelPlanner.levelCost(index + 1)).reduce((sum, cost) => sum + cost, levelProgress + LevelPlanner.totalExp(inventory));
+const wealth = ({ level, levelProgress, inventory, difficulty }) => Array.from({ length: level - 1 }, (_, index) => LevelPlanner.levelCost(index + 1)).reduce((sum, cost) => sum + cost, levelProgress + LevelPlanner.totalExp(inventory, difficulty));
 
 const lostAtCap = ({ difficulty }) => Math.min(...Object.values(ITEMS).filter((item) => item.exp > 0 && item.difficulty === difficulty).map(({ exp }) => exp));
 

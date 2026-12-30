@@ -566,6 +566,7 @@ Diminishing returns keep high-defense builds from becoming immune and work clean
 
 - Defeating enemies drops exp materials. Materials stay in the inventory until they are spent on levels in one step on the Level page of the character screen.
 - Materials: each difficulty has its own three materials, Shard (common), Crystal (rare) and Core (epic), worth 10 / 50 / 250 exp on Casual, 50 / 250 / 1,250 on Challenger and 250 / 1,250 / 6,250 on Apex (data/items.js). A stack holds up to 9,999.
+- **Old materials (MATERIAL_WORTH in data/items.js, systems/MaterialWorth.js):** Casual and Challenger materials are worth 2% on Apex (at least 1 exp: 1 / 1 / 5 and 1 / 5 / 25), so farming at the level 50 cap before Zen gives no head start: 10 Legends buy no level, 50 buy about four. Casual materials keep their full worth on Challenger. Before the trip to Apex, materials that still fit under the level 50 cap are spent on levels, so nobody loses what they had not used yet. The Level page at the Challenger cap, the arrival message, the inventory and the glossary tell the player. Without the extra exp, 50 to 80 takes roughly 10 to 12 dungeons, or fewer with quests (about one level each).
 - **Drops: a kill is worth the tier exp × (1 + 0.1 × (enemy level − 1)) × the difficulty's exp multiplier (Casual ×4, Challenger ×8, Apex ×1.5; expMultiplier in difficulty.levels), with common 10, elite 35 and legend 150, so an elite is worth 3.5 commons and a legend about 4 elites. On Challenger, enemies in the soft start (§9.1) give less: half at enemy level 20, rising evenly to the full amount at level 45. Enemies on the Apex map give only a fifth (overworld.expShare), so dungeons and quests are the main source of exp there. The value splits into the difficulty's materials, largest first; any leftover drops one more smallest material with a chance of leftover / its value, so the average matches the exp exactly. Drops pop out of the body over 0.4s, merge with matching drops within 40 px after 2s, are pulled to the player within 250 px (magnetRadius), and vanish after 60s, blinking for the last 5s. At most 100 drops exist at once; the oldest merges into its nearest match. Legends drop at their explosion, and enemies killed by an explosion drop too.**
 - Inventory: picked-up materials go to the inventory, shown as a satchel grid on the Inventory page of the Journal. Materials are not converted there; they are only spent from the Level page of the character screen. Choosing an item shows what it is and does; for a usable one the big button says Use, or the reason when it cannot be used (§10.5).
 
@@ -2824,6 +2825,7 @@ systems/
   ArenaRoster.js
   ArenaStars.js
   ArenaVisit.js
+  MaterialWorth.js
   MoonglassSystem.js
 tutorial/
   BossPreview.js

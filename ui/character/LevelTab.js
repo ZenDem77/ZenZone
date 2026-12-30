@@ -4,6 +4,7 @@ import { getItem, RARITIES } from '../../data/items.js';
 import { CheckpointSystem } from '../../systems/CheckpointSystem.js';
 import { LevelPlanner } from '../../systems/LevelPlanner.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
+import { MaterialWorth } from '../../systems/MaterialWorth.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
@@ -64,14 +65,15 @@ export class LevelTab extends PanelTab {
     this.selection = selection;
     this.target = Math.max(player.level + 1, this.preview(player).level);
     const need = LevelPlanner.expToReach(player.level, player.levelProgress, this.target);
-    if (LevelPlanner.expOf(this.selection) < need) this.setTarget(player, this.target);
+    if (LevelPlanner.expOf(this.selection, player.difficulty) < need) this.setTarget(player, this.target);
     return true;
   }
 
   chipEntries(player) {
+    const worth = ({ item }) => MaterialWorth.of(item, player.difficulty);
     return player.inventory.entries()
       .filter(({ item }) => item.type === 'material')
-      .sort((a, b) => b.item.exp - a.item.exp || b.item.difficulty - a.item.difficulty);
+      .sort((a, b) => worth(b) - worth(a) || b.item.difficulty - a.item.difficulty);
   }
 
   layout(rect, player) {
@@ -258,9 +260,9 @@ export class LevelTab extends PanelTab {
     const text = this.words;
     const { levels } = CHARACTER_TEXT;
     const say = (entry, values, color = text.muted) => ({ text: this.pick(entry, state, values), color });
-    if (LevelSystem.isMaxLevel(player)) return say(levels.max);
+    if (LevelSystem.isMaxLevel(player)) return say(MaterialWorth.fades(player.difficulty) ? levels.maxFading : levels.max);
     if (!LevelSystem.canAffordLevel(player)) {
-      const need = LevelPlanner.expToReach(player.level, player.levelProgress, player.level + 1) - LevelPlanner.totalExp(player.inventory);
+      const need = LevelPlanner.expToReach(player.level, player.levelProgress, player.level + 1) - LevelPlanner.totalExp(player.inventory, player.difficulty);
       return say(levels.need, { need: WholeNumber.text(need) }, text.warning);
     }
     const { refund, level, progress, ...plan } = this.preview(player);
@@ -367,7 +369,7 @@ export class LevelTab extends PanelTab {
     const y = Math.min(mouse.y + offset, rect.y + rect.height - height);
     const rows = [
       [`${item.name} · ${this.difficultyName(item.difficulty)}`, { size: text.body, bold: true, color: ink }],
-      [`${WholeNumber.text(item.exp)} exp each · ${player.inventory.count(item.id)} held`, { size: text.small }],
+      [`${WholeNumber.text(MaterialWorth.of(item, player.difficulty))} exp each · ${player.inventory.count(item.id)} held`, { size: text.small }],
       [this.pick(CHARACTER_TEXT.levels.material, state), { size: text.small, color: text.muted }],
     ];
     this.tooltipBox(ctx, x, y, width, height, ink);

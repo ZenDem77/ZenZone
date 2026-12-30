@@ -10,7 +10,7 @@ import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 import { ZEN_SKILLS } from '../data/zenSkills.js';
 import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
-import { TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
+import { MATERIAL_WORTH, TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
 import { BAIT, GATE_KEY, ITEM_DROPS } from '../data/usableItems.js';
 import { WholeNumber } from '../systems/WholeNumber.js';
@@ -180,6 +180,7 @@ export class TutorialText {
       sneakPct: percent(CONFIG.damage.sneakMultiplier - 1),
       characterKey: CONFIG.characterScreen.key.replace('Key', ''),
       journalKey: CONFIG.journal.key.replace('Key', ''),
+      oldWorth: MATERIAL_WORTH[3][2],
       casualMaterials: TutorialText.materialValues(1),
       challengerMaterials: TutorialText.materialValues(2),
       apexMaterials: TutorialText.materialValues(3),

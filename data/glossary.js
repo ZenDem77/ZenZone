@@ -209,7 +209,7 @@ export const GLOSSARY_TERMS = [
     id: 'exp material',
     term: { standard: 'Exp material', simple: 'Material' },
     definition: {
-      standard: 'Shard, Crystal and Core, worth {casualMaterials} exp in {casualName}, {challengerMaterials} in {challengerName} and {apexMaterials} in {apexName}. Walk within {magnetRadius} px to pull a drop in. Drops vanish after {dropLifetime}s.',
+      standard: 'Shard, Crystal and Core, worth {casualMaterials} exp in {casualName}, {challengerMaterials} in {challengerName} and {apexMaterials} in {apexName}. Materials from {casualName} and {challengerName} keep only {oldWorth%} of their worth in {apexName}. Walk within {magnetRadius} px to pull a drop in. Drops vanish after {dropLifetime}s.',
       simple: 'Shiny drops from enemies. Walk close to grab them.',
     },
   },

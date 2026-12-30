@@ -1,6 +1,9 @@
 import { ARRIVAL_TEXT, WORLD_TEXT } from '../data/crossing.js';
 import { WorldCrossing } from '../cinematics/crossing/WorldCrossing.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
+import { LevelPlanner } from '../systems/LevelPlanner.js';
+import { LevelSystem } from '../systems/LevelSystem.js';
+import { MaterialWorth } from '../systems/MaterialWorth.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { State } from './State.js';
@@ -9,6 +12,9 @@ export class CrossingState extends State {
   enter({ player, crystalGained = false }) {
     const { run, tutorialProgress } = this.game;
     const from = run.difficulty;
+    this.fades = MaterialWorth.fades(from);
+    if (this.fades) LevelSystem.levelUpFully(player);
+    this.fades &&= LevelPlanner.stacksOf(player.inventory, from).some(({ item }) => item.difficulty <= from);
     run.advanceDifficulty();
     this.player = player;
     this.crystalGained = crystalGained;
@@ -42,7 +48,7 @@ export class CrossingState extends State {
     this.trip.update(realDt);
     if (!this.trip.finished) return;
     const { run } = this.game;
-    this.game.changeState('Map', { resume: true, rescale: true, player: this.player, arrival: [this.crystalGained && ARRIVAL_TEXT.crystal, ARRIVAL_TEXT[run.difficulty]].filter(Boolean) });
+    this.game.changeState('Map', { resume: true, rescale: true, player: this.player, arrival: [this.crystalGained && ARRIVAL_TEXT.crystal, ARRIVAL_TEXT[run.difficulty], this.fades && ARRIVAL_TEXT.materials].filter(Boolean) });
   }
 
   render(ctx) {

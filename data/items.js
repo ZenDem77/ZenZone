@@ -19,6 +19,8 @@ const MATERIAL_EXP = {
   3: { shard: 250, crystal: 1250, core: 6250 },
 };
 
+export const MATERIAL_WORTH = { 3: { 1: 0.02, 2: 0.02 } };
+
 const MATERIAL_STACK_LIMIT = 9999;
 
 export const CLASS_CRYSTAL = {

@@ -11,6 +11,7 @@ export const CHARACTER_TEXT = {
   levels: {
     empty: { standard: 'No materials yet. Defeat enemies and walk over their drops.', simple: 'No materials yet. Beat enemies to get some.' },
     max: { standard: 'You are at the level cap.', simple: 'This is the highest level here.' },
+    maxFading: { standard: 'In {apexName}, extra materials are worth only {oldWorth%}.', simple: 'Extra materials are worth little in {apexName}.' },
     need: { standard: '{need} more exp in materials for the next level.', simple: 'You need {need} more exp.' },
     refund: { standard: 'Spends {spent} exp, returns {refund}', simple: 'Uses {spent} exp, gives back {refund}' },
     spends: { standard: 'Spends {spent} exp', simple: 'Uses {spent} exp' },
