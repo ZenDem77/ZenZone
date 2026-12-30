@@ -213,10 +213,10 @@ export class ArenaState extends CombatState {
   }
 
   wantedLook() {
-    const { foe, player } = this;
+    const { foe, player: { viewPoint } } = this;
     if (!foe?.alive) return { x: 0, y: 0 };
     const { share, reachX, reachY } = BOSS_CAMERA;
-    const toward = (axis, reach) => Math.max(-reach, Math.min(reach, (foe[axis] - player[axis]) * share));
+    const toward = (axis, reach) => Math.max(-reach, Math.min(reach, (foe[axis] - viewPoint[axis]) * share));
     return { x: toward('x', reachX), y: toward('y', reachY) };
   }
 

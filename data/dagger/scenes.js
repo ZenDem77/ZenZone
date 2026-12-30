@@ -1,4 +1,7 @@
+import { jumps, volley } from './volley.js';
+
 const shake = (magnitude, duration) => ({ magnitude, duration, decay: true });
+const STRIKES = volley(1.16, 2.06);
 
 export const DAGGER_SCENES = {
   keeps: 0.3,
@@ -22,20 +25,28 @@ export const DAGGER_SCENES = {
     shake: shake(9, 0.22),
   },
   last: {
-    loose: [0.06, 0.66],
-    stand: [0.5, 1.16],
-    tight: [1.22, 1.4],
-    crawl: [1.42, 2.26],
-    land: 2.4,
-    shatter: 2.74,
-    back: 2.78,
+    loose: [0.06, 0.5],
+    stand: [0.36, 0.86],
+    tight: [0.92, 1.06],
+    strikes: STRIKES,
+    jumps: jumps(STRIKES, 0.08),
+    glow: 0.24,
+    close: [2.1, 2.3],
+    land: 2.38,
+    again: 2.56,
+    pull: [2.62, 2.84],
+    shatter: 2.86,
+    back: 2.9,
     end: 3.45,
     silence: 0.12,
     waits: 0.25,
     pace: 0.25,
-    cues: [{ at: 0.06, sound: 'lastLinkLoose' }, { at: 0.5, sound: 'lastLinkStand' }, { at: 1.22, sound: 'lastLinkTight' }, { at: 2.4, sound: 'lastLinkHit' }, { at: 2.74, sound: 'lastLinkBreak' }],
-    zoom: { most: 1.5, room: 640, closer: 1.16 },
-    bolt: { above: 640, size: 34, forks: 7, slow: 0.62, band: 3.4 },
+    cues: [{ at: 0.06, sound: 'lastLinkLoose' }, { at: 0.36, sound: 'lastLinkStand' }, { at: 0.92, sound: 'lastLinkTight' }, { at: 2.38, sound: 'lastLinkHit' }, { at: 2.76, sound: 'lastLinkPull' }, { at: 2.86, sound: 'lastLinkBreak' }],
+    zoom: { most: 1.5, room: 640, closer: 1.16, face: 2.3 },
+    shade: { sound: 'lastLinkShade', pitch: [0.86, 1.5], gain: [0.6, 1], size: 2.1, reach: 150, long: 92, shake: shake(3.2, 0.1), least: 0.5 },
+    own: { size: 30, before: 60, past: 170, forks: 6, seed: 23 },
+    yank: { hand: 14, size: 6, spacing: 11, sag: 44 },
+    bolt: { sound: 'lastLinkAgain', above: 640, aside: 46, lean: 300, size: 34, forks: 7, slow: 0.85, band: 3.4 },
     ground: { count: 9, long: [130, 250], size: 3.2 },
     others: { most: 8, size: 2.2 },
     cuts: { long: 118, wide: 1.7, shards: 3 },
@@ -44,7 +55,6 @@ export const DAGGER_SCENES = {
     kick: { peak: 1.1, inTime: 0.05, outTime: 0.3 },
   },
   circle: {
-    count: 12,
     room: 128,
     filler: ['rush', 'left', 'right', 'behind'],
     rise: 0.2,
@@ -58,7 +68,7 @@ export const DAGGER_SCENES = {
     chain: { size: 4.6, spacing: 8.6, sag: 26, fly: 0.14, hand: 24, colors: { color: '#7f9ecf', ink: '#070a14' }, lit: { color: '#f2f9ff', ink: '#2c5596' } },
     spark: { every: 0.055, long: 0.24, size: 1.5, head: 5.5, color: '#eef8ff', glow: '#8fd2ff' },
     tremble: 1.5,
-    strike: { time: 0.07, past: 74, fade: 0.26 },
+    strike: { time: 0.07, past: 74, fade: 0.16 },
   },
   glass: { sectors: 11, rings: [0, 90, 230, 480, 1300], jitter: 0.32, lean: 0.4, split: 0.6, crack: 0.05, late: 0.05, fly: 0.56, speed: [150, 420], fall: 520, spin: 2.1, shrink: 0.25, edge: { color: '#dff1ff', wide: 1.6, opacity: 0.85 }, simple: { sectors: 8, rings: [0, 150, 400, 1300] }, seed: 212 },
 };

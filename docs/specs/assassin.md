@@ -178,9 +178,9 @@ Chains the player to one enemy.
 - **Area:** 420 px around the player. It lasts **6s** on the game clock.
 - **Everyone inside stops moving and attacking,** Zen too, for the full time. Attacks that had begun are cancelled, and a blue attack counts as broken.
 - **They take 20% more damage,** also from Last Link. Zen takes the full 20% as well (proposed; the user only named stuns).
-- **The player cannot move, parry or dash** (agreed). Nothing can hurt them meanwhile, because they could not avoid it (agreed). Enemies outside cannot enter, and their shots vanish at the edge.
-- **Attacks become long, fast cuts** of 300 px that come from every side while the player is only a shadow (agreed). They hit only the target. Pointing at another enemy, or tapping them, changes the target.
-- The heavy attack still works, so a full bar can be spent on Black Bolt here too.
+- **The player cannot walk, parry, dash or charge** (agreed; the heavy attack was taken out by the user on 2026-12-30, so that the bar is kept for Last Link). Nothing can hurt them meanwhile, because they could not avoid it (agreed). Enemies outside cannot enter, and their shots vanish at the edge.
+- **Attacks are lightning dashes** through the target to its other side, one bright bolt each (made flashier, with heavier thunder, at the user's request after the first version), and **E is a chain** that wraps around the target and stays (agreed on 2026-12-30). They hit only the target. Pointing at another enemy, or tapping them, changes the target.
+- **The place keeps what was done:** a line for every dash, a chain for every E, and brighter lines, more shadows and more lit chains with every finished combo (agreed on 2026-12-30).
 - Dead enemies do not end it, but it closes when nobody is left inside.
 - Damage dealt inside does not charge the next ultimate. The cooldown of 30s starts when it closes.
 
@@ -224,7 +224,8 @@ Every click or E is one cut for ×0.6, one every 0.24s. Four cuts make a row, sh
 | With the bonus | ×7.2 | ×9.6 | ×12 | ×14.4 | ×18 |
 
 - Others inside take ×5, whatever the combos.
-- **The whole order at its best:** one Black Bolt, four combos and Last Link fit into one domain and deal about 42 normal hits. Only clicking and then pressing Q deals about 26.
+- After four combos the damage comes in two hits: 70% with the own cut, 30% with the second strike. The total stays the same.
+- **The whole order at its best:** six combos and Last Link fit into one domain and deal about 47 normal hits when the last four are Execution below 30% HP. Only clicking and then pressing Q deals about 26.
 - It ends the domain. Survivors are stunned for 1s.
 - It counts as one ultimate everywhere: titles, blue attacks, boss rules.
 
@@ -232,7 +233,7 @@ Every click or E is one cut for ×0.6, one every 0.24s. Four cuts make a row, sh
 
 | | Nowhere to Run | Last Link |
 | --- | --- | --- |
-| Length in 2D | 1.6s, and 0.8s when used again in the same fight | 3.45s |
+| Length in 2D | 1.6s, and 0.8s when used again in the same fight | 2.8s with no combo to 3.45s with four |
 | Length in 3D | 2.4s, and 0.8s in 2D when used again | At most 5.03s, like the other ultimates |
 | Game clock | Stopped during the scene, runs in the domain | Stopped |
 
@@ -245,12 +246,16 @@ Every click or E is one cut for ×0.6, one every 0.24s. Four cuts make a row, sh
 
 **Last Link**
 1. Silence. The chains around the edge let go, one after another.
-2. Every shadow of the fight stands up in a circle around the target, each in the pose of the strike it was left by.
-3. Chains pull tight from all of them. Slow motion: lightning crawls along the links toward the middle.
-4. They all strike at once, and it comes down as a single black bolt with a white and blue edge.
-5. The domain breaks like glass, and the fight is behind it.
+2. Shadows of the fight stand up in a circle around the target, each in the pose of the strike it was left by: 4, 6, 8, 10 or 12 after none to four combos.
+3. Chains pull tight from all of them.
+4. They strike one after another, faster and faster, each along its burning chain.
+5. Silence. A close look at the player.
+6. Their own cut: one black bolt with a white and blue edge, straight through the target. All damage lands here. After four combos a second, giant bolt falls.
+7. They stand with the back to the enemy and pull the chain. The domain breaks like glass, and the fight is behind it.
 
-**Not to be copied:** the Ronin's ink pages and cuts that open late, and the Reaper's eye. Here nothing is delayed: every shadow hits in the same moment.
+(Changed with the user on 2026-12-30. Before, all twelve struck in the same moment and nothing grew with the combos.)
+
+**Not to be copied:** the Ronin's ink pages and cuts that open late, and the Reaper's eye. Here the shadows are seen striking, and the damage comes with the player's own cut.
 
 **Umbra's wings:** the six broken chains with blades open in the first scene, stay open around the domain and close with it. They are never seen in normal play.
 
@@ -366,8 +371,8 @@ The extra damage sits in three moments that need skill, and missing them costs n
 | Shadowbound, 2 minors | 84% | 116% | 127% |
 | Stormbound | 86% | 113% | 132% |
 | Stormbound, 4 minors | 86% | 121% | 148% |
-| Umbra, 4 minors | 87% | 115% | 148% |
-| Umbra, five enemies | 63% | 82% | 88% |
+| Umbra, 4 minors | 87% | 115% | 164% |
+| Umbra, five enemies | 63% | 82% | 85% |
 | *For comparison: finished Ronin* | 99% | 102% | 149% |
 | *Finished Reaper* | 82% | 119% | 124% |
 

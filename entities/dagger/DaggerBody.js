@@ -2,7 +2,6 @@ import { CONFIG } from '../../data/config.js';
 import { DAGGER_HEAVY_ART } from '../../data/dagger/effects.js';
 import { DAGGER_BODY } from '../../data/dagger/figure.js';
 import { DAGGER_TEMPO } from '../../data/dagger/motion.js';
-import { DAGGER_DOMAIN_CUTS } from '../../data/dagger/place.js';
 import { BoltArt } from '../../effects/dagger/BoltArt.js';
 import { DaggerArt } from '../../effects/dagger/DaggerArt.js';
 import { Comfort } from '../../systems/Comfort.js';
@@ -25,7 +24,6 @@ export class DaggerBody {
     this.time = 0;
     this.flame = 0;
     this.open = 0;
-    this.presence = 1;
     this.lived = false;
     this.seenAt = null;
     this.acted = null;
@@ -47,17 +45,12 @@ export class DaggerBody {
     this.climbing = [];
     this.flare = 0;
     this.open = 0;
-    this.presence = 1;
     this.acted = null;
   }
 
   act(acted) {
     if (!acted && this.acted) this.motion.settle(this.acted);
     this.acted = acted;
-  }
-
-  vanish() {
-    this.presence = DAGGER_DOMAIN_CUTS.fade.least;
   }
 
   play(id, clock, facing) {
@@ -139,7 +132,6 @@ export class DaggerBody {
     const goal = this.acted?.open ?? (player.domain ? 1 : 0);
     this.open += (goal - this.open) * (1 - Math.exp(-rate * realDt));
     if (goal === 0 && this.open < least) this.open = 0;
-    this.presence = goal === 0 ? 1 : Math.min(1, this.presence + DAGGER_DOMAIN_CUTS.fade.back * realDt);
     this.figure.update(realDt, player, this.shown(clock), this.facing, this.time, wind);
     this.updateBolts(realDt, clock);
   }
@@ -207,7 +199,6 @@ export class DaggerBody {
     if (!this.lived) this.pretend(clock);
     const { player } = this;
     ctx.save();
-    ctx.globalAlpha *= this.presence;
     this.figure.render(ctx, player, this.shown(clock), this.facing, {
       unarmed,
       flash,

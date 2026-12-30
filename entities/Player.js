@@ -1025,6 +1025,10 @@ export class Player {
     return null;
   }
 
+  liftOf() {
+    return 0;
+  }
+
   renderFloor() {}
 
   renderBeasts() {}

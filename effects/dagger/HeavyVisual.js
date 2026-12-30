@@ -50,7 +50,7 @@ export class HeavyVisual {
     if (stares.length > 0) this.stares = stares;
     this.stared = near(this.stared, stares.length > 0 ? 1 : 0, GAZE.rate);
     this.blow = Math.max(0, this.blow - realDt / SHADE.blow);
-    if (charging) this.route = player.domain ? null : this.lane(player, clock, world);
+    if (charging) this.route = this.lane(player, clock, world);
   }
 
   push(phase, player) {

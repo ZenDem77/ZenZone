@@ -1,8 +1,9 @@
-import { DAGGER_PLACE } from '../../data/dagger/place.js';
+import { DAGGER_PLACE, DAGGER_TRACE } from '../../data/dagger/place.js';
 import { ChainLine } from '../../entities/dagger/ChainLine.js';
 import { FlameTongue } from '../../entities/dagger/FlameTongue.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 import { Easing } from '../../cinematics/Easing.js';
+import { DomainTrace } from './DomainTrace.js';
 
 const TAU = Math.PI * 2;
 const { grow: GROW, leave: LEAVE, edge: EDGE, ground: GROUND, sheen: SHEEN, flames: FLAMES, outside: OUTSIDE, chains: CHAINS, cracks: CRACKS, hum: HUM, seed: SEED } = DAGGER_PLACE;
@@ -10,6 +11,7 @@ const { grow: GROW, leave: LEAVE, edge: EDGE, ground: GROUND, sheen: SHEEN, flam
 export class DomainArt {
   constructor(player) {
     this.player = player;
+    this.trace = new DomainTrace();
     this.plan(new SeededRandom(SEED));
     this.reset();
   }
@@ -43,6 +45,7 @@ export class DomainArt {
   }
 
   reset() {
+    this.trace.reset();
     this.time = 0;
     this.grown = 0;
     this.strain = 0;
@@ -88,6 +91,8 @@ export class DomainArt {
   update(realDt, clock, world) {
     const { domain } = this.player;
     this.time += realDt;
+    this.trace.update(realDt);
+    if (domain) this.trace.grow(this.player.cuts.row.finished, this.player);
     this.view = world.camera?.visibleBounds?.() ?? null;
     this.chains.forEach((chain) => { chain.shaken = Math.max(0, chain.shaken - CHAINS.answer.fall * realDt); });
     if (this.led) {
@@ -154,6 +159,7 @@ export class DomainArt {
       this.renderFlames(ctx, this.flames, alpha);
       if (this.strain > 0) this.renderCracks(ctx, alpha);
     });
+    if (this.player.body) this.trace.under(ctx, this.player.body.figure, this.solid ? 1 : this.grown);
   }
 
   renderGround(ctx, alpha) {
@@ -235,10 +241,11 @@ export class DomainArt {
 
   over(ctx) {
     if (!this.shown) return;
+    this.trace.over(ctx, this.solid ? 1 : this.grown);
     this.centered(ctx, (alpha) => {
       this.renderOutside(ctx, alpha);
       this.renderFlames(ctx, this.border, alpha, true);
-      this.chains.forEach((chain, index) => this.renderChain(ctx, chain, alpha, this.fallen(index)));
+      this.chains.forEach((chain, index) => this.renderChain(ctx, chain, alpha, this.fallen(index), this.isLit(index)));
     });
   }
 
@@ -266,12 +273,16 @@ export class DomainArt {
     return Easing.clamp01(((this.led?.loose ?? 0) * (this.chains.length + spread) - order) / spread);
   }
 
+  isLit(index) {
+    return (index * 5) % this.chains.length < this.trace.level * DAGGER_TRACE.lit;
+  }
+
   crowded(chain) {
     const foot = this.foot(chain);
     return [...(this.player.domain?.inside ?? [])].some((enemy) => enemy.alive && Math.hypot(enemy.x - foot.x, enemy.y - foot.y) < enemy.radius + CHAINS.near.room);
   }
 
-  renderChain(ctx, chain, alpha, fallen = 0) {
+  renderChain(ctx, chain, alpha, fallen = 0, lit = false) {
     if (fallen >= 1) return;
     const { angle, phase, shaken } = chain;
     const { lean, sway, answer, links, size, fade, near, foot, colors, bright, loose: LOOSE } = CHAINS;
@@ -281,7 +292,7 @@ export class DomainArt {
     const tight = this.strain ** 0.5;
     const loose = Math.sin(phase + this.time * sway.rate) * sway.size * (1 - tight) + Math.sin(this.time * answer.rate) * answer.size * shaken + Math.sin(this.time * HUM.rate + phase) * HUM.size * tight;
     const pointAt = (t) => ({ x: x + Math.cos(angle) * lean * t * share + loose * Math.sin(t * Math.PI), y: y + (Math.sin(angle) * lean - rise) * t * share });
-    const shade = shaken > 0.35 || tight > 0.4 ? bright : colors;
+    const shade = lit || shaken > 0.35 || tight > 0.4 ? bright : colors;
     const strength = alpha * share * (this.crowded(chain) ? near.opacity : 1) * (1 - fallen ** 3);
     ctx.save();
     ctx.globalAlpha = strength;

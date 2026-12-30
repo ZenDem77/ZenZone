@@ -14,7 +14,7 @@ export const SOLID_ULTIMATE = {
   view: {
     fadeIn: [0.05, 0.12], dive: [0.06, 0.42], leave: [3.12, 3.34], fadeOut: [3.33, 3.44],
     plainIn: [0.08, 0.3], plainOut: [3.24, 3.38], topFov: 34, near: 0.12, far: 4000,
-    numberHigh: 1.9, numberSize: 1, numberMost: 1.75, numberGap: 1.05, numberEdge: 30, numberTop: 130, numberWait: 0.055,
+    numberHigh: 1.9, numberSize: 1, numberMost: 1.75, numberGap: 1.05, numberEdge: 30, numberTop: 130, numberBottom: 656, numberWait: 0.055,
   },
   picture: { width: 1664, height: 1152 },
   spread: 260,

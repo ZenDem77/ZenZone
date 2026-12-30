@@ -1114,6 +1114,7 @@ export const CONFIG = {
     maxSizeBonus: 0.5,
     killMultiplier: 1.25,
     fan: { spread: 27, arch: 11, lift: 30, size: 0.72 },
+    second: { lift: 2, size: 0.78 },
     split: { gap: 0.045, pause: 0.09, size: 0.66, spread: 35, arch: 9, lift: 32 },
     outlineWidth: 2,
     outlineColor: '#2b2b2b',

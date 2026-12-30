@@ -196,7 +196,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   - **Not Done Yet (label Last stand):** with at least half blood, a deadly hit takes all the blood instead and leaves him at 10% HP. Once per boss fight, every 90s elsewhere.
 - **What stays quiet:** outside a run nothing says that he notices how he is played and talks about it. Inside a run, the Bandage Notes teach the class (§12.3).
 
-**Assassin:** a hunter who stays on one enemy, cuts from every side and strikes from behind. Low HP and defense, the fastest attacks and the fastest feet. Measured against one enemy, an Umbra with all minors deals about 87% of a normal class's damage when played badly, 115% decently and 148% when mastered; against five it is 63%, 82% and 88%. The full design is in docs/specs/assassin.md. Numbers are in data/dagger/, code in entities/DaggerPlayer.js, entities/dagger/ and effects/dagger/. In data and saves the class is `dagger`.
+**Assassin:** a hunter who stays on one enemy, cuts from every side and strikes from behind. Low HP and defense, the fastest attacks and the fastest feet. Measured against one enemy, an Umbra with all minors deals about 87% of a normal class's damage when played badly, 115% decently and 164% when mastered; against five it is 63%, 82% and 85%. The full design is in docs/specs/assassin.md. Numbers are in data/dagger/, code in entities/DaggerPlayer.js, entities/dagger/ and effects/dagger/. In data and saves the class is `dagger`.
 
 - **Four clicks (entities/dagger/ClickString.js):** one every 0.36s; after 1.2s without a click the string starts over, but a dash never breaks it.
 
@@ -230,7 +230,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 
   **Each level is told apart** by a lock of chain and a louder crackle, a small shake, and one or two bolts that climb the daggers. The third is a crack of thunder, the hair flares up and a pale ring of lightning runs outward (effects/dagger/BoltRing.js, `climb`, `flare` and `ring` in data/dagger/effects.js).
 
-  Others in the way take half. Nothing can hurt the player during Black Bolt. Dash, Space, heal and slipping with E work at once during Spark and Surge, and the cuts already paid for still land; a dash during Black Bolt comes right after the landing. In the domain, presses during a heavy count for the row.
+  Others in the way take half. Nothing can hurt the player during Black Bolt. Dash, Space, heal and slipping with E work at once during Spark and Surge, and the cuts already paid for still land; a dash during Black Bolt comes right after the landing.
 - **A second person (Second Shadow, entities/passives/SecondShadow.js, entities/dagger/Clone.js):** a double fights at the player's side for 4s. Every enemy within 420 px attacks it instead of the player, bosses, Kiyo and Zen too. It has no HP, cuts for ×0.2 every 0.5s, and stuns everyone within 140 px for 1s when it vanishes, each enemy once per 10s. A blue attack in progress is never stopped by it.
   - **Double Black Bolt:** when the player's Black Bolt lands, every double within 360 px draws back for 0.2s, the game stops for 0.2s while the camera rushes in to their eyes, then they dash through the target to the far side in 0.12s and strike together for 25% of the damage each (entities/dagger/DoubleBolt.js). Two of them cross in an X. Their bolts are as bright as the player's, only shorter. Nothing can hurt the player from their own strike until 0.25s after the doubles', and a double whose time is over finishes its strike first. Others in its way take 40% of that. It never does so in Nowhere to Run (`echo` in data/dagger/paths.js).
   - **Its look (entities/dagger/CloneBody.js, DAGGER_CLONE in data/dagger/effects.js):** a dark, see-through shape with small flames and the same cuts as the player, but without eyes, mask, bar or lightning, so nobody mixes the two up. It is drawn below enemies and warnings. Its steps out of the smoke, its cuts and its end sound like the player behind a wall.
@@ -334,8 +334,8 @@ Each class has two paths, except the Ronin, the Reaper and the Assassin, who hav
   - **Two lengths, one effect:** an 8s scene and a 3s one. In boss fights the long one plays on the 1st use, the 4th, the 7th and so on. Everywhere else it plays once, then rests for 40s, or until 5s have passed without fighting.
 
 - **Nowhere to Run (entities/ultimates/NowhereToRun.js, entities/dagger/Domain.js, data/dagger/final.js)** breaks the rules below on purpose too: it deals no damage, and Q has a second use inside it.
-  - **Inside:** everyone within 420 px stands still, bosses, Kiyo and Zen for the whole time. The player cannot move, dash or guard, and nothing can hurt them. Enemies outside stay out, and their shots stop at the edge. It ends after 6s, when nobody inside is left standing, or with Last Link.
-  - **Cuts (entities/dagger/DomainCuts.js):** attack and E both cut the marked enemy from wherever it stands, one cut every 0.24s for ×0.6, and a shadow repeats each for 15%. Holding attack charges the heavy as usual.
+  - **Inside:** everyone within 420 px stands still, bosses, Kiyo and Zen for the whole time. The player cannot walk, dash, guard or charge, and nothing can hurt them. A charge held while it opens ends, and its links are kept. Enemies outside stay out, and their shots stop at the edge. It ends after 6s, when nobody inside is left standing, or with Last Link.
+  - **Cuts (entities/dagger/DomainCuts.js):** attack and E both hit the marked enemy from wherever it stands, one press every 0.24s for ×0.6, and a shadow repeats each for 15%. Attack turns the player into lightning that dashes through the enemy to its other side in 0.07s (entities/dagger/BoltStep.js), always inside the domain and never into a wall or water; without room the player stays and still hits. E stays where the player is and chains the enemy. Holding does nothing more than one press. The camera rests on the target and does not follow the dashes.
   - **Three combos (entities/dagger/DomainRow.js, data/dagger/domain.js)**, written A for attack:
 
     | Order | Name | Adds |
@@ -345,10 +345,10 @@ Each class has two paths, except the Ronin, the Reaper and the Assassin, who hav
     | E E A A | Execution | ×1.2, or ×2.4 when the enemy has less than 30% HP |
 
     A finished one writes its name with a counter beside the enemy, never over it, and it keeps clear of the rising damage numbers, the map and every button, on a phone too (effects/dagger/RowSign.js, ui/HudSpots.js; outside the domain it stands beside the player, as the Reaper's do). The first fills the bar, each further one adds a link. A wrong order costs nothing.
-  - **Last Link (entities/ultimates/LastLink.js):** Q again, after the first second and with three full links. The marked enemy takes ×6, ×8, ×10, ×12 or ×15 with none, one, two, three or four combos finished, everyone else inside ×5, and survivors are stunned for 1s. The links are spent at the hit, so leaving in the middle loses nothing. Without three full links, Q shows how many are full.
+  - **Last Link (entities/ultimates/LastLink.js):** Q again, after the first second and with three full links. The marked enemy takes ×6, ×8, ×10, ×12 or ×15 with none, one, two, three or four combos finished, everyone else inside ×5, and survivors are stunned for 1s. The damage lands with the player's own cut; after four combos the cut deals 70% of it and the second strike right after it the other 30% (`split` in data/dagger/final.js), on everyone inside, and only then the domain closes and the stun starts. Both together count as one ultimate for bosses and titles, and the second number is smaller and stands above the first (`second` in damageNumbers in data/config.js). The cut carries them through the target to the far side; where there is no room they stay on their side. The links are spent when the domain closes, so leaving in the middle loses nothing. Without three full links, Q shows how many are full.
   - **What tells the player:** the attack and skill buttons light up when they continue a row, dash and guard turn gray, and the Q button shows Last Link's sign and pulses when it is ready. In the last 1.5s the ground cracks, the chains pull tight, and a warning sounds.
   - Its 30s cooldown starts when the domain ends. It charges with 42 normal hits, and nothing inside the domain charges it.
-  - **Two scenes of their own (cinematics/dagger/, data/dagger/scenes.js):** Nowhere to Run takes 1.6s, or 0.8s when it is used again in the same fight (less than 8s without combat; a boss starts anew). Last Link takes 3.45s and hits at 2.4s. In 3D they take 2.4s and 4.95s (hit at 3.52s), and the short Nowhere to Run always plays in 2D. A scene that is cut short, or a 3D scene that breaks, still opens the domain or lands the hit, exactly once.
+  - **Two scenes of their own (cinematics/dagger/, data/dagger/scenes.js):** Nowhere to Run takes 1.6s, or 0.8s when it is used again in the same fight (less than 8s without combat; a boss starts anew). Last Link takes 3.45s after four combos and hits at 2.38s; with fewer it skips part of the shadows' strikes, down to 2.8s with none. In 3D they take 2.4s and at most 4.95s (hit at 3.42s, down to about 4.2s with no combo), and the short Nowhere to Run always plays in 2D. A scene that is cut short, or a 3D scene that breaks, still opens the domain or lands the hit, exactly once.
 
 - **Damage:** ×10 a normal hit, as its own attack type (ultimate), except Agony Divine and Nowhere to Run. Everything lands at once on the finisher.
 - **Charge:** damage dealt fills it, measured in normal hits (chargeHits per class), so one target takes about 25s of steady fighting. Within 0.3s, hits on further targets count 15%. A parry or perfect dodge adds 8%. The ultimate itself adds nothing.
@@ -1159,14 +1159,15 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **Slipping through a red or gold attack (cinematics/dagger/SlipScene.js, solid/SlipPlay.js, numbers in data/dagger/slip.js):** a mini ultimate in 3D, with the same beats in 2D as the backup. Time stops, the attack cuts through smoke in its own color, a chain shoots out of the dark and winds around the enemy, light runs along it while the Assassin stands behind with glowing eyes, then 0.14s of silence, and the chain pulls tight in one strike.
   - **Live Wire (effects/dagger/FootSparks.js):** a few tiny sparks at the feet while running with full links.
   - **Nowhere to Run as a place (effects/dagger/DomainArt.js, data/dagger/place.js):** the ground turns into dark water-like shadow with slow blue flames, twelve chains stand at its edge, and the world outside is gray and far away. Enemies keep their colors and are drawn on top of it, and the whole picture stays as bright as the quiet beats of Moonless Night. Flames out of view are not drawn.
-  - **Cuts inside** come from every side while the player fades to a third, E throws a chain (effects/dagger/ChainLash.js), and one chain at the edge shakes at every cut. Thousand Cuts ends in eight crossing lines, Gallows lifts the enemy on five chains (effects/dagger/GallowsArt.js), and Execution falls as one long blade.
+  - **Attacks inside:** each dash is one thick white bolt with a blue glow, three side branches, a second flicker, light on the ground and sparks at the enemy (effects/dagger/DashStreak.js). Every finished combo, up to four, makes it wider and adds a branch. There is no flash over the screen, and with reduced flashes the bolt is dimmer with one branch and no flicker or sparks. E throws a chain (effects/dagger/ChainLash.js) that wraps around the enemy and stays staked to the ground, and one chain at the edge shakes at every press. Thousand Cuts is eight dashes that form a star, Gallows pulls the enemy off the ground on five chains (effects/dagger/GallowsArt.js), and Execution goes up and falls on the enemy as one bolt.
+  - **What stays (effects/dagger/DomainTrace.js):** every dash leaves a faint line on the ground and every E its chain. Each finished combo makes the lines brighter, lights three more chains at the edge and lets three more shadows stand around the enemy, up to twelve. All of it is gone when the domain closes.
   - **Nowhere to Run as a scene (cinematics/dagger/NowhereScene.js):** the daggers meet, all color runs out of the world into the player's shadow, the shadow spreads, and eight chains rise from its edge and close high above. One bolt drops, Umbra's wings open, and for a moment only the eyes glow.
-  - **Last Link as a scene (cinematics/dagger/LastLinkScene.js):** the chains fall, and twelve shadows rise around the enemy, each in the pose of a strike the player really made (effects/dagger/BurntShadows.js keeps the last twelve; missing ones are filled with the four clicks). Their chains pull tight, light crawls inward, a breath of silence, then everyone strikes in the same moment and one black bolt falls. The dark world breaks like glass (cinematics/dagger/GlassBreak.js) and the bright one is behind it.
+  - **Last Link as a scene (cinematics/dagger/LastLinkScene.js):** the chains fall, and shadows rise around the enemy, each in the pose of a strike the player really made (entities/dagger/BurntShadows.js keeps the last twelve; missing ones are filled with the four clicks). Their chains pull tight, and they strike one after another, faster and faster (times in data/dagger/volley.js). Then silence and a close look at the player, who cuts through as one black bolt and stands with the back to the enemy, pulls the chain, and the dark world breaks like glass (cinematics/dagger/GlassBreak.js) with the bright one behind it. **It grows with the finished combos:** 4, 6, 8, 10 or 12 shadows, a wider bolt and a stronger shake, and after four combos a second, giant bolt falls from the sky.
   - **Both in 3D (cinematics/dagger/solid/, numbers in data/dagger/solid.js, connected by cinematics/dagger/PairView.js):** the same beats with the player's real look, starting and ending exactly on the view of the fight.
     - **Nowhere to Run:** a close look at the face, the clap, then the camera flies back while streaks of color run over the ground into the shadow. The world turns gray from far away to the feet. From behind, the shadow spreads as dark water with burning edges, and eight chains close into a crown. The last shot shows only the eyes.
-    - **Last Link:** the chains fall one after another, a slow walk around the target shows the shadows standing up behind it, and the pull is seen from above, so the target sits in the middle of twelve burning lines. At the hit all twelve run through it at once, seen from the side, while a bolt with a black heart falls. The glass break is the 2D one, made from the last 3D picture.
+    - **Last Link:** the chains fall one after another, a slow walk around the target shows the shadows standing up behind it, and the pull is seen from above. The camera sinks and circles while the shadows run through the target one by one. In the silence it looks into the player's face; whoever stands in between is not drawn. The cut is seen from the side, then the second bolt, and last the player from the front, with the enemy behind them on the chain. The glass break is the 2D one, made from the last 3D picture.
     - **How it is made:** the domain is a circle in the shaders of the ground, the grass and the rocks, so it fits every place and works in the snow and in dungeons. The water mirrors everything that stands on it. The painted ground of the 2D domain lies under the water in the same tone, so the cut back to the fight is not seen. The twelve shadows are statues built once while loading, one per strike, and only moved after that (Statues.js), which halved the time per frame.
-    - **Quality:** five levels like the other 3D ultimates. The two lowest have no mirror, the lowest no shadows under the twelve. Measured on the development PC, a frame costs about as much as one of Moonless Night.
+    - **Quality:** five levels like the other 3D ultimates. The two lowest have no mirror, the lowest no shadows under the figures. Measured on the development PC, a frame costs about as much as one of Moonless Night.
     - **Researched first:** effects that end at a place in the world ([oliverm-h](https://oliverm-h.blogspot.com/2014/08/ue4-localized-post-process-effects.html), [Godot docs](https://docs.godotengine.org/en/4.4/tutorials/shaders/advanced_postprocessing.html)), chains ([godot-catenary](https://github.com/Donitzo/godot-catenary), [rope physics](https://hugonyberg.github.io/RopePhysics.html), [drawing a rope](https://blog.devgenius.io/verlet-integration-rendering-the-rope-97dae2832dce)), lightning ([krazydad](https://krazydad.com/bestiary/bestiary_lightning.html), [Godot shaders](https://godotshaders.com/shader/random-2d-lightning-strikes/), [lightning strips](https://www.ui-skills.com/skills/mengto/lightning-energy-skill-vfx)) and breaking glass ([Godot shaders](https://godotshaders.com/shader/simple-glass-broken/), [Voronoi cells](https://gamedev.net/shaderlab/22-voronoi-cells/)).
   - **Always true for both:** nothing covers the target at the hit, the number stays readable, never more than three full flashes in any second, and weaker ones with Reduced Flashes. Weak devices break the glass into fewer pieces.
 - **The Stone Palm (render/arena/):** StonePalm.js builds on MirrorFloor.js, so reflections, rings, mist and the bright stun work the same. CloudSea.js draws the drifting clouds and peaks far below, PalmStone.js paints the stone once and keeps the picture (smaller on phones), and PalmFingers.js draws the fingers live, leaning with the camera so they look tall. Weak devices show fewer clouds and no glints. His two 3D scenes stand on the same hand (cinematics/pash/solid/HandModel.js, shaders/stone.js): real stone fingers around the water, as open or closed as in the fight, the painted palm below the water, and clouds and peaks instead of the shadow giants. A finger that would stand between the camera and the fighters is left out of that shot.
@@ -1327,14 +1328,14 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - **Voice:** he laughs only in Agony Divine, and his angry lines come with a growl.
   - **Combos:** each step rings one note higher, quieter for clicks than for E. A finished combo closes with a scrape and a bell that get heavier up to the fourth in a row, a dropped one with a dull iron clank.
   - **Blood:** a heavy drop into water at each mark, with a low tone below the full one.
-- **Assassin:** a heavy iron chain and dry, close thunder. 62 sounds and two held ones (data/dagger/sounds.js), layered with free recordings (assets/audio/dagger/ with its CREDITS.md, data/dagger/recordings.js). Electricity is heard only when a bolt is seen, and thunder is a crack with a long tail, never a beat. Last Link is silent for 0.12s before it hits, and that hit is the loudest sound of the class.
-  - **Last Link in 3D** has one score of 6.55s (data/dagger/lastLinkScore.js), mixed while the game loads like Moonless Night's: each chain that falls is one heavy slam with a rattle behind it, cloth and wind rise with the shadows, one slam when all chains pull tight, a rising crackle while the light crawls, silence, the hit as one dry close crack that dies away, and glass 0.7s later. The game's other sounds are lowered while it plays. Nowhere to Run uses its normal sounds.
+- **Assassin:** a heavy iron chain and dry, close thunder. 66 sounds and two held ones (data/dagger/sounds.js), layered with free recordings (assets/audio/dagger/ with its CREDITS.md, data/dagger/recordings.js). Electricity is heard only when a bolt is seen, and thunder is a crack with a long tail, never a beat. Last Link is silent before it hits (at least 0.18s in 2D, 0.4s in 3D), and that hit is the loudest sound of the class.
+  - **Last Link in 3D** has one score of 6.55s (data/dagger/lastLinkScore.js), mixed while the game loads like Moonless Night's, in two versions (the second bolt has its own thunder): each chain that falls is one heavy slam with a rattle behind it, cloth and wind rise with the shadows, one slam when all chains pull tight, a blade and a spark for every shadow, higher and louder each time, over a rising crackle, silence, the hit as one dry close crack that dies away, and a chain pulled tight right before the glass. The game's other sounds are lowered while it plays. Nowhere to Run uses its normal sounds.
   - **Links:** each one that fills is a short note, higher than the last, and the third is one clear strike.
   - **Heavy levels:** each one is a chain that locks with a louder crackle, the third a crack of thunder, a little louder than the Reaper's three.
   - **Slip:** the world drops away, cloth tears through smoke, a chain rattles closer and slams shut, a crackle runs along it, silence, and one crack of thunder when it pulls tight.
   - **Shackle:** the throw rattles, the lock slams, the chain creaks with the enemy's steps, higher the less time is left, and in the last second it sings like a tight wire.
   - **The double** sounds like the player behind a wall.
-  - **Inside the domain** all other sounds of the world are far away and dull (stepBack in systems/AudioSystem.js), and a chain at the edge answers every cut. Each finished combo has its own sound, higher with each one.
+  - **Inside the domain** all other sounds of the world are far away and dull (stepBack in systems/AudioSystem.js), and a chain at the edge answers every cut. Each finished combo has its own sound, higher with each one, over a deep swell that gets louder and lower. A dash is a crack of real thunder over a deep fall, louder and lower with each finished combo; Thousand Cuts and Execution end in the heaviest thunder, below Last Link. E is three real recordings in a row: the throw, the rattle and the hard clank when the chain pulls tight.
   - **Drink:** while charging, one, two, then three heartbeats, each deeper, and a ringing blade at the third level. Vanishing and landing sound heavier with each level. One thin scrape per cut, each a little higher than the last.
   - **Agony Divine:** one score for each length (data/reaper/agonyScore.js): heartbeat, breath, a scream that breaks into laughter, the wind of the flight and near silence at the top.
 - **Enemies:** noticing the player, each windup (lunge, slash, projectile), feints, sidesteps, strikes (normal, red and gold versions), shots breaking on walls, and deaths. Pitch follows the tier: commons are high, Legends low, Zen lowest. A dying Legend's charge-up and explosion have their own sounds.
@@ -1474,7 +1475,7 @@ A second guide, only for special classes and only inside a run. Each such class 
   | Live Wire | Shadowbound | Dash with a full bar | |
   | Nowhere to Run | Umbra | Finish a row of four | |
   | Last Link | Umbra | Last Link after at least one row | Rows make it stronger |
-  | The Whole Order | Umbra | Black Bolt, two rows and Last Link in one Nowhere to Run | The best order |
+  | The Whole Order | Umbra | Black Bolt right before Nowhere to Run, then two rows and Last Link inside | The best order |
 
 ## 13. Technical Plan
 
@@ -2209,6 +2210,7 @@ data/
     slip.js
     solid.js
     sounds.js
+    volley.js
   pash/
     fight.js
     look.js
@@ -2272,7 +2274,9 @@ effects/
     ChainLash.js
     CutLight.js
     DaggerArt.js
+    DashStreak.js
     DomainArt.js
+    DomainTrace.js
     FootSparks.js
     GallowsArt.js
     HeavyVisual.js
@@ -2381,6 +2385,7 @@ entities/
     Beast.js
   dagger/
     BoltRush.js
+    BoltStep.js
     BurningScarf.js
     BurntShadows.js
     ChainLine.js
@@ -3014,10 +3019,13 @@ The original order the game was built in. All of it is done; later work is liste
 - The Assassin in real play. Everything was measured, tested with random bots and looked at in pictures, but nobody has played the class by hand or heard it yet:
   - Whether the class is as easy to use as it is meant to be, and whether the jumps around the target stay clear in a crowd
   - Whether the look is calm enough now, above all with Umbra and in the domain, and whether the dark ground of Nowhere to Run is too dark on other screens
-  - Its 55 sounds: whether the chain gets tiring, whether thunder feels close and never like a drum, and whether the score of Last Link carries its scene
+  - Its 66 sounds: whether the chain gets tiring, whether thunder feels close and never like a drum, and whether the score of Last Link carries its scene
+  - Last Link itself: whether the growth from none to four combos is felt, and whether ending on the far side of the enemy is welcome
+  - Whether the lightning dashes in Nowhere to Run are bright enough without hiding the enemy, whether their thunder gets tiring, and whether the new chain sounds carry E
+  - Whether 164% against one enemy when mastered is too much. The earlier 148% came from a test bot that did not play the best order
   - Whether the three rows can be learned from the marks alone, on a phone too, and whether their names are read in time
   - Whether the double makes camps, dungeons or Zen too easy (its rest of 10s is the first number to try)
-  - Whether it stings too much when an elite or a Legend sidesteps a Black Bolt and the bar is gone (30%, as for every class; never in the domain)
+  - Whether it stings too much when an elite or a Legend sidesteps a Black Bolt and the bar is gone (30%, as for every class)
   - Whether 78% of a normal class against five enemies when mastered feels fair for a class with one target; the first plan was 96%
   - Dungeon bosses fall in 15 to 24s to a mastered player with the finished class, as fast as or faster than to any other class
   - Both scenes in 3D have only been measured on the development PC
@@ -3150,7 +3158,7 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
   - **Character screen:** the same design as on a computer (§12), with bigger text and buttons that keep clear of the notch.
   - **Class Select, Saves, Save Book, Journal, lessons and glossary:** exactly the computer's design (§12), all on one screen without scrolling. The lists and buttons only move out to the edges on a wider phone and keep clear of the notch.
   - **Lessons:** the panel leaves out the key picture and shows the progress in its top corner, so the training targets stay visible.
-- **Stick inside Nowhere to Run:** gray, like the dash and guard buttons, because the Assassin cannot move there. The attack and skill buttons light up when they continue a row.
+- **Stick inside Nowhere to Run:** gray, like the dash and guard buttons, because the Assassin only moves there with their attacks. The attack and skill buttons light up when they continue a row.
 - **Stick in scenes:** hidden together with the other readouts while an ultimate or story scene plays.
 - **Lessons:** key pictures show the button's name instead, and the real button glows.
 - **First-run tips:** the card is 500 px wide on a phone, so it always fits beside the player or the button it explains, even on a 16:9 screen.

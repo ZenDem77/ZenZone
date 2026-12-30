@@ -187,8 +187,9 @@ const DOINGS = {
     const setup = watched(PATH, { current: 1 });
     foe(setup, 200);
     return { setup, act: () => {
-      openDomain(setup);
       black(setup);
+      wait(setup, 0.6);
+      openDomain(setup);
       send(setup, 'LLLELELE');
       wait(setup, 0.5);
       pressQ(setup);

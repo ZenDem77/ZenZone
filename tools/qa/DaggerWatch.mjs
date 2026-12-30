@@ -39,6 +39,7 @@ export class DaggerWatch {
     if (held.some((enemy) => !domain.inside.has(enemy))) return 'held by another domain';
     if (domain.left(clock) > domain.settings.lasts + 0.7) return `the domain lasts ${domain.left(clock)}`;
     if (domain.age(clock) > domain.settings.lasts + 1.5) return `the domain is open for ${domain.age(clock)}`;
+    if (player.heavy.charging) return 'a charge goes on inside the domain';
     return domain.covers(player) || player.captor !== domain ? null : 'the player stands outside the domain';
   }
 

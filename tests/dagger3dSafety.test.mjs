@@ -11,7 +11,7 @@ test('when the 3D fails, the 2D goes on from the same moment', () => {
   const moments = [0.5, LAST_LINK_SCRIPT.beats.land, LAST_LINK_SCRIPT.beats.shatter - 0.05];
   harms.forEach((harm) => moments.forEach((moment) => solid(({ setup, player, enemy, game }) => quietly(() => {
     press(setup);
-    const scene = last(setup);
+    const scene = last(setup, () => { player.cuts.row.finished = 4; });
     let landed = 0;
     const { land } = player.ultimate.last;
     player.ultimate.last.land = function counted(...given) { landed++; return land.apply(this, given); };
@@ -46,7 +46,7 @@ test('never more than 3 full flashes in a second, at every quality level', () =>
   };
   press(setup);
   play(setup, watch);
-  last(setup);
+  last(setup, () => { setup.player.cuts.row.finished = 4; });
   play(setup, watch);
   const starts = bright.flatMap((lit, index) => (lit && !bright[index - 1] ? [index * TICK] : []));
   starts.forEach((start) => assert.ok(starts.filter((at) => at >= start && at < start + 1).length <= 3));

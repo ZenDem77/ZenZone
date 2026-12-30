@@ -1,14 +1,14 @@
 import { SCORE } from '../worldEnd/score.js';
 import { LAST_LINK_SCRIPT } from './solid.js';
 
-const { loose, stand, tight, crawl, land, shatter, end } = LAST_LINK_SCRIPT.beats;
+const { loose, stand, tight, volley, land, again, pull, shatter, end } = LAST_LINK_SCRIPT.beats;
 const OWN = 'assets/audio/dagger';
 const STORM = 'assets/audio/moonless';
 const COMBAT = 'assets/audio/combat';
 const COUNT = 12;
 const TAIL = 1.6;
 const seconds = end + TAIL;
-const quiet = crawl[1];
+const quiet = volley.at(-1) + 0.1;
 
 const files = {
   ...Object.fromEntries(['slam-1', 'slam-2', 'slam-3', 'rattle-1', 'rattle-2', 'rattle-3', 'clink-1', 'clink-3', 'tight', 'arc-1', 'arc-2', 'arc-3', 'arc-long'].map((name) => [name, `${OWN}/${name}.wav`])),
@@ -55,16 +55,35 @@ const shadowsRise = Array.from({ length: COUNT / 2 }, (_, index) => {
 const itTightens = [
   { kind: 'clip', at: tight[0], clip: 'rattle-1', bus: 'close', speed: 1.35, length: 0.22, fadeOut: 0.05, gain: 0.7, pan: -0.3, send: 0.2 },
   { kind: 'clip', at: tight[0] + 0.05, clip: 'rattle-3', bus: 'close', speed: 1.2, length: 0.2, fadeOut: 0.05, gain: 0.6, pan: 0.35, send: 0.2 },
-  { kind: 'clip', at: tight[1] - 0.03, clip: 'slam-2', bus: 'close', speed: 0.76, length: 0.6, fadeOut: 0.3, gain: 1, drive: 1.2, send: 0.25 },
+  { kind: 'clip', at: tight[1] - 0.03, clip: 'slam-2', bus: 'close', speed: 0.76, length: 0.5, fadeOut: 0.3, gain: 1, drive: 1.2, send: 0.25 },
   { kind: 'clip', at: tight[1], clip: 'tight', bus: 'close', speed: 0.72, length: quiet - tight[1], fadeIn: 0.05, fadeOut: 0.03, gain: [[0, 0.5], [0.4, 0.55], [quiet - tight[1], 0.9]], send: 0.2 },
 ];
 
-const long = quiet - crawl[0];
+const risen = tight[1] + 0.04;
+const long = quiet - risen;
 const itCrawls = [
-  { kind: 'clip', at: crawl[0], clip: 'arc-long', wide: 0.6, speed: 0.92, length: long, fadeIn: 0.25, fadeOut: 0.02, high: 500, gain: [[0, 0.16], [long * 0.6, 0.6], [long, 1.15]], send: 0.2 },
-  { kind: 'tone', at: crawl[0], length: long, type: 'triangle', pitch: [[0, 329.6], [long, 1318.5]], voices: [1, [1.5, 0.4, 7], [2.01, 0.3, -6]], gain: [[0, 0], [long * 0.85, 0.12], [long - 0.015, 0.16], [long, 0]], throb: [[0, 9], [long, 34]], depth: 0.6, send: 0.45 },
-  { kind: 'tone', at: crawl[0], length: long, type: 'sawtooth', pitch: [[0, 82.4], [long, 164.8]], voices: [1, [1.01, 0.8]], low: [[0, 260], [long, 1900]], gain: [[0, 0], [long * 0.5, 0.1], [long * 0.95, 0.26], [long, 0]], throb: [[0, 12], [long, 41]], depth: 0.75, drive: 1.6 },
-  ...[0.12, 0.3, 0.44, 0.56, 0.66, 0.74, 0.81].map((at, index) => ({ kind: 'clip', at: crawl[0] + at * (long / 0.9), clip: pick(['arc-1', 'arc-2', 'arc-3'], index), bus: 'close', speed: 1.1 + index * 0.06, length: 0.07, fadeOut: 0.03, gain: 0.3 + index * 0.08, pan: side(index), send: 0.3 })),
+  { kind: 'clip', at: risen, clip: 'arc-long', wide: 0.6, speed: 0.92, length: long, fadeIn: 0.25, fadeOut: 0.02, high: 500, gain: [[0, 0.1], [long * 0.6, 0.4], [long, 0.8]], send: 0.2 },
+  { kind: 'tone', at: risen, length: long, type: 'triangle', pitch: [[0, 329.6], [long, 1318.5]], voices: [1, [1.5, 0.4, 7], [2.01, 0.3, -6]], gain: [[0, 0], [long * 0.85, 0.12], [long - 0.015, 0.16], [long, 0]], throb: [[0, 9], [long, 34]], depth: 0.6, send: 0.45 },
+  { kind: 'tone', at: risen, length: long, type: 'sawtooth', pitch: [[0, 82.4], [long, 164.8]], voices: [1, [1.01, 0.8]], low: [[0, 260], [long, 1900]], gain: [[0, 0], [long * 0.5, 0.1], [long * 0.95, 0.26], [long, 0]], throb: [[0, 12], [long, 41]], depth: 0.75, drive: 1.6 },
+  ...[0.12, 0.3, 0.44, 0.56, 0.66, 0.74, 0.81].map((at, index) => ({ kind: 'clip', at: risen + at * long, clip: pick(['arc-1', 'arc-2', 'arc-3'], index), bus: 'close', speed: 1.1 + index * 0.06, length: 0.07, fadeOut: 0.03, gain: 0.3 + index * 0.08, pan: side(index), send: 0.3 })),
+];
+
+const shadowsStrike = volley.map((at, index) => {
+  const share = index / (volley.length - 1);
+  return [
+    { kind: 'clip', at, clip: 'slice', bus: 'close', speed: 0.85 + share * 0.75, length: 0.2, fadeOut: 0.1, gain: 0.62 + share * 0.4, pan: side(index) * 0.8, send: 0.25 },
+    { kind: 'clip', at, clip: pick(['arc-1', 'arc-2', 'arc-3'], index), bus: 'close', speed: 0.9 + share * 0.5, length: 0.15, fadeOut: 0.07, gain: 0.55 + share * 0.4, pan: side(index) * 0.8, send: 0.3 },
+    { kind: 'clip', at: Math.max(0, at - 0.03), clip: pick(['cloth-2', 'cloth-1'], index), speed: 1.2 + share * 0.5, length: 0.14, fadeOut: 0.06, gain: 0.4, pan: side(index), send: 0.3 },
+    { kind: 'clip', at: at + 0.006, clip: 'ring', speed: 0.95 + share * 0.85, length: 0.26, fadeOut: 0.18, gain: 0.16 + share * 0.2, pan: -side(index) * 0.6, send: 0.5 },
+  ];
+}).flat();
+
+const itFallsAgain = [
+  { kind: 'clip', at: again, clip: 'strike', bus: 'close', speed: 0.6, length: 1, fadeOut: 0.8, gain: 0.9, drive: 1.4, send: 0.2 },
+  { kind: 'clip', at: again, clip: 'crack', from: 0.1, wide: 0.9, speed: 0.74, length: 2, fadeIn: 0.003, fadeOut: 1.7, high: 110, gain: [[0, 0.8], [0.2, 0.55], [0.6, 0.28], [2, 0.1]], drive: 1.4, send: 0.3 },
+  { kind: 'clip', at: again + 0.008, clip: 'boom', speed: 0.48, length: 1, fadeOut: 0.85, gain: 0.55, send: 0.2 },
+  { kind: 'made', at: again, send: 0.3, recipe: { drive: 1.6, noises: [{ filter: 'highpass', from: 2800, attack: 0.001, decay: 0.1, peak: 0.7 }, { filter: 'bandpass', from: 2400, to: 180, q: 0.5, attack: 0.001, decay: 0.34, peak: 0.8 }] } },
+  { kind: 'tone', at: again, length: 1.8, bus: 'close', pitch: [[0, 55], [0.5, 38], [1.8, 28]], voices: [1, [1.5, 0.35, 6]], drive: 1.6, gain: [[0, 0], [0.035, 0.55], [0.4, 0.24], [1.8, 0]] },
 ];
 
 const itStrikes = [
@@ -81,6 +100,8 @@ const itStrikes = [
 ];
 
 const itBreaks = [
+  { kind: 'clip', at: pull[0], clip: 'rattle-1', bus: 'close', speed: 1.2, length: 0.2, fadeOut: 0.08, gain: 0.55, pan: -0.2, send: 0.25 },
+  { kind: 'clip', at: shatter - 0.08, clip: 'slam-2', bus: 'close', speed: 0.95, length: 0.4, fadeOut: 0.2, gain: 0.7, drive: 1.2, send: 0.25 },
   { kind: 'clip', at: shatter, clip: 'glass-1', bus: 'close', speed: 0.8, gain: 0.95, send: 0.3 },
   { kind: 'clip', at: shatter + 0.012, clip: 'glass-2', wide: 0.7, speed: 0.68, gain: 0.7, send: 0.4 },
   { kind: 'clip', at: shatter + 0.09, clip: 'glass-3', speed: 1.02, gain: 0.55, pan: 0.5, send: 0.4 },
@@ -91,13 +112,15 @@ const itBreaks = [
   { kind: 'clip', at: end - 0.12, clip: 'clink-3', speed: 0.72, gain: 0.3, pan: 0.1, send: 0.8 },
 ];
 
-export const LAST_LINK_SCORE = {
+const PLAIN = {
   settings: { ...SCORE, seed: 6406, reverb: { ...SCORE.reverb, seconds: 3.4, level: 0.4 } },
   files,
   release: { at: shatter, up: 0.6, broken: 0.05 },
   scene: {
     seconds,
     level: [[0, 0.55], [tight[1], 0.62], [quiet, 1.15], [quiet + 0.02, 0.03], [land - 0.002, 0.03], [land, 0.85], [land + 0.3, 0.72], [shatter - 0.01, 0.6], [shatter, 0.95], [end, 0.85], [seconds, 0]],
-    layers: [...theDomain, ...chainFalls, ...shadowsRise, ...itTightens, ...itCrawls, ...itStrikes, ...itBreaks],
+    layers: [...theDomain, ...chainFalls, ...shadowsRise, ...itTightens, ...itCrawls, ...shadowsStrike, ...itStrikes, ...itBreaks],
   },
 };
+
+export const LAST_LINK_SCORES = [PLAIN, { ...PLAIN, scene: { ...PLAIN.scene, layers: [...PLAIN.scene.layers, ...itFallsAgain] } }];

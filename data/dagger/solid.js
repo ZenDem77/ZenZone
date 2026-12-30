@@ -1,4 +1,5 @@
 import { DAGGER_SLIP } from './slip.js';
+import { jumps, volley } from './volley.js';
 
 const DAY = { key: [2.6, 2.4, 2.2], ambient: [0.5, 0.52, 0.6], bounce: [0.22, 0.19, 0.17], face: [0.2, 0.2, 0.24], haze: [0.5, 0.54, 0.6] };
 const GRAY = { key: [1.7, 1.75, 1.9], ambient: [0.34, 0.36, 0.42], bounce: [0.14, 0.14, 0.16], face: [0.26, 0.28, 0.36], haze: [0.3, 0.32, 0.36] };
@@ -100,60 +101,72 @@ export const NOWHERE_SCRIPT = {
   ink: [],
 };
 
-const FELL = [0.42, 1.24];
-const STAND = [1.16, 2.18];
-const TIGHT = [2.22, 2.42];
-const CRAWL = [2.46, 3.36];
-const HIT = 3.52;
-const BROKEN = 4.24;
+const FELL = [0.36, 0.94];
+const STAND = [0.76, 1.34];
+const TIGHT = [1.4, 1.56];
+const BLOWS = volley(1.76, 2.94);
+const [FIRST, LAST] = [BLOWS[0], BLOWS.at(-1)];
+const FACE_ON = LAST + 0.1;
+const HIT = 3.42;
+const AGAIN = 3.7;
+const PULL = 3.98;
+const BROKEN = 4.32;
 
 export const LAST_LINK_SCRIPT = {
   kind: 'umbra',
   colors: COLORS,
-  beats: { closeUp: 0, ink: Infinity, strikes: HIT, loose: FELL, stand: STAND, tight: TIGHT, crawl: CRAWL, land: HIT, shatter: BROKEN, end: 4.95 },
-  flat: [[0, 0, 'line'], [FELL[0], 0.06, 'line'], [STAND[0], 0.5, 'line'], [STAND[1], 1.16, 'line'], [TIGHT[0], 1.22, 'line'], [TIGHT[1], 1.4, 'line'], [CRAWL[1], 2.26, 'line'], [HIT, 2.4, 'line'], [BROKEN, 2.74, 'line'], [4.95, 3.45]],
-  view: { fadeIn: [0.03, 0.08], dive: [0.04, 0.42], leave: [8, 9], plainIn: [0.06, 0.26], plainOut: [8, 9] },
-  rehearsal: { times: [0.9, 2.8, HIT + 0.05], inks: [] },
-  sights: [0.4, 0.8, 1.1, 1.3, 1.7, 2.15, 2.4, 3, 3.5, 3.7, 4.2],
+  beats: { closeUp: 0, ink: Infinity, strikes: HIT, loose: FELL, stand: STAND, tight: TIGHT, volley: BLOWS, face: FACE_ON, land: HIT, again: AGAIN, pull: [PULL, BROKEN], shatter: BROKEN, end: 4.95 },
+  jumps: jumps(BLOWS, 0.1),
+  flat: [[0, 0, 'line'], [FELL[0], 0.06, 'line'], [STAND[0], 0.36, 'line'], [STAND[1], 0.86, 'line'], [TIGHT[0], 0.92, 'line'], [TIGHT[1], 1.06, 'line'], [FIRST, 1.16, 'line'], [LAST, 2.06, 'line'], [HIT, 2.38, 'line'], [AGAIN, 2.56, 'line'], [PULL, 2.62, 'line'], [BROKEN, 2.86, 'line'], [4.95, 3.45]],
+  view: { fadeIn: [0.03, 0.08], dive: [0.04, 0.4], leave: [8, 9], plainIn: [0.06, 0.26], plainOut: [8, 9] },
+  rehearsal: { times: [0.9, 2.2, HIT + 0.05], inks: [] },
+  sights: [0.4, 0.7, 1, 1.3, 1.5, 1.9, 2.3, 2.7, 3.1, HIT, 3.8, 4.2],
   cloudHigh: 40,
   shots: [
     { start: 0, turned: true, from: 'heart', at: [[0.2, [4.6, 1.9, -6.4], 'smooth'], [STAND[0], [5.2, 1.25, -5]]], look: [[0.2, [-1.4, 3, 4], 'smooth'], [STAND[0], [-2, 3.9, 6]]], fov: [[0.2, 66], [STAND[0], 72]], roll: [[0.2, 4], [STAND[0], -2]], veil: 1.4 },
-    { start: STAND[0], from: 'heart', spun: true, orbit: { angle: [[STAND[0], 58, 'smooth'], [STAND[1] + 0.04, -18]], far: [[STAND[0], 4.1, 'smooth'], [STAND[1], 5.4]], high: [[STAND[0], 0.95, 'smooth'], [STAND[1], 1.7]] }, look: [[STAND[0], [0, 1.25, 0]]], fov: [[STAND[0], 58], [STAND[1], 66]], roll: [[STAND[0], -4], [STAND[1], 1]], veil: 1.2 },
-    { start: TIGHT[0], from: 'heart', spun: true, orbit: { angle: [[TIGHT[0], 204, 'line'], [HIT, 216]], far: [[TIGHT[0], 9.6, 'out'], [2.5, 8.8, 'line'], [HIT, 6.6]], high: [[TIGHT[0], 13, 'out'], [2.5, 12, 'line'], [HIT, 9.2]] }, look: [[TIGHT[0], [0, 0.3, 0]], [HIT, [0, 0.6, 0]]], fov: [[TIGHT[0], 50, 'line'], [HIT, 47]], roll: [[TIGHT[0], 0], [HIT, -3]], veil: 1.2 },
-    { start: HIT, from: 'heart', spun: true, orbit: { angle: [[HIT, 104], [BROKEN, 112]], far: [[HIT, 9.4, 'out'], [HIT + 0.3, 12.4, 'rest'], [BROKEN, 13]], high: [[HIT, 2.2, 'out'], [HIT + 0.4, 3.2, 'rest'], [BROKEN, 3.4]] }, look: [[HIT, [0, 1.9, 0], 'out'], [HIT + 0.4, [0, 2.6, 0]]], fov: [[HIT, 54, 'out'], [HIT + 0.25, 60]], roll: [[HIT, 5, 'out'], [HIT + 0.4, 0]], veil: 1.4 },
+    { start: STAND[0], from: 'heart', spun: true, orbit: { angle: [[STAND[0], 58, 'smooth'], [TIGHT[0], -6]], far: [[STAND[0], 4.1, 'smooth'], [TIGHT[0], 5.4]], high: [[STAND[0], 0.95, 'smooth'], [TIGHT[0], 1.7]] }, look: [[STAND[0], [0, 1.25, 0]]], fov: [[STAND[0], 58], [TIGHT[0], 66]], roll: [[STAND[0], -4], [TIGHT[0], 1]], veil: 1.2 },
+    { start: TIGHT[0], from: 'heart', spun: true, orbit: { angle: [[TIGHT[0], 204, 'line'], [FIRST, 208]], far: [[TIGHT[0], 9.6, 'out'], [FIRST, 8.8]], high: [[TIGHT[0], 13, 'out'], [FIRST, 11.6]] }, look: [[TIGHT[0], [0, 0.3, 0]]], fov: [[TIGHT[0], 50, 'line'], [FIRST, 48]], roll: [[TIGHT[0], 0], [FIRST, -2]], veil: 1.2 },
+    { start: FIRST - 0.03, from: 'heart', spun: true, orbit: { angle: [[FIRST - 0.03, 214, 'in'], [FACE_ON, 388]], far: [[FIRST - 0.03, 11.4, 'line'], [FACE_ON, 7.8]], high: [[FIRST - 0.03, 7, 'line'], [2.62, 5.6, 'smooth'], [FACE_ON, 2]] }, look: [[0, [0, 0.9, 0]]], fov: [[FIRST - 0.03, 44, 'line'], [FACE_ON, 56]], roll: [[FIRST - 0.03, 3], [FACE_ON, -7]], veil: 1.2 },
+    { start: FACE_ON, turned: true, at: [[FACE_ON, [1.3, 1.4, 4.6], 'out'], [HIT, [0.9, 1.35, 4]]], look: [[FACE_ON, [0, 1.38, 0.3]]], fov: [[FACE_ON, 33], [HIT, 24]], roll: [[FACE_ON, -5], [HIT, -8]], veil: 2.6 },
+    { start: HIT, from: 'heart', spun: true, orbit: { angle: [[HIT, 84], [PULL, 94]], far: [[HIT, 9.6, 'out'], [HIT + 0.26, 12.4, 'rest'], [PULL, 12.8]], high: [[HIT, 1.7, 'out'], [HIT + 0.3, 2.6, 'rest'], [PULL, 2.7]] }, look: [[HIT, [0, 1.5, 0], 'out'], [HIT + 0.3, [0, 2.2, 0]]], fov: [[HIT, 54, 'out'], [HIT + 0.25, 60]], roll: [[HIT, 5, 'out'], [HIT + 0.4, 0]], veil: 1.4 },
+    { start: PULL, from: 'back', lined: true, at: [[PULL, [3.4, 1.3, 3], 'out'], [BROKEN, [3.05, 1.2, 2.5]]], look: [[PULL, [0, 1.2, -1.6]]], fov: [[PULL, 47], [BROKEN, 44]], roll: [[PULL, 3], [BROKEN, 5]], veil: 1 },
   ],
   hero: {
-    lean: [[0.2, 0], [TIGHT[0], 0.05], [TIGHT[1], 0.3], [CRAWL[1], 0.34], [HIT, 0.1, 'out'], [3.8, -0.05]],
-    squat: [[0.2, 1], [TIGHT[0], 1], [TIGHT[1], 0.92], [CRAWL[1], 0.9], [HIT + 0.1, 1]],
-    wind: [[0, 0.4], [1, 0.2], [TIGHT[0], 0.3], [TIGHT[1], 1.2, 'out'], [3, 0.4], [HIT - 0.001, 0.2], [HIT, 3, 'out'], [4.2, 0.8]],
-    grips: [[0, 'rest'], [0.5, 'rest', 'smooth'], [1.1, 'open', 'line'], [2.1, 'open', 'smooth'], [TIGHT[1], 'pull', 'line'], [HIT, 'pull', 'out'], [HIT + 0.1, 'apart']],
+    lean: [[0.2, 0], [TIGHT[0], 0.05], [TIGHT[1], 0.3], [LAST, 0.3, 'smooth'], [HIT - 0.12, 0.24], [HIT, 0.5, 'out'], [HIT + 0.3, 0.06], [PULL, 0, 'in'], [BROKEN - 0.06, 0.34]],
+    squat: [[0.2, 1], [TIGHT[0], 1], [TIGHT[1], 0.92], [LAST, 0.9], [HIT - 0.1, 0.84], [HIT, 0.88, 'out'], [HIT + 0.3, 1], [PULL, 1, 'in'], [BROKEN - 0.06, 0.93]],
+    wind: [[0, 0.4], [1, 0.2], [TIGHT[0], 0.3], [TIGHT[1], 1.2, 'out'], [FACE_ON, 0.3], [HIT - 0.001, 0.2], [HIT, 3, 'out'], [PULL, 0.8], [BROKEN - 0.06, 1.6]],
+    grips: [[0, 'rest'], [0.4, 'rest', 'smooth'], [0.8, 'open', 'line'], [1.3, 'open', 'smooth'], [TIGHT[1], 'pull', 'line'], [FACE_ON, 'pull', 'smooth'], [HIT - 0.12, 'apart', 'in'], [HIT - 0.001, 'apart', 'hold'], [HIT, 'rush', 'line'], [HIT + 0.14, 'rush', 'smooth'], [HIT + 0.42, 'hang', 'line'], [PULL, 'hang', 'in'], [BROKEN - 0.06, 'pull']],
     look: [[0, 0]],
-    wings: [[0, 1], [HIT, 1], [4.2, 0.85]],
+    wings: [[0, 1], [HIT, 1], [BROKEN, 0.85]],
   },
-  light: lit([[0, NIGHT], [HIT - 0.001, NIGHT], [HIT, { ...NIGHT, key: [1.5, 2, 3.2], ambient: [0.26, 0.36, 0.7] }, 'out'], [4, NIGHT]], [[0, [0.3, 0.85, 0.42]]]),
+  light: lit([[0, NIGHT], [HIT - 0.001, NIGHT], [HIT, { ...NIGHT, key: [1.5, 2, 3.2], ambient: [0.26, 0.36, 0.7] }, 'out'], [3.9, NIGHT]], [[0, [0.3, 0.85, 0.42]]]),
   hazed: [[0, 0.011]],
   lens: {
-    exposure: [[0.1, 1.15], [0.6, 1.4], [TIGHT[0], 1.4], [CRAWL[1], 1.25], [HIT - 0.001, 1.05], [HIT, 1.75, 'out'], [HIT + 0.12, 1.3], [BROKEN, 1.35]],
-    rush: [[0.05, 0], [0.18, 0.1, 'out'], [0.4, 0], [HIT - 0.001, 0], [HIT, 0.16, 'out'], [HIT + 0.28, 0]],
-    focus: [[STAND[0], [8, 0, 0]], [STAND[1], [9, 0, 0]], [CRAWL[0], [11, 0, 0]], [CRAWL[1], [9.6, 7, 4]], [HIT - 0.001, [9.4, 8, 4]], [HIT, [9, 0, 0]]],
+    exposure: [[0.1, 1.15], [0.6, 1.4], [TIGHT[0], 1.4], [LAST, 1.3], [HIT - 0.001, 1.2], [HIT, 1.75, 'out'], [HIT + 0.12, 1.3], [BROKEN, 1.4]],
+    rush: [[0.05, 0], [0.18, 0.1, 'out'], [0.4, 0], [FIRST, 0], [LAST, 0.09], [FACE_ON, 0], [HIT - 0.001, 0], [HIT, 0.16, 'out'], [HIT + 0.24, 0]],
+    focus: [[STAND[0], [8, 0, 0]], [FACE_ON - 0.001, [9, 0, 0]], [FACE_ON, [4, 10, 5]], [HIT - 0.001, [3.4, 10, 5]], [HIT, [9, 0, 0]], [PULL - 0.001, [9, 0, 0]], [PULL, [4.4, 2, 2]]],
   },
   drain: { share: [[0, 1]], reach: [[0, 0]], soft: 0.6, dark: [[0, 0.3]] },
-  heat: [[0, 0.35], [HIT - 0.001, 0.2], [HIT, 1.4, 'out'], [4.2, 0.6]],
+  heat: [[0, 0.35], [HIT - 0.001, 0.2], [HIT, 1.4, 'out'], [BROKEN, 0.6]],
   night: [[0, 1]],
   fall: { each: 0.24 },
-  circle: { lean: -0.16, rise: 0.3, deep: 2.3, size: 1, tremble: 0.035, dust: 5 },
-  strike: { time: 0.11, past: 8.5, fade: [0.06, 0.32] },
-  binds: { size: 0.125, sag: 1.5, hand: [0.95, 0.95], into: 0.7, hum: 0.05, spark: { size: 0.15, color: [2.6, 3.4, 4.4] }, arcs: { every: 0.05, long: 0.3, width: 0.016 } },
-  bolt: { from: [1.5, 19, -1.1], back: 0.85, width: 0.62, jag: 0.1, forks: 9, life: 0.6, power: [[HIT, 1.5], [HIT + 0.08, 1.1], [HIT + 0.6, 0]] },
+  circle: { lean: -0.16, rise: 0.26, deep: 2.3, size: 1, tremble: 0.035, dust: 5 },
+  strike: { time: 0.1, past: 7, fade: [0.05, 0.22], width: 0.07, life: 0.15, beyond: 5, high: 1, rock: 0.2, calm: 16, shake: 0.05, lamp: 16 },
+  binds: { size: 0.125, sag: 1.5, hand: [0.95, 0.95], into: 0.7, hum: 0.05, glow: 0.26, spark: { size: 0.15, color: [2.6, 3.4, 4.4] }, arcs: { every: 0.05, long: 0.3, width: 0.016 } },
+  own: { cross: 0.05, high: 1.05, before: 2.4, past: 9, width: 0.5, jag: 0.075, forks: 8, long: [1.6, 4.5], life: 0.27, power: [[HIT, 1.5], [HIT + 0.1, 1.2], [HIT + 0.27, 0]] },
+  bolt: { from: [1.5, 19, -1.1], back: 0.85, width: 0.62, jag: 0.1, forks: 9, life: 0.27, power: [[AGAIN, 1.5], [AGAIN + 0.1, 1.2], [AGAIN + 0.27, 0]] },
+  more: { exposure: 0.4, shake: 0.32, lamp: 40, crack: 2.2, calm: 9, first: 0.7 },
+  yank: { hand: [0.36, 0.98], fly: 0.1, sag: 0.9, size: 0.1 },
+  gaze: { size: 0.24, color: [0.9, 1.6, 2.6], power: [[FACE_ON, 0], [FACE_ON + 0.1, 0.9, 'out'], [HIT - 0.12, 0.9], [HIT - 0.04, 1.6], [HIT, 0]] },
   ground: { count: 11, long: [4, 9], width: 0.055, life: 0.5 },
   others: { width: 0.04, life: 0.3 },
   crack: { reach: 13, wide: 0.12, from: HIT, grow: 0.12, power: [[HIT, 3.4, 'out'], [HIT + 0.3, 1.7], [BROKEN, 1.2]] },
   shards: { count: 60, speed: [6, 22], life: 0.6, size: 0.024, color: [1.9, 2.6, 4.4] },
   puff: { from: HIT, life: 0.55, reach: 8, high: 2, size: 1.2, strength: 0.4, shell: 0.5, fade: 1 },
-  lamp: { middle: [[CRAWL[0], 0], [CRAWL[1], 11], [HIT - 0.001, 5], [HIT, 58, 'out'], [HIT + 0.3, 20], [BROKEN, 12]], rim: [[0, 11], [HIT, 11]], color: [0.4, 0.68, 1] },
+  lamp: { middle: [[TIGHT[1], 0], [LAST, 8], [FACE_ON, 4], [HIT - 0.001, 4], [HIT, 58, 'out'], [HIT + 0.3, 20], [BROKEN, 12]], rim: [[0, 11], [HIT, 11]], color: [0.4, 0.68, 1] },
   crown: [[HIT - 0.001, 0], [HIT, 0.35, 'out'], [HIT + 0.3, 0]],
-  mist: [[0.1, 0.5], [2, 0.9], [HIT, 0.5]],
-  shake: [[0, 0], [FELL[0], 0], [0.6, 0.012], [STAND[0], 0.008], [TIGHT[0], 0], [TIGHT[1], 0.05, 'out'], [2.6, 0.006], [CRAWL[1], 0.022], [HIT - 0.12, 0], [HIT - 0.001, 0], [HIT, 0.34, 'out'], [HIT + 0.45, 0]],
+  mist: [[0.1, 0.5], [1.4, 0.9], [HIT, 0.5]],
+  shake: [[0, 0], [FELL[0], 0], [0.5, 0.012], [STAND[0], 0.008], [TIGHT[0], 0], [TIGHT[1], 0.05, 'out'], [FIRST, 0.006], [LAST, 0.014], [FACE_ON, 0], [HIT - 0.001, 0], [HIT, 0.3, 'out'], [HIT + 0.4, 0]],
   gust: [[0, 0.1], [HIT, 0.1]],
   wave: { from: HIT, life: 0.5, reach: 17, power: 1.2 },
   ruin: { ...EMPTY_RUIN, chunks: [{ count: 46, reach: [0.6, 5], size: [0.04, 0.2], up: [9, 26], out: [7, 24], spin: 20 }] },

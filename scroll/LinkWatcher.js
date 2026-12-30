@@ -6,6 +6,7 @@ export class LinkWatcher extends PageWatcher {
   constructor(record) {
     super(record, { chapters: DAGGER_CHAPTERS, flow: DAGGER_FLOW });
     this.inside = null;
+    this.spent = false;
   }
 
   onLast() {
@@ -17,13 +18,15 @@ export class LinkWatcher extends PageWatcher {
   }
 
   onLinks(phase) {
-    if (phase === CURRENT.links) this.score('full');
+    if (phase < CURRENT.links) return;
+    this.score('full');
+    this.spent = false;
   }
 
   onBolt(phase) {
     if (phase < CURRENT.links) return;
     this.score('black');
-    if (this.inside) this.inside.black = true;
+    this.spent = true;
   }
 
   onFollow(perfect) {
@@ -47,7 +50,8 @@ export class LinkWatcher extends PageWatcher {
   }
 
   onPlace() {
-    this.inside = { black: false };
+    this.inside = { black: this.spent };
+    this.spent = false;
   }
 
   onRow() {

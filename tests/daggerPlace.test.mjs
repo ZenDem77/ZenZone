@@ -7,7 +7,7 @@ import { CONFIG } from '../data/config.js';
 import { DAGGER_SIGN } from '../data/dagger/signs.js';
 import { DAGGER_LOOPS, DAGGER_SOUNDS } from '../data/dagger/sounds.js';
 import { BoltFlash } from '../effects/dagger/BoltFlash.js';
-import { CutLight } from '../effects/dagger/CutLight.js';
+import { DashStreak } from '../effects/dagger/DashStreak.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
 import { ScreenFit } from '../systems/ScreenFit.js';
@@ -178,21 +178,17 @@ test('the class itself stays close while everything else is far away', () => {
   assert.ok(Object.values(DAGGER_LOOPS).every(({ near }) => near));
 });
 
-test('every cut is long, comes from another side and is answered by the chains', () => {
+test('every dash is long, goes another way and is answered by the chains', () => {
   const setup = inside();
-  const cuts = collect(setup, CutLight);
+  const streaks = collect(setup, DashStreak);
   const played = listen(setup);
-  const angles = [];
-  for (const key of 'LLLL') {
-    cuts.length = 0;
-    send(setup, key);
-    const [longest] = [...cuts].sort((a, b) => b.long - a.long);
-    assert.equal(longest.long * 2, 300);
-    angles.push(longest.angle);
-  }
+  send(setup, 'LLLL');
+  assert.equal(streaks.length, 4);
+  const angles = streaks.map(({ from, to }) => Math.atan2(to.y - from.y, to.x - from.x));
+  assert.ok(streaks.every(({ from, to }) => Math.hypot(to.x - from.x, to.y - from.y) > 200));
   for (let index = 1; index < 4; index++) {
     const turn = Math.abs(Math.atan2(Math.sin(angles[index] - angles[index - 1]), Math.cos(angles[index] - angles[index - 1])));
-    assert.ok(turn > 0.5, `cut ${index + 1} comes from the same side`);
+    assert.ok(turn > 0.5, `dash ${index + 1} goes the same way`);
   }
   assert.equal(played.filter(({ name }) => name === 'domainCut').length, 4);
   assert.equal(played.filter(({ name }) => name === 'domainAnswer').length, 4);

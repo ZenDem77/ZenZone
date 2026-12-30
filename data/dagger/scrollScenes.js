@@ -45,5 +45,5 @@ export const DAGGER_SCENES = {
   lastLink: { ...PLACE, zoom: 0.5, open: true, current: 1, script: [Q(1.2), END(1.2)] },
   lastLinkRows: { ...PLACE, zoom: 0.5, open: true, script: [...ROW('LELE', 0.5), ...ROW('LLLE'), ...ROW('EELL'), ...ROW('LLLE'), Q(0.4), END(1.2)] },
   order: { ...DUEL, zoom: 0.62, current: 0.5, script: [E(0.5), [0.9, 'attack', 0, 'gold'], BLOCK, ...FOLLOW, TAP(0.5), TAP(), Q(0.6), END(1.6)] },
-  orderInside: { ...PLACE, zoom: 0.5, open: true, current: 1, script: [...HOLD(0.74, 0.3), ...ROW('LLLE', 0.45), ...ROW('LELE'), ...ROW('EELL'), Q(0.5), END(1.2)] },
+  orderInside: { ...PLACE, zoom: 0.5, current: 1, script: [...HOLD(0.74, 0.3), Q(0.7), ...ROW('LLLE', 1), ...ROW('LELE'), ...ROW('EELL'), Q(0.5), END(1.2)] },
 };

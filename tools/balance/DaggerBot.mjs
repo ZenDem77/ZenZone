@@ -4,9 +4,9 @@ import { TargetLock } from '../../systems/TargetLock.js';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
 
 const PLANS = new Map([
-  [SKILLS.badly, { links: 1, snap: [0.5, 2], keeps: 0, bolt: false, rows: 0, last: { rows: 0, left: 0 } }],
-  [SKILLS.decently, { links: 3, snap: [3, 4.5], keeps: 0, bolt: false, rows: 1, last: { rows: 1, left: 0 } }],
-  [SKILLS.mastered, { links: 3, snap: null, keeps: 4, bolt: true, rows: Infinity, last: { rows: Infinity, left: 0.3 } }],
+  [SKILLS.badly, { links: 1, snap: [0.5, 2], keeps: 0, rows: 0, last: { rows: 0, left: 0 } }],
+  [SKILLS.decently, { links: 3, snap: [3, 4.5], keeps: 0, rows: 1, last: { rows: 1, left: 0 } }],
+  [SKILLS.mastered, { links: 3, snap: null, keeps: 4, rows: Infinity, last: { rows: Infinity, left: 0.3 } }],
 ]);
 const ROWS = Object.fromEntries(DOMAIN_ROWS.map((row) => [row.id, row]));
 const HIT_TIME = 0.25;
@@ -43,7 +43,6 @@ export class DaggerBot extends DuelBot {
   cross(inside) {
     this.wasInside = inside;
     this.keys = [];
-    this.boltsFirst = inside && this.plans.bolt && this.player.current.full;
     if (inside) {
       this.done.domains++;
       this.done.firstAt ??= this.clock;
@@ -88,7 +87,7 @@ export class DaggerBot extends DuelBot {
     if (!ultimate || player.heavy.holding || player.rush || player.isStaggered(clock)) return false;
     if (this.inside) return this.useLast();
     if (!this.waited('ultimate', ultimate.isReady(clock), skill.ultimateDelay)) return false;
-    if (plans.keeps && (!player.current.full || (pathSkill.chain && pathSkill.left(clock) < SNAP_FIRST))) return this.clock - this.readySince.ultimate > plans.keeps && this.pressQ();
+    if (plans.keeps && (player.current.full || (pathSkill.chain && pathSkill.left(clock) < SNAP_FIRST))) return this.clock - this.readySince.ultimate > plans.keeps && this.pressQ();
     return this.pressQ();
   }
 
@@ -143,8 +142,7 @@ export class DaggerBot extends DuelBot {
   string() {
     const { player, clock, skill, random, plans } = this;
     if (clock < this.nextTapAt) return;
-    const waits = plans.keeps && this.domainIn() < plans.keeps;
-    if (player.current.phase >= plans.links && !waits && !player.string.follows(clock)) {
+    if (player.current.phase >= plans.links && !player.string.follows(clock)) {
       this.charge();
       return;
     }
@@ -190,11 +188,6 @@ export class DaggerBot extends DuelBot {
   cut() {
     const { player, clock, skill, random } = this;
     const { cuts, domain } = player;
-    if (this.boltsFirst) {
-      this.boltsFirst = false;
-      this.charge();
-      return;
-    }
     if (clock < this.nextTapAt || cuts.waiting.length > 0 || clock < cuts.nextAt - 0.05) return;
     if (this.keys.length === 0) {
       const row = this.bestRow();

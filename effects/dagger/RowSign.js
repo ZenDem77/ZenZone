@@ -67,8 +67,7 @@ export class RowSign extends ComboSign {
     const cost = (spot) => {
       const at = { x: anchor.x + spot.x, y: anchor.y + spot.y };
       const covers = anchor !== player && this.room(at, [anchor]) > 0 ? 100 : 0;
-      const self = anchor !== player && this.room(at, [player]) > 0 ? 3 : 0;
-      return this.outside(at, view) * 10 + covers + self + this.buttons(at, hud) * 20 + this.inNumbers(at, player.lock.target) * 4 + this.room(at, enemies);
+            return this.outside(at, view) * 10 + covers + this.buttons(at, hud) * 20 + this.inNumbers(at, player.lock.target) * 4 + this.room(at, enemies);
     };
     const spots = this.spots(anchor, player);
     const goal = spots.reduce((best, spot) => (cost(spot) < cost(best) ? spot : best));

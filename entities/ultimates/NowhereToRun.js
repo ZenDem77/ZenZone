@@ -19,7 +19,6 @@ export class NowhereToRun extends Ultimate {
     this.seen = false;
     this.usedAt = -Infinity;
     this.starting = false;
-    this.held = null;
   }
 
   resume(previous) {
@@ -122,7 +121,6 @@ export class NowhereToRun extends Ultimate {
   }
 
   play(world) {
-    this.held = this.player.heavy.keep();
     this.starting = true;
     world.startUltimate(this);
     this.seen = true;
@@ -131,8 +129,6 @@ export class NowhereToRun extends Ultimate {
   land(clock, world) {
     this.starting = false;
     this.domain.open(this.player, clock, world);
-    if (this.held) this.player.heavy.take(this.held);
-    this.held = null;
   }
 
   meetBoss() {
@@ -190,17 +186,17 @@ export class NowhereToRun extends Ultimate {
 
   saveBuff(clock) {
     if (this.starting) return { left: this.settings.lasts, stacks: 0, spent: false };
-    return this.domain.isOpen ? { left: this.domain.left(clock), ...this.player.cuts.save() } : null;
+    return this.domain.isOpen ? { left: this.domain.left(clock), ...this.player.cuts.save(), place: { ...this.domain.center } } : null;
   }
 
-  restoreBuff({ left, stacks, spent }) {
-    if (left > 0) this.saved = { left: Math.min(left, this.settings.lasts), stacks, spent };
+  restoreBuff({ left, stacks, spent, place = {} }) {
+    if (left > 0) this.saved = { left: Math.min(left, this.settings.lasts), stacks, spent, place };
   }
 
   reopen(clock, world) {
-    const { left, ...rows } = this.saved;
+    const { left, place, ...rows } = this.saved;
     this.saved = null;
-    this.domain.reopen(this.player, clock, world, left);
+    this.domain.reopen({ x: this.player.x, y: this.player.y, ...place }, clock, world, left);
     this.player.cuts.restore(rows);
   }
 }

@@ -8,7 +8,7 @@ import { LastLinkPlay } from '../cinematics/dagger/solid/LastLinkPlay.js';
 import { NowherePlay } from '../cinematics/dagger/solid/NowherePlay.js';
 import { DAGGER_SCENES } from '../data/dagger/scenes.js';
 import { LAST_LINK_SCRIPT, NOWHERE_SCRIPT } from '../data/dagger/solid.js';
-import { LAST_LINK_SCORE } from '../data/dagger/lastLinkScore.js';
+import { LAST_LINK_SCORES } from '../data/dagger/lastLinkScore.js';
 import { TICK, HUGE, close, last, play, press, ready, solid } from './helpers/dagger3d.mjs';
 
 test('both scenes play in 3D, with their own lengths', () => solid(({ setup, player }) => {
@@ -16,7 +16,7 @@ test('both scenes play in 3D, with their own lengths', () => solid(({ setup, pla
   assert.ok(first.view.picture instanceof DaggerSolid && first.view.picture.play instanceof NowherePlay);
   close(play(setup), 2.4, 0.04, 'Nowhere to Run');
   assert.ok(player.domain);
-  const second = last(setup);
+  const second = last(setup, () => { player.cuts.row.finished = 4; });
   assert.ok(second.view.picture.play instanceof LastLinkPlay);
   const long = play(setup);
   assert.ok(long <= 5.03 + 0.03, `${long}`);
@@ -113,7 +113,7 @@ test('five quality levels, the last ones without the mirror', () => {
   DaggerSolid.levels.slice(1).forEach((level, index) => assert.ok(level.size <= DaggerSolid.levels[index].size));
 });
 
-test('the camera stays above the ground and the target is never behind it at the hit', () => solid(({ setup, enemy }) => {
+test('the camera stays above the ground and the target is never behind it at the hit', () => solid(({ setup }) => {
   for (let i = 0; i < 9; i++) foe(setup, 90 + i * 26, (i % 3) * 60 - 60, { tier: ['common', 'elite', 'legend'][i % 3] });
   press(setup);
   const watch = (scene) => {
@@ -128,19 +128,23 @@ test('the camera stays above the ground and the target is never behind it at the
   play(setup, watch);
   const { land } = LAST_LINK_SCRIPT.beats;
   [land + 0.01, land + 0.2, land + 0.6].forEach((time) => {
-    const seen = picture.see(time, scene.shown).project(picture.ground.place(enemy, 0.8));
+    const seen = picture.see(time, scene.shown).project(picture.ground.place(scene.target, 0.8));
     assert.ok(seen.depth > 2 && seen.x > 200 && seen.x < 1080 && seen.y > 90 && seen.y < 630, `${time}: ${seen.x} ${seen.y}`);
   });
 }));
 
-test('every shadow strikes in the same moment, twelve of them, in poses of real strikes', () => solid(({ setup }) => {
+test('the shadows strike one after another in 3D, twelve of them after four combos', () => solid(({ setup, player }) => {
   press(setup);
-  const scene = last(setup);
+  const scene = last(setup, () => { player.cuts.row.finished = 4; });
   const { play: acting } = scene.view.picture;
-  assert.equal(acting.shades(LAST_LINK_SCRIPT.beats.land - 0.2).length, 12);
+  const { volley, face } = LAST_LINK_SCRIPT.beats;
+  assert.equal(acting.shades(volley[0] - 0.02).length, 12);
   const reach = (time) => acting.shades(time).map(({ at }) => Math.hypot(at[0] - acting.heart[0], at[2] - acting.heart[2]));
-  const [before, after] = [reach(LAST_LINK_SCRIPT.beats.land - 0.001), reach(LAST_LINK_SCRIPT.beats.land + 0.02)];
-  before.forEach((far, index) => assert.ok(after[index] < far - 1, 'all of them move at once'));
+  const home = reach(volley[0] - 0.001);
+  volley.forEach((at, index) => assert.equal(reach(at + 0.03).filter((far) => home.every((one) => Math.abs(one - far) > 0.5)).length > 0, true, `${index}`));
+  const moving = (at) => acting.dancers.filter(({ hitsAt }) => hitsAt <= at).length;
+  assert.deepEqual(volley.map((at) => moving(at + 1e-6)), volley.map((_, index) => index + 1));
+  assert.ok(acting.shades(face + 0.2).length === 0, 'gone before the close look ends');
   play(setup);
 }));
 
@@ -158,7 +162,7 @@ test('both play in 3D against Zen', () => solid(({ setup, enemy, player }) => {
 
 test('the score of Last Link is silent before the hit, and the hit is its loudest moment', () => {
   const { land, shatter } = LAST_LINK_SCRIPT.beats;
-  const { scene, release } = LAST_LINK_SCORE;
+  const [{ scene, release }] = LAST_LINK_SCORES;
   assert.ok(scene.seconds >= LAST_LINK_SCRIPT.beats.end);
   const loud = (layer) => (Array.isArray(layer.gain) ? Math.max(...layer.gain.map(([, value]) => value)) : layer.gain ?? 1);
   const starts = scene.layers.filter(({ at }) => at >= land - DAGGER_SCENES.last.silence && at < land - 1e-6);

@@ -221,7 +221,7 @@ test('nothing hurts the player inside', () => {
   assert.equal(hit(setup, enemy, 'red').outcome, 'hit');
 });
 
-test('the player cannot walk, dash or parry, and can attack and charge', () => {
+test('the player cannot walk, dash, parry or charge, and attacks still work', () => {
   const setup = umbra({ current: 1 });
   const { player, game } = setup;
   const enemy = foe(setup, 200);
@@ -237,18 +237,16 @@ test('the player cannot walk, dash or parry, and can attack and charge', () => {
   wait(setup, TICK);
   assert.ok(!player.defend);
   game.input.keysDown.delete('KeyD');
+  assert.equal(moved(player, from), 0, 'no key moves the player');
   tap(setup);
   wait(setup, 0.3);
   assert.ok(lost(setup, enemy) > 0, 'a click cuts');
-  const before = lost(setup, enemy);
+  assert.ok(moved(player, from) > 100, 'the cut carries the player');
   hold(setup);
   wait(setup, 1.4);
-  assert.ok(player.heavy.charging);
-  game.input.mouse.buttons.delete('Mouse0');
-  wait(setup, 0.4);
-  same(lost(setup, enemy) - before, 3.4 * 1.2, 'Black Bolt');
-  same(player.current.share, 0, 'three links are spent');
-  assert.equal(moved(player, from), 0, 'the player never moves');
+  assert.ok(!player.heavy.charging);
+  release(setup);
+  same(player.current.share, 1, 'no link is spent');
 });
 
 test('the target takes 20% more, Zen too', () => {

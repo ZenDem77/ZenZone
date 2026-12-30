@@ -203,3 +203,21 @@ The spec (`docs/specs/assassin.md`) and the plan left these open. Each line says
 - two doubles share one close-up and strike together, crossing in an X — two close-ups in a row would stop the game twice for every Black Bolt — cost if wrong: `begin` in DoubleBolt.js
 - the player cannot be hurt from their own Black Bolt until 0.25s after the doubles' — the camera is away and warnings can't be seen — cost if wrong: `safe` in data/dagger/paths.js
 - decided with the user on 2026-12-30: Last Link ×6, ×8, ×10, ×12, ×15 after 0 to 4 combos, others still ×5, and a Shackle that slips an attack hits for ×2 — so mastery and timing pay more
+
+## Nowhere to Run, part 1 of the better ultimates
+
+- no heavy inside, and a charge held while it opens ends with its links kept — asked for by the user on 2026-12-30
+- damage, pace and combos inside are unchanged; only the way they look and move is new — cost if wrong: numbers in data/dagger/domain.js
+- the camera rests on the target instead of following each dash — six dashes in 1.5s would shake the whole picture — cost if wrong: `room` in data/dagger/combat.js
+- "The Whole Order" now asks for a Black Bolt before going in, with the bar not full again since — it cannot be thrown inside any more — cost if wrong: LinkWatcher.js
+- the sign of a combo no longer avoids the player inside, only the enemy — the player changes sides with every attack, and the sign slid across the enemy — cost if wrong: one line in RowSign.js
+- 164% when mastered is reported, not changed: the same bot reaches it on the version before this part too
+- flashier dashes and heavier thunder inside, asked for by the user after part 1 — still no flash over the whole screen, and only inside Nowhere to Run — cost if wrong: `streak` in data/dagger/place.js, `domainCut` in data/dagger/recordings.js and sounds.js
+
+## Last Link, part 2 of the better ultimates
+
+- 4, 6, 8, 10 or 12 shadows after 0 to 4 combos; fewer combos stop the strikes earlier, so they never reach the fastest ones — cost if wrong: `shadows` in data/dagger/volley.js
+- all damage lands with the own cut, except after four combos: 70% with the cut and 30% with the second strike, asked for by the user because two sounds for one hit felt wrong; the second hit does not count again for bosses — titles, blue attacks and boss rules count one ultimate, and a scene cut short gives the same result — cost if wrong: LastLink.js
+- the player ends on the far side of the enemy, wherever there is room — the scene shows them crossing, so the fight must agree — cost if wrong: `spot` in LastLink.js
+- the split goes for everyone inside, and the domain stays open until the second strike so that both parts get its 20% — cost if wrong: `split` in data/dagger/final.js
+- damage numbers are unchanged

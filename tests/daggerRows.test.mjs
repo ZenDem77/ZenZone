@@ -50,14 +50,16 @@ test('each press is one cut for 0.6 every 0.24s, only on the target', () => {
   same(times[1] - times[0], DOMAIN_CUTS.every, 'the time between', TICK + 1e-3);
 });
 
-test('holding attack or E does not cut by itself', () => {
+test('holding attack or E is one cut, not more', () => {
   const setup = inside();
   hold(setup);
   setup.game.input.keysDown.add('KeyE');
   wait(setup, 1);
-  same(lost(setup, setup.enemy), 0, 'nothing');
+  same(lost(setup, setup.enemy), (CUT + SHADOW) * BONUS, 'one cut');
   setup.game.input.keysDown.clear();
   release(setup);
+  wait(setup, 0.4);
+  same(lost(setup, setup.enemy), (CUT + SHADOW) * BONUS, 'letting go does nothing');
 });
 
 test('the three rows deal 1.6, 1 and 1.2, and Execution 2.4 below 30% HP', () => {
@@ -329,22 +331,14 @@ test('against Kiyo every cut and Last Link hit the head', () => {
   same((at() - before) / ((1 + head.vulnerableBonus) * BONUS), 6, 'Last Link', 0.1);
 });
 
-test('a held attack goes on charging when the domain opens or closes', () => {
-  const setup = inside({ open: false, current: 1 });
+test('an attack held until the domain closes charges outside', () => {
+  const setup = inside({ current: 1 });
   const { player, enemy, game } = setup;
-  hold(setup);
-  wait(setup, 0.45);
-  assert.ok(player.heavy.charging);
-  openDomain(setup);
-  assert.ok(player.heavy.charging, 'still charging');
-  wait(setup, 0.35);
-  same(grows(setup, enemy, () => { release(setup); wait(setup, 0.45); }), 3.4 * BONUS, 'Black Bolt inside');
-  player.current.set(1);
   wait(setup, player.domain.left(game.clock) - 0.4);
   hold(setup);
   wait(setup, 0.45);
   assert.ok(!player.domain && player.heavy.charging);
-  wait(setup, 0.6);
+  wait(setup, 1);
   same(grows(setup, enemy, () => { release(setup); wait(setup, 0.55); }), 3.4, 'Black Bolt outside');
 });
 
@@ -394,18 +388,15 @@ test('finished rows and Gallows survive saving', async () => {
 });
 
 test('the best order fits into one domain', () => {
-  const setup = inside({ current: 1, minors: 4 });
+  const setup = inside({ minors: 4 });
   const { player, enemy, game } = setup;
   const opened = game.clock;
-  hold(setup);
-  wait(setup, 0.75);
-  release(setup);
-  wait(setup, 0.34);
   send(setup, 'LLLELELE');
   enemy.hp = enemy.maxHp * 0.2;
   const before = lost(setup, enemy);
-  const first = 4 * BONUS + share([{ finisher: 1.6 }, { finisher: 1 }]);
-  send(setup, 'EELLEELL');
+  const first = share([{ finisher: 1.6 }, { finisher: 1 }]);
+  while (player.domain.left(game.clock) > 1.25) send(setup, 'EELL');
+  const rows = finished(setup);
   pressQ(setup);
   wait(setup, 0.05);
   sceneEnds(setup);
@@ -413,7 +404,7 @@ test('the best order fits into one domain', () => {
   const time = game.clock - opened;
   const total = first + lost(setup, enemy) - before;
   assert.ok(time < 6.6, `${time}s`);
-  assert.ok(Math.abs(total - 42) <= 2.5, `${total} normal hits in ${time}s`);
+  assert.ok(Math.abs(total - 47.5) <= 2.5, `${total} normal hits in ${time}s with ${rows} rows`);
   const plain = inside();
   while (plain.player.domain?.left(plain.game.clock) > 0.35) send(plain, 'L');
   pressQ(plain);
@@ -453,31 +444,8 @@ test('a press from inside that turns into a heavy attack outside does not eat th
   assert.ok(grows(setup, enemy, () => { tap(setup); wait(setup, 0.3); }) > 0.3, 'the click works');
 });
 
-test('a row typed right after a heavy inside counts from its first press', () => {
-  for (const [name, current, charge] of [['Spark', 0.4, 0.4], ['Surge', 0.7, 0.9], ['Black Bolt', 1, 1.7]]) {
-    for (const pace of [0.24, 0.1]) {
-      for (const keys of ['LLLE', 'LELE', 'EELL']) {
-        const setup = inside({ current });
-        setup.player.current.set(current);
-        hold(setup);
-        wait(setup, charge);
-        release(setup);
-        assert.ok(setup.player.rush, `${name} is on its way`);
-        send(setup, keys, pace);
-        wait(setup, 1.4);
-        assert.equal(finished(setup), 1, `${keys} every ${pace}s after ${name}`);
-        assert.equal(setup.player.cuts.waiting.length, 0);
-      }
-    }
-  }
-});
-
-test('many presses during a heavy inside do not pile up', () => {
+test('many presses do not pile up', () => {
   const setup = inside();
-  setup.player.current.set(1);
-  hold(setup);
-  wait(setup, 1.7);
-  release(setup);
   send(setup, 'LLLLLLLLLL', 1 / 30);
   assert.ok(setup.player.cuts.waiting.length <= DOMAIN_CUTS.queue + 1, `${setup.player.cuts.waiting.length}`);
 });

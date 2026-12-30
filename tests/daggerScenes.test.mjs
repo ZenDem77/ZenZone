@@ -2,6 +2,7 @@ import './helpers/headless.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DAGGER_SCENES } from '../data/dagger/scenes.js';
+import { VOLLEY } from '../data/dagger/volley.js';
 import { Comfort } from '../systems/Comfort.js';
 import { coverOf } from './helpers/cover.mjs';
 import { recorder } from './helpers/recorder.mjs';
@@ -33,10 +34,11 @@ const openScene = (setup) => {
   return start(setup);
 };
 
-const lastScene = (setup) => {
+const lastScene = (setup, combos = 0) => {
   if (!setup.player.domain) openDomain(setup);
   wait(setup, 1.1);
   setup.player.current.set(1);
+  setup.player.cuts.row.finished = Math.max(combos, setup.player.cuts.row.finished);
   return start(setup);
 };
 
@@ -165,38 +167,38 @@ test('saved in the middle of a scene, nothing is lost', () => {
   assert.equal(player.current.full, false);
 });
 
-test('a charge that is held goes on after the scene', () => {
+test('a charge that is held ends with the scene and costs no link', () => {
   const setup = fight();
   const { game, player } = setup;
   hold(setup);
   wait(setup, 0.5);
   assert.ok(player.heavy.charging);
-  const { chargeStartedAt } = player.heavy;
+  const { share } = player.current;
   const scene = openScene(setup);
   until(setup, scene, 9);
   run(game, TICK);
-  assert.ok(player.heavy.charging);
-  assert.equal(player.heavy.chargeStartedAt, chargeStartedAt);
+  assert.ok(player.domain && !player.heavy.charging);
+  assert.ok(player.current.share >= share);
 });
 
-test('every shadow strikes in the same moment, in the poses of the last twelve strikes', () => {
+test('after four combos twelve shadows strike in the poses of the last twelve strikes, all before the own cut', () => {
   const setup = fight();
   const { player } = setup;
   openDomain(setup);
   send(setup, 'LLLLLLLLLLLLLL');
   assert.equal(player.shadows.poses.length, 12);
   const poses = player.shadows.poses.map(({ id }) => id);
-  const scene = lastScene(setup);
+  const scene = lastScene(setup, 4);
   const { shades } = scene.circle;
   assert.equal(shades.length, 12);
   assert.deepEqual([...shades.map(({ id }) => id)].sort(), [...poses].sort());
   const { x, y, radius } = setup.enemy;
   const far = shades.map((shade) => Math.hypot(shade.x - x, shade.y - y) - radius);
   far.forEach((distance) => assert.ok(distance > 90 && distance < 260, `${distance}`));
-  until(setup, scene, scene.beats.land - 0.02);
+  until(setup, scene, LAST.strikes[0] - 0.03);
   assert.ok(shades.every(({ struck }) => !struck));
-  until(setup, scene, scene.beats.land + TICK);
-  assert.ok(shades.every(({ struck }) => struck));
+  until(setup, scene, LAST.strikes.at(-1) + TICK);
+  assert.ok(shades.every(({ struck }) => struck) && !scene.landed);
 });
 
 test('with few strikes, the four clicks fill the circle', () => {
@@ -206,7 +208,7 @@ test('with few strikes, the four clicks fill the circle', () => {
   assert.ok(poses.length <= 2);
   openDomain(setup);
   setup.player.shadows.poses = poses.slice(0, 1);
-  const scene = lastScene(setup);
+  const scene = lastScene(setup, 4);
   assert.equal(scene.circle.shades.length, 12);
   const ids = new Set(scene.circle.shades.map(({ id }) => id));
   ['rush', 'left', 'right', 'behind'].forEach((id) => assert.ok(ids.has(id), id));
@@ -243,7 +245,7 @@ test('never more than 3 full flashes in a second, and none at full strength with
     watch(openScene(setup));
     assert.ok(flashes.length <= 3, `${flashes.length}`);
     flashes.length = 0;
-    watch(lastScene(setup));
+    watch(lastScene(setup, 4));
     assert.ok(flashes.length >= 1 && flashes.length <= 3, `${flashes.length}`);
     if (reduced) flashes.forEach((flash) => assert.ok(flash <= 0.2, `${flash}`));
     Comfort.reduceFlashes = false;
@@ -366,5 +368,5 @@ test('the numbers of both scenes are as in the design', () => {
   assert.equal(NOWHERE.full.end, 1.6);
   assert.equal(NOWHERE.quick.end, 0.8);
   assert.equal(LAST.end, 3.45);
-  assert.equal(DAGGER_SCENES.circle.count, 12);
+  assert.equal(VOLLEY.count, 12);
 });

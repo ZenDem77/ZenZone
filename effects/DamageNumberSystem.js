@@ -8,6 +8,7 @@ export class DamageNumberSystem {
     this.numbers = [];
     this.cuts = null;
     this.fan = null;
+    this.isSecond = false;
   }
 
   get settings() {
@@ -37,6 +38,18 @@ export class DamageNumberSystem {
     const result = strike();
     this.fan = null;
     return result;
+  }
+
+  seconded(strike) {
+    this.isSecond = true;
+    const result = strike();
+    this.isSecond = false;
+    return result;
+  }
+
+  addSecond({ target, x, value, style, size, y }) {
+    const { lift, size: small } = this.settings.second;
+    this.numbers.push(new DamageNumber({ target, x, y: y - style.size * lift, value, style, size: size * small, drift: 0 }));
   }
 
   addFanned({ target, value, style, size, y }) {
@@ -73,6 +86,7 @@ export class DamageNumberSystem {
     const y = target.y - target.radius - settings.spawnOffset - (this.fan ? 0 : level * settings.stackSpacing);
     if (!this.isOnScreen(x, y, size)) return;
     if (this.fan && attacker === player) this.addFanned({ target, value, style, size, y });
+    else if (this.isSecond && attacker === player) this.addSecond({ target, x, value, style, size, y });
     else if (this.cuts && attacker === player) this.addCuts({ target, amount, style, size, y });
     else this.numbers.push(new DamageNumber({ target, x, y, value, style, size, drift: (Math.random() * 2 - 1) * settings.drift }));
     if (this.numbers.length > settings.maxActive) this.numbers.splice(0, this.numbers.length - settings.maxActive);

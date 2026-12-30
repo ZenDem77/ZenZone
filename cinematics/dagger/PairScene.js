@@ -26,6 +26,20 @@ export class PairScene {
     return [];
   }
 
+  get jump() {
+    return null;
+  }
+
+  get score() {
+    return this.ultimate.settings.solid.score ?? null;
+  }
+
+  static leap(time, jump) {
+    if (!jump) return time;
+    const [from, to] = jump;
+    return time >= from && time < to ? to + time - from : time;
+  }
+
   begin({ solid = true } = {}) {
     this.act();
     this.follow();
@@ -36,8 +50,8 @@ export class PairScene {
     this.shown = SceneCamera.frame(this.state, this.framing());
   }
 
-  hear(sound) {
-    if (!this.view?.sound) this.state.sound(sound);
+  hear(sound, options) {
+    if (!this.view?.sound) this.state.sound(sound, options);
   }
 
   get duration() {
@@ -90,7 +104,7 @@ export class PairScene {
   }
 
   update(realDt) {
-    this.time = this.isSolid ? this.view.advance(realDt) : this.time + realDt;
+    this.time = this.isSolid ? this.view.advance(realDt) : PairScene.leap(this.time + realDt, this.jump);
     while (this.events.length > 0 && this.time >= this.events[0].at) this.events.shift().action();
     this.pass(realDt);
     this.act();
@@ -102,9 +116,9 @@ export class PairScene {
   pass() {}
 
   strike() {
-    const { flash, shake, kick = CONFIG.ultimate.kick } = this.look;
+    const { shake, kick = CONFIG.ultimate.kick } = this.look;
     this.land();
-    this.flashed = flash;
+    this.flashAt(this.beats.land);
     this.state.camera.shake(shake);
     this.state.camera.zoomPunch(kick);
   }
@@ -124,10 +138,14 @@ export class PairScene {
 
   close() {}
 
+  flashAt(at) {
+    this.flashed = { ...this.look.flash, at };
+  }
+
   flash() {
     if (!this.flashed) return 0;
-    const { opacity, time } = this.flashed;
-    return Comfort.flash(opacity) * Easing.clamp01(1 - this.since(this.beats.land) / time) ** 1.5;
+    const { opacity, time, at } = this.flashed;
+    return Comfort.flash(opacity) * Easing.clamp01(1 - this.since(at) / time) ** 1.5;
   }
 
   hudAlpha() {

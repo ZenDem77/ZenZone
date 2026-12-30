@@ -114,7 +114,7 @@ export const DAGGER_CHAPTERS = [
     title: { standard: 'Nowhere to Run', simple: 'Nowhere to Run' },
     pages: [
       { scene: 'nowhere', text: { standard: 'Press Q. For {domainTime}s nobody near you can move or attack, and nothing can hurt you.', simple: 'Press Q. Nobody near you can move or attack for {domainTime}s. Nothing can hurt you.' } },
-      { scene: 'domainCuts', text: { standard: 'You stand still too. Every press of attack or E is a cut on your target, and everyone takes {domainBonusPct}% more damage.', simple: 'You stand still too. Press attack and E as fast as you can.', touch: { standard: 'You stand still too. Every tap on attack or the skill is a cut on your target, and everyone takes {domainBonusPct}% more damage.', simple: 'You stand still too. Tap attack and the skill as fast as you can.' } } },
+      { scene: 'domainCuts', text: { standard: 'You cannot walk or charge here. Every press of attack is a dash through your target, every E a chain around it, and everyone takes {domainBonusPct}% more damage.', simple: 'You cannot walk here. Attack dashes through the enemy, E chains it. Press them as fast as you can.', touch: { standard: 'You cannot walk or charge here. Every tap on attack is a dash through your target, every tap on the skill a chain around it, and everyone takes {domainBonusPct}% more damage.', simple: 'You cannot walk here. Attack dashes through the enemy, the skill chains it. Tap them as fast as you can.' } } },
       { scene: 'domainRow', text: { standard: 'Four presses in the right order make a row, and the last one is special. The marks above your target show where you are. A wrong press costs nothing.', simple: 'Four presses in the right order are a combo. Your combo list shows all three. A wrong one costs nothing.', touch: { standard: 'Four taps in the right order make a row, and the last one is special. The marks on your buttons show what can come next. A wrong tap costs nothing.', simple: 'Four taps in the right order are a combo. The marks on your buttons help you. A wrong one costs nothing.' } } },
     ],
     goal: { event: 'row', count: 1, text: { standard: 'Finish a row of four', simple: 'Finish a row of four' } },
@@ -125,7 +125,7 @@ export const DAGGER_CHAPTERS = [
     rank: 3,
     title: { standard: 'Last Link', simple: 'Last Link' },
     pages: [
-      { scene: 'lastLink', text: { standard: 'Inside Nowhere to Run, with all three links full, press Q again. Every shadow of the fight strikes at once for {lastCut%}, and the place breaks.', simple: 'When your bar is full, press Q again. All your shadows strike at once, and it is over.' } },
+      { scene: 'lastLink', text: { standard: 'Inside Nowhere to Run, with all three links full, press Q again. Your shadows strike one after another, then you cut through for {lastCut%}, and the place breaks.', simple: 'When your bar is full, press Q again. Your shadows strike first, then you, and it is over.' } },
       { scene: 'lastLinkRows', secret: true, text: { standard: 'Every row you finish first makes it stronger: {lastCut%}, then {lastCut1%}, {lastCut2%}, {lastCut3%} and {lastCut4%} after four. So do not hurry.', simple: 'Every combo you finish first makes it stronger, up to four.' } },
     ],
     goal: { event: 'strongLink', count: 1, text: { standard: 'Find out what changes the power of Last Link', simple: 'Find out what changes the power of Last Link' } },
@@ -137,7 +137,7 @@ export const DAGGER_CHAPTERS = [
     title: { standard: 'The Whole Order', simple: 'The Whole Order' },
     pages: [
       { scene: 'order', text: { standard: 'Everything you have is one chain. Chain your target, answer its attacks, fill your links, then leave it nowhere to run.', simple: 'Chain the enemy, dodge and hit back, fill your bar, then press Q.' } },
-      { scene: 'orderInside', secret: true, text: { standard: 'Go in with a full bar and open with Black Bolt. The first row fills your bar again. Do as many rows as you can, then Last Link.', simple: 'Go in with a full bar. First Black Bolt, then as many combos as you can, then Last Link.' } },
+      { scene: 'orderInside', secret: true, text: { standard: 'Throw a Black Bolt, then go in with an empty bar. The first row fills it again. Do as many rows as you can, then Last Link.', simple: 'First Black Bolt, then go in. Do as many combos as you can, then Last Link.' } },
     ],
     goal: { event: 'order', count: 1, text: { standard: 'Use everything you have in one Nowhere to Run', simple: 'Use everything you have in one Nowhere to Run' } },
     yard: { attack: { types: ['gold', 'red'], style: 'slash' }, ultimate: true, cooldown: 2, current: 1 },

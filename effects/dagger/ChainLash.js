@@ -2,11 +2,11 @@ import { DAGGER_DOMAIN_CUTS } from '../../data/dagger/place.js';
 import { ChainLine } from '../../entities/dagger/ChainLine.js';
 import { Easing } from '../../cinematics/Easing.js';
 
-const { far: FAR, life: LIFE, fly: FLY, size: SIZE, spacing: SPACING, wave: WAVE } = DAGGER_DOMAIN_CUTS.lash;
+const { life: LIFE, fly: FLY, size: SIZE, spacing: SPACING, wave: WAVE } = DAGGER_DOMAIN_CUTS.lash;
 
 export class ChainLash {
-  constructor({ x, y }, angle, { side = 1, colors, owner = null }) {
-    Object.assign(this, { x, y, angle, side, colors, owner });
+  constructor(from, target, { side = 1, colors, owner = null }) {
+    Object.assign(this, { from: { x: from.x, y: from.y }, target, side, colors, owner });
     this.age = 0;
   }
 
@@ -19,17 +19,21 @@ export class ChainLash {
   }
 
   render(ctx) {
-    const tip = Math.min(1, this.age / FLY);
-    const left = 1 - Easing.clamp01((this.age - FLY) / (LIFE - FLY));
-    const from = (1 - left) ** 1.4 * 0.9;
-    if (tip - from < 0.04) return;
-    const bend = WAVE * (1 - tip * 0.5) * left;
-    const pointAt = (t) => ({ x: -FAR + FAR * 2 * t, y: Math.sin(t * Math.PI * 2) * bend * this.side });
+    const { from, target } = this;
+    const flown = Math.min(1, this.age / FLY);
+    const gone = Easing.clamp01((this.age - FLY) / (LIFE - FLY));
+    const [dx, dy] = [target.x - from.x, target.y - from.y];
+    const long = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    const bend = WAVE * (1 - flown * 0.6) * (1 - gone) ** 2 * this.side;
+    const pointAt = (t) => ({ x: long * t, y: Math.sin(t * Math.PI * 2) * bend * (1 - t) });
+    const tail = gone ** 2 * 0.95;
+    if (flown - tail < 0.03) return;
     ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
-    ctx.globalAlpha *= Math.min(1, left * 1.6) * (this.owner?.hushed ?? 1);
-    ChainLine.along(ctx, pointAt, Math.max(3, Math.round((FAR * 2 * (tip - from)) / SPACING)), SIZE, this.colors, { from, to: tip });
+    ctx.translate(from.x, from.y);
+    ctx.rotate(angle);
+    ctx.globalAlpha *= Math.min(1, (1 - gone) * 2) * (this.owner?.hushed ?? 1);
+    ChainLine.along(ctx, pointAt, Math.max(3, Math.round((long * (flown - tail)) / SPACING)), SIZE, this.colors, { from: tail, to: flown });
     ctx.restore();
   }
 }

@@ -1275,7 +1275,11 @@ export class CombatState extends State {
   }
 
   renderEnemy(ctx, enemy, clock) {
+    const lift = this.player.liftOf(enemy);
+    ctx.save();
+    ctx.translate(0, -lift);
     enemy.render(ctx, clock);
+    ctx.restore();
     if (!enemy.swims) this.water.renderOver(ctx, enemy);
   }
 

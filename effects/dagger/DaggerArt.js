@@ -1,9 +1,9 @@
 import { DAGGER_BOLT, DAGGER_CLONE, DAGGER_CUTS, DAGGER_FEEL, DAGGER_WISPS } from '../../data/dagger/effects.js';
 import { DAGGER_DOMAIN_CUTS } from '../../data/dagger/place.js';
-import { DOMAIN_CUTS } from '../../data/dagger/domain.js';
 import { BoltFlash } from './BoltFlash.js';
 import { ChainLash } from './ChainLash.js';
 import { CutLight } from './CutLight.js';
+import { DashStreak } from './DashStreak.js';
 import { GallowsArt } from './GallowsArt.js';
 import { ShadowArt } from './ShadowArt.js';
 import { Wisps } from './Wisps.js';
@@ -102,32 +102,51 @@ export class DaggerArt {
     return [id, shadow.time, DaggerArt.ahead(target, index * turn + Math.PI, shadow.far), target];
   }
 
-  static domainCut(player, key, index, target, world) {
-    const { turn, cut, lash } = DAGGER_DOMAIN_CUTS;
-    const angle = index * turn;
-    if (key === 'E') {
-      world.effects.add(new ChainLash(target, angle, { side: index % 2 === 0 ? 1 : -1, colors: player.dagger.chain, owner: player }));
-      world.sound(lash.sound, { at: target });
-      return;
-    }
-    const [id, time, { x, y }] = DaggerArt.domainPose(key, index, target);
-    const print = world.effects.add(new ShadowArt(player, { pose: { id, time }, x, y, facing: angle }));
-    print?.lunge(target, true);
-    DaggerArt.line(player, target, angle, { long: DOMAIN_CUTS.length / 2, wide: cut.wide, shards: cut.shards, bow: index % 2 === 0 ? 0.05 : -0.05 }, world);
-    world.sound(cut.sound, { at: target });
+  static domainDash(player, from, to, target, world) {
+    const { cut } = DAGGER_DOMAIN_CUTS;
+    const { finished } = player.cuts.row;
+    const { level, forks } = DAGGER_DOMAIN_CUTS.streak;
+    const grown = Math.min(4, finished);
+    DaggerArt.streak(player, from, to, world, { size: 1 + level.size * grown, forks: forks.count + forks.more * grown, target });
+    DaggerArt.line(player, target, DaggerArt.toward(from, to) + Math.PI / 2, cut, world);
+    world.sound(cut.sound, { at: target, gain: 1 + level.gain * grown, pitch: 1 - level.pitch * grown });
   }
 
-  static domainEcho(player, index, target, world) {
-    DaggerArt.line(player, target, index * DAGGER_DOMAIN_CUTS.turn + 1.2, DAGGER_DOMAIN_CUTS.again, world);
+  static streak(player, from, to, world, options = {}) {
+    const seed = DaggerArt.seed();
+    world.effects.add(new DashStreak(from, to, { seed, owner: player, ...options }));
+    player.place.trace.line(from, to, seed);
+  }
+
+  static domainChain(player, index, target, world) {
+    const { lash } = DAGGER_DOMAIN_CUTS;
+    world.effects.add(new ChainLash(player, target, { side: index % 2 === 0 ? 1 : -1, colors: player.dagger.chain, owner: player }));
+    player.place.trace.bind(target, DaggerArt.toward(player, target));
+    world.sound(lash.sound, { at: target });
+  }
+
+  static domainEcho(player, key, index, target, world) {
+    const { turn, again, shadow } = DAGGER_DOMAIN_CUTS;
+    const [id, time, { x, y }] = DaggerArt.domainPose(key, index, target);
+    const print = world.effects.add(new ShadowArt(player, { pose: { id, time }, x, y, facing: index * turn }));
+    print?.lunge(target, true);
+    DaggerArt.line(player, target, index * turn + 1.2, { ...again, strength: shadow.strength }, world);
+  }
+
+  static leap(player, target, world) {
+    const { above } = DAGGER_DOMAIN_CUTS.finish.execution;
+    world.effects.add(new DashStreak(player, { x: target.x, y: target.y - above }, { seed: DaggerArt.seed(), owner: player }));
+  }
+
+  static star(player, part, target, { long, size }, world) {
+    const angle = part * DAGGER_DOMAIN_CUTS.star;
+    DaggerArt.streak(player, DaggerArt.ahead(target, angle + Math.PI, long + target.radius), DaggerArt.ahead(target, angle, long + target.radius), world, { size, forks: DAGGER_DOMAIN_CUTS.streak.forks.star });
   }
 
   static finisher(player, id, part, target, world) {
     const { sound, bolt, feel, ...art } = DAGGER_DOMAIN_CUTS.finish[id];
-    if (id === 'thousand') {
-      const angle = part * DAGGER_DOMAIN_CUTS.turn;
-      const at = DaggerArt.ahead(target, angle * 1.7, art.spread * (part % 3) * 0.5);
-      DaggerArt.line(player, at, angle, art, world);
-    }
+    if (id === 'thousand') DaggerArt.star(player, part, target, art, world);
+    if (id === 'gallows') player.place.trace.hoist(target);
     if (id === 'gallows') world.effects.add(new GallowsArt(target, { colors: player.dagger.chain, owner: player }));
     if (id === 'execution') DaggerArt.line(player, target, Math.PI / 2, art, world);
     if (part > 0) return;

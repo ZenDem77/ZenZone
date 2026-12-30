@@ -12,7 +12,7 @@ export const DAGGER_ATTACK = {
   gone: 0.12,
   stand: { gap: 10, side: 80, turns: [0, 20, -20, 40, -40], probe: 6 },
   empty: { step: 46 },
-  view: { most: 14, lean: 0.5, reach: 110, lost: 420 },
+  view: { most: 14, lean: 0.5, reach: 110, lost: 420, room: { x: 110, y: 44 } },
   cuts: [
     { id: 'rush', multiplier: 0.4, parts: 1, travel: 0.08, hits: [0.09], sound: 'daggerRush' },
     { id: 'left', multiplier: 0.4, parts: 2, travel: 0.08, hits: [0.08, 0.15], sound: 'daggerCross' },

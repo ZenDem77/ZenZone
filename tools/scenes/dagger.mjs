@@ -5,7 +5,7 @@ const PLACES = { grass: { difficulty: 1 }, snow: { difficulty: 3, biome: 'snow' 
 const SOLID = {
   nowhere: [0.2, 0.42, 0.55, 0.75, 0.9, 1.02, 1.2, 1.45, 1.66, 1.71, 1.78, 1.9, 2, 2.1, 2.24, 2.36],
   slip: [0.06, 0.18, 0.24, 0.32, 0.45, 0.56, 0.7, 0.78, 0.92, 1.03, 1.14, 1.2, 1.25, 1.34, 1.44, 1.5],
-  last: [0.25, 0.6, 1, 1.3, 1.7, 2.1, 2.34, 2.6, 3, 3.3, 3.46, 3.53, 3.58, 3.75, 4.1, 4.26, 4.4, 4.6, 4.9],
+  last: [0.3, 0.6, 0.9, 1.2, 1.5, 1.68, 1.8, 2.05, 2.3, 2.5, 2.7, 2.85, 2.98, 3.1, 3.3, 3.44, 3.5, 3.62, 3.72, 3.8, 3.96, 4.05, 4.2, 4.3, 4.4, 4.6, 4.8],
 };
 
 const ACTS = {
@@ -17,7 +17,7 @@ const ACTS = {
   domain: [[0, 'open'], [0.16, null, 'opens'], [0.6, null, 'calm'], [0, 'tap'], [0.04, null, 'cut'], [0.2, 'skill'], [0.05, null, 'lash'], [0.2, 'tap'], [0.24, 'skill'], [0.1, null, 'gallows'], [0.3, null, 'name'], [2.9, null, 'cracks'], [1, null, 'last'], [0.75, null, 'closes']],
   rows: [[0, 'open'], [0.3, 'tap'], [0.24, 'tap'], [0.24, 'tap'], [0.24, 'skill'], [0.08, null, 'thousand'], [0.3, 'skill'], [0.24, 'skill'], [0.24, 'tap'], [0.24, 'tap'], [0.03, null, 'execution'], [0.12, null, 'after']],
   nowhere: [[0, 'charged'], [0.1, null, 'clap'], [0.18, null, 'drain'], [0.2, null, 'spread'], [0.22, null, 'chains'], [0.24, null, 'crown'], [0.05, null, 'bolt'], [0.13, null, 'eyes'], [0.14, null, 'looks'], [0.22, null, 'back'], [0.4, null, 'open']],
-  last: [[0, 'open'], [1.2, 'bar', 3], [0, 'ultimate'], [0.4, null, 'loose'], [0.45, null, 'stand'], [0.35, null, 'circle'], [0.13, null, 'tight'], [0.45, null, 'crawl'], [0.45, null, 'middle'], [0.19, null, 'hit'], [0.1, null, 'cracks'], [0.23, null, 'glass'], [0.16, null, 'falls'], [0.24, null, 'behind'], [0.4, null, 'after']],
+  last: [[0, 'open'], [1.2, 'bar', 3], [0, 'combos', Number(process.env.COMBOS ?? 4)], [0, 'ultimate'], [0.3, null, 'loose'], [0.4, null, 'stand'], [0.3, null, 'circle'], [0.12, null, 'tight'], [0.15, null, 'one'], [0.35, null, 'more'], [0.25, null, 'fast'], [0.2, null, 'last'], [0.2, null, 'close'], [0.08, null, 'coil'], [0.08, null, 'hit'], [0.1, null, 'cross'], [0.09, null, 'again'], [0.1, null, 'cracks'], [0.12, null, 'pull'], [0.05, null, 'glass'], [0.12, null, 'falls'], [0.3, null, 'behind'], [0.4, null, 'after']],
   four: [[0, 'open'], [0.3, 'tap'], ...['skill', 'tap', 'skill', 'tap', 'tap', 'tap', 'skill', 'skill', 'skill', 'tap', 'tap', 'tap', 'tap', 'tap', 'skill'].map((key) => [0.25, key]), [0.12, null, 'name'], [0.15, null, 'later']],
   carry: [[0, 'skill'], [0.9, null, 'before'], [0, 'kill'], [0.1, 'tap'], [0.25, null, 'next'], [0.5, null, 'after']],
   steps: [[0, 'bar', 3], [0, 'hold'], [0.35, null, 'one'], [0.1, null, 'calm'], [0.1, null, 'two'], [0.15, null, 'waits'], [0.05, null, 'three'], [0.05, null, 'ring'], [0.1, null, 'grows'], [0.15, null, 'wide'], [0.4, null, 'after']],
@@ -94,6 +94,7 @@ const enter = ({ path, place, crowd, distance }) => {
       state.enemies[0].hp = 1;
     },
     bar: (links) => player.current.set(links / 3),
+    combos: (finished) => { player.cuts.row.finished = finished; },
     gold() {
       press('Space');
       window.step(1 / 60);
@@ -120,8 +121,8 @@ const load = async (level) => {
   return trouble ? `2D: ${trouble.message}` : `3D: ${JSON.stringify(picture?.level)}`;
 };
 
-const film = async (page, name, prefix, times) => {
-  await page.evaluate(([opened, slips]) => {
+const film = async (page, name, prefix, times, combos) => {
+  await page.evaluate(([opened, slips, finished]) => {
     if (opened) window.acts.open();
     window.step(1.1);
     if (slips) {
@@ -129,9 +130,10 @@ const film = async (page, name, prefix, times) => {
       return;
     }
     if (opened) window.acts.bar(3);
+    if (opened) window.acts.combos(finished);
     window.acts[opened ? 'ultimate' : 'charged']();
     window.step(1 / 60);
-  }, [name === 'last', name === 'slip']);
+  }, [name === 'last', name === 'slip', combos]);
   let now = 1 / 60;
   for (const at of times) {
     await page.evaluate((time) => window.step(time), at - now);
@@ -141,14 +143,14 @@ const film = async (page, name, prefix, times) => {
 };
 
 export default async (page) => {
-  const { PLACE = 'grass', ACT = Object.keys(ACTS).join(','), STEPS = '3', FAR = '150', MANY = '', SOLID: only = '', LEVEL = '', BEATS = '' } = process.env;
+  const { PLACE = 'grass', ACT = Object.keys(ACTS).join(','), STEPS = '3', FAR = '150', MANY = '', SOLID: only = '', LEVEL = '', BEATS = '', COMBOS = '4' } = process.env;
   for (const name of only ? only.split(',') : ACT.split(',')) {
     await page.open();
     await page.evaluate(enter, { path: PATH.slice(0, Number(STEPS)), place: PLACES[PLACE], crowd: MANY ? CROWD : null, distance: Number(FAR) });
     const prefix = `dagger-${PLACE}${MANY ? '-five' : ''}${LEVEL}`;
     if (only) {
       console.log(await page.evaluate(load, LEVEL));
-      await film(page, name, prefix, BEATS ? BEATS.split(',').map(Number) : SOLID[name]);
+      await film(page, name, prefix, BEATS ? BEATS.split(',').map(Number) : SOLID[name], Number(COMBOS));
       continue;
     }
     for (const [wait, action, value] of ACTS[name]) {

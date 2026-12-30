@@ -189,6 +189,14 @@ test('a finger can play all three rows and Last Link, and tapping an enemy chang
   touch.end(3);
   run(game, TICK * 2);
   assert.ok(player.lock.target === second, 'tapping an enemy marks it');
+  const from = { x: player.x, y: player.y };
+  touch.start(1, spot('attack'));
+  run(game, 1);
+  assert.equal(player.heavy.charging, false, 'holding the button does not charge');
+  touch.end(1);
+  run(game, 0.3);
+  assert.ok(Math.hypot(player.x - from.x, player.y - from.y) > 100, 'one tap dashes through the enemy');
+  player.cuts.row.reset();
   const before = second.hp;
   for (const row of ['LLLE', 'LELE', 'EELL']) for (const key of row) tap(key === 'L' ? 'attack' : 'skill');
   assert.equal(player.cuts.row.finished, 3);

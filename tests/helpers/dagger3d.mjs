@@ -49,9 +49,10 @@ export const play = (setup, watch = () => {}) => {
   return (frames + 1) * TICK;
 };
 
-export const last = (setup) => {
+export const last = (setup, prepare = () => {}) => {
   play(setup);
   wait(setup, 1.1);
+  prepare();
   setup.player.current.set(1);
   return press(setup);
 };

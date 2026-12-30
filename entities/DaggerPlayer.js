@@ -121,7 +121,7 @@ export class DaggerPlayer extends Player {
   }
 
   get extraReach() {
-    return this.domain ? this.domain.settings.radius - this.lock.settings.take : 0;
+    return this.domain ? this.domain.settings.radius * 2 - this.lock.settings.take : 0;
   }
 
   canTarget(enemy) {
@@ -161,7 +161,7 @@ export class DaggerPlayer extends Player {
   }
 
   breaksOff(clock, input, world) {
-    if (this.rush.safe || this.domain) return false;
+    if (this.rush.safe) return false;
     if (input.wasPressed('Mouse2') && this.canDash(clock)) return true;
     return Boolean(input.wasPressed(CONFIG.classUpgrades.key) && this.pathSkill?.canSlip(clock, world));
   }
@@ -183,10 +183,6 @@ export class DaggerPlayer extends Player {
       else world.sound('skillDenied');
     }
     if (input.wasPressed(CONFIG.ultimate.key)) this.ultimate?.remember(clock);
-    if (this.domain) {
-      this.cuts.listen(clock, input, world);
-      return;
-    }
     if (input.wasPressed('Mouse0') && !world.pointerOverUi) this.queued = { at: clock };
     if (input.wasPressed(CONFIG.classUpgrades.key)) this.pathSkill?.remember(clock);
   }
@@ -210,6 +206,8 @@ export class DaggerPlayer extends Player {
   }
 
   enterDomain(clock) {
+    this.heavy.cancel();
+    this.rush = null;
     this.queued = null;
     this.strikes = [];
     this.nextAttackAt = clock;
@@ -239,12 +237,12 @@ export class DaggerPlayer extends Player {
       this.cuts.listen(clock, input, world);
       return;
     }
+    const stale = this.cuts.spoils(input);
     const press = input.wasPressed('Mouse0');
     if (press && !world.pointerOverUi && !this.heavy.holding) this.heavy.press(press.time);
     else if (this.canChargeFromHold(clock, input, world)) this.heavy.beginCharge(clock);
     if (this.heavy.holding) {
       const result = this.heavy.update(clock, input.isDown('Mouse0'), !this.inStance(clock));
-      const stale = this.cuts.spoils(this.heavy);
       if (result?.tap && !stale) this.queued = { at: clock };
       if (result?.released) {
         this.recordHeavyRelease(clock, world);
@@ -363,8 +361,7 @@ export class DaggerPlayer extends Player {
       world.sound(shape.sound);
       this.nextAttackAt = Math.max(this.nextAttackAt, clock + recovery);
       const show = (target, angle) => DaggerArt.cuts(this, 'flick', { target, angle }, world);
-      if (this.domain) this.pierce(this.lock.target, multiplier, { attackType: 'heavy' }, clock, world);
-      else this.strikeTarget(this.lock.target, multiplier, { attackType: 'heavy', others, reach: shape.reach, show }, clock, world);
+      this.strikeTarget(this.lock.target, multiplier, { attackType: 'heavy', others, reach: shape.reach, show }, clock, world);
       return;
     }
     if (shape.eye) this.stare(shape.eye, clock, world);
@@ -557,6 +554,10 @@ export class DaggerPlayer extends Player {
     this.body.render(ctx, clock, { still: true });
   }
 
+  liftOf(enemy) {
+    return this.place.trace.liftOf(enemy);
+  }
+
   renderFloor(ctx) {
     this.place.under(ctx);
   }
@@ -577,7 +578,7 @@ export class DaggerPlayer extends Player {
 
   renderFeedback(ctx, clock) {
     this.place.over(ctx);
-    if (!this.sheltered) this.gauge.render(ctx, this);
+    if (!this.sheltered && !this.isGone(clock)) this.gauge.render(ctx, this);
     super.renderFeedback(ctx, clock);
     this.sign.render(ctx, this);
   }
@@ -587,8 +588,12 @@ export class DaggerPlayer extends Player {
   }
 
   updateView(world) {
-    const { most, lean, reach, lost } = this.attackConfig.view;
+    const { most, lean, reach, lost, room } = this.attackConfig.view;
     const { target } = this.lock;
+    if (this.domain && target && this.view) {
+      this.view = this.restView(target, room, most);
+      return;
+    }
     const goal = { x: this.x, y: this.y };
     if (target && !world.looksAhead) {
       const away = Math.hypot(target.x - this.x, target.y - this.y);
@@ -603,6 +608,14 @@ export class DaggerPlayer extends Player {
       const step = Math.min(1, most / gap);
       this.view = { x: from.x + (goal.x - from.x) * step, y: from.y + (goal.y - from.y) * step };
     }
+  }
+
+  restView(target, room, most) {
+    const keep = (axis) => Math.min(target[axis] + room[axis], Math.max(target[axis] - room[axis], this.view[axis]));
+    const goal = { x: keep('x'), y: keep('y') };
+    const gap = Math.hypot(goal.x - this.view.x, goal.y - this.view.y);
+    const step = gap > 0 ? Math.min(1, most / gap) : 0;
+    return { x: this.view.x + (goal.x - this.view.x) * step, y: this.view.y + (goal.y - this.view.y) * step };
   }
 
   dropAttack() {

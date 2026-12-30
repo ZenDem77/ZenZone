@@ -13,7 +13,7 @@ export class BoltRush {
     this.player = player;
     this.shape = player.heavy.settings.phases[phase];
     this.phase = phase;
-    this.still = player.domain !== null;
+    this.still = false;
     this.safe = Boolean(this.shape.eye);
     this.waits = this.safe;
     this.begun = false;
@@ -128,7 +128,7 @@ export class BoltRush {
     DaggerArt.crossing(player, this, KINDS[this.phase], world);
     if (target) DaggerArt.cuts(player, 'cross', { target, angle: DaggerArt.toward(from, to) }, world);
     if (this.left === 1) DaggerArt.feelHeavy(player, this.phase, world);
-    if (this.shape.answered && target && !player.domain) player.passive?.answer(target, share, clock);
+    if (this.shape.answered && target) player.passive?.answer(target, share, clock);
     const way = { x: to.x - from.x, y: to.y - from.y };
     const angle = Math.atan2(way.y, way.x);
     const lane = { length: Math.hypot(way.x, way.y), width: player.radius * 2 };

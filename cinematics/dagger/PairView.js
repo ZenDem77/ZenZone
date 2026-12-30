@@ -7,7 +7,7 @@ export class PairView {
   constructor(scene, picture) {
     const { solid } = scene.ultimate.settings;
     const { ultimates, audio } = scene.state.game;
-    Object.assign(this, { scene, picture, script: solid.script, score: solid.score ?? null, clock: 0 });
+    Object.assign(this, { scene, picture, script: solid.script, score: scene.score, jump: solid.script.jumps?.[scene.ultimate.combos] ?? null, clock: 0 });
     this.numbers = new SolidNumbers(scene.state, picture, () => ({ time: this.clock, shown: scene.shown }));
     this.sound = this.score ? ultimates.scores.player(this.score, audio) : null;
     this.released = false;
@@ -30,8 +30,16 @@ export class PairView {
 
   advance(realDt) {
     this.clock += realDt;
+    if (this.jump && this.clock >= this.jump[0]) this.leap(this.jump);
     this.follow(realDt);
     return Track.at(this.script.flat, this.clock);
+  }
+
+  leap([from, to]) {
+    this.jump = null;
+    if (this.clock >= to) return;
+    this.clock += to - from;
+    if (this.sound?.playing) this.sound.play(ScoreShelf.part, this.clock);
   }
 
   follow(realDt) {
