@@ -328,7 +328,7 @@ test('no screen opens while a lesson hides it', () => {
 });
 
 test('with every chapter open, nothing on the scroll and combo pages covers anything else', () => {
-  for (const classId of ['katana', 'scythe']) for (const few of [true, false]) {
+  for (const classId of ['katana', 'scythe', 'dagger']) for (const few of [true, false]) {
     const { game, state, show } = start({ classId });
     const { characterScreen: screen } = state;
     const { scroll } = game.run;
@@ -356,7 +356,7 @@ test('with every chapter open, nothing on the scroll and combo pages covers anyt
 });
 
 test('the scroll and the notes take the whole page, and the character comes back on the next one', () => {
-  for (const classId of ['katana', 'scythe']) for (const phone of [false, true]) {
+  for (const classId of ['katana', 'scythe', 'dagger']) for (const phone of [false, true]) {
     const { game, state, show, tap } = start({ classId, phone });
     game.run.scroll.open(game.run.scroll.all[0].id);
     state.openCharacterScreen();
@@ -388,6 +388,7 @@ test('the scroll and the notes take the whole page, and the character comes back
 test('a finger picks a combo in the notes and its video starts', () => {
   const { game, state, show, tap } = start({ classId: 'scythe', phone: true });
   game.run.scroll.open(game.run.scroll.all[0].id);
+  game.run.player.setPath(['laughing', 'psycho']);
   state.openCharacterScreen();
   const { characterScreen: screen } = state;
   screen.selectTab(screen.indexOf('scroll'));
@@ -407,8 +408,8 @@ test('a finger picks a combo in the notes and its video starts', () => {
   assert.equal(tab.row, 0, 'a new page starts at its first combo');
 });
 
-test('the combo page stands first in both books, also when it opens later than the others', () => {
-  for (const [classId, combo, path] of [['katana', 'combo', ['duelist', 'blademaster', 'kensei']], ['scythe', 'combos', ['laughing', 'psycho', 'death']]]) {
+test('the combo page stands first in every book, also when it opens later than the others', () => {
+  for (const [classId, combo, path] of [['katana', 'combo', ['duelist', 'blademaster', 'kensei']], ['scythe', 'combos', ['laughing', 'psycho', 'death']], ['dagger', 'linkCombos', ['shadowbound', 'stormbound', 'umbra']]]) {
     const { game, state, show } = start({ classId });
     const { scroll, player } = game.run;
     state.openCharacterScreen();

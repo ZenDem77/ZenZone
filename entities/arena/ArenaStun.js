@@ -90,7 +90,7 @@ export class ArenaStun {
     const { boss } = this;
     const { player, game } = world;
     const { reach, ...push } = ARENA_STUN.push;
-    if (!player.alive || player.forcedMove || Math.hypot(player.x - boss.x, player.y - boss.y) > boss.radius + reach) return;
+    if (!player.alive || player.captor || player.forcedMove || Math.hypot(player.x - boss.x, player.y - boss.y) > boss.radius + reach) return;
     player.startForcedMove(game.clock, CombatSystem.directionBetween(boss, player), push);
   }
 

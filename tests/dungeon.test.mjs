@@ -101,14 +101,41 @@ test('dungeon bosses on Apex have half the damage and 20% more HP, and other bos
   assert.deepEqual(StatSystem.enemyScale('moonTwin', 80, 3), { hp: 1, damage: 0.5 });
 });
 
-test('Apex gates stay close to the player, and rank S waits for level 70', () => {
+test('Apex: rank A is always level 75 and opens from level 70, rank S is always 90 and opens from 80, rank B follows the player to 60', () => {
   const rules = GATE_RULES.difficulties[3];
   const ranks = (level) => new Set(Array.from({ length: 300 }, () => GateSystem.pickRank({ open: [{ rank: 'A' }] }, rules, level)));
-  assert.deepEqual([...ranks(69)].sort(), ['A', 'B']);
-  assert.deepEqual([...ranks(70)].sort(), ['A', 'B', 'S']);
+  assert.deepEqual([...ranks(69)].sort(), ['B']);
+  assert.deepEqual([...ranks(79)].sort(), ['A', 'B']);
+  assert.deepEqual([...ranks(80)].sort(), ['A', 'B', 'S']);
+  assert.equal(GateSystem.pickRank({ open: [] }, rules, 69), 'B', 'no rank A is forced before level 70');
+  assert.equal(GateSystem.pickRank({ open: [] }, rules, 70), 'A');
   assert.equal(GateBoard.levelFor('B', 50, 100), 51);
-  assert.equal(GateBoard.levelFor('A', 50, 100), 53);
-  assert.equal(GateBoard.levelFor('S', 70, 100), 75);
+  for (const level of [50, 70, 85, 100]) {
+    assert.equal(GateBoard.levelFor('B', Math.max(level, 60), 100), 60);
+    assert.equal(GateBoard.levelFor('A', level, 100), 75);
+    assert.equal(GateBoard.levelFor('S', level, 100), 90);
+  }
+});
+
+test('an old save below level 70 loses its untouched rank A gate, but not one that was started', () => {
+  const gate = (progress) => ({ rank: 'A', theme: 'violet', x: 0, y: 0, seed: 1, level: 58, ...(progress ? { progress } : {}) });
+  const board = new GateBoard({ area: 'moonreach', open: [], waiting: [] });
+  const [old, started] = [board.place(gate()), board.place(gate())];
+  started.progress.floor = 2;
+  const key = board.addExtra(gate());
+  board.refreshLevels(55, 100, GATE_RULES.difficulties[3].from);
+  assert.equal(board.find(old.id), null);
+  assert.equal(board.find(started.id).level, 58);
+  assert.equal(board.find(key.id).level, 58, 'a gate opened with a key stays as it was');
+  assert.ok(board.isDue, 'another gate takes the place at once');
+  const now = board.place({ ...gate(), level: 75 });
+  board.refreshLevels(69, 100, GATE_RULES.difficulties[3].from);
+  assert.equal(board.find(now.id).level, 75, 'losing a level does not close a new gate');
+});
+
+test('a low gate never costs more than half of its exp', () => {
+  assert.equal(DungeonSpawner.gateShare(60, 100), 0.5);
+  assert.equal(DungeonSpawner.gateShare(75, 100), 0.5);
 });
 
 test('dungeon exp is cut on Apex, and again for gates far below the player', () => {

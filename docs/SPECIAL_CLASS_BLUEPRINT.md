@@ -35,7 +35,7 @@ Choose this first, because every other choice follows from it. The focus is the 
 | Space skill | The defense is the attack: the class waits, answers and punishes | Free |
 | Dash | Movement deals the damage: lines, crossings and angles matter | Free |
 | E skill | One tool used in many ways, thrown, called back or set up | Free |
-| Position | Places, marks or distance decide the damage | Free |
+| Position | Places, marks or distance decide the damage | Assassin: one enemy, cut from every side and from behind |
 | Own HP | Risk is the fuel: the class spends or endangers its health | Partly: the Reaper pays with it |
 
 **The focus test.** All four must be true:
@@ -133,8 +133,9 @@ The user expects these far above the regular classes. Research first and list th
 - **The guide is an object from the class's world,** there from the start of a run: the Ronin's is a page that drifts out of the sheath and becomes the Moon Scroll. It cannot be missed or lost.
 - **All chapters of a class step open together** (`rank`), never through something the player must do first. Each has a moving drawing, one or two sentences, a practice goal and a training yard. The last chapter asks for the whole loop in one fight.
 - It never pauses a fight, and progress belongs to the save.
-- **Combo page (only for classes with button sequences):** give the book a `combos` entry like `data/reaper/comboList.js`. It is visible from the start, its totals come from the real combo code, and `scroll/ComboScript.js` turns each row's buttons into its video.
+- **Combo page (only for classes with button sequences):** give the book a `combos` entry like `data/reaper/comboList.js`. It is visible from the start, its totals come from the real combo code, and `scroll/ComboScript.js` turns each row's buttons into its video. A class with other buttons brings its own `comboKit` in `book.js` (`data/dagger/book.js`).
 - **Finished combos are named on screen:** extend `effects/reaper/ComboSign.js` with the class's own colors and stroke, as `effects/katana/MoonComboSign.js` does, and give it a sound.
+- **Pages that are found:** a page with `secret: true` stands last in its chapter and appears when the chapter's goal is done. Then the book glows again and opens there. Use it for the class's real secret and let the goal text only hint at it (`data/dagger/scrollChapters.js`).
 - **How to add one:** write a `book.js` in the class's data folder and list it in `data/scrollBooks.js`. The code in `scroll/` and the training yard read everything from it. `data/reaper/book.js` is an example, and `tests/reaperNotes.test.mjs` shows what to test.
 
 ## 10. What to ask the user
@@ -155,18 +156,18 @@ Ask only these. Propose the rest and mark it as proposed.
 
 Fill this in for the new class and show it to the user with the spec. At least six of the eight must differ from every special class before it, and the first two always must.
 
-| | Ronin | Reaper | New class |
-| --- | --- | --- | --- |
-| Focus | Heavy attack | Combos of clicks and E | |
-| Resource and its shape | Moon, 6 points filled and spent | His own HP, spent and drunk back | |
-| How it defends | Cuts through the attacker | Hooks the attacker and swings them around | |
-| Motion rule | Stillness, one cut, stillness | Loose, loose, vicious | |
-| Theme and colors | Moon, ink, silver, pale violet | Blood, bandages, ash gray, bone | |
-| Material of its sound | Thin steel and silence | Rusty iron, wet cloth and a voice | |
-| More passives | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | |
-| Ultimate's story | Takes the moon, gives it back | Hurts himself until the world is his eye | |
+| | Ronin | Reaper | Assassin | New class |
+| --- | --- | --- | --- | --- |
+| Focus | Heavy attack | Combos of clicks and E | Changing places around one enemy | |
+| Resource and its shape | Moon, 6 points filled and spent | His own HP, spent and drunk back | Current, a bar bent into three chain links | |
+| How it defends | Cuts through the attacker | Hooks the attacker and swings them around | Catches the attack, then strikes from behind; a double takes the hits | |
+| Motion rule | Stillness, one cut, stillness | Loose, loose, vicious | Smoke, then a spark | |
+| Theme and colors | Moon, ink, silver, pale violet | Blood, bandages, ash gray, bone | Living shadow, deep blue, a few white bolts | |
+| Material of its sound | Thin steel and silence | Rusty iron, wet cloth and a voice | Heavy iron chain and close, dry thunder | |
+| More passives | Reads attacks, unseen, slips while charging | Follows wounds, frightens enemies, survives a deadly hit | A decoy, a chain that takes the next enemy, speed with a full bar | |
+| Ultimate's story | Takes the moon, gives it back | Hurts himself until the world is his eye | Chains everyone to the spot, then every shadow strikes at once | |
 
-**The last test:** a player who has mastered the Ronin and the Reaper should have to learn this class from the beginning.
+**The last test:** a player who has mastered the Ronin, the Reaper and the Assassin should have to learn this class from the beginning.
 
 ## 12. Order of work
 

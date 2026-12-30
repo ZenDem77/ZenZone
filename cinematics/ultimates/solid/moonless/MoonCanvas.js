@@ -1,15 +1,19 @@
 import { SOLID_MORNING } from '../../../../data/morning/solid.js';
 import { MOONLESS_LOOK } from '../../../../data/ultimates/moonlessLook.js';
 import { LENS } from '../../../../data/worldEnd/lens.js';
-import { MorningCanvas } from '../../../morning/solid/MorningCanvas.js';
+import { MirrorCanvas } from '../MirrorCanvas.js';
 
 const { depth: DEPTH } = SOLID_MORNING.units;
 const { rays: RAYS, streak: STREAK } = LENS;
 const { units, mirror, wound } = MOONLESS_LOOK;
 
-export class MoonCanvas extends MorningCanvas {
+export class MoonCanvas extends MirrorCanvas {
   constructor() {
     super({ ...LENS.context, alpha: true, premultipliedAlpha: true });
+  }
+
+  get glass() {
+    return { share: mirror.share, unit: units.mirror };
   }
 
   print(program) {
@@ -30,20 +34,6 @@ export class MoonCanvas extends MorningCanvas {
     this.blank = this.target(1, 1);
     this.wound = this.target(wound, wound);
     this.carved = null;
-    this.mirror = this.room(Math.ceil(width * mirror.share), Math.ceil(height * mirror.share));
-  }
-
-  room(width, height) {
-    const { gl, held } = this;
-    const target = this.target(width, height);
-    const buffer = gl.createRenderbuffer();
-    held.buffers.push(buffer);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, buffer);
-    this.verify();
-    return target;
   }
 
   carve(program, settings, { play, share }) {
@@ -55,22 +45,6 @@ export class MoonCanvas extends MorningCanvas {
       this.carved = { play, share };
     }
     this.show(this.wound.texture, units.wound);
-  }
-
-  reflect(draw) {
-    const { gl } = this;
-    this.into(this.mirror);
-    gl.depthMask(true);
-    gl.clearColor(0, 0, 0, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.disable(gl.CULL_FACE);
-    gl.disable(gl.BLEND);
-    gl.frontFace(gl.CW);
-    draw();
-    gl.frontFace(gl.CCW);
-    this.show(this.mirror.texture, units.mirror);
   }
 
   shine(program, { source, reach }) {

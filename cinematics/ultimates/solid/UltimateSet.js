@@ -36,7 +36,7 @@ export class UltimateSet {
   }
 
   stagesOf({ player }) {
-    return [player?.ultimate?.settings, player?.pathSkill?.settings.scene?.stage].filter((settings) => settings?.solid);
+    return [player?.ultimate?.settings, player?.ultimate?.last?.settings, player?.pathSkill?.settings.scene?.stage, player?.pathSkill?.settings.slipScene].filter((settings) => settings?.solid);
   }
 
   lookOf(state) {
@@ -71,7 +71,7 @@ export class UltimateSet {
     const { picture: Picture = UltimateSolid, script } = settings.solid;
     return [
       () => {
-        (settings.solid.scores ?? [settings.solid.score]).forEach((score) => this.scores.prepare(score));
+        stages.flatMap(({ solid }) => solid.scores ?? [solid.score]).forEach((score) => this.scores.prepare(score));
         this.picture = new Picture(UltimateSet.firstLevel(Picture.levels, this.scale), settings);
       },
       ...Object.keys(Picture.sources(script.kind)).map((name) => () => this.picture.compile(name)),

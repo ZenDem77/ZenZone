@@ -52,7 +52,9 @@ export class PageWatcher {
   count(id) {
     if (!this.record.count(id)) return;
     this.changed = true;
-    if (this.record.isDone(id)) this.marks.push(id);
+    if (!this.record.isDone(id)) return;
+    if (this.record.renew(id)) this.news = [{ page: true, first: false }];
+    else this.marks.push(id);
   }
 
   update(clock, player) {

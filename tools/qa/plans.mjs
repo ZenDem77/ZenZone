@@ -1,6 +1,6 @@
 import { graphics, newRun, storage } from '../../tests/helpers/headless.mjs';
 import { fakeGl } from '../../tests/helpers/fakeGl.mjs';
-import { CLASSES } from '../../data/classes.js';
+import { CLASSES, getClass } from '../../data/classes.js';
 import { ARENA_BOSSES } from '../../data/arenaBosses/index.js';
 import { CONFIG } from '../../data/config.js';
 import { ENEMY_TIERS } from '../../data/enemies.js';
@@ -15,26 +15,33 @@ import { LoadingScreen } from '../../ui/LoadingScreen.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 import { Bot, randomFrom } from './Bot.mjs';
+import { DaggerWatch } from './DaggerWatch.mjs';
 import { inspect, WallWatch } from './inspect.mjs';
 
 const KEY = `${CONFIG.save.slotKeyPrefix}1`;
 const pick = (random, list) => list[Math.floor(random() * list.length)];
-const pathOf = (random, classDef) => {
+const pathOf = (random, classDef, rank) => {
   const first = pick(random, classDef.paths);
   const last = pick(random, first.finals);
-  return [first.id, first.next.id, last.id].slice(0, Math.floor(random() * 4));
+  const steps = Math.floor(random() * 4);
+  return [first.id, first.next.id, last.id].slice(0, rank ?? steps);
+};
+const chosenClass = (random) => {
+  const drawn = pick(random, CLASSES);
+  return process.env.HUNT_CLASS ? getClass(process.env.HUNT_CLASS) : drawn;
 };
 
-export const begin = (seed) => {
+export const begin = (seed, { classId = null, rank = null } = {}) => {
   const random = randomFrom(seed * 7919 + 13);
-  const classDef = pick(random, CLASSES);
+  const drawn = chosenClass(random);
+  const classDef = classId ? getClass(classId) : drawn;
   const game = newRun(classDef.id, seed);
   const { player } = game.run;
   game.run.difficulty = 1 + Math.floor(random() * 3);
   const { levelCap } = CONFIG.difficulty.levels[game.run.difficulty - 1];
   player.levelCap = levelCap;
   player.level = 1 + Math.floor(random() * levelCap);
-  player.setPath(pathOf(random, classDef), Math.floor(random() * 5));
+  player.setPath(pathOf(random, classDef, rank), Math.floor(random() * 5));
   player.hp = player.maxHp;
   game.changeState('Map', { resume: true, rescale: true, player });
   const about = `${classDef.id} [${player.path}] lv${player.level} d${game.run.difficulty}`;
@@ -45,6 +52,7 @@ const comparable = (text) => {
   const data = JSON.parse(text);
   delete data.savedAt;
   delete data.playtime;
+  data.titles?.earned?.sort();
   return data;
 };
 
@@ -65,6 +73,7 @@ const play = (setup, { ticks, immortal = 0.7, reloads = 0.0004, blurs = 0.0005, 
   const { game, random } = setup;
   const bot = new Bot(game, random, options);
   const walls = new WallWatch();
+  const dagger = new DaggerWatch();
   const kept = random() < immortal;
   setup.bot = bot;
   for (let i = 0; i < ticks; i++) {
@@ -82,7 +91,7 @@ const play = (setup, { ticks, immortal = 0.7, reloads = 0.0004, blurs = 0.0005, 
     if (kept && game.currentState.player?.alive) game.currentState.player.hp = Math.max(game.currentState.player.hp, game.currentState.player.maxHp * 0.5);
     game.update();
     if (i % 12 === 0) game.render();
-    const problem = inspect(game) ?? walls.check(game) ?? each?.(i);
+    const problem = inspect(game) ?? walls.check(game) ?? dagger.check(game) ?? each?.(i);
     if (problem) return problem;
     if (random() < reloads && !game.suspended) {
       const lost = reload(game);
@@ -105,7 +114,7 @@ const kiyoProblem = ({ lair, enemies, player }) => {
   const { head } = lair;
   const swimming = enemies.filter(({ swims }) => swims).length;
   if (swimming !== (head ? 2 : 0)) return `${swimming} parts of Kiyo while ${head ? 'awake' : 'asleep'}`;
-  if (player.captor && !head) return 'held by nobody';
+  if (player.captor && player.captor !== player.domain && !head) return 'held by nobody';
   if (player.poison.doses > 3) return `${player.poison.doses} doses`;
   if (!head) return null;
   if (!head.alive || head.hp < 1) return 'Kiyo was killed';
@@ -151,19 +160,134 @@ const arenaProblem = (game, kept) => {
   const { currentState: state, currentStateName } = game;
   const { player } = state;
   if (!player) return null;
-  if (player.beyondHarm && !(currentStateName === 'Arena' && state.foe.stun.active) && !(currentStateName === 'Arena' && !state.foe.alive)) return 'the player stays beyond harm after a stun';
+  if ((player.spared ?? player.beyondHarm) && !(currentStateName === 'Arena' && state.foe.stun.active) && !(currentStateName === 'Arena' && !state.foe.alive)) return 'the player stays beyond harm after a stun';
   if (currentStateName !== 'Arena') return player.totem?.off || player.title?.off ? 'the arena rules stay on outside' : null;
   if (state.enemies.length > 1) return `${state.enemies.length} enemies in the arena`;
   if (state.drops.drops.length) return 'something dropped in the arena';
   if (state.map.reach(player) > state.map.floor) return 'the player left the floor';
   if (state.result && !state.paused) return 'the world moves behind the result';
-  if (player.captor && player.captor !== state.ultimateScene) return 'the player is held outside a scene';
+  if (player.captor && player.captor !== player.domain && player.captor !== state.ultimateScene) return 'the player is held outside a scene';
   if (state.mirror.staged && state.mirror.staged !== state.ultimateScene) return 'the mirror stays staged after a scene';
   if (!state.ultimateScene && state.foe.figure?.staged) return 'the boss keeps the pose of a scene';
   if (state.map.reach(state.foe) > state.map.floor) return 'the boss left the floor';
   if (![state.camera.x, state.camera.y, state.camera.baseZoom, state.time].every(Number.isFinite)) return 'the camera or the time is not a number';
   if (state.result?.won && state.foe.alive) return 'won against a living boss';
   return kept && kept !== belongings(game) ? `the arena changed ${kept.slice(0, 200)} to ${belongings(game).slice(0, 200)}` : null;
+};
+
+const gatherCrowd = ({ game, player, random }) => {
+  const state = game.currentState;
+  const tiers = [...new Set(state.enemies.map(({ tierId }) => tierId))].filter((id) => ENEMY_TIERS[id]);
+  for (let i = 0; i < 25; i++) {
+    const enemy = state.spawner.createEnemy(pick(random, tiers), { x: player.x + (random() - 0.5) * 700, y: player.y + (random() - 0.5) * 500 });
+    enemy.state = 'chasing';
+    state.map.resolveCircle(enemy);
+    state.enemies.push(enemy);
+  }
+};
+
+const PLACES = {
+  map: () => {},
+  crowd: gatherCrowd,
+  zen: ({ game, player }) => game.changeState('BossRoom', { player }),
+  dungeon: ({ game, player, random }) => {
+    const rank = pick(random, Object.keys(DUNGEON_RANKS));
+    const { rooms } = DUNGEON_RANKS[rank];
+    const floor = random() < 0.6 ? rooms : 0;
+    const gate = { id: 1, rank, theme: pick(random, Object.keys(DUNGEON_THEMES)), x: game.currentState.map.center.x, y: game.currentState.map.center.y, seed: 5, level: player.level, progress: { floor, picks: Array(floor + 1).fill(0), cleared: false, fallen: [], looted: false, held: {}, pending: 0, offers: 0 } };
+    game.run.gates.open = [gate];
+    game.changeState('Dungeon', { player, gate });
+  },
+  arena: ({ game, player }) => {
+    game.run.arena.seen = true;
+    SceneMode.apply({ scenesTold: true });
+    game.changeState('Map', { resume: true, rescale: true, player });
+    const { currentState: state } = game;
+    Object.assign(player, state.moonglass.place.edge);
+    state.moonglass.standHere(player);
+    state.enterArena(pick(() => 0, ARENA_BOSSES));
+  },
+  lake: ({ game, player }) => {
+    game.run.kiyo.seen = true;
+    game.changeState('Map', { resume: true, rescale: true, player });
+  },
+};
+
+const freeWorld = ({ currentState: state }) => Boolean(state.player?.alive && state.enemies && !state.paused && !state.cinematic && !state.dying && !state.ultimateScene && !state.skillCast);
+
+const openPlace = ({ game, random }) => {
+  const { currentState: state } = game;
+  const { player } = state;
+  if (!freeWorld(game) || player.classDef.id !== 'dagger' || player.domain || !player.ultimate) return;
+  const foe = state.enemies.filter((enemy) => enemy.alive && !enemy.intangible).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+  if (!foe) return;
+  if (Math.hypot(foe.x - player.x, foe.y - player.y) > 260 && !player.captor) {
+    Object.assign(player, { x: foe.x + 90 + (foe.radius ?? 0), y: foe.y });
+    state.map.resolveCircle(player);
+  }
+  Object.assign(game.input.mouse, state.camera.worldToScreen(foe));
+  Object.assign(player.ultimate, { charge: 1, readyAt: -Infinity });
+  player.current.set(random());
+  if (random() < 0.5) player.passive?.send(game.clock, state, { force: true });
+  game.input.pressed.push({ code: 'KeyQ', time: game.clock });
+};
+
+const insidePlace = ({ game, random, bot }) => {
+  const { currentState: state } = game;
+  const { player } = state;
+  if (!freeWorld(game) || !player.domain) return;
+  if (random() < 0.12) bot.press(pick(random, ['Mouse0', 'Mouse0', 'KeyE', 'KeyE', 'KeyQ']));
+  if (random() < 0.03) game.input.pressed.push(...['Mouse0', 'KeyE', 'KeyQ', 'Space', 'Mouse2'].filter(() => random() < 0.5).map((code) => ({ code, time: game.clock })));
+  if (random() < 0.02) player.current.set(1);
+  if (random() > 0.006) return;
+  const foe = pick(random, state.enemies.filter((enemy) => enemy.alive));
+  pick(random, [
+    () => foe && Object.assign(foe, { hp: 1 }),
+    () => state.enemies.forEach((enemy) => { if (enemy !== state.boss && !enemy.fearless) enemy.hp = Math.min(enemy.hp, 1); }),
+    () => foe?.applyStagger?.(game.clock, 2),
+    () => foe && DamageSystem.deal(foe, player, { clock: game.clock, flat: 1e12, world: state }),
+    () => { player.hp = random() < 0.4 ? 0 : 1; },
+    () => { if (random() < 0.3) game.exitRun(true); },
+    () => { player.setPath([...player.path], Math.floor(random() * 5)); },
+    () => { game.focused = false; },
+    () => { player.passive?.send(game.clock, state, { force: true }); },
+    () => { const spawned = state.moonglass ? null : state.spawner?.createEnemy?.('elite', { x: player.x + 200, y: player.y }); if (!spawned) return; state.map.resolveCircle(spawned); state.enemies.push(spawned); },
+  ])();
+};
+
+const breakScene = ({ game, random }) => {
+  const { currentState: state } = game;
+  const { ultimateScene: scene, player } = state;
+  if (!scene || player?.classDef.id !== 'dagger' || random() > 0.02) return;
+  pick(random, [
+    () => state.pause?.(),
+    () => { game.focused = false; },
+    () => { Object.assign(window, { innerWidth: 300 + random() * 1800, innerHeight: 300 + random() * 900 }); game.resize(); },
+    () => { if (scene.view) scene.view.picture.render = () => { throw new Error('stopped on purpose'); }; },
+    () => { if (random() < 0.3) game.exitRun(true); },
+    () => { player.hp = random() < 0.3 ? 0 : 1; },
+    () => { state.enemies.forEach((enemy) => { if (!enemy.fearless) enemy.hp = Math.min(enemy.hp, 1); }); },
+    () => SceneMode.toggle(),
+    () => game.input.pressed.push({ code: 'KeyQ', time: game.clock }, { code: 'KeyE', time: game.clock }, { code: 'Mouse0', time: game.clock }),
+  ])();
+};
+
+const readyScenes = (game) => {
+  const { currentState: state } = game;
+  if (!graphics.make() || !state.enemies || !state.map || state.cinematic || game.ultimates.isReady(state)) return;
+  game.ultimates.steps(state).forEach((step) => { for (let i = 0; i < 80 && step() === LoadingScreen.WAIT; i++); });
+};
+
+const reloadPlace = (setup) => {
+  const { game, random } = setup;
+  const { currentStateName: name, currentState: { player } } = game;
+  if (player?.classDef.id !== 'dagger' || game.suspended || !freeWorld(game) || random() > (player.domain || player.pathSkill?.chain ? 0.01 : 0.0005)) return null;
+  if (game.currentState.lair?.awake) return reload(game);
+  const before = DaggerWatch.note(game);
+  const lost = reload(game);
+  if (lost || game.currentStateName !== name) return lost;
+  for (let i = 0; i < 2 && !game.currentState.player.domain; i++) game.update();
+  return game.currentState.player.alive && freeWorld(game) ? DaggerWatch.compare(before, DaggerWatch.note(game)) : null;
 };
 
 const loadScenes = (state) => state.breath?.steps(state).forEach((step) => {
@@ -198,15 +322,7 @@ export const PLANS = {
   },
   crowd: (seed) => {
     const setup = begin(seed);
-    const { game, player, random } = setup;
-    const state = game.currentState;
-    const tiers = [...new Set(state.enemies.map(({ tierId }) => tierId))].filter((id) => ENEMY_TIERS[id]);
-    for (let i = 0; i < 25; i++) {
-      const enemy = state.spawner.createEnemy(pick(random, tiers), { x: player.x + (random() - 0.5) * 700, y: player.y + (random() - 0.5) * 500 });
-      enemy.state = 'chasing';
-      state.map.resolveCircle(enemy);
-      state.enemies.push(enemy);
-    }
+    gatherCrowd(setup);
     return { setup, go: () => play(setup, { ticks: 1500, bot: { menus: 0.001 } }) };
   },
   boss: (seed) => {
@@ -249,7 +365,7 @@ export const PLANS = {
     let kept = null;
     return { setup, go: () => play(setup, { ticks: 4200, immortal: 0.4, bot: { menus: 0.002 }, each: (i) => {
       const state = game.currentState;
-      if (game.currentStateName === 'Map' && i % 200 === 0 && state.moonglass && state.player.alive && !state.cinematic && !state.paused && !state.dying) {
+      if (game.currentStateName === 'Map' && i % 200 === 0 && state.moonglass && state.player.alive && !state.player.domain && !state.cinematic && !state.paused && !state.dying) {
         Object.assign(state.player, state.moonglass.place.edge);
         state.moonglass.standHere(state.player);
         if (random() < 0.5) state.openBossList();
@@ -290,7 +406,7 @@ export const PLANS = {
       const { lair } = state;
       if (game.currentStateName !== 'Map' || !lair || state.cinematic) return null;
       if (lair.log.rest > 0 && random() < 0.02) lair.log.rest = 0;
-      if (i % 300 === 0 && !lair.awake && state.player.alive) atLake(state, random);
+      if (i % 300 === 0 && !lair.awake && state.player.alive && !state.player.domain) atLake(state, random);
       if (lair.head && random() < 0.0012) lair.head.hp = Math.max(1, lair.head.hp * 0.45);
       if (lair.head && random() < 0.0008) lair.head.hp = 1;
       return kiyoProblem(state);
@@ -354,8 +470,8 @@ export const PLANS = {
         () => foe && random() < 0.15 && DamageSystem.deal(foe, player, { clock: game.clock, flat: amount, world: state }),
         () => state.enemies.forEach((enemy) => { if (enemy !== state.boss) enemy.hp = Math.min(enemy.hp, 1); }),
         () => { if (player.ultimate) Object.assign(player.ultimate, { charge: 1, readyAt: -Infinity }); game.input.pressed.push({ code: 'KeyQ', time: game.clock }, { code: 'KeyE', time: game.clock }, { code: 'Mouse2', time: game.clock }, { code: 'Space', time: game.clock }); },
-        () => foe && Object.assign(player, { x: foe.x, y: foe.y }),
-        () => { const wall = pick(random, state.map.obstacles.length ? state.map.obstacles : [{ x: 0, y: 0, width: 1, height: 1 }]); Object.assign(player, { x: wall.x + wall.width / 2, y: wall.y + wall.height / 2 }); },
+        () => foe && !player.domain && Object.assign(player, { x: foe.x, y: foe.y }),
+        () => { if (player.domain) return; const wall = pick(random, state.map.obstacles.length ? state.map.obstacles : [{ x: 0, y: 0, width: 1, height: 1 }]); Object.assign(player, { x: wall.x + wall.width / 2, y: wall.y + wall.height / 2 }); },
         () => { player.path.length && player.setPath([...player.path], Math.floor(random() * 5)); },
         () => { if (random() < 0.2) player.hp = 0; },
       ];
@@ -501,11 +617,36 @@ export const PLANS = {
       return null;
     } };
   },
+  domain: (seed) => {
+    const setup = begin(seed, { classId: 'dagger', rank: seed % 9 === 0 ? 2 : 3 });
+    const { game, player, random } = setup;
+    const drawn = pick(random, Object.keys(PLACES));
+    const place = process.env.HUNT_PLACE || drawn;
+    if (place === 'arena' || place === 'lake') {
+      game.run.difficulty = 3;
+      Object.assign(player, { levelCap: 100, level: 75 + Math.floor(random() * 26) });
+      player.hp = player.maxHp;
+    }
+    const solid = random() < 0.4;
+    graphics.make = () => (solid ? fakeGl() : null);
+    PLACES[place](setup);
+    setup.about += ` ${place} lv${player.level}${solid ? ' 3D' : ''}`;
+    return { setup, go: () => play(setup, { ticks: 4200, immortal: 0.8, bot: { menus: 0.002 }, each: (i) => {
+      const { currentState: state } = game;
+      if (place === 'lake' && i % 300 === 0 && state.lair && !state.lair.awake && !state.player.domain && freeWorld(game)) atLake(state, random);
+      if (place === 'zen' && i % 900 === 0 && state.boss) state.boss.hp = state.boss.maxHp * random();
+      if (solid && i % 240 === 119) readyScenes(game);
+      if (i % 240 === 120) openPlace(setup);
+      breakScene(setup);
+      insidePlace(setup);
+      return reloadPlace(setup);
+    } }) };
+  },
   lessons: (seed) => {
     const setup = begin(seed);
     const { game, random } = setup;
     const lesson = pick(random, TUTORIAL_LESSONS);
-    const classId = pick(random, CLASSES).id;
+    const classId = chosenClass(random).id;
     setup.about = `${lesson.id} ${classId}`;
     if (random() < 0.5) game.startLessonFromRun({ lessonId: lesson.id, classId: game.run.classId });
     else { game.exitRun(false); game.changeState('Tutorial', { lessonId: lesson.id, classId }); }

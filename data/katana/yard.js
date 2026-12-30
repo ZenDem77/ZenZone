@@ -3,6 +3,7 @@ export const YARD = {
   seed: 911,
   ultimateCooldown: 4,
   refill: 1.4,
+  leastHp: 1,
   marks: 3,
   markFade: 0.32,
   keys: { dodge: 'Mouse2', both: 'Space', slip: 'KeyE' },

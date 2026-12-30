@@ -261,6 +261,13 @@ export class CombatState extends State {
     this.sound('skillCast');
   }
 
+  startSlip(slip) {
+    this.game.setPointer(false);
+    this.skillCast = null;
+    this.clearTimeEffects();
+    this.ultimateScene = new slip.settings.type(this, slip);
+  }
+
   holdFight() {
     this.skillCast = null;
     this.clearTimeEffects();
@@ -356,7 +363,7 @@ export class CombatState extends State {
   }
 
   updateEnemies(dt, clock) {
-    this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
+    this.enemies.forEach((enemy) => enemy.tick(dt, clock, this));
   }
 
   resetCombat() {
@@ -417,6 +424,7 @@ export class CombatState extends State {
     this.projectiles = this.projectiles.filter((projectile) => projectile.alive);
     this.separateEnemies();
     this.separatePlayer(clock);
+    this.player.settle(clock, this);
     this.deathEffects.updateGame(dt, this);
     this.removeDeadEnemies();
     this.drops.update(dt, this.player, this);
@@ -935,6 +943,7 @@ export class CombatState extends State {
   explainUltimate(input) {
     const { ultimate } = this.player;
     if (!ultimate || ultimate.isReady(this.game.clock) || !this.ultimateHint.asked(input)) return;
+    if (Object.values(ultimate.missing(this.game.clock)).every((part) => part === null)) return;
     this.ultimateHint.show();
     if (!input.wasPressed(CONFIG.ultimate.key)) this.sound('skillDenied');
   }
@@ -1064,7 +1073,11 @@ export class CombatState extends State {
   }
 
   cameraTarget() {
-    return this.player;
+    return this.player.viewPoint;
+  }
+
+  get looksAhead() {
+    return false;
   }
 
   groundSpeed() {
@@ -1124,14 +1137,14 @@ export class CombatState extends State {
         const distance = Math.hypot(dx, dy);
         const overlap = a.radius + b.radius - distance;
         if (overlap <= 0 || a.intangible || b.intangible || a.swims || b.swims || distance === 0) continue;
-        const pushX = (dx / distance) * (overlap / 2);
-        const pushY = (dy / distance) * (overlap / 2);
-        a.x -= pushX;
-        a.y -= pushY;
-        b.x += pushX;
-        b.y += pushY;
-        this.map.resolveCircle(a);
-        this.map.resolveCircle(b);
+        if (a.held && b.held) continue;
+        const [shareA, shareB] = a.held ? [0, 1] : b.held ? [1, 0] : [0.5, 0.5];
+        a.x -= (dx / distance) * overlap * shareA;
+        a.y -= (dy / distance) * overlap * shareA;
+        b.x += (dx / distance) * overlap * shareB;
+        b.y += (dy / distance) * overlap * shareB;
+        if (shareA > 0) this.map.resolveCircle(a);
+        if (shareB > 0) this.map.resolveCircle(b);
       }
     }
   }
@@ -1203,6 +1216,7 @@ export class CombatState extends State {
     this.water.render(ctx, [...(this.dying ? [] : [this.player]), ...enemies.filter(({ swims }) => !swims)]);
     this.deathEffects.renderGround(ctx);
     this.drops.render(ctx, view);
+    this.player.renderFloor(ctx);
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
     this.player.renderBeasts(ctx, clock);
     scene?.renderUnder(ctx);

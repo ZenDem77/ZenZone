@@ -27,6 +27,7 @@ export class FootstepSystem {
     if (this.walked < this.settings.stride) return;
     this.walked -= this.settings.stride;
     this.step(world, player);
+    if (player.stepSound) world.sound(player.stepSound);
   }
 
   step(world, player) {

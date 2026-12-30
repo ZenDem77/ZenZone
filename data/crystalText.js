@@ -9,6 +9,7 @@ export const CRYSTAL_TEXT = {
     about: {
       katana: { standard: 'Pays for minor upgrades, {minorCost} each.', simple: 'Buys small upgrades.' },
       scythe: { standard: 'Pays for minor upgrades, {minorCost} each.', simple: 'Buys small upgrades.' },
+      dagger: { standard: 'Pays for minor upgrades, {minorCost} each.', simple: 'Buys small upgrades.' },
       standard: 'Pays for minor upgrades, {minorCost} each. From the second class upgrade on, {switchCost} can switch your path.',
       simple: 'Buys small upgrades. Save {switchCost} to switch your path.',
     },

@@ -6,6 +6,7 @@ import { CLASS_PATHS } from './classPaths.js';
 import { MAGE_CLASS } from './mage/class.js';
 import { KATANA_CLASS } from './katana/class.js';
 import { REAPER_CLASS } from './reaper/class.js';
+import { DAGGER_CLASS } from './dagger/class.js';
 import { SHOOTER_LOCK, SUMMONER_LOCK, TARGET_LOCK } from './targetLock.js';
 
 const DOUBLE_CHEVRON = [
@@ -173,6 +174,7 @@ export const CLASSES = [
   MAGE_CLASS,
   KATANA_CLASS,
   REAPER_CLASS,
+  DAGGER_CLASS,
 ];
 
 export function getClass(id) {

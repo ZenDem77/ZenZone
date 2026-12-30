@@ -30,4 +30,8 @@ export class PlayInput {
   wasPressed(code) {
     return this.input.wasPressed(codeOf(code));
   }
+
+  pressOrder(codes) {
+    return this.input.pressOrder(codes.map(codeOf)).map((pressed) => codes.find((code) => codeOf(code) === pressed));
+  }
 }

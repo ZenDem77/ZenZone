@@ -3,13 +3,14 @@ import { bossRoom } from '../../tests/helpers/bossRoom.mjs';
 import { arenaFight } from '../../tests/helpers/moonglass.mjs';
 import { lakeVisit, wake } from '../../tests/helpers/kiyo.mjs';
 import { DamageSystem } from '../../systems/DamageSystem.js';
+import { DaggerBot } from './DaggerBot.mjs';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
 import { KatanaBot } from './KatanaBot.mjs';
 import { PashSense } from './PashSense.mjs';
 import { ReaperBot } from './ReaperBot.mjs';
 
-const BOTS = { katana: KatanaBot, scythe: ReaperBot };
-const REACH = { melee: 95, ranged: 230, summon: 190, mage: 200, katana: 95, scythe: 95 };
+const BOTS = { katana: KatanaBot, scythe: ReaperBot, dagger: DaggerBot };
+const REACH = { melee: 95, ranged: 230, summon: 190, mage: 200, katana: 95, scythe: 95, dagger: 95 };
 const HEAL = 0.75;
 
 const ready = (player, path) => {
@@ -24,17 +25,22 @@ const moonglass = (id) => (classId, path, seed, level) => {
   return { ...visit, foe: visit.state.foe };
 };
 
+const dungeon = (id) => (classId, path) => {
+  const visit = bossRoom(id, { rank: 'S', classId });
+  ready(visit.player, path);
+  return { ...visit, foe: visit.boss };
+};
+
 const ROOMS = {
   arenaPash: moonglass('pash'),
   kiyo: (classId, path, seed) => {
     const visit = wake(lakeVisit({ classId, path, seed }));
     return { ...visit, foe: visit.state.lair.head };
   },
-  frank: (classId, path) => {
-    const visit = bossRoom('frank', { rank: 'S', classId });
-    ready(visit.player, path);
-    return { ...visit, foe: visit.boss };
-  },
+  matt: dungeon('matt'),
+  qyrie: dungeon('qyrie'),
+  terence: dungeon('terence'),
+  frank: dungeon('frank'),
   zen: (classId, path, seed) => {
     const game = newRun(classId, seed);
     const { player } = game.run;
@@ -124,5 +130,5 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
     }
     last = player.hp;
   }
-  return { stars: state.stars?.result?.(!foe.alive), breaths, facts: state.stars && { defends: state.stars.facts.defends, stunHits: state.stars.facts.stunHits }, seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
+  return { stars: state.stars?.result?.(!foe.alive), breaths, facts: state.stars && { defends: state.stars.facts.defends, stunHits: state.stars.facts.stunHits }, seconds: game.clock - start, left: foe.hp / foe.maxHp, hurt: hurt / player.maxHp, falls, faced: bot.faced, done: bot.done ?? null, stuns: stuns.map(({ at, hp, took = hp }) => ({ at, took: took / foe.maxHp })) };
 };

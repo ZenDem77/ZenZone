@@ -51,14 +51,17 @@ export class SkillIcon {
     ctx.scale(scale, scale);
     if (state.stunned) ctx.globalAlpha = settings.stunned.opacity;
     this.renderBackground(ctx, radius);
-    if (state.locked) this.renderShade(ctx, radius);
+    if (state.locked || state.gray) this.renderShade(ctx, radius);
     if (state.charge) this.renderCharge(ctx, radius, state.charge, state.locked);
-    this.renderGlyph(ctx, radius, glyph, state.locked);
+    if (state.mark) this.renderMark(ctx, radius, state.mark);
+    else this.renderGlyph(ctx, radius, glyph, state.locked || state.gray);
     if (state.cooldown) this.renderCooldown(ctx, radius, state.cooldown, state.locked ? settings.locked.timeY : 0);
     if (state.locked) this.renderPadlock(ctx, Boolean(state.cooldown));
     if (state.stunned) this.renderTint(ctx, radius, state.stunned);
     this.renderOutline(ctx, radius, state);
     if (state.ring) this.renderRing(ctx, radius, state.ring);
+    if (state.mark?.next || state.pulse) this.renderPulse(ctx, radius);
+    if (state.closing) this.renderClosing(ctx, radius, state.closing);
     if (state.pips) this.renderPips(ctx, radius, state.pips);
     if (state.locked) ctx.globalAlpha *= settings.locked.keyOpacity;
     if (!TouchMode.on) this.renderKey(ctx, radius, key);
@@ -205,6 +208,39 @@ export class SkillIcon {
     ctx.strokeStyle = stancePulse.color;
     ctx.lineWidth = stancePulse.width;
     this.circle(ctx, radius + stancePulse.width);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderMark(ctx, radius, { draw, next }) {
+    ctx.save();
+    if (!next) ctx.globalAlpha *= this.settings.mark.rest;
+    draw(ctx, radius * this.settings.mark.scale);
+    ctx.restore();
+  }
+
+  renderPulse(ctx, radius) {
+    const { color, width, rate, least } = this.settings.mark;
+    const { gap } = this.settings.heavy.ring;
+    ctx.save();
+    ctx.globalAlpha *= least + (1 - least) * (0.5 + 0.5 * Math.sin(Math.PI * 2 * rate * this.time));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    this.circle(ctx, radius + gap);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderClosing(ctx, radius, share) {
+    const { from, width, color, edge, edgeWidth } = this.settings.closing;
+    const { gap } = this.settings.heavy.ring;
+    ctx.save();
+    this.circle(ctx, radius + gap + from * share);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = width + edgeWidth;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
     ctx.stroke();
     ctx.restore();
   }

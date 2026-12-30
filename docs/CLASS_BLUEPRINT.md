@@ -73,12 +73,19 @@ The class id is saved in save files, so it can never change later. Old saves mus
 
 ### A class with secrets and a guide of its own
 
-The Ronin and the Reaper are the examples. `ownGuide: true` in the class entry does this:
+The Ronin, the Reaper and the Assassin are the examples. `ownGuide: true` in the class entry does this:
 
 - The menu's lessons and practice builds leave the class out, and texts take their plain numbers from the Swordsman.
 - A text can have plain wording for one class, under the class id beside `standard` and `simple`. A lesson or step with `without: ['<id>']` is left out during that class's run.
 - Class Select shows the class openly under Advanced (`group: 'advanced'`), with its real look, how it plays and its strengths. The glossary, tips and the first-run guide say only true, ordinary things. No lock, no "???", no "hard class". `tests/hidden.test.mjs` checks the forbidden words: add the new ones.
 - The guide itself is a page on the character screen that appears by itself (`systems/BookPages.js`, `ui/character/ScrollTab.js`), with chapters that open all together at each class step (`rank` 0 to 3 in the chapter). Each class brings a `book.js` (chapters, scenes, colors, sign, number texts, watcher, drifting page) listed in `data/scrollBooks.js`; `data/reaper/book.js` is the shortest example. The code in `scroll/` is shared. Chapters have moving drawings, practice goals and a training yard. A combo can have a page of its own: the Reaper's list (`data/reaper/comboList.js`), or one combo played in full with its buttons lighting up (the Ronin, `data/katana/comboPage.js`). Progress is saved per slot.
+
+### A double that enemies attack, and holding enemies
+
+The Assassin is the example (`entities/dagger/Clone.js`, `entities/dagger/Domain.js`). Both work for every enemy and boss.
+
+- **Where an attack goes** is asked with `quarry(world)` in `entities/Enemy.js`. A class answers with `decoyFor(enemy)`. Who gets hit is always the real player.
+- **Holding:** `pin`, `unpin` and `held`. A held enemy does nothing, while its stuns and slows run out as usual. A new boss needs `endure` if it owns shots, hazards or a second body. `tests/daggerDomain.test.mjs` and `tests/daggerClone.test.mjs` run through every boss: add new ones there.
 
 ### Helpers that fight beside the player
 
@@ -107,6 +114,7 @@ The Mage is the example: `data/mage/elements.js`, `systems/ElementSystem.js`, `r
 - **Class page:** `systems/ClassGains.js` lists what a step adds and labels it by where it stands in the path entry (`passive`, `extras`, `heavy`, `skill`, `ultimate`); a passive shows its own `label` instead, each with its own tab. A changed heavy attack is listed when it has its own `name` and `text`. A skill that comes at the first upgrade stays in `next` too and is still shown only once. `tests/classGains.test.mjs` checks every class.
 - **E skill:** a class in `entities/skills/` based on `ClassSkill.js`. Damage goes through `strike`. Leave nothing behind on death, on leaving, or when time stops.
 - **Cast animation:** a class in `cinematics/casts/` based on `CastArt.js`, 0.42s, with the cut-in and its own art.
+- **A scene for one use of a skill only:** use `slipScene` instead of `scene`, and the skill starts it with `world.startSlip`. The Assassin's slip through a red or gold attack is the example (`cinematics/dagger/SlipScene.js`, `data/dagger/slip.js`).
 - **A skill with its own scene (optional, only when the user asks for one):** a `scene` in the skill's entry stops the game clock and plays a mini ultimate instead of a cast. The Ronin's Flicker is the example (`cinematics/flicker/`, `data/katana/flicker.js`, `data/katana/flickerSolid.js`, entry in `data/katana/paths.js`):
   - At most half as long as an ultimate, and a little below it: one camera move, no impact frames, no breaking ground.
   - A much shorter version when it is used again soon, always in 2D.
@@ -161,6 +169,7 @@ Moonless Night is the example. The other ultimates share their beats, impact fra
 - **Contrast:** nothing shakes, flashes or blurs in the quiet beats, so the hit feels bigger.
 - **One score** instead of separate sounds: see §6.
 - **Tests:** `tests/moonless3d.test.mjs` and `tests/moonlessSound.test.mjs`.
+- **Two scenes that belong together:** the Assassin's are the example. `cinematics/dagger/PairScene.js` holds what both share (length, cues, camera, landing exactly once even when cut short), and each scene only adds its beats. The numbers of both live in one file, `data/dagger/scenes.js`. The camera is `cinematics/SceneCamera.js`, which every 2D ultimate uses.
 
 ## 6. Sounds
 
@@ -191,7 +200,7 @@ The game is ready for more classes. A sixth one still has to be added here:
 - **Enemy strength** no longer depends on the list of classes: `statGrowth.reference` in `data/config.js` stays as it is.
 - **Tools:** the buttons in `tools/classUltimates/`, `tools/morning/` and `tools/ultimates/`, and the distances and the bots in `tools/balance/`.
 - **Tests** mostly loop over `CLASSES`. Some keep a list of ids (`audio`, `companion`, `game`, `rift`, `zen`, `zenSkills`, `zenUltimate`): add the new one there first, because they find real bugs.
-- **Class Select order** is the order of `CLASSES`; saves use the id. The Ronin stays last.
+- **Class Select order** is the order of `CLASSES`; saves use the id. A new class goes to the end of its group. `finished: false` keeps it out of a released game until it is done.
 
 Search for `melee`, `ranged`, `summon`, `mage`, `katana`, `.sword`, `.bow`, `.staff` and `.book` before starting, in case this list is out of date.
 
@@ -212,7 +221,7 @@ A class is not done until it plays well on a phone. Follow "Rules for new featur
 Do one part, explain it briefly, say how to test it, and wait for approval before the next.
 
 1. **Design:** the answers from §1 as a short spec in `docs/specs/`, with names and first numbers. No code yet.
-2. **Base class:** §8, then attack, heavy attack, Space skill, look, sounds, Class Select, lessons and Zen fight. Judge the moves in the move lab (`tools/moves/index.html`, moves in `tools/moves/moves.js`) beside a current class before they go into the game.
+2. **Base class:** §8, then attack, heavy attack, Space skill, look, sounds, Class Select, lessons and Zen fight. Judge the moves in the move lab (`tools/moves/index.html`, moves in `tools/moves/moves.js`) beside a current class before they go into the game. Every later step can be played by hand on the try-out page (`tools/try/index.html`), which lists every Special Class by itself.
 3. **Paths:** first upgrades, passives, looks and minor upgrades 1 and 2.
 4. **E skills:** second upgrades, cast animations and minor upgrades 3 and 4.
 5. **Final classes:** looks, ultimate rules and the 2D ultimates.

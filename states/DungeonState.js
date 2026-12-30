@@ -127,7 +127,12 @@ export class DungeonState extends CombatState {
   }
 
   cameraTarget() {
-    return { x: this.player.x + this.look.x, y: this.player.y + this.look.y };
+    const { viewPoint } = this.player;
+    return { x: viewPoint.x + this.look.x, y: viewPoint.y + this.look.y };
+  }
+
+  get looksAhead() {
+    return Boolean(this.boss);
   }
 
   wantedLook() {

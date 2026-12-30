@@ -7,7 +7,7 @@ export const TOUCH = {
   swipe: { across: 80, down: 34 },
   zoom: { most: 3, mapStep: 1.12, sharpness: 2, step: 0.5 },
   keyboard: { scale: 1.3, top: 0.2, style: { position: 'fixed', left: '50%', top: '20%', width: '2px', opacity: '0', border: '0', fontSize: '16px', pointerEvents: 'none', userSelect: 'text', webkitUserSelect: 'text' } },
-  stick: { side: 0.5, radius: 74, dead: 0.22, knob: 34, rest: { x: 168, y: 556 }, line: 3, color: '#ffffff', fill: '#1d1a33', fillOpacity: 0.35, restOpacity: 0.3, opacity: 0.7 },
+  stick: { side: 0.5, radius: 74, dead: 0.22, knob: 34, rest: { x: 168, y: 556 }, line: 3, color: '#ffffff', fill: '#1d1a33', fillOpacity: 0.35, restOpacity: 0.3, opacity: 0.7, off: { color: '#8a90a3', opacity: 0.55 } },
   drag: { radius: 88, dead: 0.24, knob: 17, line: 3, opacity: 0.8 },
   cluster: 1.35,
   facing: 200,

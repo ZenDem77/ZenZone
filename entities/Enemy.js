@@ -22,6 +22,8 @@ import { AttackPreview } from '../effects/AttackPreview.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
 
 const SIDE_HITS = ['beast', 'burst'];
+const UNAWARE = ['idle', 'returning'];
+const COMMITTED = ['windup', 'busy'];
 
 export class Enemy {
   constructor(tierId, tier, level, x, y, behavior = ENEMY_BEHAVIOR) {
@@ -63,6 +65,9 @@ export class Enemy {
     this.panic = null;
     this.wound = null;
     this.hunts = false;
+    this.aimedAt = null;
+    this.fooledBy = null;
+    this.holder = null;
     this.planAttack();
     this.hitAt = 0;
     this.lungeStart = null;
@@ -112,6 +117,29 @@ export class Enemy {
 
   get fearless() {
     return false;
+  }
+
+  get foolable() {
+    return !this.hunts && this.attackType !== 'blue' && !UNAWARE.includes(this.state);
+  }
+
+  quarry(world) {
+    return this.aimedAt ?? this.pickQuarry(world);
+  }
+
+  pickQuarry(world) {
+    return (this.foolable && world.player.decoyFor?.(this)) || world.player;
+  }
+
+  markQuarry(world) {
+    this.aimedAt = COMMITTED.includes(this.state) ? this.quarry(world) : null;
+  }
+
+  sense(quarry, player) {
+    const clone = quarry === player ? null : quarry;
+    if (clone === this.fooledBy) this.brain?.sense(quarry);
+    else this.brain?.refocus(quarry);
+    this.fooledBy = clone;
   }
 
   get hitShare() {
@@ -266,6 +294,45 @@ export class Enemy {
     return this.attackSettings().speed[this.attackType];
   }
 
+  get held() {
+    return this.holder !== null;
+  }
+
+  pin(holder, clock, world) {
+    if (this.state === 'windup' && this.surge) this.breakSurge(clock, world);
+    else if (COMMITTED.includes(this.state)) this.cancelAttack();
+    this.foresight.drop();
+    this.brain?.heavyDodge.cancel();
+    this.knockback = null;
+    this.cowering = false;
+    this.holder = holder;
+  }
+
+  unpin(holder) {
+    if (this.holder === holder) this.holder = null;
+  }
+
+  tick(dt, clock, world) {
+    if (this.held) this.endure(dt, clock, world);
+    else this.update(dt, clock, world);
+  }
+
+  endure(dt, clock, world) {
+    if (!this.alive || clock < this.dormantUntil - CONFIG.loop.timeEpsilon) return;
+    this.timeScale = world.timeScale(clock);
+    const step = dt * this.timeScale;
+    this.time += step;
+    const { timeEpsilon } = CONFIG.loop;
+    const stunOver = this.state === 'staggered' && this.time >= this.staggerEndsAt - timeEpsilon;
+    const alertOver = this.state === 'alerted' && this.time >= this.alertEndsAt - timeEpsilon;
+    if (stunOver || alertOver) this.state = 'chasing';
+    this.regenerating = false;
+    this.regenGlow = Math.max(0, this.regenGlow - step / CONFIG.regenGlow.fadeTime);
+    this.healAura.update(step, this.regenGlow);
+    this.animator.track(this, world.map);
+    this.expression.update(world.player);
+  }
+
   update(dt, clock, world) {
     if (!this.alive) return;
     if (clock < this.dormantUntil - CONFIG.loop.timeEpsilon) return;
@@ -275,8 +342,10 @@ export class Enemy {
     this.updateKnockback(world);
     this.regenerating = false;
     const { player } = world;
-    this.brain?.sense(player);
-    const seen = this.brain ? this.brain.perceived() : player;
+    this.markQuarry(world);
+    const quarry = this.quarry(world);
+    this.sense(quarry, player);
+    const seen = this.brain ? this.brain.perceived() : quarry;
     const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
     const detects = seen.alive && !player.unseen?.hides(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
@@ -311,7 +380,7 @@ export class Enemy {
         case 'chasing':
           if (this.startAction(world)) break;
           if (this.brain) this.brain.update(dt, world);
-          else this.updateChase(dt * this.terrainSpeed(world), player, distance, world);
+          else this.updateChase(dt * this.terrainSpeed(world), quarry, distance, world);
           break;
         case 'busy':
           this.updateAction(dt, world);
@@ -333,6 +402,7 @@ export class Enemy {
     if (this.healAura.update(dt, this.regenGlow) && world.isOnScreen?.(this)) world.sound('healSparkleEnemy', { at: this });
     world.lair?.fear.keepOut(this);
     world.map.resolveCircle(this);
+    this.markQuarry(world);
     this.animator.track(this, world.map);
     this.expression.update(player);
   }
@@ -427,7 +497,7 @@ export class Enemy {
     if (this.foresight.waiting || !['idle', 'returning', 'alerted', 'chasing'].includes(this.state)) return false;
     this.attackType = type;
     this.attackStyle = style;
-    this.faceToward(world.player);
+    this.faceToward(this.quarry(world));
     this.foresight.begin(world, () => this.beginWindup());
     return true;
   }
@@ -486,10 +556,10 @@ export class Enemy {
       world.sound(`${this.attackType}Cue`, { at: this });
       world.onCueStart?.(this);
     }
-    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player, dt);
+    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(this.quarry(world), dt);
     else if (!this.aimLocked) {
       this.aimLocked = true;
-      this.brain?.markAimLock(world.player);
+      this.brain?.markAimLock(this.quarry(world));
     }
     if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
@@ -503,7 +573,10 @@ export class Enemy {
   }
 
   strikeSurge(attackType, clock, world, countsAs) {
-    if (!this.surge.strike(attackType, countsAs)) return;
+    if (this.surge.strike(attackType, countsAs)) this.breakSurge(clock, world);
+  }
+
+  breakSurge(clock, world) {
     const { stun, shatter, ring } = this.surge.settings;
     const color = CONFIG.theme.telegraph.blue;
     this.surge = null;
@@ -636,6 +709,7 @@ export class Enemy {
   }
 
   applyKnockback(direction, settings) {
+    if (this.held) return;
     this.knockback = { from: { x: this.x, y: this.y }, direction, ...settings, startedAt: this.time, traveled: 0 };
   }
 

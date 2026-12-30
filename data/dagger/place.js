@@ -1,0 +1,40 @@
+export const DAGGER_PLACE = {
+  grow: 0.3,
+  leave: 0.36,
+  edge: { over: 11, waves: [[5, 0.7, 4], [9, -0.5, 3]], steps: 72 },
+  ground: { colors: [[0, '#243a72'], [0.5, '#182954'], [0.86, '#0f1b3e'], [1, '#16285a']], opacity: 0.94 },
+  sheen: { count: 30, far: [0.12, 0.96], long: [0.12, 0.46], turn: 0.05, wide: [1.2, 4.4], color: '#4f78c9', opacity: 0.34, rate: 0.8 },
+  flames: {
+    inside: { count: 11, far: [0.42, 0.93], long: [34, 58], wide: [9, 13] },
+    border: { count: 34, far: [1, 1.01], long: [38, 78], wide: [13, 21] },
+    group: [[0, 1, 0], [-0.9, 0.62, -0.28], [0.95, 0.54, 0.3]],
+    up: [0.7, 0.55],
+    colors: ['#1a3a92', '#4a86d8', '#a8d6ff'],
+    sizes: [1, 0.64, 0.3],
+    opacity: [0.72, 0.62, 0.55],
+    rate: [1.5, 2.6],
+    sway: 0.8,
+    steps: 5,
+  },
+  outside: { gray: 0.92, shade: '#0a1024', dark: 0.36, room: 4, wide: 3200 },
+  chains: { count: 12, first: 15, links: 13, size: 5.4, lean: 40, rise: 104, sway: { size: 9, rate: 1.1 }, fade: 0.85, near: { room: 46, opacity: 0.3 }, loose: { spread: 4, under: 26 }, foot: { long: 15, wide: 7, color: '#070d22' }, answer: { size: 11, rate: 34, fall: 4.2 }, colors: { color: '#6f97d8', ink: '#070a14' }, bright: { color: '#e4f3ff', ink: '#16244d' } },
+  cracks: { count: 11, long: [0.3, 0.62], steps: 9, off: 0.028, wide: 2.1, dent: 6.4, light: '#a9ccf5', dark: '#040714' },
+  hum: { size: 1.6, rate: 170 },
+  seed: 640,
+};
+
+export const DAGGER_DOMAIN_CUTS = {
+  turn: 2.4,
+  shadow: { far: 138, time: 0.05, poses: ['left', 'right', 'behind', 'rush'], lash: 'throw' },
+  cut: { wide: 1.35, shards: 4, sound: 'domainCut' },
+  lash: { far: 150, life: 0.24, fly: 0.05, size: 4.6, spacing: 6.4, wave: 20, sound: 'domainLash' },
+  again: { long: 58, wide: 0.9, strength: 0.6 },
+  answer: { sound: 'domainAnswer', gain: 0.55, rise: 0.06 },
+  fade: { least: 0.34, back: 5 },
+  finish: {
+    thousand: { sound: 'finishThousand', long: 62, spread: 26, wide: 1.05, shards: 2, bolt: 'spark', feel: 'follow' },
+    gallows: { sound: 'finishGallows', chains: 5, wide: 74, rise: 190, life: 0.6, pull: 0.12, size: 5, bolt: 'spark', feel: 'reel' },
+    execution: { sound: 'finishExecution', long: 176, wide: 1.9, shards: 9, above: 210, bolt: 'snap', feel: 'late' },
+  },
+  done: { sound: 'rowDone', rise: 0.19 },
+};

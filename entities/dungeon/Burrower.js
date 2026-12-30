@@ -44,12 +44,12 @@ export class Burrower extends Enemy {
     }
     const elapsed = this.time - this.diveStart;
     if (elapsed < sink) return;
-    const { player } = world;
-    const distance = Math.hypot(player.x - this.x, player.y - this.y);
+    const quarry = this.quarry(world);
+    const distance = Math.hypot(quarry.x - this.x, quarry.y - this.y);
     if (distance > close && elapsed < sink + maxTime) {
       const step = Math.min(distance, speed * dt) / distance;
-      this.x += (player.x - this.x) * step;
-      this.y += (player.y - this.y) * step;
+      this.x += (quarry.x - this.x) * step;
+      this.y += (quarry.y - this.y) * step;
       return;
     }
     this.attackStyle = 'burrow';

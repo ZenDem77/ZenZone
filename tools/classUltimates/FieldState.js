@@ -27,6 +27,14 @@ export class FieldState extends MapState {
     Object.assign(game.input.mouse, this.camera.worldToScreen({ x: player.x + 230, y: player.y }));
   }
 
+  follow() {
+    const { player, game } = this;
+    const { ultimate, lock } = player;
+    ultimate.land(game.clock - ultimate.last.settings.notBefore, this);
+    [lock.target] = this.enemies;
+    player.current.set(1);
+  }
+
   cast() {
     const { player, game } = this;
     const { x, y } = game.input.mouse;

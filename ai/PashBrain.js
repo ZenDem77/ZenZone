@@ -4,8 +4,8 @@ export class PashBrain extends BossBrain {
   mustWait(world) {
     const { enemy, combo } = this;
     if (!combo) return false;
-    const { player } = world;
-    const id = this.reaching(BossBrain.entry(combo.moves[this.step]).move, Math.hypot(player.x - enemy.x, player.y - enemy.y));
+    const { x, y } = enemy.quarry(world);
+    const id = this.reaching(BossBrain.entry(combo.moves[this.step]).move, Math.hypot(x - enemy.x, y - enemy.y));
     return !this.clears(id, world, Math.max(0, enemy.recoveryEndsAt - enemy.time));
   }
 

@@ -44,12 +44,18 @@ export class UltimateHint {
   }
 
   lines(ultimate, clock, simple) {
-    const { charge, cooldown } = ultimate.missing(clock);
+    const { charge = null, cooldown = null, links = null } = ultimate.missing(clock);
+    if (links) return [TutorialText.pick(ULTIMATE_TEXT.links, simple, links)];
     if (this.noTarget) return charge === null && cooldown === null ? [TutorialText.pick(ULTIMATE_TEXT.noTarget, simple)] : [];
     const lines = [];
     if (charge !== null) lines.push(TutorialText.pick(ULTIMATE_TEXT.charge, simple, { chargePct: Math.floor(charge * 100) }));
     if (cooldown !== null) lines.push(TutorialText.pick(ULTIMATE_TEXT.cooldown, simple, { seconds: cooldown.toFixed(1) }));
     return lines;
+  }
+
+  title(ultimate, clock) {
+    if (ultimate.missing(clock).links) return ULTIMATE_TEXT.linksTitle;
+    return this.noTarget ? ULTIMATE_TEXT.noTargetTitle : ULTIMATE_TEXT.title;
   }
 
   render(ctx, ultimate, clock, simple) {
@@ -77,7 +83,7 @@ export class UltimateHint {
     ctx.textBaseline = 'middle';
     ctx.font = `bold ${titleSize}px ${font}`;
     ctx.fillStyle = titleColor;
-    ctx.fillText(TutorialText.pick(this.noTarget ? ULTIMATE_TEXT.noTargetTitle : ULTIMATE_TEXT.title, simple), x, top + padding + lineHeight / 2);
+    ctx.fillText(TutorialText.pick(this.title(ultimate, clock), simple), x, top + padding + lineHeight / 2);
     ctx.font = `${textSize}px ${font}`;
     ctx.fillStyle = textColor;
     lines.forEach((line, index) => ctx.fillText(line, x, top + padding + lineHeight * (index + 1.5)));

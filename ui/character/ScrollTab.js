@@ -5,7 +5,6 @@ import { SCROLL_PAGE } from '../../data/katana/scrollPage.js';
 import { COMBO_STRIP } from '../../data/katana/comboPage.js';
 import { STAGE } from '../../data/katana/scrollScenes.js';
 import { bookOf } from '../../data/scrollBooks.js';
-import { ComboScript } from '../../scroll/ComboScript.js';
 import { ScrollPaper } from '../../scroll/ScrollPaper.js';
 import { ScrollRecord } from '../../scroll/ScrollRecord.js';
 import { ScrollStage } from '../../scroll/ScrollStage.js';
@@ -28,6 +27,7 @@ export class ScrollTab extends PanelTab {
     super(definition);
     this.paper = new ScrollPaper();
     this.book = KATANA_BOOK;
+    this.record = null;
     this.chapterId = null;
     this.pageIndex = 0;
     this.row = 0;
@@ -59,8 +59,17 @@ export class ScrollTab extends PanelTab {
     return ScrollRecord.chapter(this.chapterId);
   }
 
+  get pages() {
+    return this.pagesOf(this.chapterId);
+  }
+
   get page() {
-    return this.chapter.pages[this.pageIndex];
+    return this.pages[this.pageIndex];
+  }
+
+  pagesOf(id) {
+    if (id !== undefined && id === this.book.combos?.id) return this.combos;
+    return this.record?.pages(id) ?? ScrollRecord.chapter(id).pages;
   }
 
   get isList() {
@@ -74,6 +83,7 @@ export class ScrollTab extends PanelTab {
   }
 
   read(player) {
+    this.combos = ComboPage.known(bookOf(player.classDef.id).combos?.pages ?? [], player.path.length);
     const book = bookOf(player.classDef.id);
     if (book === this.book) return;
     this.book = book;
@@ -84,13 +94,20 @@ export class ScrollTab extends PanelTab {
   onOpen({ state, player }) {
     const { scroll } = state.game.run;
     this.read(player);
+    this.record = scroll;
     const known = this.isList || scroll.isOpen(this.chapterId);
     const next = scroll.fresh ? scroll.newest : scroll.unread[0];
     const wanted = known && !scroll.fresh ? this.chapterId : next ?? this.entries(scroll)[0]?.id;
     this.hovered = null;
     this.request = null;
     this.stage = null;
-    if (wanted) this.show(wanted, wanted === this.chapterId ? this.pageIndex : 0, player);
+    if (wanted) this.show(wanted, this.startPage(wanted, scroll), player);
+  }
+
+  startPage(id, scroll) {
+    const secret = scroll.unread.includes(id) ? this.pagesOf(id).findIndex((page) => page.secret) : -1;
+    if (secret > 0) return secret;
+    return id === this.chapterId ? Math.min(this.pageIndex, this.pagesOf(id).length - 1) : 0;
   }
 
   show(id, index, player) {
@@ -102,7 +119,7 @@ export class ScrollTab extends PanelTab {
 
   play(row, player) {
     this.row = row;
-    this.stage = new ScrollStage(this.isList ? ComboScript.scene(this.page.rows[row]) : this.book.scenes[this.page.scene], player, STAGE);
+    this.stage = new ScrollStage(this.isList ? this.book.comboKit.script.scene(this.page.rows[row]) : this.book.scenes[this.page.scene], player, STAGE);
   }
 
   noteRead({ game }) {
@@ -161,7 +178,7 @@ export class ScrollTab extends PanelTab {
     const sign = layout.signs.find(({ x, y }) => Math.hypot(mouse.x - x, mouse.y - y) <= SCROLL_PAGE.signs.hit);
     if (sign) return sign.id === this.chapterId ? null : { kind: 'sign', id: sign.id };
     if (this.pageIndex > 0 && inside(layout.back, mouse)) return { kind: 'back' };
-    if (this.pageIndex < this.chapter.pages.length - 1 && inside(layout.next, mouse)) return { kind: 'next' };
+    if (this.pageIndex < this.pages.length - 1 && inside(layout.next, mouse)) return { kind: 'next' };
     if (inside(layout.practice, mouse)) return { kind: 'practice', locked: this.practiceLock(context) !== null };
     const row = this.isList ? ComboPage.rowRects(layout, this.page).findIndex((rect) => inside(rect, mouse)) : -1;
     return row === -1 || row === this.row ? null : { kind: 'row', id: row };
@@ -187,8 +204,8 @@ export class ScrollTab extends PanelTab {
     const chapters = this.entries(context.state.game.run.scroll);
     const index = chapters.findIndex(({ id }) => id === this.chapterId);
     const page = this.pageIndex + step;
-    if (page >= 0 && page < this.chapter.pages.length) this.show(this.chapterId, page, context.player);
-    else if (chapters[index + step]) this.show(chapters[index + step].id, step > 0 ? 0 : chapters[index + step].pages.length - 1, context.player);
+    if (page >= 0 && page < this.pages.length) this.show(this.chapterId, page, context.player);
+    else if (chapters[index + step]) this.show(chapters[index + step].id, step > 0 ? 0 : this.pagesOf(chapters[index + step].id).length - 1, context.player);
     else return;
     UiSounds.emit('pageTurn');
   }
@@ -237,14 +254,14 @@ export class ScrollTab extends PanelTab {
     const { signs, back, next, practice } = layout;
     signs.forEach(({ x, y }) => TouchTargets.circle(x, y, SCROLL_PAGE.signs.hit));
     if (this.pageIndex > 0) TouchTargets.add(back);
-    if (this.pageIndex < this.chapter.pages.length - 1) TouchTargets.add(next);
+    if (this.pageIndex < this.pages.length - 1) TouchTargets.add(next);
     TouchTargets.add(practice);
     if (this.isList) ComboPage.rowRects(layout, this.page).forEach((rect) => TouchTargets.add(rect));
   }
 
   renderList(ctx, layout, player, simple) {
     const hovered = this.hovered?.kind === 'row' ? this.hovered.id : null;
-    ComboPage.render(ctx, layout, { page: this.page, chosen: this.row, hovered, pressed: this.stage.pressed, player, simple, colors: this.book.colors, family: this.font });
+    ComboPage.render(ctx, layout, { page: this.page, chosen: this.row, hovered, pressed: this.stage.pressed, player, simple, book: this.book, family: this.font });
   }
 
   renderLesson(ctx, layout, player, simple) {
@@ -255,6 +272,8 @@ export class ScrollTab extends PanelTab {
   renderSigns(ctx, { signs }, scroll) {
     const { size, chosen, dot, first, rest } = SCROLL_PAGE.signs;
     const lessons = this.book.chapters.filter((chapter) => !chapter.listed);
+    const found = signs.filter(({ id }) => lessons.some((chapter) => chapter.id === id));
+    this.book.sign.row?.(ctx, found, found.length === lessons.length);
     for (const { id, x, y } of signs) {
       const order = lessons.findIndex((chapter) => chapter.id === id);
       const list = order === -1;
@@ -324,7 +343,7 @@ export class ScrollTab extends PanelTab {
     const { text, extra } = SCROLL_PAGE;
     const size = simple ? text.size.simple : text.size.standard;
     const lowest = this.page.bar === 'combo' ? stage.y + stage.height : goal - SCROLL_PAGE.goal.gap;
-    const extras = this.pageIndex === this.chapter.pages.length - 1 ? ScrollText.extras(this.chapter, player) : [];
+    const extras = this.pageIndex === this.pages.length - 1 ? ScrollText.extras(this.chapter, player, this.record) : [];
     const room = lowest - top - extras.length * extra.line * 2;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -358,7 +377,7 @@ export class ScrollTab extends PanelTab {
   renderFoot(ctx, layout, context, simple) {
     const { foot } = SCROLL_PAGE;
     const { button } = this.book;
-    const { pages } = this.chapter;
+    const { pages } = this;
     const lock = this.practiceLock(context);
     this.arrow(ctx, layout.back, -1, this.pageIndex > 0, this.hovered?.kind === 'back');
     this.arrow(ctx, layout.next, 1, this.pageIndex < pages.length - 1, this.hovered?.kind === 'next');

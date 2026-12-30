@@ -279,6 +279,8 @@ The game is stable on Chrome and Edge. Play on one Android phone and one iPhone 
 | `node tools/check.mjs` | rules and all tests |
 | `node tools/qa/suite.mjs` | all tests in parallel, faster (159 s) |
 | `node tools/qa/hunt.mjs --seconds=50 --seed=1` | random bots; use a new seed each time |
+| `node tools/qa/hunt.mjs --class=dagger --seed=1` | the same with one class in every run |
+| `node tools/qa/hunt.mjs --plans=domain --place=zen` | the Assassin with Nowhere to Run, chain and doubles; place: map, crowd, zen, dungeon, arena or lake |
 | `node tools/qa/replay.mjs <plan> <seed>` | replays one bot run |
 | `node tools/qa/live.mjs <folder>` | real input in Chrome, Edge and emulated phones |
 | `node tools/qa/storage.mjs` | full storage, two tabs, fullscreen |

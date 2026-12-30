@@ -142,6 +142,7 @@ export class QuestSystem {
 
   update(dt, world) {
     this.log.tick(dt);
+    this.log.level = world.player.level;
     if (world.enemies.some((enemy) => !this.belongs(enemy))) world.enemies = world.enemies.filter((enemy) => this.belongs(enemy));
     this.kinds.rescue.tickFreed(dt);
     this.kinds.escort.tick(dt);

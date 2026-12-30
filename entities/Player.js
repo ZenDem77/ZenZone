@@ -391,8 +391,16 @@ export class Player {
     return 0;
   }
 
+  get dashStretch() {
+    return 1;
+  }
+
   get extraReach() {
     return 0;
+  }
+
+  canTarget() {
+    return true;
   }
 
   aimAt(point) {
@@ -427,6 +435,8 @@ export class Player {
   letGo(captor) {
     if (this.captor === captor) this.captor = null;
   }
+
+  settle() {}
 
   dropAttack() {
     this.heavy.cancel();
@@ -473,13 +483,7 @@ export class Player {
     const defendPress = input.wasPressed('Space');
     if (defendPress) this.pressDefend(defendPress, world);
 
-    const healPress = input.wasPressed(CONFIG.heal.key);
-    if (healPress && this.healSkill.isReady(clock)) {
-      this.healSkill.start(clock);
-      world.sound('heal');
-    } else if (healPress) {
-      world.sound('skillDenied');
-    }
+    this.listenHeal(clock, input, world);
 
     const moveDirection = this.readMoveDirection(input);
     this.moveInput = moveDirection;
@@ -495,15 +499,7 @@ export class Player {
       world.sound('skillDenied');
     }
     const dashPress = input.wasPressed('Mouse2');
-    if (dashPress && this.canDash(clock)) {
-      this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
-      this.dashSpeedScale = world.water.dashMultiplier(this);
-      if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
-      this.skillAim?.reset();
-      world.sound('dash');
-    } else if (dashPress && (this.dashCharges <= 0 || this.captor)) {
-      world.sound('skillDenied');
-    }
+    if (dashPress) this.pressDash(dashPress, moveDirection, clock, aimPoint, world);
 
     if (this.isDashing(clock)) {
       this.dropDashGhost(world);
@@ -514,6 +510,23 @@ export class Player {
     }
 
     this.updateAttackInput(clock, input, world);
+  }
+
+  listenHeal(clock, input, world) {
+    if (!input.wasPressed(CONFIG.heal.key)) return;
+    const ready = this.healSkill.isReady(clock);
+    if (ready) this.healSkill.start(clock);
+    world.sound(ready ? 'heal' : 'skillDenied');
+  }
+
+  pressDash({ time }, moveDirection, clock, aimPoint, world) {
+    if (this.canDash(clock)) {
+      this.startDash(time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
+      this.dashSpeedScale = world.water.dashMultiplier(this) * this.dashStretch;
+      if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
+      this.skillAim?.reset();
+      world.sound('dash');
+    } else if (this.dashCharges <= 0 || this.captor) world.sound('skillDenied');
   }
 
   holdToAim(skill, key, clock, input) {
@@ -792,6 +805,10 @@ export class Player {
 
   meetBoss() {}
 
+  get viewPoint() {
+    return this;
+  }
+
   get groundLight() {
     return this.alive ? CONFIG.player.light : null;
   }
@@ -999,6 +1016,16 @@ export class Player {
     this.lock?.render(ctx);
     this.skillAim?.render(ctx, this, world);
   }
+
+  get farAway() {
+    return false;
+  }
+
+  get rowMarks() {
+    return null;
+  }
+
+  renderFloor() {}
 
   renderBeasts() {}
 

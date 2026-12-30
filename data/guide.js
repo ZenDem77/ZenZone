@@ -59,6 +59,7 @@ export const GUIDE_MOMENTS = [
         text: {
           katana: { standard: 'Hold left mouse to charge a heavy attack, and let go to use it. {heavyEffect}', simple: 'Hold the left mouse button, then let go. {heavyEffectSimple}' },
           scythe: { standard: 'Hold left mouse to charge a heavy attack, and let go to use it. {heavyEffect}', simple: 'Hold the left mouse button, then let go. {heavyEffectSimple}' },
+          dagger: { standard: 'Hold left mouse to charge a heavy attack, and let go to use it. {heavyEffect}', simple: 'Hold the left mouse button, then let go. {heavyEffectSimple}' },
           standard: 'Hold left mouse to charge a heavy attack. After {tapThreshold}s the charge starts and fills over {chargeTime}s, up to {maxMultiplier%} damage. Let go to use it. {heavyEffect} Then it needs {heavyCooldown}s before you can use it again.',
           simple: 'Hold the left mouse button, then let go. {heavyEffectSimple} Then wait {heavyCooldown}s.',
         },
@@ -313,6 +314,7 @@ export const GUIDE_MOMENTS = [
         text: {
           katana: { standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can make your class stronger.' },
           scythe: { standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can make your class stronger.' },
+          dagger: { standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there makes your class stronger.', simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can make your class stronger.' },
           standard: 'Your character screen has a Class page now. At level {firstUpgradeLevel}, {upgradeCost} Hexa Crystal there lets you choose one of two paths for your class.',
           simple: 'Press {characterKey} and open Class. At level {firstUpgradeLevel} you can pick a path.',
         },

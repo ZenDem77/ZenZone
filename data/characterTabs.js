@@ -8,6 +8,7 @@ import { CompanionTab } from '../ui/character/CompanionTab.js';
 import { MemoriesTab } from '../ui/character/MemoriesTab.js';
 import { InventoryTab } from '../ui/character/InventoryTab.js';
 import { ScrollTab } from '../ui/character/ScrollTab.js';
+import { LINK_TAB } from './dagger/scroll.js';
 import { REAPER_TAB } from './reaper/scroll.js';
 
 export const CHARACTER_TABS = [
@@ -51,7 +52,7 @@ export const CHARACTER_TABS = [
   {
     id: 'scroll',
     label: 'Moon Scroll',
-    looks: { scythe: REAPER_TAB },
+    looks: { scythe: REAPER_TAB, dagger: LINK_TAB },
     tab: ScrollTab,
     icon: [
       { type: 'fill', points: [[0.28, -0.86], [-0.24, -0.78], [-0.66, -0.42], [-0.84, 0.04], [-0.68, 0.5], [-0.28, 0.82], [0.24, 0.88], [0.66, 0.62], [0.2, 0.52], [-0.12, 0.26], [-0.24, -0.1], [-0.14, -0.48]] },

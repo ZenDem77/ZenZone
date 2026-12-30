@@ -6,15 +6,15 @@ const ALL = {
 };
 const PATHS = {
   melee: ['barbarian', 'berserker', 'warbringer'], ranged: ['windrunner', 'tempest', 'stormlord'], summon: null, mage: null,
-  katana: ['duelist', 'blademaster', 'kensei'], scythe: ['laughing', 'psycho', 'death'],
+  katana: ['duelist', 'blademaster', 'kensei'], scythe: ['laughing', 'psycho', 'death'], dagger: ['shadowbound', 'stormbound', 'umbra'],
 };
 const { SHOT_CLASSES: classes = 'melee', SHOT_KINDS: kinds = 'oneFinger,throughMirror', SHOT_LENGTHS: lengths = 'long', SHOT_BEATS: beats = '' } = process.env;
 
 const ready = async (path) => {
-  const { CLASSES } = await import('/data/classes.js');
+  const { getClass } = await import('/data/classes.js');
   const { classDef } = window.game.run.player;
   if (path) return path;
-  const [first] = CLASSES.find(({ id }) => id === classDef.id).paths;
+  const [first] = getClass(classDef.id).paths;
   const next = [first.id, first.next.id, first.next.finals?.[0]?.id ?? first.finals[0].id];
   window.game.run.player.setPath(next, 4);
   return next;

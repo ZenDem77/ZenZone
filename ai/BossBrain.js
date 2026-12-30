@@ -104,7 +104,10 @@ export class BossBrain extends EnemyBrain {
   foretell(next, at, start, world) {
     const { enemy } = this;
     const { type, reach } = enemy.moves[next];
-    const ready = () => Math.hypot(world.player.x - enemy.x, world.player.y - enemy.y) <= reach;
+    const ready = () => {
+      const { x, y } = enemy.quarry(world);
+      return Math.hypot(x - enemy.x, y - enemy.y) <= reach;
+    };
     enemy.attackType = type;
     enemy.foresight.begin(world, start, { at, ready });
   }

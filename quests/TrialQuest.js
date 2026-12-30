@@ -22,7 +22,7 @@ export class TrialQuest extends QuestKind {
     if (gates.story) return;
     const { rank, themes, distance } = STORY_GATE;
     const spot = QuestSites.far(world, this.system.giver(quest, world), distance);
-    gates.addStory({ ...spot, rank, theme: themes[0], seed: Math.floor(Math.random() * 2 ** 31), level: GateBoard.levelFor(rank, player.level, settings.levelCap) });
+    gates.addStory({ ...spot, rank, theme: themes[0], seed: Math.floor(Math.random() * 2 ** 31), level: GateBoard.storyLevel(player.level, settings.levelCap) });
     world.sound('portalOpen');
   }
 

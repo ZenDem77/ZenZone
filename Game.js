@@ -371,7 +371,7 @@ export class Game {
     const state = this.currentState;
     if (this.otherTab.active) return { mode: 'menu', buttons: [], taps: [] };
     if (!state || this.loading.active || this.dive.active) return { mode: 'menu', buttons: [], taps: [] };
-    return { mode: state.touchMode, buttons: state.touchButtons(), taps: state.touchTaps, lit: state.litKeys };
+    return { mode: state.touchMode, buttons: state.touchButtons(), taps: state.touchTaps, lit: state.litKeys, still: Boolean(state.player?.rowMarks) };
   }
 
   followZoom() {

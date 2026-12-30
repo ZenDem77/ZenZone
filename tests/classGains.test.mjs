@@ -51,12 +51,12 @@ test('every ability of every class carries its own label and shows only where it
 });
 
 test('every passive has a label of its own that says how it works', () => {
-  assert.equal(PASSIVES.length, 16);
+  assert.equal(PASSIVES.length, 20);
   assert.equal(own.size, PASSIVES.length);
   for (const { name, label } of PASSIVES) assert.ok(label && label !== name && !/passive|sense/i.test(label), name);
 });
 
-test('the Reaper and the Ronin show every passive before and after the upgrade', () => {
+test('the special classes show every passive before and after the upgrade', () => {
   for (const path of [[], ['laughing'], ['laughing', 'psycho'], ['laughing', 'psycho', 'death']]) {
     const { parts } = onPage('scythe', path);
     assert.deepEqual(labels(parts('laughing')), ['Frenzy: Hysterics', 'Skill (E): Bloodletting']);
@@ -65,6 +65,12 @@ test('the Reaper and the Ronin show every passive before and after the upgrade',
   }
   for (const path of [[], ['duelist'], ['duelist', 'blademaster', 'kensei']]) {
     assert.deepEqual(labels(onPage('katana', path).parts('duelist')), ['Perfect streak: Unbroken', 'Foresight: Zanshin', 'Stealth: Unseen', 'Auto-dodge: Falling Petal']);
+  }
+  for (const path of [[], ['shadowbound'], ['shadowbound', 'stormbound', 'umbra']]) {
+    const { parts } = onPage('dagger', path);
+    assert.deepEqual(labels(parts('shadowbound')), ['Decoy: Second Shadow', 'Speed: Live Wire']);
+    assert.deepEqual(labels(parts('stormbound')), ['Skill (E): Shackle', 'Carry over: Long Chain']);
+    assert.deepEqual(labels(parts('umbra')), ['Ultimate (Q): Nowhere to Run', 'Second ultimate: Last Link']);
   }
 });
 

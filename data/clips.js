@@ -7,6 +7,8 @@ const takes = (name, count) => Array.from({ length: count }, (_, index) => `asse
 const lake = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/kiyo/${name}-${index + 1}.wav`);
 const blade = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/ronin/${name}-${index + 1}.wav`);
 
+const links = (name, count) => Array.from({ length: count }, (_, index) => `assets/audio/dagger/${name}-${index + 1}.wav`);
+
 export const CLIPS = {
   slash: many('blade/slash', 4), bladeSweep: many('blade/sweep', 2), clash: many('blade/clash', 4), bladeDraw: many('blade/draw', 2), slice: many('blade/slice', 2), bladeRing: one('blade/ring'),
   swing: many('air/swing', 4), airSweep: many('air/sweep', 3), gust: one('air/gust'), airRise: one('air/rise'),
@@ -35,6 +37,7 @@ export const CLIPS = {
   snakeHiss: lake('hiss', 2), snakeHissLong: ['assets/audio/kiyo/hiss-long.wav'], snakeLunge: lake('lunge', 3), snakeSnarl: lake('snarl', 2), snakeBreath: lake('breath', 2),
   oldLaugh: ['assets/audio/pash/laugh-1.wav'], oldChuckle: ['assets/audio/pash/laugh-2.wav'], oldCough: ['assets/audio/pash/cough-1.wav', 'assets/audio/pash/cough-2.wav'], oldInhale: ['assets/audio/pash/inhale.wav'], oldExhale: ['assets/audio/pash/exhale.wav'],
   wetFall: ['assets/audio/moonless/fall-1.wav', 'assets/audio/moonless/fall-2.wav', 'assets/audio/moonless/fall-3.wav'],
+  chainSlam: links('slam', 3), chainRattle: links('rattle', 3), chainClink: links('clink', 4), chainTight: ['assets/audio/dagger/tight.wav'], arc: links('arc', 3), arcLong: ['assets/audio/dagger/arc-long.wav'],
 };
 
 export const clip = (name, gain = 1, shape = {}) => ({ clip: name, gain, ...shape });

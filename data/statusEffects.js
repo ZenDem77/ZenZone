@@ -1,5 +1,6 @@
 import { KATANA_GLYPHS } from './katana/glyphs.js';
 import { REAPER_GLYPHS } from './reaper/glyphs.js';
+import { DAGGER_GLYPHS } from './dagger/glyphs.js';
 
 const FLAKE = [0, 1, 2].map((arm) => ({ type: 'line', points: [[Math.cos(arm * Math.PI / 3) * 0.85, Math.sin(arm * Math.PI / 3) * 0.85], [-Math.cos(arm * Math.PI / 3) * 0.85, -Math.sin(arm * Math.PI / 3) * 0.85]] }));
 const PLUS = [{ type: 'fill', points: [[-0.22, -0.8], [0.22, -0.8], [0.22, -0.22], [0.8, -0.22], [0.8, 0.22], [0.22, 0.22], [0.22, 0.8], [-0.22, 0.8], [-0.22, 0.22], [-0.8, 0.22], [-0.8, -0.22], [-0.22, -0.22]] }];
@@ -71,6 +72,10 @@ export const STATUS_EFFECTS = {
   hysterics: { kind: 'buff', glyph: REAPER_GLYPHS.laughing, name: { standard: 'Hysterics', simple: 'Hysterics' }, text: { standard: 'You attack {hastePct}% faster. Finishing a combo renews it, and dropping one ends it.', simple: 'You attack faster. Keep finishing combos.' } },
   agonyDivine: { kind: 'buff', name: { standard: 'Agony Divine', simple: 'Agony Divine' }, text: { standard: 'You take {reductionPct}% less damage, deal {damagePct}% more and reach farther, but you bleed.', simple: 'You are hard to kill and hit harder, but you bleed.' } },
   notDoneYet: { kind: 'debuff', glyph: REAPER_GLYPHS.notDoneYet, name: { standard: 'Not Done Yet resting', simple: 'Not Done Yet resting' }, text: { standard: 'A deadly hit can kill you until this runs out, except in a boss fight.', simple: 'You cannot cheat death again yet.' } },
+  secondShadow: { kind: 'buff', glyph: DAGGER_GLYPHS.double, name: { standard: 'Second Shadow', simple: 'Second Shadow' }, text: { standard: 'Enemies near your double attack it instead of you. When it vanishes, it stuns those within {radius}px.', simple: 'Enemies attack your double. It stuns them when it goes.' } },
+  secondShadowRests: { kind: 'debuff', glyph: DAGGER_GLYPHS.double, name: { standard: 'Second Shadow resting', simple: 'Second Shadow resting' }, text: { standard: 'A dodge or parry leaves no double until this runs out.', simple: 'Your double cannot come yet.' } },
+  liveWire: { kind: 'buff', glyph: DAGGER_GLYPHS.liveWire, name: { standard: 'Live Wire', simple: 'Live Wire' }, text: { standard: 'You move {movePct}% faster and dash {dashPct}% farther while all three links are full.', simple: 'Your bar is full, so you run faster and dash farther.' } },
+  nowhereToRun: { kind: 'buff', name: { standard: 'Nowhere to Run', simple: 'Nowhere to Run' }, text: { standard: 'Nobody inside can move or attack, and they take {bonusPct}% more damage. Nothing can hurt you.', simple: 'Nobody can move or hurt you. Attack!' } },
   aegis: {
     kind: 'buff',
     name: { standard: 'Aegis', simple: 'Aegis' },

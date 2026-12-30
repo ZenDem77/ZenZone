@@ -7,6 +7,7 @@ export const inspect = (game) => {
   if (!player || !state.map || !state.enemies) return null;
   if (bad(player.x) || bad(player.y)) return `player place is ${player.x},${player.y}`;
   if (bad(player.hp) || player.hp < 0 || player.hp > player.maxHp + 0.01) return `player hp ${player.hp} of ${player.maxHp}`;
+  if (player.current && !(player.current.share >= 0 && player.current.share <= 1)) return `bar ${player.current.share}`;
   if (player.dashCharges < 0 || player.dashCharges > 2 || bad(player.dashCharges)) return `dash charges ${player.dashCharges}`;
   if (player.ultimate && (bad(player.ultimate.charge) || player.ultimate.charge < 0 || player.ultimate.charge > 1.0001)) return `ultimate charge ${player.ultimate.charge}`;
   const { width, height } = state.map;

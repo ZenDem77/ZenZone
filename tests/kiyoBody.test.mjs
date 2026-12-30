@@ -60,7 +60,7 @@ const click = (classId, scene) => {
   return total('normal');
 };
 
-for (const classId of ['melee', 'ranged', 'summon', 'mage', 'katana', 'scythe']) {
+for (const classId of ['melee', 'ranged', 'summon', 'mage', 'katana', 'scythe', 'dagger']) {
   test(`${classId}: a hit on the body deals half, once`, () => {
     const alone = click(classId, { head: true, body: false });
     assert.ok(alone > 0);
@@ -70,6 +70,27 @@ for (const classId of ['melee', 'ranged', 'summon', 'mage', 'katana', 'scythe'])
     assert.ok(Math.abs(both / alone - 1) < 0.02, `${both / alone}`);
   });
 }
+
+test('a charged attack of the dagger class on the body deals half too', () => {
+  const heavy = (scene) => {
+    const { game, state, player, total, place } = stage('dagger', scene);
+    player.current.set(1);
+    const point = () => Object.assign(game.input.mouse, state.camera.worldToScreen({ x: player.x + 105, y: player.y }));
+    const held = (seconds) => { for (let left = seconds * 60; left > 0; left--) { point(); place(); run(game, 1 / 60); } };
+    press(game, 'Mouse0');
+    game.input.mouse.buttons.add(0);
+    game.input.keysDown.add('Mouse0');
+    held(1);
+    game.input.mouse.buttons.clear();
+    game.input.keysDown.delete('Mouse0');
+    held(1.5);
+    return total('heavy');
+  };
+  const alone = heavy({ head: true, body: false });
+  assert.ok(alone > 0);
+  const body = heavy({ head: false, body: true });
+  assert.ok(Math.abs(body / alone - 0.5) < 0.02, `${body / alone}`);
+});
 
 const cast = (classDef, branch, key, scene) => {
   const { game, state, player, total, place } = stage(classDef.id, { ...scene, path: ClassSystem.fullPath(branch, 3) });
@@ -99,7 +120,7 @@ for (const { classDef, branch } of FINALS) {
   });
 }
 
-test('only the two finals without a hit of their own are left out', () => assert.deepEqual(skipped, ['stormlord KeyE', 'death KeyQ']));
+test('only the three skills without a hit of their own are left out', () => assert.deepEqual(skipped, ['stormlord KeyE', 'death KeyQ', 'umbra KeyQ']));
 
 const farCoil = (visit, spot) => {
   const { body, player } = visit;

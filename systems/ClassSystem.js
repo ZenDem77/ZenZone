@@ -1,8 +1,14 @@
+import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
 import { CLASS_CRYSTAL, UPGRADE_CRYSTAL, getItem } from '../data/items.js';
+import { Device } from './Device.js';
 import { LevelSystem } from './LevelSystem.js';
 
 export class ClassSystem {
+  static shown(released = Device.released) {
+    return CLASSES.filter(({ finished = true }) => finished || !released);
+  }
+
   static stages(classDef, path) {
     const first = classDef.paths.find((branch) => branch.id === path?.[0]);
     if (!first) return [];

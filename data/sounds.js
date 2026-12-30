@@ -12,6 +12,7 @@ import { MAGE_SCENE_SOUNDS } from './mage/sceneSounds.js';
 import { MAGE_SOUNDS } from './mage/sounds.js';
 import { KATANA_LOOPS, KATANA_SOUNDS } from './katana/sounds.js';
 import { REAPER_LOOPS, REAPER_SOUNDS } from './reaper/sounds.js';
+import { DAGGER_LOOPS, DAGGER_SOUNDS } from './dagger/sounds.js';
 import { PASH_LOOPS, PASH_SOUNDS } from './pash/sounds.js';
 import { KIYO_LOOPS, KIYO_SOUNDS } from './kiyo/sounds.js';
 import { ARENA_LOOPS, ARENA_SOUNDS } from './arenaSounds.js';
@@ -58,6 +59,7 @@ export const SOUNDS = {
   ...MAGE_SOUNDS,
   ...KATANA_SOUNDS,
   ...REAPER_SOUNDS,
+  ...DAGGER_SOUNDS,
   ...KIYO_SOUNDS,
   ...PASH_SOUNDS,
   ...ARENA_SOUNDS,
@@ -319,6 +321,7 @@ export const LOOPS = {
   ...BOSS_LOOPS,
   ...KATANA_LOOPS,
   ...REAPER_LOOPS,
+  ...DAGGER_LOOPS,
   ...KIYO_LOOPS,
   ...PASH_LOOPS,
   ...ARENA_LOOPS,

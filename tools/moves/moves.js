@@ -25,9 +25,26 @@ const RONIN_MOVES = [
   { id: 'again', name: 'Skill used twice', moon: 0, zoom: 1.2, needs: 2, flat: true, steps: [[0.7, 'skill'], [0.7, 'renew'], [0.05, 'skill'], [2, 'end']] },
 ];
 
-export const MOVES = { katana: RONIN_MOVES, scythe: REAPER_MOVES };
+const charged = (id, name, current, zoom, more = {}) => ({ id, name, current, zoom, steps: [[0.7, 'hold'], [{ charged: true }, 'release'], [1.7, 'end']], ...more });
+
+const ASSASSIN_MOVES = [
+  { id: 'string', name: 'Four clicks', current: 0.5, zoom: 1.4, steps: [[0.7, 'tap'], [0.36, 'tap'], [0.36, 'tap'], [0.36, 'tap'], [1.4, 'end']] },
+  { id: 'backstab', name: 'Perfect parry and Backstab', current: 0, zoom: 1.4, steps: [[0.5, 'attack', 'gold'], [{ before: 0.07 }, 'guard'], [0.4, 'tap'], [0.36, 'tap'], [1.5, 'end']] },
+  { id: 'reel', name: 'Perfect dodge and Reel In', current: 0, zoom: 1.2, steps: [[0.5, 'attack', 'red'], [{ before: 0.1 }, 'dash'], [0.34, 'tap'], [0.36, 'tap'], [1.5, 'end']] },
+  charged('spark', 'Spark', 1 / 3, 1.3),
+  charged('surge', 'Surge', 2 / 3, 1.2),
+  charged('bolt', 'Black Bolt', 1, 1),
+  { id: 'clone', name: 'Second Shadow', current: 0, zoom: 1.1, needs: 1, steps: [[0.5, 'attack', 'gold'], [{ before: 0.24 }, 'guard'], [5.4, 'end']] },
+  { id: 'shackle', name: 'Shackle and Snap', current: 0, zoom: 1.1, needs: 2, far: 110, steps: [[0.7, 'skill'], [1.2, 'tap'], [0.36, 'tap'], [0.36, 'tap'], [0.36, 'tap'], [1, 'skill'], [1.6, 'end']] },
+  { id: 'late', name: 'Snap in the last second', current: 0, zoom: 1.1, needs: 2, far: 110, steps: [[0.7, 'skill'], [7.5, 'skill'], [1.6, 'end']] },
+  { id: 'slip', name: 'Slipping through a red attack', current: 0, zoom: 1.1, needs: 2, steps: [[0.5, 'attack', 'red'], [{ before: 0.12 }, 'skill'], [0.5, 'tap'], [0.36, 'tap'], [1.6, 'end']] },
+  { id: 'over', name: 'The chain runs out', current: 0, zoom: 1.1, needs: 2, far: 110, steps: [[0.7, 'skill'], [9.4, 'end']] },
+];
+
+export const MOVES = { katana: RONIN_MOVES, scythe: REAPER_MOVES, dagger: ASSASSIN_MOVES };
 
 export const LOOKS = {
+  dagger: [['Assassin', []], ['Shadowbound', ['shadowbound']], ['Stormbound', ['shadowbound', 'stormbound']], ['Umbra', ['shadowbound', 'stormbound', 'umbra']]],
   scythe: [['Reaper', []], ['Laughing Reaper', ['laughing']], ['Crimson Psycho', ['laughing', 'psycho']], ['Death', ['laughing', 'psycho', 'death']]],
   katana: [['Ronin', []], ['Duelist', ['duelist']], ['Blademaster', ['duelist', 'blademaster']], ['Kensei', ['duelist', 'blademaster', 'kensei']]],
   melee: [['Swordsman', []], ['Knight', ['knight']], ['Paladin', ['knight', 'paladin']], ['Dawnbringer', ['knight', 'paladin', 'dawnbringer']]],

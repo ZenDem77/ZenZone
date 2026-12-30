@@ -94,6 +94,10 @@ export class InputSystem {
     return this.pressed.find((press) => press.code === code) ?? null;
   }
 
+  pressOrder(codes) {
+    return this.pressed.map(({ code }) => code).filter((code) => codes.includes(code));
+  }
+
   takeWheel() {
     const wheel = this.wheel;
     this.wheel = 0;

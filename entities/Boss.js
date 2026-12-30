@@ -86,6 +86,10 @@ export class Boss extends BossBase {
     return this.attackStyle === 'skill';
   }
 
+  get foolable() {
+    return super.foolable && !this.casting && !this.ultimate?.casting;
+  }
+
   get awaiting() {
     return Object.values(this.skills).some((skill) => skill.pending);
   }
@@ -122,8 +126,9 @@ export class Boss extends BossBase {
     return this.behavior[this.attackStyle];
   }
 
-  styleOf(move, { player }) {
-    return move.style ?? this.goldStyleFor(Math.hypot(player.x - this.x, player.y - this.y));
+  styleOf(move, world) {
+    const { x, y } = this.quarry(world);
+    return move.style ?? this.goldStyleFor(Math.hypot(x - this.x, y - this.y));
   }
 
   windupTime() {
@@ -166,6 +171,16 @@ export class Boss extends BossBase {
     if (this.alive) this.ultimate?.watch(world);
     super.update(dt, clock, world);
     if (this.alive && this.surge) this.drawIn(world.player, this.time - before, clock);
+  }
+
+  pin(holder, clock, world) {
+    this.dropSkills();
+    super.pin(holder, clock, world);
+  }
+
+  endure(dt, clock, world) {
+    if (this.alive) this.ultimate?.watch(world);
+    super.endure(dt, clock, world);
   }
 
   mourn(player, dt) {

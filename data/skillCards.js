@@ -6,6 +6,7 @@ import { PathText } from '../ui/character/PathText.js';
 import { MAGE_CARDS } from './mage/cards.js';
 import { KATANA_CARDS } from './katana/cards.js';
 import { REAPER_CARDS } from './reaper/cards.js';
+import { DAGGER_CARDS } from './dagger/cards.js';
 import { WholeNumber } from '../systems/WholeNumber.js';
 
 const seconds = (value) => `${value}s`;
@@ -22,6 +23,7 @@ const heavyStats = (heavy, range) => [['Full charge', seconds(heavy.chargeTime)]
 const CARDS = {
   katana: KATANA_CARDS,
   scythe: REAPER_CARDS,
+  dagger: DAGGER_CARDS,
   mage: MAGE_CARDS,
   melee: ({ attack }) => ({
     attack: { title: 'Sword swing', description: 'Sweep your sword in an arc at your target.', stats: [['Damage', WholeNumber.percent(CONFIG.damage.multipliers.normal)], ['Reach', pixels(attack.reach)], ['Arc', `${attack.arcDegrees}°`]] },

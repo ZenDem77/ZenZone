@@ -101,6 +101,13 @@ export class BossBase extends Enemy {
     this.hazards = this.hazards.filter((hazard) => hazard.alive);
   }
 
+  pin(holder, clock, world) {
+    super.pin(holder, clock, world);
+    this.script = null;
+    this.hazards = [];
+    this.brain.interrupted();
+  }
+
   glideTo(point, dt, duration) {
     const share = Math.min(1, dt / Math.max(dt, duration - this.scriptTime));
     this.x += (point.x - this.x) * share;

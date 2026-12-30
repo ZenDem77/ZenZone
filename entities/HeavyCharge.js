@@ -48,6 +48,15 @@ export class HeavyCharge {
     this.chargeStartedAt = null;
   }
 
+  keep() {
+    const { holdStartedAt, chargeStartedAt } = this;
+    return { holdStartedAt, chargeStartedAt };
+  }
+
+  take({ holdStartedAt, chargeStartedAt }) {
+    Object.assign(this, { holdStartedAt, chargeStartedAt });
+  }
+
   update(clock, held, canCharge) {
     if (!this.holding) return null;
     if (!held) return this.finish(clock);

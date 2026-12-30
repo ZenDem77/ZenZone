@@ -105,6 +105,6 @@ export const QUESTS = {
   hearth: { type: 'defend', giver: 'hroald', trust: 2, points: 3, gate: 'south', crystals: 1 },
   relics: { type: 'gather', giver: 'samir', trust: 0, points: 1, tier: 'elite', need: 4 },
   caravan: { type: 'rescue', giver: 'idris', trust: 0, points: 1 },
-  temple: { type: 'dungeon', giver: 'zahra', trust: 1, points: 2, rank: 'A', totem: true },
+  temple: { type: 'dungeon', giver: 'zahra', trust: 1, points: 2, rank: 'A', from: 70, totem: true },
   nightwatch: { type: 'defend', giver: 'noor', trust: 2, points: 3, gate: 'north', crystals: 1 },
 };

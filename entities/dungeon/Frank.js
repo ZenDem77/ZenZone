@@ -43,7 +43,8 @@ export class Frank extends DungeonBoss {
     if (name !== 'hands') return;
     const { glide, warn, flareEvery } = this.kit.hands;
     const { center } = world.map;
-    this.beamAngle = Math.atan2(world.player.y - center.y, world.player.x - center.x) + Math.PI / 2;
+    const { x, y } = this.quarry(world);
+    this.beamAngle = Math.atan2(y - center.y, x - center.x) + Math.PI / 2;
     this.beamTurn = Math.random() < 0.5 ? 1 : -1;
     this.nextFlareAt = this.combined ? this.time + glide + warn + flareEvery : Infinity;
     this.beamsHeard = false;
@@ -59,12 +60,12 @@ export class Frank extends DungeonBoss {
   updateDive(dt, world) {
     const { sink, speed, maxTime, close } = this.kit.dive;
     if (this.scriptTime < sink) return;
-    const { player } = world;
-    const distance = Math.hypot(player.x - this.x, player.y - this.y);
+    const quarry = this.quarry(world);
+    const distance = Math.hypot(quarry.x - this.x, quarry.y - this.y);
     if (distance > close && this.scriptTime < sink + maxTime) {
       const share = Math.min(distance, speed * dt) / distance;
-      this.x += (player.x - this.x) * share;
-      this.y += (player.y - this.y) * share;
+      this.x += (quarry.x - this.x) * share;
+      this.y += (quarry.y - this.y) * share;
       return;
     }
     this.script = null;

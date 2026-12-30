@@ -29,7 +29,7 @@ export class AiLodSystem {
       const step = every === 1 ? dt : (waited.get(enemy) ?? 0) + dt;
       const due = (this.tick + index) % every === 0;
       waited.set(enemy, due ? 0 : step);
-      if (due) enemy.update(step, clock, world);
+      if (due) enemy.tick(step, clock, world);
     }
   }
 }

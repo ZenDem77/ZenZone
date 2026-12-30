@@ -1,0 +1,62 @@
+import { CURRENT } from '../data/dagger/current.js';
+import { DAGGER_CHAPTERS, DAGGER_FLOW } from '../data/dagger/scrollChapters.js';
+import { PageWatcher } from './PageWatcher.js';
+
+export class LinkWatcher extends PageWatcher {
+  constructor(record) {
+    super(record, { chapters: DAGGER_CHAPTERS, flow: DAGGER_FLOW });
+    this.inside = null;
+  }
+
+  onLast() {
+    this.score('last');
+  }
+
+  onShadow(links) {
+    if (links > 0) this.score('shadowLink');
+  }
+
+  onLinks(phase) {
+    if (phase === CURRENT.links) this.score('full');
+  }
+
+  onBolt(phase) {
+    if (phase < CURRENT.links) return;
+    this.score('black');
+    if (this.inside) this.inside.black = true;
+  }
+
+  onFollow(perfect) {
+    if (perfect) this.score('perfectFollow');
+  }
+
+  onFooled() {
+    this.score('fooled');
+  }
+
+  onSnap(late) {
+    if (late) this.score('late');
+  }
+
+  onCarry() {
+    this.score('carried');
+  }
+
+  onWireDash() {
+    this.score('wireDash');
+  }
+
+  onPlace() {
+    this.inside = { black: false };
+  }
+
+  onRow() {
+    this.score('row');
+  }
+
+  onLastLink(rows) {
+    if (rows > 0) this.score('strongLink');
+    if (this.inside?.black && rows >= this.flow.rows) this.score('order');
+    this.inside = null;
+  }
+}

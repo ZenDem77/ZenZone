@@ -1,14 +1,14 @@
 export const DUNGEON_RANKS = {
   C: { name: 'C', portal: 'rankC', color: '#6fd6b0', rooms: 4, budget: 6, levelOffset: 0, levels: [10, 45], chestLegends: 2 },
   B: { name: 'B', portal: 'rankB', color: '#7fb8ff', rooms: 4, budget: 7, levelOffset: 1, levels: [30, 60], chestLegends: 2.5 },
-  A: { name: 'A', portal: 'rankA', color: '#cf9dff', rooms: 5, budget: 9, levelOffset: 3, levels: [50, 90], chestLegends: 3, crystal: 'octaCrystal' },
-  S: { name: 'S', portal: 'rankS', color: '#ffae70', rooms: 6, budget: 11, levelOffset: 5, levels: [75, 100], chestLegends: 4, crystal: 'pentaCrystal' },
+  A: { name: 'A', portal: 'rankA', color: '#cf9dff', rooms: 5, budget: 9, levels: [75, 75], chestLegends: 3, crystal: 'octaCrystal' },
+  S: { name: 'S', portal: 'rankS', color: '#ffae70', rooms: 6, budget: 11, levels: [90, 90], chestLegends: 4, crystal: 'pentaCrystal' },
 };
 
 export const GATE_RULES = {
   difficulties: {
     2: { slots: 1, ranks: { C: 0.55, B: 0.45 }, from: { B: 28 } },
-    3: { slots: 5, ranks: { B: 0.4, A: 0.25, S: 0.35 }, always: 'A', from: { S: 70 } },
+    3: { slots: 5, ranks: { B: 0.4, A: 0.25, S: 0.35 }, always: 'A', from: { A: 70, S: 80 } },
   },
   respawn: 240,
   retry: 1,
@@ -24,6 +24,8 @@ export const GATE_RULES = {
 
 export const STORY_GATE = {
   rank: 'S',
+  levelOffset: 5,
+  levels: [75, 100],
   portal: 'story',
   distance: [800, 1700],
   floors: [['elite'], ['echo'], ['echo'], ['rest'], ['echo'], ['rest']],
@@ -33,7 +35,7 @@ export const STORY_GATE = {
 
 export const DUNGEON_RULES = {
   expBonus: 1.2,
-  lowGate: { grace: 5, perLevel: 0.04, least: 0.2 },
+  lowGate: { grace: 5, perLevel: 0.04, least: 0.5 },
   bossLevelBonus: 2,
   enemyDelay: 0.8,
   entryGuard: 0.8,

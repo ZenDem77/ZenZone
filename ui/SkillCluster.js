@@ -37,7 +37,7 @@ export class SkillCluster {
 
   glyph(slot, player) {
     if (slot === 'skill') return player.pathGlyph;
-    if (slot === 'ultimate') return player.ultimateGlyph;
+    if (slot === 'ultimate') return player.ultimate?.glyph ?? player.ultimateGlyph;
     const name = slot === 'attack' && player.heavy.charging ? 'heavy' : slot;
     return player.classDef.skillGlyphs?.[name] ?? CONFIG.skillCluster.icons[slot].glyph;
   }
@@ -65,8 +65,8 @@ export class SkillCluster {
   extraUses(skill, clock) {
     const extra = skill?.extraUses(clock);
     if (!extra) return {};
-    const { count, left, share } = extra;
-    return { pips: { count, filled: left, gap: CONFIG.skillCluster.heavy.ring.gap }, ring: { ready: true, color: skill.settings.color, progress: share } };
+    const { count, left, share, closing } = extra;
+    return { pips: { count, filled: left, gap: CONFIG.skillCluster.heavy.ring.gap }, ring: { ready: true, color: skill.settings.color, progress: share }, ...(closing ? { closing } : {}) };
   }
 
   ultimateCharge({ ultimate }) {
@@ -89,16 +89,22 @@ export class SkillCluster {
   }
 
   render(ctx, player, clock) {
+    const states = this.states(player, clock);
+    for (const [slot, icon] of this.slots(player)) icon.render(ctx, SkillCluster.place(slot), this.glyph(slot, player), states[slot]);
+  }
+
+  states(player, clock) {
     const stunned = player.isStaggered(clock) ? player.stunColor : null;
     const charge = player.heavy.charging ? { fraction: player.heavy.fraction(clock), full: player.heavy.isFull(clock), color: player.heavy.settings.color } : null;
-    const states = {
-      attack: { stunned, charge, ring: this.heavyRing(player, clock) },
-      dash: { stunned, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },
-      defend: { stunned, stance: CONFIG.defend.stanceLockEnabled && player.inStance(clock) },
-      skill: { stunned, cooldown: this.skillCooldown(player.pathSkill, clock), ...this.extraUses(player.pathSkill, clock) },
-      ultimate: { stunned, locked: player.ultimate ? !player.ultimate.isReady(clock) : false, charge: this.ultimateCharge(player), cooldown: this.skillCooldown(player.ultimate, clock) },
+    const row = player.rowMarks;
+    const gray = row !== null;
+    return {
+      attack: { stunned, mark: row?.attack, charge, ring: this.heavyRing(player, clock) },
+      dash: { stunned, gray, cooldown: this.dashCooldown(player, clock), pips: { count: CONFIG.dash.charges, filled: player.dashCharges } },
+      defend: { stunned, gray, stance: CONFIG.defend.stanceLockEnabled && player.inStance(clock) },
+      skill: row ? { stunned, mark: row.skill } : { stunned, cooldown: this.skillCooldown(player.pathSkill, clock), ...this.extraUses(player.pathSkill, clock) },
+      ultimate: player.ultimate?.lastState?.(clock) ?? { stunned, locked: player.ultimate ? !player.ultimate.isReady(clock) : false, charge: this.ultimateCharge(player), cooldown: this.skillCooldown(player.ultimate, clock) },
       heal: { stunned, cooldown: this.healCooldown(player, clock) },
     };
-    for (const [slot, icon] of this.slots(player)) icon.render(ctx, SkillCluster.place(slot), this.glyph(slot, player), states[slot]);
   }
 }

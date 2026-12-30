@@ -18,12 +18,12 @@ export class StatSystem {
   }
 
   static levelParts(classDef, key, level) {
-    const { bases, penetrationPerLevel, penetrationCap } = CONFIG.statGrowth;
+    const { bases, penetrationCap, maxGrowthLevel } = CONFIG.statGrowth;
     if (key in bases) {
       const base = bases[key] * classDef.statMultipliers[key];
       return { base, growth: base * (StatSystem.growthFactor(level) - 1) };
     }
-    if (key === 'penetration') return { base: 0, growth: Math.min(penetrationPerLevel * (StatSystem.growthLevel(level) - 1), penetrationCap) };
+    if (key === 'penetration') return { base: 0, growth: (penetrationCap * (StatSystem.growthLevel(level) - 1)) / (maxGrowthLevel - 1) };
     return { base: classDef.stats[key], growth: 0 };
   }
 

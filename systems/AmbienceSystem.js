@@ -16,6 +16,7 @@ export class AmbienceSystem {
     const area = AMBIENCE[state.soundscape];
     const player = area ? state.player : null;
     this.audio.space.listen(player);
+    this.audio.stepBack(Boolean(player?.alive && player.farAway && !state.paused && !state.dying));
     if (!this.audio.canPlay || !player) {
       this.audio.syncBeds(this.audio.canPlay ? state.beds ?? {} : {});
       return;

@@ -24,10 +24,10 @@ export class ScrollText {
     return bookOf(player.classDef.id).notes.slipTime?.(player) ?? 0;
   }
 
-  static extras({ extra }, player) {
+  static extras({ id, extra }, player, record = null) {
     if (!extra) return [];
     const owned = ClassSystem.minors(player.classDef, player.path).slice(0, player.minorRank).map(({ name }) => name);
-    return [extra].flat().filter(({ minor }) => owned.includes(minor)).map(({ text }) => text);
+    return [extra].flat().filter(({ minor, secret }) => owned.includes(minor) && !(secret && record && !record.isDone(id))).map(({ text }) => text);
   }
 
   static goal({ goal }, player, simple) {

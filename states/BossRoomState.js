@@ -1,4 +1,5 @@
 import { CombatState } from './CombatState.js';
+import { PlayView } from '../systems/PlayView.js';
 import { WorldTrip } from '../systems/WorldTrip.js';
 import { CONFIG } from '../data/config.js';
 import { LOADING_TEXT } from '../data/loading.js';
@@ -268,7 +269,12 @@ export class BossRoomState extends CombatState {
 
   cameraTarget() {
     const { look } = this.playView;
-    return { x: this.player.x + look.x, y: this.player.y + look.y };
+    const { viewPoint } = this.player;
+    return { x: viewPoint.x + look.x, y: viewPoint.y + look.y };
+  }
+
+  get looksAhead() {
+    return PlayView.on;
   }
 
   get cinematic() {

@@ -1,4 +1,5 @@
 import { HEAD } from './common.js';
+import { FLOW } from './flame.js';
 
 export const TURN = `
 mat3 turnBy(vec3 axis, float angle) {
@@ -15,14 +16,16 @@ layout(location = 2) in vec4 iPlace;
 layout(location = 3) in vec4 iTurn;
 uniform mat4 uMatrix, uModel;
 uniform float uGrow;
-out vec3 vNormal, vPoint, vLocal;
+out vec3 vNormal, vPoint, vLocal, vWay;
 flat out float vId;
-${TURN}
+${TURN}${FLOW}
 void main() {
   mat3 turn = turnBy(iTurn.xyz, iTurn.w);
-  vec3 p = turn * aPoint * iPlace.w + turn * aNormal * uGrow + iPlace.xyz, n = turn * aNormal;
+  float share = clamp(aPoint.y, 0., 1.);
+  vec3 p = turn * flowing(aPoint, float(gl_InstanceID)) * iPlace.w + turn * aNormal * uGrow + iPlace.xyz + vec3(0., uFlow.zw) * share * share * iPlace.w, n = turn * aNormal;
   vec4 world = uModel * vec4(p, 1.);
   vNormal = mat3(uModel) * n;
+  vWay = mat3(uModel) * (turn * vec3(0., 1., 0.));
   vPoint = world.xyz;
   vLocal = aPoint;
   vId = float(gl_InstanceID);

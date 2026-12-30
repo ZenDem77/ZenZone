@@ -14,6 +14,10 @@ export class StageInput {
     return this.pressed.find((press) => press.code === code) ?? null;
   }
 
+  pressOrder(codes) {
+    return this.pressed.map(({ code }) => code).filter((code) => codes.includes(code));
+  }
+
   press(code, time) {
     this.pressed.push({ code, time });
   }

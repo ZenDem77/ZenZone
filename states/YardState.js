@@ -37,6 +37,7 @@ export class YardState extends PracticeState {
     const { attack, ultimate, cooldown } = this.chapter.yard;
     this.room.build(YARD.room, clock);
     this.room.setAttack(attack);
+    this.room.dummy.leastHp = YARD.leastHp;
     this.player = new classDef.entity(classDef, this.room.spawn.x, this.room.spawn.y);
     Object.assign(this.player, { level, levelCap: level });
     this.player.setPath(path, minorRank);

@@ -29,12 +29,13 @@ export class MoveState extends PracticeState {
     this.release();
     this.room.build('defend', clock);
     this.room.setAttack(false);
-    this.player = new classDef.entity(classDef, this.room.spawn.x, this.room.spawn.y - 30);
+    this.player = new classDef.entity(classDef, this.room.spawn.x, this.room.spawn.y - 30 + (move.far ?? 0));
     Object.assign(this.player, { level: LEVEL, levelCap: LEVEL });
     this.player.setPath(path, 4);
     this.player.hp = this.player.maxHp;
     this.player.moon?.set(move.moon);
     this.player.blood?.set(move.blood);
+    this.player.current?.set(move.current);
     const tier = StatSystem.enemyTier('dummy', TUTORIAL_TRAINERS.dummy, LEVEL, 1);
     const { dummy } = this.room;
     this.enemies = [dummy, ...(crowd ? CROWD.map(([x, y]) => new Enemy('dummy', tier, LEVEL, dummy.x + x, dummy.y + y)) : [])];

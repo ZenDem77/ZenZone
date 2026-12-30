@@ -1,6 +1,6 @@
-import { PLANS } from './plans.mjs';
-
-const [plan, seed, ticks = 40] = process.argv.slice(2);
+const [plan, seed, ticks = 40, classId = ''] = process.argv.slice(2);
+process.env.HUNT_CLASS = classId;
+const { PLANS } = await import('./plans.mjs');
 const { setup, go } = PLANS[plan](Number(seed));
 const { game } = setup;
 const trail = [];

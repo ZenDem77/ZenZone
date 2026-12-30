@@ -6,7 +6,8 @@ import { ScoreShelf } from '../../cinematics/ultimates/ScoreShelf.js';
 import { LabGame } from '../ultimates/lab/LabGame.js';
 import { FieldState } from './FieldState.js';
 
-const LOOKS = ['dawnbringer', 'warbringer', 'astralHunter', 'stormlord', 'wildSovereign', 'titanWarden', 'wildheart', 'cataclyst', 'winterborn', 'kensei', 'death'];
+const LOOKS = ['dawnbringer', 'warbringer', 'astralHunter', 'stormlord', 'wildSovereign', 'titanWarden', 'wildheart', 'cataclyst', 'winterborn', 'kensei', 'death', 'umbra', 'lastLink'];
+const SECOND = { lastLink: 'umbra' };
 const SLOW = 0.3;
 const FOES = [{ type: 'elite', x: 200, y: 0 }, { type: 'common', x: 260, y: 70 }, { type: 'common', x: 170, y: -90 }, { type: 'legend', x: 330, y: -30 }];
 const TEXT = {
@@ -57,7 +58,7 @@ export class UltimatePage {
   }
 
   arrange() {
-    const { classDef, path } = CLASSES.flatMap((entry) => entry.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3)).map((build) => ({ classDef: entry, path: build }))).find((entry) => entry.path.at(-1) === this.look);
+    const { classDef, path } = CLASSES.flatMap((entry) => entry.paths.flatMap((branch) => ClassSystem.fullPaths(branch, 3)).map((build) => ({ classDef: entry, path: build }))).find((entry) => entry.path.at(-1) === (SECOND[this.look] ?? this.look));
     this.game.running = false;
     this.game.startRun(classDef.id, 1);
     this.game.run.guide.skipped = true;
@@ -82,11 +83,13 @@ export class UltimatePage {
         while (step() === LoadingScreen.WAIT) await UltimatePage.breathe();
         await UltimatePage.breathe();
       }
-      await ultimates.scores.prepare(field.player.ultimate.settings.solid.score);
+      const { score } = (SECOND[this.look] ? field.player.ultimate.last : field.player.ultimate).settings.solid;
+      if (score) await ultimates.scores.prepare(score);
       if (this.slow) ultimates.scores = this.shelves.empty;
     } else ultimates.free();
     const ready = ultimates.isReady(field);
     field.speed = this.slow ? SLOW : 1;
+    if (SECOND[this.look]) field.follow();
     field.cast();
     this.say(solid && !ready ? `${TEXT.failed}${ultimates.trouble?.message ?? ''}` : TEXT[solid ? 'solid' : 'flat']);
     this.refresh();

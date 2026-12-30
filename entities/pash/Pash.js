@@ -103,13 +103,25 @@ export class Pash extends DungeonBoss {
 
   update(dt, clock, world) {
     const before = this.time;
-    this.prey = world.player;
+    this.prey = this.quarry(world);
     super.update(dt, clock, world);
     if (!this.alive) return;
     const step = this.time - before;
     this.throwWaiting(world);
     if (this.surge) this.drawIn(step, world);
     this.updateLook(step, world);
+  }
+
+  pin(holder, clock, world) {
+    super.pin(holder, clock, world);
+    this.waiting = [];
+    this.lane = null;
+  }
+
+  endure(dt, clock, world) {
+    const before = this.time;
+    super.endure(dt, clock, world);
+    if (this.alive) this.updateLook(this.time - before, world);
   }
 
   updateLook(dt, world) {
@@ -275,11 +287,12 @@ export class Pash extends DungeonBoss {
     const ready = this.waiting.filter(({ at }) => this.time >= at - CONFIG.loop.timeEpsilon);
     if (ready.length === 0) return;
     this.waiting = this.waiting.filter((entry) => !ready.includes(entry));
+    const { x, y } = this.quarry(world);
     ready.forEach(({ moveId }) => {
       const { type } = this.moves[moveId];
       this.voice(this.voices.moves[moveId][1], world);
       this.figure.strike(`${moveId}2`);
-      this.throwFist(world, { ...this.moves[moveId], moveId, type, angle: Math.atan2(world.player.y - this.y, world.player.x - this.x) });
+      this.throwFist(world, { ...this.moves[moveId], moveId, type, angle: Math.atan2(y - this.y, x - this.x) });
     });
   }
 
@@ -330,16 +343,20 @@ export class Pash extends DungeonBoss {
     for (let index = 1; index < count; index++) this.waiting.push({ at: this.time + every * index, moveId: this.moveId });
   }
 
-  besideAngle({ player, map }) {
+  besideAngle(world) {
+    const { map } = world;
     const { beside } = this.move.turn;
-    const toward = Math.atan2(player.y - this.y, player.x - this.x);
-    const away = Math.atan2(beside, Math.hypot(player.x - this.x, player.y - this.y));
+    const { x, y } = this.quarry(world);
+    const toward = Math.atan2(y - this.y, x - this.x);
+    const away = Math.atan2(beside, Math.hypot(x - this.x, y - this.y));
     const [left, right] = [toward - away, toward + away];
     return map.edgeDistance(this, left) > map.edgeDistance(this, right) ? left : right;
   }
 
-  turnFor({ turn, radius }, start, angle, { player, map }) {
-    const past = Math.hypot(player.x - start.x, player.y - start.y) + turn.behind;
+  turnFor({ turn, radius }, start, angle, world) {
+    const { map } = world;
+    const { x, y } = this.quarry(world);
+    const past = Math.hypot(x - start.x, y - start.y) + turn.behind;
     return { ...turn, after: Math.min(past, map.edgeDistance(start, angle, radius)), range: map.floor * 2 };
   }
 
@@ -354,7 +371,9 @@ export class Pash extends DungeonBoss {
       clenched: type === 'red',
       turn: turn && this.turnFor({ turn, radius }, start, angle, world),
     });
+    const quarry = this.quarry(world);
     fist.prey = world.player;
+    fist.mark = quarry === world.player ? null : quarry;
     if (burst) fist.burst = this.burstAt(world, fist, burst);
     world.projectiles.push(fist);
     return fist;
@@ -379,25 +398,25 @@ export class Pash extends DungeonBoss {
 
   fallingPalm(world) {
     const { radius, delay } = this.move;
-    const { x, y } = world.player;
+    const { x, y } = this.quarry(world);
     this.hazards.push(new GroundHazard(this, { x, y, delay, radius, type: 'red', angle: this.angle, sound: 'pashPalm', drawLanded: FistArt.palm, onLand: () => world.camera.shake(PASH_VIEW.slam) }));
   }
 
   closingHands(world) {
     const { from, delay, linger, radius } = this.move;
-    const { player } = world;
-    const toward = Math.atan2(player.y - this.y, player.x - this.x);
+    const quarry = this.quarry(world);
+    const toward = Math.atan2(quarry.y - this.y, quarry.x - this.x);
     const volley = {};
     [-1, 1].forEach((side) => {
       const angle = toward + (side * Math.PI) / 2;
       this.throwFist(world, {
         angle: angle + Math.PI,
-        from: { x: player.x + Math.cos(angle) * from, y: player.y + Math.sin(angle) * from },
+        from: { x: quarry.x + Math.cos(angle) * from, y: quarry.y + Math.sin(angle) * from },
         moveId: this.moveId,
         type: 'red',
         volley,
         radius,
-        speed: (from - radius - player.radius) / delay,
+        speed: (from - radius - quarry.radius) / delay,
         lifetime: delay + linger,
       });
     });
@@ -405,7 +424,7 @@ export class Pash extends DungeonBoss {
 
   risingFist(world) {
     const { radius, delay } = this.move;
-    const { x, y } = world.player;
+    const { x, y } = this.quarry(world);
     this.hazards.push(new RisingFist(this, { x, y, delay, radius, onLand: () => world.camera.shake(PASH_VIEW.slam) }));
   }
 

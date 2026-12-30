@@ -203,9 +203,10 @@ export class Kiyo extends DungeonBoss {
     if (id === 'surge') this.surgeKind = this.phase > 1 && this.surgeKind === 'tighten' ? 'breath' : 'tighten';
     if (id === 'coil') this.doubled = this.phase > 1 && Math.random() < KIYO.double;
     super.perform(id, hold, world, options);
-    this.follow(world.player);
+    const quarry = this.quarry(world);
+    this.follow(quarry);
     const kind = id === 'surge' && this.surgeKind === 'tighten' ? 'rim' : PARTS[id];
-    if (id === 'tailSweep') this.sweepReach = Math.max(this.move.beyond, Math.min(KIYO_LAKE.shore, this.lair.ashore(world.player) + this.move.past));
+    if (id === 'tailSweep') this.sweepReach = Math.max(this.move.beyond, Math.min(KIYO_LAKE.shore, this.lair.ashore(quarry) + this.move.past));
     if (kind) this.cue = { id, kind, from: this.time, ring: this.move.ring, reach: this.sweepReach, away: this.cueAngle(kind), grip: null };
     if (id === 'coilSecond') this.cue.again = this.body.tightensAgain(before);
     this.aimCue();
@@ -390,15 +391,16 @@ export class Kiyo extends DungeonBoss {
     const time = this.scriptTime - (this.backed ? KIYO.dive.back : 0);
     if (time < sink) return;
     if (time - dt < sink) this.voice(this.voices.moves.below[1], world);
-    const spot = this.lair.clamp(world.player, -inside);
+    const quarry = this.quarry(world);
+    const spot = this.lair.clamp(quarry, -inside);
     if (Math.hypot(spot.x - this.x, spot.y - this.y) > close && time < sink + maxTime) {
       this.angle = Math.atan2(spot.y - this.y, spot.x - this.x);
       this.swimTo(spot, speed * dt);
       return;
     }
     this.script = null;
-    this.angle = Math.atan2(world.player.y - this.y, world.player.x - this.x);
-    this.perform(this.lair.ashore(world.player) > from ? 'burst' : 'erupt', 0, world);
+    this.angle = Math.atan2(quarry.y - this.y, quarry.x - this.x);
+    this.perform(this.lair.ashore(quarry) > from ? 'burst' : 'erupt', 0, world);
   }
 
   updateHold(dt, clock, world) {
@@ -614,6 +616,25 @@ export class Kiyo extends DungeonBoss {
     this.surf.update(step);
     if (this.lunging && this.lair.lake.contains(this)) this.churn(world);
     this.throat.update(step, world);
+    this.body.move(step, clock, world);
+  }
+
+  pin(holder, clock, world) {
+    this.letGo(clock);
+    super.pin(holder, clock, world);
+    this.cue = null;
+    this.speed = 0;
+    Object.assign(this.drift, { x: 0, y: 0 });
+  }
+
+  endure(dt, clock, world) {
+    if (this.spent) return;
+    const before = this.time;
+    super.endure(dt, clock, world);
+    const step = this.time - before;
+    if (step <= 0) return;
+    this.motion.update(step);
+    this.surf.update(step);
     this.body.move(step, clock, world);
   }
 
