@@ -266,7 +266,7 @@ each('a press as the ring closes parries, and an early one wastes the try', asyn
 
 each('it hits five times as hard as a normal hit, or twice as hard when parried', async (version) => {
   for (const classId of CLASS_IDS) {
-    for (const [parried, share] of [[false, 5], [true, 2]]) {
+    for (const [parried, share] of [[false, 6.25], [true, 2.5]]) {
       const visit = await open({ version, classId });
       const { player, boss, scene } = visit;
       const full = strength(boss, player, share);

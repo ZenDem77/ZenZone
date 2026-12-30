@@ -76,14 +76,14 @@ test('every combo uses attacks Zen really has, and planning never shortens a war
   assert.ok(ZEN_KITS[3].moves[dash.follow]);
 });
 
-test('Apex Zen is level 105 with 10% less HP, 20% less damage and the same defense', () => {
+test('Apex Zen is level 105 with 10% less HP, 36% less damage and the same defense', () => {
   const eased = StatSystem.enemyStats('boss', 90, 2);
   const { hp, damage } = CONFIG.difficulty.levels[1].enemyStatScale.boss;
   const plain = { hp: eased.hp / hp, damage: eased.damage / damage, defense: eased.defense };
   const boss = new Boss(0, 0, 3);
   assert.equal(boss.level, 105);
   assert.ok(Math.abs(boss.maxHp / plain.hp - 0.9) < 0.001);
-  assert.ok(Math.abs(boss.stat('damage') / plain.damage - 0.8) < 0.001);
+  assert.ok(Math.abs(boss.stat('damage') / plain.damage - 0.64) < 0.001);
   assert.equal(boss.stat('defense'), plain.defense);
   assert.deepEqual([1, 2].map((difficulty) => new Boss(0, 0, difficulty).level), [18, 45]);
 });
@@ -202,7 +202,7 @@ test('dodging the last attack to the same side again draws exactly one extra lun
   assert.equal(boss.brain.combo?.followed, true);
   const noted = boss.brain.notedAt;
   until(game, () => boss.state === 'windup');
-  assert.equal(boss.attackStyle, 'lunge');
+  assert.equal(boss.attackStyle, 'step');
   boss.brain.dashes.lean = -1;
   player.dashCharges = CONFIG.dash.charges;
   dodge(visit, 'KeyD', 0);

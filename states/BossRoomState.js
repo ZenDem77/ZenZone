@@ -395,8 +395,7 @@ export class BossRoomState extends CombatState {
     story.carried++;
     if (difficulty >= maxDifficulty) story.tell('fallen');
     super.startDying();
-    boss.cancelAttack();
-    boss.hazards = [];
+    boss.settle();
     this.dying.effect = new CarryOut(this.dying.effect, this, again);
     this.dying.waited = CONFIG.deathEffects.player.endDelay;
   }

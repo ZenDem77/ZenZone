@@ -690,8 +690,17 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Gold guarantee (Casual):** if gold has not triggered after 2 red attacks, the next attack is gold.
 - **Combos (Challenger and Apex):** up to 4 attacks, 0.28s apart (0.24s in the triple slash), then an opening of 1.5s on Challenger and 1.3s on Apex. He chooses by distance, corners and the player's habits (§9.2), never uses the same combo twice in a row, and holds back while the player is stunned. If the player is out of reach, he swaps the next attack for one that reaches farther. Below half HP he adds two longer combos on Challenger and four on Apex.
 - **Fair warnings:** windups are never shorter than on Casual, and some combos hold an attack 0.3–0.4s longer. He has no break bar, so a parry is what stops him: it ends the whole combo. On Apex, answering a skill the right way stuns him too.
-- **Apex stats:** he is level 105 with the stats of level 90, 10% less HP and 20% less damage; his defense stays the same. The level gap weakens hits on him by 70% at most, the same limit as every other enemy on Apex, and it raises his own damage as usual (§7.2).
-- **Dash memory (Apex, ai/DashMemory.js):** he watches which way the player dashes during his attacks. After two dashes to the same side he aims there: lunges lean 50 px, gold shots 84 px, and his 3 shots by their spread. Dodging the last attack of a combo to that side again draws one extra lunge, the note “That side. Again.” and an opening half as long. One dash to the other side makes him start over.
+- **Apex stats:** he is level 105 with the stats of level 90, 10% less HP and 36% less damage (20% less than the first version, except for his ultimate); his defense stays the same. The level gap weakens hits on him by 70% at most, the same limit as every other enemy on Apex, and it raises his own damage as usual (§7.2).
+- **His own style (Apex, data/zenStyle.js; art in render/zen/):** his plain attacks work differently here. Warnings are never shorter than on Casual, and he can still feint them. **Fixed aim:** every attack aims once, when its warning appears, and never turns after the player (at most 90 px ahead of a moving player). A thin crack in the World Cut warning shows where the tear will open. He swings his whole body through a hit and keeps a fierce face for 0.34s (animation/ZenAnimator.js). Planned next steps are in docs/specs/zen-apex-style.md.
+
+  | Attack | What happens | Answer |
+  |---|---|---|
+  | World Cut (white, 0.4s) | A slash (0.85 of a hit) that leaves a curved tear 215 px away. It snaps shut after 0.75s for 0.45 of a normal hit | Stay close to him, or step past the tear |
+  | World Cut (red, 0.8s) | The same slash in red, leaving a straight tear 560 px long that shuts after 0.85s | Dash the slash, then step aside |
+  | Rift Step (white 0.55s, red 0.9s) | He steps into a rift and comes out beside the player with a cut (0.9 of a hit, 200 or 230 px). The way out and the danger area show from the start and never move | Leave the area, or dash |
+  | Broken Stars (white, 0.5s) | Five pieces of a world circle him and fly one by one in one of four rhythms, 0.35 of a hit each. Each one glows and shows its line 0.24s before it flies | Keep moving; stunning him shatters the ones left |
+
+- **Dash memory (Apex, ai/DashMemory.js):** he watches which way the player dashes during his attacks. After two dashes to the same side he aims there: Rift Step comes out on that side, gold shots 84 px, and his 3 shots by their spread. Dodging the last attack of a combo to that side again draws one extra Rift Step, the note “That side. Again.” and an opening half as long. One dash to the other side makes him start over.
 - **Greed (Apex, ai/GreedWatch.js):** healing for 0.35s, or holding a charged heavy for 0.8s, draws a quick combo, at most every 6s: Rift Chain against a heal, Swap against a heavy, or lunges and slashes while those rest. It never cuts an opening short.
 - **Changed combos (Apex, ai/ComboBook.js):** a combo that misses the player twice in a row comes back with different attacks. One hit restarts the count.
 - **Fakes (Apex):** he feints 40% of the time instead of 15% against players who often dash too early.
@@ -731,7 +740,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
   - **When:** below 50% HP once the meter is full, and at 25% HP whatever it shows. He finishes what he is doing first and waits until the player is free and nothing of his is still in the air.
   - **Guaranteed once per fight:** until he has used it, his HP cannot fall below 5%, even while the scene is still being prepared. If the sound is not ready 12s after he wanted to start (when.patience), the scene plays without its soundtrack instead of waiting longer.
   - **Warning:** the room darkens for 2s while he glides to the top of it. Nothing stuns or pushes him, and the player is free to heal, raise a shield or use an ultimate.
-  - **Damage:** 5× a normal hit, or 2× if the player presses Space in the last 0.35s, as the gold ring closes. There is one try. A full hit is followed by an opening of 2.4s. The parry counts like any other and leaves Zen stunned for 3s.
+  - **Damage:** 6.25× a normal hit, or 2.5× if the player presses Space in the last 0.35s, as the gold ring closes. There is one try. Both numbers went up when his other attacks got weaker, so the ultimate hurts as much as before. A full hit is followed by an opening of 2.4s. The parry counts like any other and leaves Zen stunned for 3s.
   - **Mercy:** if the player has more than half their HP, it leaves at least 1. Below that it can end the fight, but a parry never does.
   - **Afterwards:** both stand in set places, arrows in the air are gone, and the floor stays cracked for the rest of the fight, also after loading a save.
 - **Gold slash:** used when the player is within 375 px. A 180-degree slash in front of the boss, facing the player, with a 375 px radius.
@@ -1589,6 +1598,7 @@ ai/
     StrafeBehavior.js
 animation/
   WindupAnimator.js
+  ZenAnimator.js
 cinematics/
   BossIntro.js
   BossNameCard.js
@@ -2079,6 +2089,7 @@ data/
   arenaText.js
   rescueScenes.js
   totemScene.js
+  zenStyle.js
   kiyo/
     body.js
     deep.js
@@ -2527,13 +2538,17 @@ entities/
     WorldSplitter.js
     ZeroStar.js
   zen/
+    BrokenStars.js
     FriendEcho.js
     Grasp.js
     OldFriends.js
     Rally.js
     RallyOrb.js
     RiftChain.js
+    RiftStep.js
+    StarShard.js
     Swap.js
+    Tear.js
     WallThrow.js
     ZenSkill.js
     ZenUltimate.js
@@ -2626,13 +2641,18 @@ render/
   zen/
     ChainArt.js
     CollapseArt.js
+    CutArt.js
     FriendArt.js
     GraspArt.js
     OmenArt.js
     OrbArt.js
+    RiftSpace.js
     ShardBurst.js
     SkillPrompt.js
+    StarArt.js
+    StepArt.js
     SwapArt.js
+    TearArt.js
   menu/
     LandPainter.js
     PortalPainter.js

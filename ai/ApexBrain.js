@@ -96,6 +96,10 @@ export class ApexBrain extends BossBrain {
     return combo !== null && !this.midCombo && !combo.followed && dashes.readAt >= enemy.windupStartedAt;
   }
 
+  aimLockTime() {
+    return this.enemy.windupStartedAt;
+  }
+
   follow() {
     const { enemy, combo } = this;
     this.combo = { ...combo, moves: [...combo.moves, APEX_AI.dash.follow], followed: true };
@@ -119,6 +123,16 @@ export class ApexBrain extends BossBrain {
     if (lean === 0) return point;
     const angle = Math.atan2(point.y - enemy.y, point.x - enemy.x);
     return { x: point.x - Math.sin(angle) * lean, y: point.y + Math.cos(angle) * lean };
+  }
+
+  fixedAim(player) {
+    const { enemy } = this;
+    const { ahead, share } = APEX_AI.aim;
+    const point = this.aimPoint(player);
+    const lead = Math.hypot(point.x - player.x, point.y - player.y);
+    const most = Math.min(ahead, Math.hypot(player.x - enemy.x, player.y - enemy.y) * share);
+    const kept = lead > most ? most / lead : 1;
+    return { x: player.x + (point.x - player.x) * kept, y: player.y + (point.y - player.y) * kept };
   }
 
   leanAt(player) {

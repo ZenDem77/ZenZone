@@ -11,6 +11,11 @@ export class WindupAnimator {
     return CONFIG.windupAnimation;
   }
 
+  clear() {
+    this.windup = null;
+    this.after = null;
+  }
+
   track(enemy, map) {
     this.map = map;
     if (enemy.state === 'windup') {

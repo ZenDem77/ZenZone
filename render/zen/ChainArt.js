@@ -5,7 +5,7 @@ import { WarningZone } from '../WarningZone.js';
 import { ShardBurst } from './ShardBurst.js';
 
 const TAU = Math.PI * 2;
-const LINK = 17;
+const LINK = 25;
 
 export class ChainArt {
   static links(ctx, from, to, { wave = 0, phase = 0 } = {}) {
@@ -18,12 +18,12 @@ export class ChainArt {
       const along = (index + 0.5) * LINK;
       const share = along / length;
       ctx.beginPath();
-      ctx.ellipse(along, Math.sin(share * 9 + phase) * wave * Math.sin(Math.PI * share), 11, index % 2 ? 3 : 7, 0, 0, TAU);
+      ctx.ellipse(along, Math.sin(share * 9 + phase) * wave * Math.sin(Math.PI * share), 17, index % 2 ? 5 : 11, 0, 0, TAU);
       ctx.strokeStyle = ZEN_COLORS.ink;
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 13;
       ctx.stroke();
       ctx.strokeStyle = index % 2 ? ZEN_COLORS.edge : ZEN_COLORS.pale;
-      ctx.lineWidth = 3.6;
+      ctx.lineWidth = 6.5;
       ctx.stroke();
     }
     ctx.restore();
@@ -67,7 +67,7 @@ export class ChainArt {
     }, CONFIG.theme.telegraph.red, progress);
     ctx.restore();
     const spin = time * 7 + progress ** 2 * 22;
-    const loop = 34 * Easing.outBack(Easing.clamp01(progress / 0.3), 1.5);
+    const loop = 46 * Easing.outBack(Easing.clamp01(progress / 0.3), 1.5);
     const hand = ChainArt.edge(boss, angle + 1.15, 22);
     if (loop <= 1) return;
     ctx.save();
@@ -82,7 +82,7 @@ export class ChainArt {
     ctx.restore();
     const tip = { x: hand.x + Math.cos(spin) * loop, y: hand.y + Math.sin(spin) * loop };
     ChainArt.links(ctx, hand, tip);
-    ChainArt.hook(ctx, tip.x, tip.y, spin, 0.85);
+    ChainArt.hook(ctx, tip.x, tip.y, spin, 1.05);
   }
 
   static shot(ctx, boss, { at, angle, reach }) {
@@ -91,8 +91,33 @@ export class ChainArt {
     const out = Easing.out(Easing.clamp01(age / 0.09)) * (1 - Easing.in(Easing.clamp01((age - 0.15) / 0.27)));
     const far = boss.radius + (reach - boss.radius - 30) * out;
     const tip = { x: boss.x + Math.cos(angle) * far, y: boss.y + Math.sin(angle) * far };
-    ChainArt.links(ctx, ChainArt.edge(boss, angle), tip, { wave: 10 * (1 - out), phase: age * 40 });
-    ChainArt.hook(ctx, tip.x, tip.y, angle);
+    ChainArt.links(ctx, ChainArt.edge(boss, angle), tip, { wave: 26 * (1 - out), phase: age * 40 });
+    ChainArt.hook(ctx, tip.x, tip.y, angle, 1.35);
+    ChainArt.whip(ctx, boss, tip, angle, age / 0.24);
+  }
+
+  static whip(ctx, boss, tip, angle, progress) {
+    if (progress >= 1) return;
+    const from = ChainArt.edge(boss, angle);
+    const out = Easing.out(progress);
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6 * (1 - progress) + 1;
+    for (const side of [-1, 1]) {
+      const across = side * (20 + 10 * out);
+      const spot = ({ x, y }, share) => [from.x + (x - from.x) * share - Math.sin(angle) * across, from.y + (y - from.y) * share + Math.cos(angle) * across];
+      ctx.beginPath();
+      ctx.moveTo(...spot(tip, 0.1 + 0.5 * out));
+      ctx.lineTo(...spot(tip, 0.45 + 0.5 * out));
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(from.x, from.y, 12 + 20 * out, 30 + 50 * out, angle, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    ShardBurst.render(ctx, tip.x, tip.y, progress, { count: 9, reach: 90, size: 16, colors: [ZEN_COLORS.pale, ZEN_COLORS.edge, '#ffffff'], seed: 31 });
   }
 
   static taut(ctx, boss, player) {

@@ -61,8 +61,7 @@ export class MercyWait {
     world.stopSound('charge');
     world.projectiles = [];
     player.resetMotion({ fade: true });
-    boss.cancelAttack();
-    boss.hazards = [];
+    boss.settle();
     boss.spent = ZEN_FACES.spent;
     boss.expression.snap(player);
     world.sound('allQuiet');

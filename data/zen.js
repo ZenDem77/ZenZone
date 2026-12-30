@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { ZEN_SKILLS } from './zenSkills.js';
+import { ZEN_STYLE } from './zenStyle.js';
 import { ZEN_ULTIMATE } from './zenUltimate.js';
 
 const { lunge, slash, projectile } = CONFIG.boss.behavior;
@@ -30,7 +31,7 @@ export const ZEN_KITS = {
   },
   3: {
     mind: 'apex',
-    moves: { ...ZEN_MOVES, ...ZEN_SKILLS },
+    moves: { ...ZEN_MOVES, ...ZEN_STYLE, ...ZEN_SKILLS },
     ultimate: ZEN_ULTIMATE,
     rules: { tempo: 1, patience: 1, opening: 1.3, suitWeight: 5 },
     combos: [
@@ -60,6 +61,7 @@ export const APEX_AI = {
   earlyFeint: 0.4,
   unseen: 4,
   greed: { heal: 0.35, charge: 0.8, cooldown: 6 },
+  aim: { ahead: 90, share: 0.4 },
   dash: { learn: 0.4, forget: 0.02, known: 0.55, sideways: 0.5, follow: 'lunge', opening: 0.5, lean: { lunge: 50, projectile: 84 } },
   note: { color: '#d6c4ff', outline: '#1c1530', size: 17, offset: 34, rise: 18, duration: 1.4, fadeFrom: 0.6, top: 78 },
 };

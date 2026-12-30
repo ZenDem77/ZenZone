@@ -8,37 +8,22 @@ const TAU = Math.PI * 2;
 export class SwapArt {
   static rift(ctx, { x, y, radius }, time, progress) {
     const open = Easing.outBack(Easing.clamp01(progress / 0.45), 1.3);
-    const reach = Math.max(0.1, (radius + 24) * open);
+    const reach = Math.max(0.1, (radius + 14) * open);
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = ZEN_COLORS.deep;
-    ctx.globalAlpha = 0.75;
-    ctx.beginPath();
-    ctx.arc(0, 0, reach, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    for (const [color, width] of [[ZEN_COLORS.ink, 9], [ZEN_COLORS.pale, 4]]) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.stroke();
-    }
     ctx.lineCap = 'round';
-    ctx.strokeStyle = ZEN_COLORS.edge;
-    ctx.lineWidth = 4;
     for (let arm = 0; arm < 3; arm++) {
       ctx.save();
-      ctx.rotate(time * 6 + (arm / 3) * TAU);
-      ctx.beginPath();
-      ctx.arc(reach * 0.42, 0, reach * 0.42, 0.3, 2.5);
-      ctx.stroke();
+      ctx.rotate(time * (5 + 7 * progress) + (arm / 3) * TAU);
+      for (const [color, width] of [[ZEN_COLORS.ink, 8], [arm ? ZEN_COLORS.edge : ZEN_COLORS.pale, 3.5]]) {
+        ctx.beginPath();
+        for (let step = 0; step <= 10; step++) ctx.lineTo(Math.cos(step * 0.14) * reach * (0.8 + step * 0.03), Math.sin(step * 0.14) * reach * (0.8 + step * 0.03));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
       ctx.restore();
     }
-    ctx.globalAlpha = 0.9 * (1 - progress);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, reach + 70 * (1 - progress), 0, TAU);
-    ctx.stroke();
     ctx.restore();
   }
 

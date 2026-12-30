@@ -30,11 +30,11 @@ export const ZEN_SKILLS = {
   },
   chain: {
     type: 'red', style: 'skill', windup: 0.95, reach: 620, instead: 'gold', rest: 9, face: 'menace',
-    length: 760, width: 46, share: 0.25, lean: 90,
+    length: 760, width: 46, share: 0.25, lean: 90, kick: { magnitude: 5, duration: 0.14 },
     pull: { time: 0.42, gap: 34, grace: 0.12 },
     broken: { stun: 1 },
   },
-  chainSlash: { type: 'red', style: 'slash', windup: 0.6, share: 0.75, reach: Infinity, blind: true },
+  chainSlash: { type: 'red', style: 'slash', voice: 'cut', windup: 0.6, share: 0.75, reach: Infinity, blind: true },
   rally: {
     type: 'gold', style: 'skill', windup: 1, reach: 720, rest: 16, quiet: true, cue: false, face: 'sly',
     radius: 26, returns: [2, 3], arc: { base: 30, room: 280, share: 0.45 },

@@ -1918,7 +1918,7 @@ export const CONFIG = {
         dungeonExpShare: 0.44,
         maxLevelLoss: 0.7,
         enemyStatScale: {
-          boss: { hp: 0.9, damage: 0.8 },
+          boss: { hp: 0.9, damage: 0.64 },
           matt: { hp: 1.2, damage: 0.5 },
           qyrie: { hp: 1.2, damage: 0.5 },
           moonTwin: { hp: 1, damage: 0.5 },

@@ -4,8 +4,8 @@ export const ZEN_ULTIMATE = {
   warning: { duration: 2, glide: 0.9, face: 'closed' },
   spots: { zen: { x: 640, y: 236 }, player: { x: 640, y: 540 } },
   mercy: 0.5,
-  hit: { share: 5, opening: 2.4 },
-  parry: { window: 0.35, share: 2, stun: 3 },
+  hit: { share: 6.25, opening: 2.4 },
+  parry: { window: 0.35, share: 2.5, stun: 3 },
 };
 
 export const ZEN_ULTIMATE_TEXT = {

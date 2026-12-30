@@ -28,6 +28,7 @@ export class RiftChain extends ZenSkill {
     const { player } = world;
     this.shot = { at: boss.time, angle: boss.angle, reach: Math.min(settings.length, world.map.edgeDistance(boss, boss.angle)) };
     boss.attackVoice('chain', world);
+    world.camera.shake(settings.kick);
     if (!player.alive || !CombatSystem.circleInLane(boss, boss.angle, settings, player)) {
       CombatSystem.resolveMiss(settings.type, player, { clock, world });
       return;
