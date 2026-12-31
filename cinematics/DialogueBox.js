@@ -10,9 +10,10 @@ import { Easing } from './Easing.js';
 import { StoryVoice } from './StoryVoice.js';
 
 export class DialogueBox {
-  constructor(lines, { simple = false, sound = () => {}, onLine = () => {} } = {}) {
+  constructor(lines, { simple = false, canSkip = true, sound = () => {}, onLine = () => {} } = {}) {
     this.lines = lines;
     this.simple = simple;
+    this.canSkip = canSkip;
     this.sound = sound;
     this.onLine = onLine;
     this.index = -1;
@@ -129,7 +130,7 @@ export class DialogueBox {
     ctx.textBaseline = 'alphabetic';
     ctx.font = `${hint.size}px ${CONFIG.theme.font}`;
     ctx.fillStyle = hint.color;
-    const prompts = [this.complete ? STORY_PROMPTS.next : null, STORY_PROMPTS.skip].filter(Boolean).map((entry) => TutorialText.pick(entry, this.simple, TutorialText.values()));
+    const prompts = [this.complete ? STORY_PROMPTS.next : null, this.canSkip ? STORY_PROMPTS.skip : null].filter(Boolean).map((entry) => TutorialText.pick(entry, this.simple, TutorialText.values()));
     ctx.fillText(prompts.join('  ·  '), width - hint.right, height - hint.bottom);
     ctx.restore();
   }

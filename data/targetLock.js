@@ -22,5 +22,4 @@ export const MAGE_LOCK = { ...SHOOTER_LOCK, take: 288, leave: 318 };
 
 export const AIM_TEXT = {
   explain: { standard: 'Hold the key to aim.', simple: 'Hold the key to aim.' },
-  card: { standard: 'Hold to aim', simple: 'Hold to aim' },
 };

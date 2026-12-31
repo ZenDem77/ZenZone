@@ -1,7 +1,7 @@
 import { arenaFight, fullPath } from './moonglass.mjs';
 import { pashFight, stand } from './pash.mjs';
 import { withGl, quietly } from './solid.mjs';
-import { CLASSES } from '../../data/classes.js';
+import { getClass } from '../../data/classes.js';
 import { CONFIG } from '../../data/config.js';
 import { SceneMode } from '../../systems/SceneMode.js';
 import { LoadingScreen } from '../../ui/LoadingScreen.js';
@@ -19,7 +19,7 @@ export const solidly = (action) => withGl((made) => {
   }
 });
 
-export const pathOf = (id) => fullPath(CLASSES.find((entry) => entry.id === id));
+export const pathOf = (id) => fullPath(getClass(id));
 
 export const bossFight = (id, options = {}) => arenaFight({ id, classId: 'melee', ...options });
 

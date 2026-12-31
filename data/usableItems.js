@@ -101,8 +101,8 @@ export const MEAT_BAIT = {
 };
 
 export const GATE_KEY = {
-  from: { S: 70 },
-  instead: 'A',
+  from: { A: 70, S: 80 },
+  instead: { S: 'A', A: 'B' },
   distance: 120,
   clearance: 62,
   tries: [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.1],
@@ -129,7 +129,7 @@ const gateKey = (rank, rarity, color, line) => ({
 
 export const GATE_KEYS = {
   B: gateKey('B', 'rare', '#7fb8ff', 'gate in front of you. Apex only.'),
-  A: gateKey('A', 'epic', '#cf9dff', 'gate in front of you. Apex only.'),
+  A: gateKey('A', 'epic', '#cf9dff', `gate. Apex only, from level ${GATE_KEY.from.A}.`),
   S: gateKey('S', 'legendary', '#ffae70', `gate. Apex only, from level ${GATE_KEY.from.S}.`),
 };
 
@@ -240,7 +240,10 @@ export const ITEM_TEXT = {
     unseen: { standard: 'The lake is holding its breath', simple: 'Not yet' },
     risen: { standard: 'It is awake already', simple: 'It is awake already' },
     apex: { standard: 'It only fits the ground of Apex', simple: 'Only works on Apex' },
-    heavy: { standard: 'Too heavy for you until level {keyLevel}', simple: 'You need level {keyLevel}' },
+    heavy: {
+      A: { standard: 'Too heavy for you until level {keyLevelA}', simple: 'You need level {keyLevelA}' },
+      S: { standard: 'Too heavy for you until level {keyLevelS}', simple: 'You need level {keyLevelS}' },
+    },
     opened: { standard: 'Your last gate is still open', simple: 'Your gate is still open' },
     quest: { standard: 'Too close to a quest', simple: 'Too close to a quest' },
     nearTown: { standard: 'Too close to a town', simple: 'Too close to a town' },

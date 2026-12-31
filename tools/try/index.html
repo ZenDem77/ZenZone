@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <base href="../../">
+  <title>ZenZone: Try a class</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0918; color: #e9e2ff; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font: 18px/1.4 "Segoe UI", system-ui, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; background: #0b0918; }
+    #menu { box-sizing: border-box; max-width: 860px; max-height: 100%; padding: 12px 24px; overflow-y: auto; touch-action: pan-y; text-align: center; }
+    #menu h1 { margin: 0 0 4px; font: bold 28px Georgia, serif; color: #f3d489; }
+    #menu p { margin: 6px 0; }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
+    button { min-height: 46px; padding: 6px 18px; border: 2px solid #54458a; border-radius: 10px; background: #221a3a; color: #ffffff; font: inherit; }
+    button.chosen { border-color: #d9b866; background: #5a36b8; }
+    #start { min-width: 240px; border-color: #d9b866; background: #5a36b8; font-weight: bold; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="game" hidden></canvas>
+  <section id="menu">
+    <h1>Try a class</h1>
+    <p id="message">This starts the real game on a copy of your saves. Nothing you do here is kept.</p>
+    <div class="row" id="classes"></div>
+    <div class="row" id="steps"></div>
+    <div class="row" id="places"></div>
+    <div class="row" id="extras"></div>
+    <button id="start">Start</button>
+  </section>
+  <script type="module" src="tools/try/main.js"></script>
+</body>
+</html>

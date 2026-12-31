@@ -18,6 +18,11 @@ export class InkFoe extends Enemy {
     if (this.state === 'chasing' || this.state === 'returning') this.state = 'idle';
   }
 
+  endure(dt, clock, world) {
+    super.endure(dt, clock, world);
+    this.hp = this.maxHp;
+  }
+
   pretend(target, type) {
     this.attackType = type;
     this.attackStyle = 'slash';

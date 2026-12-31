@@ -5,6 +5,7 @@ import { apexVisit } from './helpers/moonglass.mjs';
 import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
 import { TOUCH } from '../data/touch.js';
+import { FrameRate } from '../systems/FrameRate.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 
@@ -103,6 +104,111 @@ for (const { id } of CLASSES) {
     assert.ok(near(player.heavyRelease.angle, -Math.PI / 2), `${player.heavyRelease.angle}`);
   });
 }
+
+test('a finger can do everything the dagger class can do in a fight', () => {
+  const { game, state, player, touch, foe, spot } = arena('dagger', ['shadowbound']);
+  const enemy = foe(-90);
+  run(game, 0.1);
+  const tap = (slot, after) => {
+    touch.start(1, spot(slot));
+    run(game, TICK * 2);
+    touch.end(1);
+    run(game, after);
+  };
+  const dealt = (action) => {
+    const before = enemy.hp;
+    action();
+    return before - enemy.hp;
+  };
+  for (let click = 0; click < 4; click++) assert.ok(dealt(() => tap('attack', 0.4)) > 0, `tap ${click + 1}`);
+  for (const [links, hold] of [[1, 0.6], [2, 0.8], [3, 1]]) {
+    player.current.set(links / 3);
+    run(game, 0.5);
+    const hit = dealt(() => {
+      touch.start(1, spot('attack'));
+      run(game, hold);
+      assert.equal(player.heavy.phase(game.clock), links);
+      touch.end(1);
+      run(game, 1);
+    });
+    assert.ok(hit > 0, `level ${links}`);
+    assert.ok(player.current.share < links / 3, 'the links are spent');
+  }
+  tap('defend', TICK);
+  assert.equal(player.tryDefend(enemy, game.clock, state), true);
+  run(game, 0.5);
+  assert.ok(dealt(() => { tap('attack', 0.45); tap('attack', 0.6); }) > 0);
+  assert.ok(Math.hypot(player.x - enemy.x, player.y - enemy.y) < 80, 'Backstab ends at the enemy');
+  tap('dash', TICK);
+  assert.equal(player.isDashing(game.clock), true);
+});
+
+test('a finger can press E twice, and the second press is never read as aiming', () => {
+  const { game, state, player, touch, foe, spot } = arena('dagger', ['shadowbound', 'stormbound']);
+  const enemy = foe(-160);
+  run(game, 0.1);
+  const { x, y } = spot('skill');
+  touch.start(1, { x, y });
+  run(game, TICK * 2);
+  touch.end(1);
+  run(game, 0.8);
+  assert.ok(player.isShackled(enemy), 'the first press throws the chain');
+  const before = enemy.hp;
+  const angle = player.aimAngle;
+  touch.start(1, { x, y });
+  touch.move(1, { x: x - 6, y: y + 6 });
+  run(game, TICK * 2);
+  assert.ok(!player.isShackled(enemy), 'the second press breaks it while the finger is still down');
+  assert.ok(!player.skillAim?.skill, 'nothing is being aimed');
+  run(game, 0.3);
+  touch.end(1);
+  run(game, 0.2);
+  assert.ok(enemy.hp < before, 'and it hits');
+  assert.ok(Number.isFinite(angle) && state.enemies.length === 1);
+});
+
+test('a finger can play all three rows and Last Link, and tapping an enemy changes the target', () => {
+  const { game, player, touch, foe, spot, state } = arena('dagger', ['shadowbound', 'stormbound', 'umbra']);
+  const enemy = foe(-160);
+  const other = foe(-60, -150);
+  run(game, 0.1);
+  const tap = (slot, after = 0.24) => {
+    const { clock } = game;
+    touch.start(1, spot(slot));
+    run(game, TICK * 2);
+    touch.end(1);
+    while (game.clock < clock + after - 1e-9) run(game, TICK);
+  };
+  player.ultimate.charge = 1;
+  tap('ultimate');
+  for (let left = 300; state.ultimateScene && left > 0; left--) run(game, TICK);
+  assert.ok(player.domain, 'the ultimate opens it');
+  const { target } = player.lock;
+  const second = target === enemy ? other : enemy;
+  touch.start(3, state.camera.worldToScreen(second));
+  run(game, TICK * 2);
+  touch.end(3);
+  run(game, TICK * 2);
+  assert.ok(player.lock.target === second, 'tapping an enemy marks it');
+  const from = { x: player.x, y: player.y };
+  touch.start(1, spot('attack'));
+  run(game, 1);
+  assert.equal(player.heavy.charging, false, 'holding the button does not charge');
+  touch.end(1);
+  run(game, 0.3);
+  assert.ok(Math.hypot(player.x - from.x, player.y - from.y) > 100, 'one tap dashes through the enemy');
+  player.cuts.row.reset();
+  const before = second.hp;
+  for (const row of ['LLLE', 'LELE', 'EELL']) for (const key of row) tap(key === 'L' ? 'attack' : 'skill');
+  assert.equal(player.cuts.row.finished, 3);
+  assert.ok(second.hp < before);
+  assert.ok(player.current.full);
+  const left = second.hp;
+  tap('ultimate');
+  for (let wait = 600; state.ultimateScene && wait > 0; wait--) run(game, TICK);
+  assert.equal(player.domain, null, 'Last Link closes it');
+  assert.ok(second.hp < left);
+});
 
 test('a tap shorter than one update still counts as a press', () => {
   const { game, player, touch, foe, spot } = arena('melee');
@@ -318,4 +424,50 @@ test('the hand button looks into the Moonglass, and only stands there at the poo
   game.input.touch.end(1);
   run(game, 0.05);
   assert.equal(state.bossListOpen, true);
+});
+
+test('a thumb held on the dash button calls the Assassin’s lightning', () => {
+  const { game, player, touch, spot } = arena('dagger', ['shadowbound']);
+  run(game, 1);
+  touch.start(1, { x: 220, y: 500 });
+  touch.move(1, { x: 290, y: 500 });
+  touch.start(2, spot('dash'));
+  run(game, 0.65);
+  assert.equal(player.liveWire.active, true);
+  touch.end(2);
+  run(game, 0.5);
+  assert.equal(player.liveWire.active, true, 'it lasts with the thumb away');
+  assert.ok(player.moveSpeed(game.clock) > 900);
+});
+
+test('fingers can pick every frame rate and turn the FPS panel on', () => {
+  const { game, state, touch } = arena();
+  run(game, 0.1);
+  state.pause();
+  const { settingsPanel: panel } = state.pauseMenu;
+  const tap = ({ x, y, width, height }) => {
+    assert.ok(width >= 64 && height >= 48, `finger-sized: ${width}x${height}`);
+    touch.start(1, { x: x + width / 2, y: y + height / 2 });
+    run(game, 0.05);
+    touch.end(1);
+    run(game, 0.05);
+    game.render();
+  };
+  panel.open('graphics');
+  game.render();
+  try {
+    for (const { value } of panel.controls.frameRate.options.toReversed()) {
+      tap(panel.controls.frameRate.parts.find((part) => part.value === value));
+      assert.equal(FrameRate.mode, value);
+    }
+    const before = panel.desk.get('frameReadout');
+    panel.open('game');
+    game.render();
+    const { x, y, width, height } = panel.rowRect(panel.rows.indexOf('frameReadout'));
+    tap({ x: x + width - 90, y: y + 15, width: 80, height: height - 30 });
+    assert.equal(panel.desk.get('frameReadout'), !before);
+    panel.desk.set('frameReadout', before);
+  } finally {
+    FrameRate.choose('auto');
+  }
 });

@@ -15,12 +15,12 @@ export class TouchHud {
     this.time += realDt;
   }
 
-  render(ctx, { mode, buttons, lit = [], opacity = 1 }) {
+  render(ctx, { mode, buttons, lit = [], still = false, opacity = 1 }) {
     if (!['play', 'walk'].includes(mode) || opacity <= 0) return;
     ctx.save();
     ctx.globalAlpha *= opacity;
     this.renderGlow(ctx, lit);
-    this.renderStick(ctx);
+    this.renderStick(ctx, still);
     const action = buttons.find(({ slot }) => slot === 'action');
     if (action) this.renderAction(ctx, action);
     for (const touch of this.touch.touches.values()) if (touch.role === 'button' && touch.drags) this.renderDrag(ctx, touch);
@@ -48,8 +48,9 @@ export class TouchHud {
     ctx.restore();
   }
 
-  renderStick(ctx) {
-    const { radius, knob, line, color, fill, fillOpacity, restOpacity, opacity } = TOUCH.stick;
+  renderStick(ctx, still) {
+    const { radius, knob, line, fill, fillOpacity, restOpacity, opacity, off } = TOUCH.stick;
+    const color = still ? off.color : TOUCH.stick.color;
     const touch = this.touch.stickTouch;
     const base = touch?.origin ?? TouchControls.rest;
     const pull = touch ? TouchControls.pull(touch, TOUCH.stick) : { x: 0, y: 0 };
@@ -57,7 +58,7 @@ export class TouchHud {
     ctx.lineWidth = line;
     ctx.strokeStyle = color;
     ctx.fillStyle = fill;
-    ctx.globalAlpha *= fillOpacity;
+    ctx.globalAlpha *= fillOpacity * (still ? off.opacity : 1);
     this.circle(ctx, base.x, base.y, radius);
     ctx.fill();
     ctx.globalAlpha *= (touch ? opacity : restOpacity) / fillOpacity;

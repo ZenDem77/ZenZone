@@ -33,10 +33,6 @@ export class DungeonPlan {
     return [...floors, ['boss']];
   }
 
-  get bossFloor() {
-    return this.rank.rooms;
-  }
-
   typeAt(floor, pick) {
     return this.floors[floor][Math.min(pick, this.floors[floor].length - 1)];
   }

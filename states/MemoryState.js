@@ -35,6 +35,7 @@ export class MemoryState extends State {
     this.paused = false;
     this.playing = new PLAYS[id]({
       hero,
+      canSkip: !this.game.suspended?.onClose,
       form: CompanionRenderer.form(run),
       snowIsHere: run.companion.found,
       guests: StoryProgress.guests(run),
@@ -96,11 +97,11 @@ export class MemoryState extends State {
   render(ctx) {
     this.playing.render(ctx);
     if (!this.paused) return;
-    const { size, note, dim } = MEMORY_RULES.paused;
+    const { size, note, dim, color } = MEMORY_RULES.paused;
     const { height } = CONFIG.canvas;
     const pick = (entry) => TutorialText.pick(entry, this.game.tutorialProgress.simpleMode);
     CinematicOverlay.renderFill(ctx, MEMORY_RULES.bars.color, dim);
-    this.drawCenteredText(ctx, pick(MEMORIES_TEXT.paused), height / 2 - 18, size);
-    this.drawCenteredText(ctx, pick(MEMORIES_TEXT.pausedNote), height / 2 + 24, note);
+    this.drawCenteredText(ctx, pick(MEMORIES_TEXT.paused), height / 2 - 18, size, color);
+    this.drawCenteredText(ctx, pick(MEMORIES_TEXT.pausedNote), height / 2 + 24, note, color);
   }
 }

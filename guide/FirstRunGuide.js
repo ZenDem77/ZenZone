@@ -9,6 +9,7 @@ import { GuideBanner } from './GuideBanner.js';
 import { Spotlight } from './Spotlight.js';
 import { GuideTriggers } from './GuideTriggers.js';
 import { GuideEasing } from './GuideEasing.js';
+import { LevelSystem } from '../systems/LevelSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 
@@ -40,6 +41,7 @@ export class FirstRunGuide {
     this.queue = [];
     this.moment = null;
     this.tryIt = null;
+    this.inBattle = false;
     this.closedAt = -Infinity;
     this.card.hide();
     this.banner.hide();
@@ -123,6 +125,7 @@ export class FirstRunGuide {
     this.persist();
     this.game.tutorialProgress.markGuideStarted();
     this.moment = { ...entry, page: 0 };
+    this.inBattle = Boolean(state.observesGuide) && LevelSystem.battleLock(state.player, state, this.game.clock) !== null;
     state.openGuide();
     const view = this.pageView(state);
     this.card.open(view);
@@ -252,6 +255,13 @@ export class FirstRunGuide {
     this.closedAt = this.game.clock;
     this.game.setPointer(false);
     state.closeGuide();
+    this.protect(state);
+  }
+
+  protect({ player }) {
+    const { difficulties, lasts } = CONFIG.guide.immunity;
+    if (this.inBattle && difficulties.includes(this.game.run.difficulty)) player.makeImmune(this.game.clock, lasts);
+    this.inBattle = false;
   }
 
   startTryIt(definition, state) {

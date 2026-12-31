@@ -1,6 +1,6 @@
-import { CLASSES } from '../../data/classes.js';
 import { CONFIG } from '../../data/config.js';
 import { CLASS_VIEW } from '../../data/menuScreens.js';
+import { ClassSystem } from '../../systems/ClassSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { SpeedWords } from '../SpeedWords.js';
 
@@ -22,7 +22,7 @@ export class StatBars {
 
   static share(classDef, key) {
     const { least } = CLASS_VIEW.about.stats.bar;
-    const all = CLASSES.map((entry) => StatBars.worth(entry, key));
+    const all = ClassSystem.shown().map((entry) => StatBars.worth(entry, key));
     const [low, high] = [Math.min(...all), Math.max(...all)];
     return high === low ? 1 : least + (1 - least) * ((StatBars.worth(classDef, key) - low) / (high - low));
   }

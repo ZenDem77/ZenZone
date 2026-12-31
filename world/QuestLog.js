@@ -11,6 +11,7 @@ export class QuestLog {
     const active = (Array.isArray(data?.active) ? data.active : []).filter((quest) => Object.hasOwn(QUESTS, quest?.id));
     const once = active.filter((quest, index) => active.findIndex(({ id }) => id === quest.id) === index);
     this.active = once.slice(0, QUEST_RULES.maxActive).map(QuestLog.clean);
+    this.level = Infinity;
     this.tracked = this.find(data?.tracked) ? data.tracked : this.active[0]?.id ?? null;
     this.trust = Object.fromEntries(Object.keys(SETTLEMENTS).map((place) => [place, isWhole(data?.trust?.[place]) ? data.trust[place] : 0]));
     this.rests = Object.fromEntries(Object.entries(isObject(data?.rests) ? data.rests : {}).filter(([id, left]) => Object.hasOwn(QUESTS, id) && Number.isFinite(left) && left > 0));
@@ -61,7 +62,8 @@ export class QuestLog {
   }
 
   isOffered(id) {
-    const { trust, after, talks = 0, giver } = QUESTS[id];
+    const { trust, after, talks = 0, giver, from = 1 } = QUESTS[id];
+    if (this.level < from) return false;
     if (this.find(id) || this.rests[id] || this.finished.includes(id)) return false;
     if (after && !this.finished.includes(after)) return false;
     return (this.talks[giver] ?? 0) >= talks && this.rank(QuestLog.place(id)) >= trust;
@@ -69,10 +71,6 @@ export class QuestLog {
 
   countTalk(giver) {
     this.talks[giver] = (this.talks[giver] ?? 0) + 1;
-  }
-
-  get nextStory() {
-    return this.finished.length > 0 ? Object.keys(QUESTS).find((id) => QUESTS[id].story > 1 && this.isOffered(id)) ?? null : null;
   }
 
   offerFrom(giver) {

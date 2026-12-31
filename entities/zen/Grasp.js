@@ -29,7 +29,7 @@ export class Grasp extends ZenSkill {
     this.gesture = { kind: 'reach', at: boss.time, angle: boss.angle };
     boss.attackVoice('grasp', world);
     if (!player.alive || !CombatSystem.circleInLane(boss, boss.angle, settings, player)) {
-      CombatSystem.resolveMiss(settings.type, player, { clock, world });
+      CombatSystem.resolveMiss(settings.type, player, { clock, world, reaches: (spot) => CombatSystem.circleInLane(boss, boss.angle, settings, spot) });
       return;
     }
     const { outcome } = CombatSystem.resolveHit(boss, player, { attackType: settings.type, clock, world, multiplier: settings.share, effects: CONFIG.combat.hitEffects.normal });

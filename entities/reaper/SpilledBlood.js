@@ -6,6 +6,7 @@ const EDGE = 1e-6;
 export class SpilledBlood {
   constructor() {
     this.share = 0;
+    this.spends = 0;
   }
 
   get most() {
@@ -36,11 +37,11 @@ export class SpilledBlood {
 
   spill(player, cost = BLOOD.cost) {
     return this.change(() => {
-      const wanted = Math.min(cost, this.most - this.share);
+      const missing = this.most - this.share;
       const room = Math.max(0, player.hp / player.maxHp - BLOOD.floor);
-      const paid = Math.min(wanted, room);
+      const paid = Math.min(cost, missing, room);
       player.hp -= paid * player.maxHp;
-      this.set(this.share + paid + (wanted - paid) * BLOOD.drained);
+      this.set(this.share + Math.min(missing, paid + (cost - paid) * BLOOD.drained));
     });
   }
 
@@ -53,14 +54,14 @@ export class SpilledBlood {
   }
 
   lose(type) {
-    const loss = BLOOD.losses[type] ?? 0;
-    const lost = Math.min(this.share, BLOOD.halves.includes(type) ? this.share * loss : loss);
+    const lost = Math.min(this.share, BLOOD.losses[type] ?? 0);
     this.set(this.share - lost);
     return lost;
   }
 
   drink(player, share) {
     const amount = Math.min(this.share, share);
+    if (amount > 0) this.spends++;
     this.set(this.share - amount);
     player.heal(amount * player.maxHp);
     return amount;

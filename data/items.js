@@ -19,6 +19,8 @@ const MATERIAL_EXP = {
   3: { shard: 250, crystal: 1250, core: 6250 },
 };
 
+export const MATERIAL_WORTH = { 3: { 1: 0.02, 2: 0.02 } };
+
 const MATERIAL_STACK_LIMIT = 9999;
 
 export const CLASS_CRYSTAL = {
@@ -95,11 +97,8 @@ export const TOTEM_BREAK = {
   reach: 220,
   knockback: { distance: 130, duration: 0.3, easePower: 3 },
   color: '#8fe0b4',
-  ring: { startRadius: 24, endRadius: 230, duration: 0.55, lineWidth: 10 },
+  ring: { startRadius: 24, endRadius: 250, duration: 0.5, lineWidth: 11 },
   sparks: { count: 22, duration: 0.6, speed: 420, size: 7 },
-  shake: { magnitude: 9, duration: 0.3, decay: true },
-  stop: 0.14,
-  view: { duration: 1.25, crackFor: 0.3, lift: 108, radius: 22, fall: 260, spread: 46, spin: 1.3, shiver: 2.4, glow: 74, crack: [[0.1, -1.5], [-0.25, -0.75], [0.2, -0.25], [-0.2, 0.3], [0.22, 0.8], [0, 1.5]] },
 };
 
 export const STORY_BLOSSOM = {

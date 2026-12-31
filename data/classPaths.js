@@ -140,7 +140,7 @@ export const CLASS_PATHS = {
       finals: [CLASS_FINALS.barbarian],
       minors: [
         { level: 30, after: 1, target: 'passive', name: 'Short Temper', text: { standard: 'Full rage at {fullAtFromPct}% → {fullAtPct}% HP', simple: 'Rage fills up sooner' }, changes: { fullAt: 0.4 } },
-        { level: 40, after: 1, target: 'heavy', name: 'Bloodthirst', text: { standard: 'Heavy hits heal {healSharePct}% max HP', simple: 'Heavy hits heal you' }, changes: { healShare: 0.03 } },
+        { level: 40, after: 1, target: 'heavy', name: 'Bloodthirst', text: { standard: 'A heavy hit heals {healSharePct}% max HP, once per heavy', simple: 'A heavy attack that hits heals you' }, changes: { healShare: 0.03 } },
         { level: 60, after: 2, target: 'skill', name: 'Long Fault', text: { standard: 'Crack length {lengthFrom} → {length} px', simple: 'The crack goes farther' }, changes: { length: 380 } },
         { level: 70, after: 2, target: 'skill', name: 'Aftershock', text: { standard: 'Crack stun {stunFrom}s → {stun}s', simple: 'The crack stuns longer' }, changes: { stun: 1 } },
       ],

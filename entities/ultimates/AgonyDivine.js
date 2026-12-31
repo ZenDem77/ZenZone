@@ -66,6 +66,14 @@ export class AgonyDivine extends Ultimate {
     return this.isActive(clock) ? amount * (1 - this.settings.reduction) : amount;
   }
 
+  slips(type, count, clock) {
+    return this.isActive(clock) ? this.settings.slips[type] ?? count : count;
+  }
+
+  shortenStun(duration, clock) {
+    return this.isActive(clock) ? duration * (1 - this.settings.stunCut) : duration;
+  }
+
   update(dt, clock, world) {
     if (clock - this.player.lastCombatAt > this.settings.scene.calm) this.sceneReadyAt = Math.min(this.sceneReadyAt, clock);
     if (!this.isActive(clock)) return;
@@ -95,7 +103,7 @@ export class AgonyDivine extends Ultimate {
   }
 
   status(clock) {
-    const { duration, reduction, damage } = this.settings;
-    return StatusSystem.timed('agonyDivine', this.until, duration, clock, { reductionPct: StatusSystem.percent(reduction), damagePct: StatusSystem.percent(damage) });
+    const { duration, reduction, stunCut, damage } = this.settings;
+    return StatusSystem.timed('agonyDivine', this.until, duration, clock, { reductionPct: StatusSystem.percent(reduction), stunCutPct: StatusSystem.percent(stunCut), damagePct: StatusSystem.percent(damage) });
   }
 }

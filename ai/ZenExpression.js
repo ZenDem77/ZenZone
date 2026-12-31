@@ -22,7 +22,9 @@ export class ZenExpression extends EnemyExpression {
     if (!player.alive) return ZEN_FACES.mourning;
     if (enemy.spent) return enemy.spent;
     if (enemy.state === 'staggered') return ZEN_FACES.staggered;
+    if (enemy.still || enemy.remembering) return ZEN_FACES.calling;
     if (enemy.state === 'windup') return mood.windup[enemy.attackType];
+    if (enemy.striking) return mood.windup[enemy.struckAs];
     if (reaction) return reaction.id;
     if (enemy.calling) return ZEN_FACES.calling;
     if (enemy.state === 'recovery') return mood.recovery;

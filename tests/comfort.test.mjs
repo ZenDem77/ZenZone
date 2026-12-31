@@ -30,7 +30,7 @@ test('the settings in the pause menu change shake and flashes, and both are save
   assert.equal(state.paused, true);
   assert.deepEqual(Comfort.settings, { shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true });
   const saved = SaveSystem.loadSettings();
-  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 });
+  assert.deepEqual(saved, { ...game.audio.settings, shake: 0.5, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0, frameRate: 'auto', frameRateAdvice: 60, frameReadout: false });
   change(game, panel, 'shake', 1);
   assert.equal(Comfort.shake, 1);
   press(game, 'Escape');
@@ -72,8 +72,8 @@ test('reduced flashes dims them without removing them', () => {
 test('old and broken settings load with safe comfort values', () => {
   newRun();
   const load = (data) => { storage.set(CONFIG.save.settingsKey, JSON.stringify(data)); return SaveSystem.loadSettings(); };
-  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 });
-  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 });
+  assert.deepEqual(load({ volume: 0.4, muted: true }), { volume: 0.4, muted: true, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0, frameRate: 'auto', frameRateAdvice: 60, frameReadout: false });
+  assert.deepEqual(load({ volume: 'x', shake: 0.25, reduceFlashes: true }), { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 0.25, reduceFlashes: true, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0, frameRate: 'auto', frameRateAdvice: 60, frameReadout: false });
   assert.equal(load({ volume: 0.4, muted: false, shake: 7 }).shake, 1);
 });
 

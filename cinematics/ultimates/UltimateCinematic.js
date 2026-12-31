@@ -1,6 +1,7 @@
 import { CONFIG } from '../../data/config.js';
 import { Comfort } from '../../systems/Comfort.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
+import { SceneCamera } from '../SceneCamera.js';
 import { Easing } from '../Easing.js';
 import { RuinDust } from '../../effects/RuinDust.js';
 import { RuinScar } from '../../effects/RuinScar.js';
@@ -23,8 +24,7 @@ export class UltimateCinematic {
     this.art = new ultimate.settings.art.type(ultimate);
     this.closeUp = new CloseUp(state.player, this.art);
     this.landed = false;
-    const { camera } = state;
-    this.from = { x: camera.viewX + camera.viewWidth / 2, y: camera.viewY + camera.viewHeight / 2 };
+    this.from = SceneCamera.center(state.camera);
     const picture = state.game.ultimates.begin(state, ultimate);
     this.view = picture ? new UltimateView(this, picture) : null;
     this.sound = picture ? state.game.ultimates.scores.player(ultimate.settings.solid.score, state.game.audio) : null;
@@ -224,15 +224,7 @@ export class UltimateCinematic {
   }
 
   applyCamera() {
-    const { camera, map } = this.state;
-    const { x, y, zoom } = this.framing();
-    const margin = CONFIG.mapVisuals.cameraEdgeMargin;
-    const clamp = (value, view, size) => {
-      const half = view / (2 * zoom);
-      return size + margin * 2 <= half * 2 ? size / 2 : Math.min(Math.max(value, half - margin), size + margin - half);
-    };
-    this.shown = { x: clamp(x, camera.viewWidth, map.width), y: clamp(y, camera.viewHeight, map.height), zoom };
-    camera.frame(this.shown.x, this.shown.y, zoom);
+    this.shown = SceneCamera.frame(this.state, this.framing());
   }
 
   hudAlpha() {

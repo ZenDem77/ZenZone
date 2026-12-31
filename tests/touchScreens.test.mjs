@@ -92,7 +92,7 @@ test('a tap on the class filter switches between beginner and advanced classes',
   const { x, y, width, height } = state.filterBox;
   tap({ x: x + width * 0.75, y: y + height / 2 });
   show();
-  assert.deepEqual(ids(), ['katana', 'scythe']);
+  assert.deepEqual(ids(), ['katana', 'scythe', 'dagger']);
   assert.equal(game.currentStateName, 'ClassSelect');
   tap({ x: x + width * 0.25, y: y + height / 2 });
   show();

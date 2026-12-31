@@ -73,7 +73,7 @@ test('stars add up over several fights and the best time stays', () => {
   const log = new ArenaLog();
   assert.deepEqual(log.noteWin('matt', { time: 90, stars: [true, false, false] }), { newStars: [0], bestTime: true });
   assert.deepEqual(log.noteWin('matt', { time: 95, stars: [true, true, false] }), { newStars: [1], bestTime: false });
-  assert.deepEqual(log.record('matt'), { stars: [true, true, false], time: 90, stun: 0, rewarded: false });
+  assert.deepEqual(log.record('matt'), { stars: [true, true, false], time: 90, stun: 0, rewarded: false, by: null });
   assert.equal(log.noteStun('matt', 500), true);
   assert.equal(log.noteStun('matt', 400), false);
   assert.equal(log.record('matt').stun, 500);
@@ -83,7 +83,7 @@ test('broken arena data is cleaned', () => {
   for (const data of [undefined, null, 5, 'x', { seen: 1, bosses: [] }, { bosses: { matt: 3 } }, { bosses: { matt: { stars: 'yes', time: -4, stun: NaN, rewarded: 2 } } }]) {
     const log = new ArenaLog(data);
     assert.equal(log.seen, false);
-    assert.deepEqual(log.record('matt'), { stars: [false, false, false], time: null, stun: 0, rewarded: false });
+    assert.deepEqual(log.record('matt'), { stars: [false, false, false], time: null, stun: 0, rewarded: false, by: null });
   }
 });
 

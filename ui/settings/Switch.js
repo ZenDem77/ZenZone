@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { FrameRate } from '../../systems/FrameRate.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 import { UiSounds } from '../UiSounds.js';
 
@@ -49,7 +50,7 @@ export class Switch {
 
   slide(on) {
     const goal = on ? 1 : 0;
-    this.slid = this.slid === null ? goal : this.slid + (goal - this.slid) * CONFIG.menus.controls.ease;
+    this.slid = this.slid === null ? goal : this.slid + (goal - this.slid) * FrameRate.eased(CONFIG.menus.controls.ease);
     if (Math.abs(goal - this.slid) < 0.01) this.slid = goal;
     return this.slid;
   }

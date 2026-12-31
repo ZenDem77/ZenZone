@@ -99,7 +99,7 @@ export class Flicker extends ClassSkill {
     player.dashEndsAt = clock;
     player.dashOrigin = from;
     player.move(along, distance);
-    player.slip(clock, settings.invincibility);
+    player.slip(clock, settings.invincibility, from);
     this.blinkedAt = clock;
     this.slipped = false;
     this.breakCutAt = null;

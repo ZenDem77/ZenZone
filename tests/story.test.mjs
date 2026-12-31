@@ -44,7 +44,7 @@ const PLAYERS = {
   },
   night: (play, game) => {
     const guest = play.guests.find(({ heard }) => !heard);
-    const goal = guest ?? NIGHT.seat;
+    const goal = guest ?? play.hero;
     if (play.box) press(game, 'KeyF');
     else {
       Object.assign(play.hero, { x: goal.x, y: goal.y + (guest ? 60 : 0) });
@@ -93,17 +93,55 @@ test('every memory can be finished, plays all its lines and returns to the map',
   }
 });
 
-test('Enter skips a memory, and Escape pauses it', () => {
+test('a memory of the story cannot be skipped the first time', () => {
+  const { game } = onMap(3, 90);
+  for (const id of Object.keys(PLAYERS)) {
+    let closed = 0;
+    game.openMemory(id, { onClose: () => { closed++; } });
+    run(game, 1);
+    press(game, 'Enter');
+    run(game, 1.5);
+    game.render();
+    assert.deepEqual([game.currentStateName, closed], ['Memory', 0], id);
+    game.closeMemory();
+  }
+});
+
+test('the night before counts the guests and ends after the last one', () => {
+  const { game } = onMap(3, 90);
+  game.openMemory('night', { onClose: () => {} });
+  run(game, 0.5);
+  const { playing } = game.currentState;
+  const total = playing.guests.length;
+  playing.guests.forEach((guest, index) => {
+    assert.match(playing.guide, new RegExp(`${index} of ${total}`));
+    assert.notEqual(playing.phase, 'sleep');
+    Object.assign(playing.hero, { x: guest.x, y: guest.y + 60 });
+    press(game, 'KeyF');
+    game.update();
+    assert.equal(playing.guide, null);
+    game.render();
+    for (let i = 0; i < 20 && playing.box; i++) { press(game, 'KeyF'); game.update(); }
+  });
+  assert.equal(playing.phase, 'sleep');
+  assert.equal(playing.guide, null);
+  run(game, NIGHT.sleep + 1);
+  assert.equal(game.currentStateName, 'Map');
+});
+
+test('Enter skips a replayed memory, and Escape pauses it', () => {
   const { game, state } = onMap(3, 90);
   game.openMemory('frank');
   run(game, 0.6);
   press(game, 'Escape');
+  run(game, 0.05);
   game.update();
   const { time } = game.currentState.playing;
   run(game, 1);
   game.render();
   assert.equal(game.currentState.playing.time, time);
   press(game, 'Escape');
+  run(game, 0.05);
   run(game, 0.1);
   press(game, 'Enter');
   run(game, 1);
@@ -126,7 +164,7 @@ test('the four campfires count in any order, keep their progress and wake the wo
     assert.ok(until(game, () => game.currentStateName === 'Memory', 6), id);
     game.saveRun();
     run(game, 0.5);
-    press(game, 'Enter');
+    game.currentState.playing.end();
     run(game, 1);
     assert.equal(game.currentState, state);
     assert.equal(game.run.story.fires.length, index + 1);
@@ -163,6 +201,10 @@ test('walking Ebba home ends at the old gate with her story', () => {
   }, 60);
   assert.ok(scene instanceof DialogueScene);
   assert.equal(quest.done, true);
+  run(game, 0.5);
+  press(game, 'Enter');
+  run(game, 0.5);
+  assert.equal(state.storyScene, scene);
   until(game, () => { press(game, 'KeyF'); return !state.storyScene; }, 30);
   assert.ok(state.storyScene === null);
   assert.ok(game.run.story.told.includes('flowers'));
@@ -204,7 +246,7 @@ test('the door opens by the gate, or through the book for older saves', () => {
   assert.ok(until(game, () => game.currentStateName === 'Memory', 3));
   assert.equal(story.door, false);
   run(game, 0.5);
-  press(game, 'Enter');
+  game.currentState.playing.end();
   run(game, 1.2);
   assert.equal(story.door, true);
   assert.equal(StoryProgress.nightWaits(game.run), true);
@@ -229,7 +271,7 @@ test('the night before gives the flower once and unlocks the last fight', () => 
   assert.ok(state.mapMarkers().some(({ id, note }) => id === 'night' && note.name));
   press(game, 'KeyF');
   run(game, 0.6);
-  press(game, 'Enter');
+  game.currentState.playing.end();
   run(game, 1.2);
   assert.equal(player.inventory.count(STORY_BLOSSOM.id), 1);
   assert.equal(StoryProgress.lastFight(game.run), true);
@@ -362,6 +404,7 @@ test('the Memories page shows only what was seen and asks to replay it', () => {
   game.openMemory('ending');
   assert.equal(game.currentStateName, 'Ending');
   press(game, 'Escape');
+  run(game, 0.05);
   run(game, 0.1);
   assert.equal(game.currentState, state);
 });
@@ -380,4 +423,35 @@ test('every story quest with a talk has one, and older saves with chapter five a
 
 test('every item has a size, so its icon is drawn in the bag', () => {
   for (const { id, kind } of Object.values(ITEMS)) assert.ok(CONFIG.itemDrops.size[kind] > 0, id);
+});
+
+test('a paused memory says it is paused and how to go on, and goes on where it was', () => {
+  ['paused', 'pausedNote'].forEach((key) => ['standard', 'simple'].forEach((way) => assert.ok(TEXT.MEMORIES_TEXT[key]?.[way], key)));
+  ['standard', 'simple'].forEach((way) => assert.doesNotMatch(TEXT.MEMORIES_TEXT.pausedNote.touch[way], /Esc|Enter/));
+  const { game } = onMap();
+  game.openMemory('night', { onClose: () => {} });
+  run(game, 0.5);
+  const { currentState } = game;
+  press(game, 'Escape');
+  run(game, 0.05);
+  assert.ok(currentState.paused);
+  press(game, 'Escape');
+  run(game, 0.05);
+  run(game, 0.2);
+  assert.equal(currentState.paused, false);
+  assert.equal(game.currentState, currentState);
+});
+
+test('between two guests of the night before, the one not heard yet speaks', () => {
+  const { game } = onMap(3, 90);
+  game.openMemory('night', { onClose: () => {} });
+  run(game, 0.5);
+  const { playing } = game.currentState;
+  const [near, far] = playing.guests.filter(({ id }) => ['ebba', 'hroald'].includes(id));
+  near.heard = true;
+  Object.assign(playing.hero, { x: near.x + 50, y: near.y - 27 });
+  assert.ok(Math.hypot(near.x - playing.hero.x, near.y - playing.hero.y) < Math.hypot(far.x - playing.hero.x, far.y - playing.hero.y));
+  assert.equal(playing.nearGuest, far);
+  far.heard = true;
+  assert.equal(playing.nearGuest, near);
 });

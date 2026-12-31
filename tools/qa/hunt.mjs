@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
-const NAMES = ['map', 'crowd', 'boss', 'dungeon', 'kiyo', 'arena', 'touch', 'extremes', 'saves', 'menus', 'screens', 'lessons'];
+const NAMES = ['map', 'crowd', 'boss', 'dungeon', 'kiyo', 'arena', 'touch', 'extremes', 'saves', 'menus', 'screens', 'lessons', 'domain', 'memories', 'quests', 'echoes', 'items', 'upgrades', 'trip', 'glitches'];
 const options = Object.fromEntries(process.argv.slice(2).map((option) => option.replace(/^--/, '').split('=')));
 const plans = options.plans?.split(',') ?? NAMES;
 const seconds = Number(options.seconds ?? 50);
@@ -10,7 +10,7 @@ const first = Number(options.seed ?? 1);
 const processes = Number(options.processes ?? Math.max(plans.length, os.availableParallelism() - 3));
 
 const launch = (plan, seed, step) => new Promise((resolve) => {
-  const child = spawn(process.execPath, ['--stack-size=2000', path.join(import.meta.dirname, 'worker.mjs'), plan, seed, step, options.only ? 1 : seconds, ...(options.only ? ['only'] : [])]);
+  const child = spawn(process.execPath, ['--stack-size=2000', path.join(import.meta.dirname, 'worker.mjs'), plan, seed, step, options.only ? 1 : seconds, ...(options.only ? ['only'] : [])], { env: { ...process.env, HUNT_CLASS: options.class ?? '', HUNT_PLACE: options.place ?? '' } });
   let text = '';
   let errors = '';
   let silent = false;

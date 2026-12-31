@@ -18,6 +18,7 @@ import { REEDS_VERTEX } from '../shaders/moon/reeds.js';
 import { CARVED, ISLES, riven, RIVEN_SLAB } from '../shaders/moon/rift.js';
 import { dusky, moonlit } from '../shaders/moon/sheet.js';
 import { STEEL_HERO } from '../shaders/moon/steel.js';
+import { Mirror } from '../Mirror.js';
 import { UltimateSolid } from '../UltimateSolid.js';
 import { FoeBodies } from './FoeBodies.js';
 import { MoonCanvas } from './MoonCanvas.js';
@@ -173,13 +174,6 @@ export class MoonSolid extends UltimateSolid {
     return { ...eye.uniforms, uBefore: before.matrix, uMost: motion.most * share, uTime: time };
   }
 
-  mirrored(settings) {
-    const flip = ([x, y, z]) => [x, -y, z];
-    const matrix = Float32Array.from(settings.uMatrix, (value, index) => (index >= 4 && index < 8 ? -value : value));
-    [0, 1, 2, 3].forEach((column) => { matrix[column * 4 + 2] = (column === 1 ? mirror.lift : 0) - matrix[column * 4 + 3]; });
-    return { ...settings, uMatrix: matrix, uEye: flip(settings.uEye), uRight: flip(settings.uRight), uUp: flip(settings.uUp), uForward: flip(settings.uForward), uPixel: settings.uPixel / mirror.share };
-  }
-
   renderBefore(time, plain) {
     if (!this.deep) return;
     const { play, level, canvas, eye, settingsNow: settings } = this;
@@ -196,7 +190,7 @@ export class MoonSolid extends UltimateSolid {
     settings.uPrint = 0;
     canvas.carve(this.programs.carved, settings, { play, share: play.ruin.opened(time) });
     if (!shown) return;
-    const glass = this.mirrored(settings);
+    const glass = Mirror.flip(settings, mirror);
     canvas.reflect(() => {
       const { used } = this;
       this.used = { ...used, slab: used.glassSlab };

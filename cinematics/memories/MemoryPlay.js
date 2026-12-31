@@ -37,6 +37,10 @@ export class MemoryPlay {
     return null;
   }
 
+  get guide() {
+    return null;
+  }
+
   get finished() {
     return this.leaving !== null && this.leaving >= MEMORY_RULES.fade;
   }
@@ -59,7 +63,7 @@ export class MemoryPlay {
   }
 
   skip() {
-    if (this.time >= MEMORY_RULES.skipAfter) this.end();
+    if (this.stage.canSkip && this.time >= MEMORY_RULES.skipAfter) this.end();
   }
 
   end() {
@@ -169,8 +173,8 @@ export class MemoryPlay {
 
   renderWeather() {}
 
-  text(entry) {
-    return TutorialText.pick(entry, this.stage.simple, TutorialText.values());
+  text(entry, values = {}) {
+    return TutorialText.pick(entry, this.stage.simple, { ...TutorialText.values(), ...values });
   }
 
   renderScreen(ctx) {
@@ -179,14 +183,15 @@ export class MemoryPlay {
     this.vignette(ctx);
     CinematicOverlay.renderBars(ctx, bars, 1);
     this.subtitle.render(ctx, subtitleY);
-    if (this.prompt && !this.leaving) {
+    const rows = [this.guide, this.prompt && this.text(this.prompt)].filter(Boolean);
+    if (rows.length > 0 && !this.leaving) {
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      OutlinedText.render(ctx, this.text(this.prompt), CONFIG.canvas.width / 2, prompt.y, prompt.size);
+      rows.forEach((row, index) => OutlinedText.render(ctx, row, CONFIG.canvas.width / 2, prompt.y + index * prompt.line, prompt.size));
       ctx.restore();
     }
-    CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, bars.height);
+    if (this.stage.canSkip) CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, bars.height);
     CinematicOverlay.renderFill(ctx, this.back, 1 - Easing.clamp01(this.time / fade));
     if (this.leaving !== null) CinematicOverlay.renderFill(ctx, this.back, Easing.clamp01(this.leaving / fade));
   }

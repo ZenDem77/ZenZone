@@ -20,8 +20,8 @@ test('every class is in one group, and the special classes are the advanced ones
 
 test('Class Select says speeds in words, for every class', () => {
   const words = (key) => Object.fromEntries(CLASSES.map(({ id, stats }) => [id, SpeedWords.pick(key, stats[key])]));
-  assert.deepEqual(words('attackSpeed'), { melee: 'Average', ranged: 'Average', summon: 'Slow', mage: 'Average', katana: 'Fast', scythe: 'Very fast' });
-  assert.deepEqual(words('moveSpeed'), { melee: 'Slow', ranged: 'Fast', summon: 'Average', mage: 'Average', katana: 'Very fast', scythe: 'Average' });
+  assert.deepEqual(words('attackSpeed'), { melee: 'Average', ranged: 'Average', summon: 'Slow', mage: 'Average', katana: 'Fast', scythe: 'Very fast', dagger: 'Very fast' });
+  assert.deepEqual(words('moveSpeed'), { melee: 'Slow', ranged: 'Fast', summon: 'Average', mage: 'Average', katana: 'Very fast', scythe: 'Average', dagger: 'Very fast' });
   assert.equal(SpeedWords.pick('maxHp', 20), null);
 });
 

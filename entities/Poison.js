@@ -29,7 +29,7 @@ export class Poison {
   update(player, clock) {
     if (this.doses === 0 || !player.alive) return;
     const until = Math.min(clock, this.endsAt);
-    DamageSystem.drain(player, player.maxHp * this.share(until - this.now));
+    if (!player.beyondHarm && !player.isImmune?.(clock)) DamageSystem.drain(player, player.maxHp * this.share(until - this.now));
     this.now = clock;
     if (this.left <= 1e-6) this.clear();
   }

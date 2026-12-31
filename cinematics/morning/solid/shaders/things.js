@@ -1,4 +1,5 @@
 import { HEAD, NOISE } from '../../../worldEnd/solid/shaders/common.js';
+import { FLAME } from '../../../worldEnd/solid/shaders/flame.js';
 import { TURN } from '../../../worldEnd/solid/shaders/solids.js';
 import { HAZE, LAMPS, SAFE_NOISE, SHADE } from './light.js';
 
@@ -85,10 +86,14 @@ uniform vec3 uEye, uSunColor, uAmbient, uGround, uBase, uBaseB, uShine, uKeyColo
 uniform float uTime;
 uniform float uSkin, uFlat, uSplitAt, uFloor, uLift;
 uniform sampler2D uPaint;
-${NOISE}${SAFE_NOISE}${SHADE}${LAMPS}${HAZE}
+${NOISE}${SAFE_NOISE}${SHADE}${LAMPS}${HAZE}${FLAME}
 void main() {
   vec3 n = normalize(vNormal), v = normalize(uEye - vPoint);
   if (!gl_FrontFacing) n = -n;
+  if (uFlame > .5) {
+    oColor = vec4(hazy(flameOf(n, v) * mix(uFlameLight, .5, uFlat), vPoint, uEye), 1.);
+    return;
+  }
   float turn = speckle(gl_FragCoord.xy) * 6.2832;
   vec3 base = mix(uBase, uBaseB, smoothstep(uSplitAt - .01, uSplitAt + .01, vLocal.x) * step(-8., uSplitAt));
   if (uSkin > .5) base = mix(base, textureLod(uPaint, .5 + vLocal.xz * .262, .5).rgb, smoothstep(-.42, -.30, vLocal.y));

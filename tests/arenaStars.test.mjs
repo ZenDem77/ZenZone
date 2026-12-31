@@ -2,11 +2,11 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { press, run } from './helpers/headless.mjs';
 import { apexVisit, arenaFight, standAt, until } from './helpers/moonglass.mjs';
-import { ARENA_PANEL } from '../data/arena.js';
 import { ARENA_BOSSES } from '../data/arenaBosses/index.js';
 import { ARENA_SOUNDS } from '../data/arenaSounds.js';
 import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
+import { WIN_SCREEN } from '../data/moonglassScreen.js';
 import { ArenaStars } from '../systems/ArenaStars.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
@@ -192,8 +192,8 @@ test('new stars light up one by one, each with its own note, and old ones are li
   winNow(fight);
   const { resultView } = state;
   assert.deepEqual(resultView.lit(), [true, false, false]);
-  const { first, gap } = ARENA_PANEL.star.light;
-  run(game, first + 0.05);
+  const { gap } = WIN_SCREEN.stars;
+  run(game, resultView.beats.stars + 0.05);
   assert.deepEqual(resultView.lit(), [true, true, false]);
   run(game, gap);
   assert.deepEqual(resultView.lit(), [true, true, true]);
@@ -262,12 +262,11 @@ screens.forEach((screen) => {
     }
     const { state } = calm();
     state.pause();
-    const { panel, buttons } = state.pauseMenu;
+    const { buttons } = state.pauseMenu;
     const side = state.pauseMenu.sidePlace;
-    assert.ok(panel.x >= ScreenFit.edge && panel.x + panel.width <= side.x);
     assert.ok(side.x + side.width <= CONFIG.canvas.width - ScreenFit.edge);
     assert.ok(side.y >= 0 && side.y + side.height <= CONFIG.canvas.height);
-    buttons.forEach(({ x, width }) => assert.ok(x >= panel.x && x + width <= panel.x + panel.width));
+    buttons.forEach(({ x, y, width }) => assert.ok(x >= ScreenFit.edge && x + width <= ScreenFit.right && y >= side.y + side.height));
     assert.ok(StarPanel.size().text >= 20);
   });
 });

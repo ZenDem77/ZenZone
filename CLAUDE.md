@@ -16,6 +16,7 @@ Read these before doing anything else in a new chat, so the user never has to re
 ## Workflow
 - Work comes as specs, often split into parts: do one part, explain it briefly, tell me how to test it, then wait for my approval before the next
 - After a step works, update the `docs/GDD.md` sections named in the request: edit the Markdown in place so its rules and numbers match the game, and list new files in §13
+- Every change players can see also adds or updates a line in the current version's notes in `data/patchNotes.js`, in the same part of the work: short, in plain words, number changes as old → new compared with the last released version, and never naming a secret (GDD §12, Patch Notes). A new version branch starts with its own entry at the top
 - Keep explanations short
 
 ## Phone and touch

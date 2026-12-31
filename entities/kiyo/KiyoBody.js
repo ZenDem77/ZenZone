@@ -137,7 +137,7 @@ export class KiyoBody extends Enemy {
     const { lake } = head.lair;
     for (const part of this.shown) part.wanted = part.cue === cue || (part.cue.kind === 'roam' && head.time < part.cue.until && !head.intangible);
     if (cue && !this.shown.some((part) => part.cue === cue)) this.show(cue, lake);
-    if (!cue && !head.collapsed && !head.intangible && head.time >= this.roamAt) this.roam(lake, world);
+    if (!cue && !head.collapsed && !head.intangible && !head.held && head.time >= this.roamAt) this.roam(lake, world);
     this.shown.forEach((part) => part.update(dt, head.time));
     this.shown = this.shown.filter(({ alive }) => alive);
   }

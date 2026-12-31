@@ -1,5 +1,5 @@
 import { BLESSINGS } from '../data/blessings.js';
-import { DUNGEON_RANKS, DUNGEON_THEMES, GATE_RULES } from '../data/dungeons.js';
+import { DUNGEON_RANKS, DUNGEON_THEMES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 
 const isWhole = (value, min = 0, max = Infinity) => Number.isInteger(value) && value >= min && value <= max;
 
@@ -54,7 +54,14 @@ export class GateBoard {
   }
 
   static levelFor(rank, playerLevel, cap) {
-    const { levelOffset, levels } = DUNGEON_RANKS[rank];
+    return GateBoard.levelIn(DUNGEON_RANKS[rank], playerLevel, cap);
+  }
+
+  static storyLevel(playerLevel, cap) {
+    return GateBoard.levelIn(STORY_GATE, playerLevel, cap);
+  }
+
+  static levelIn({ levelOffset = 0, levels }, playerLevel, cap) {
     return Math.min(cap, levels[1], Math.max(levels[0], playerLevel + levelOffset));
   }
 
@@ -123,8 +130,13 @@ export class GateBoard {
     this.open = this.open.filter((gate) => !gate.story);
   }
 
-  refreshLevels(playerLevel, cap) {
-    this.open.filter(GateBoard.untouched).forEach((gate) => { gate.level = GateBoard.levelFor(gate.rank, playerLevel, cap); });
+  refreshLevels(playerLevel, cap, from = {}) {
+    const levelOf = ({ rank, story }) => (story ? GateBoard.storyLevel(playerLevel, cap) : GateBoard.levelFor(rank, playerLevel, cap));
+    const isShut = (gate) => GateBoard.isRegular(gate) && GateBoard.untouched(gate) && playerLevel < (from[gate.rank] ?? 1) && gate.level !== levelOf(gate);
+    const shut = this.open.filter(isShut);
+    this.open = this.open.filter((gate) => !shut.includes(gate));
+    this.waiting.push(...shut.map(() => 0));
+    this.open.filter(GateBoard.untouched).forEach((gate) => { gate.level = gate.extra ? Math.min(gate.level, levelOf(gate)) : levelOf(gate); });
   }
 
   find(id) {

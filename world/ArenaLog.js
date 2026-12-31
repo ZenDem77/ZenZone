@@ -1,3 +1,5 @@
+import { CLASSES } from '../data/classes.js';
+
 const STARS = 3;
 const RULES = 2;
 const amount = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
@@ -19,7 +21,14 @@ export class ArenaLog {
       time: amount(record?.time) || null,
       stun: amount(record?.stun),
       rewarded: record?.rewarded === true,
+      by: ArenaLog.cleanBy(record?.by),
     };
+  }
+
+  static cleanBy(by) {
+    const { classId, level, date } = by ?? {};
+    const known = CLASSES.some(({ id }) => id === classId) && Number.isInteger(level) && level > 0 && /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(date);
+    return known ? { classId, level, date } : null;
   }
 
   record(id) {
@@ -30,11 +39,11 @@ export class ArenaLog {
     this.bosses.set(id, { ...this.record(id), ...values });
   }
 
-  noteWin(id, { time, stars }) {
+  noteWin(id, { time, stars, by = null }) {
     const before = this.record(id);
     const bestTime = before.time === null || time < before.time;
     const newStars = stars.flatMap((earned, index) => (earned && !before.stars[index] ? [index] : []));
-    this.change(id, { time: bestTime ? time : before.time, stars: before.stars.map((had, index) => had || stars[index] === true) });
+    this.change(id, { ...(bestTime ? { time, by } : {}), stars: before.stars.map((had, index) => had || stars[index] === true) });
     return { newStars, bestTime };
   }
 

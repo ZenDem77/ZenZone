@@ -10,14 +10,14 @@ const APEX = 3;
 
 export class KeyGates {
   static fit(rank, level) {
-    return level >= (GATE_KEY.from[rank] ?? 1) ? rank : GATE_KEY.instead;
+    return level >= (GATE_KEY.from[rank] ?? 1) ? rank : KeyGates.fit(GATE_KEY.instead[rank], level);
   }
 
   static reason({ rank }, state) {
     const { run } = state.game;
     if (run.difficulty !== APEX) return blocked.apex;
     if (run.gates.extra) return blocked.opened;
-    if (KeyGates.fit(rank, state.player.level) !== rank) return blocked.heavy;
+    if (KeyGates.fit(rank, state.player.level) !== rank) return blocked.heavy[rank];
     return KeyGates.search(state).reason;
   }
 

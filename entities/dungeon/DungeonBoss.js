@@ -84,6 +84,10 @@ export class DungeonBoss extends BossBase {
     return this.kit.colors.shot;
   }
 
+  get foolable() {
+    return super.foolable && !this.caller;
+  }
+
   get combined() {
     return this.rules.combined && this.phase > 1;
   }
@@ -155,6 +159,13 @@ export class DungeonBoss extends BossBase {
     }
     this.gauge.watch(world.player, this.time);
     if (this.gauge.full && !this.intangible) this.collapse(world);
+  }
+
+  endure(dt, clock, world) {
+    this.stun?.update(dt, clock, world);
+    super.endure(dt, clock, world);
+    if (this.stun?.active && !this.collapsed) this.stun.end(world);
+    if (this.collapsed) this.gauge.seen = null;
   }
 
   collapse(world, seconds = this.stun?.time ?? BOSS_BREAK.collapse) {

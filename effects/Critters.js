@@ -1,4 +1,6 @@
 import { CONFIG } from '../data/config.js';
+import { MapRenderer } from '../render/MapRenderer.js';
+import { PictureShelf } from '../render/PictureShelf.js';
 
 const TAU = Math.PI * 2;
 
@@ -7,6 +9,7 @@ export class Critters {
     this.kind = kind;
     this.settings = CONFIG.wildlife[kind];
     this.time = 0;
+    this.shelf = new PictureShelf();
     const { count, colors } = this.settings;
     this.list = Array.from({ length: count }, (_, index) => ({ x: Math.random(), y: Math.random(), phase: Math.random() * TAU, scareX: 0, scareY: 0, color: colors[index % colors.length] }));
   }
@@ -49,15 +52,24 @@ export class Critters {
     ctx.restore();
   }
 
+  static paintGlow(color, glow) {
+    const picture = MapRenderer.createCanvas(glow * 2, glow * 2);
+    const ctx = picture.getContext('2d');
+    const gradient = ctx.createRadialGradient(glow, glow, 0, glow, glow, glow);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, `${color}00`);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, glow * 2, glow * 2);
+    return picture;
+  }
+
   renderFirefly(ctx, { x, y }, { phase, color }) {
     const { size, glow } = this.settings;
     const light = Math.max(0, Math.sin(this.time * 1.5 + phase)) ** 1.5;
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, glow);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, `${color}00`);
-    ctx.globalAlpha = 0.5 * light;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x - glow, y - glow, glow * 2, glow * 2);
+    if (light > 0) {
+      ctx.globalAlpha = 0.5 * light;
+      ctx.drawImage(this.shelf.take(color, () => Critters.paintGlow(color, glow)), x - glow, y - glow, glow * 2, glow * 2);
+    }
     ctx.globalAlpha = 0.25 + 0.75 * light;
     ctx.fillStyle = color;
     ctx.beginPath();

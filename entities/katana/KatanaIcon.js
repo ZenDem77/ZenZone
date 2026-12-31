@@ -4,7 +4,6 @@ import { KATANA_CLASS_COLOR } from '../../data/katana/figure.js';
 import { KatanaFigure } from './KatanaFigure.js';
 import { KatanaPose } from './KatanaPose.js';
 
-const UP = -Math.PI / 2;
 const figures = new Map();
 
 export class KatanaIcon {
@@ -18,17 +17,17 @@ export class KatanaIcon {
     return figures.get(key);
   }
 
-  static render(ctx, id, { x, y, radius, time }) {
+  static render(ctx, id, { x, y, radius, time, angle }) {
     const entry = KatanaIcon.figure(id);
     const body = { x: 0, y: 0, radius: CONFIG.player.radius };
     const pose = KatanaPose.named('home');
     const gap = entry.seenAt === null ? 0 : Math.min(0.1, Math.max(0, time - entry.seenAt));
     entry.seenAt = time;
-    entry.figure.update(gap, body, pose, UP, time);
+    entry.figure.update(gap, body, pose, angle, time);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(radius / body.radius, radius / body.radius);
-    entry.figure.render(ctx, body, pose, UP, { unarmed: true, color: KATANA_LOOKS[id]?.color ?? KATANA_CLASS_COLOR, time });
+    entry.figure.render(ctx, body, pose, angle, { unarmed: true, color: KATANA_LOOKS[id]?.color ?? KATANA_CLASS_COLOR, time });
     ctx.restore();
   }
 }

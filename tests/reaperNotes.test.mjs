@@ -7,6 +7,7 @@ import { getClass } from '../data/classes.js';
 import { AGONY_TIMES } from '../data/reaper/agony.js';
 import { REAPER_BOOK } from '../data/reaper/book.js';
 import { REAPER_COMBOS } from '../data/reaper/comboList.js';
+import { ComboPage } from '../ui/character/ComboPage.js';
 import { ComboScript } from '../scroll/ComboScript.js';
 import { ComboTotals } from '../scroll/ComboTotals.js';
 import { REAPER_CHAPTERS } from '../data/reaper/scrollChapters.js';
@@ -141,8 +142,17 @@ test('the combo totals match the damage each combo really deals', () => {
   }
 });
 
-test('every combo is listed from the start, with its level and every number filled in', () => {
-  const fresh = arena([]);
+test('the combo page lists only what the player already has', () => {
+  for (const [rank, pages, names] of [[0, 1, 4], [1, 4, 12], [2, 4, 14]]) {
+    const known = ComboPage.known(REAPER_COMBOS.pages, rank);
+    assert.equal(known.length, pages);
+    assert.equal(known.flatMap(({ rows }) => rows).length, names);
+    assert.ok(known.every(({ rows }) => rows.every((row) => row.rank <= rank)));
+  }
+});
+
+test('every combo is listed at the second step, with its level and every number filled in', () => {
+  const fresh = arena(DEATH.slice(0, 2));
   const { game, state, player } = fresh;
   game.run.scroll.open('swings');
   state.openCharacterScreen();
@@ -151,7 +161,7 @@ test('every combo is listed from the start, with its level and every number fill
   book.selectTab(book.indexOf('scroll'));
   const { activeTab: tab } = book;
   tab.onOpen(state.characterContext());
-  assert.deepEqual(tab.entries(game.run.scroll).map(({ id }) => id), ['combos', ...REAPER_CHAPTERS.filter(({ rank }) => rank === 0).map(({ id }) => id)]);
+  assert.deepEqual(tab.entries(game.run.scroll).map(({ id }) => id), ['combos', ...REAPER_CHAPTERS.filter(({ id }) => game.run.scroll.isOpen(id)).map(({ id }) => id)]);
   tab.show('combos', 0, player);
   REAPER_COMBOS.pages.forEach((page, index) => {
     tab.show('combos', index, player);

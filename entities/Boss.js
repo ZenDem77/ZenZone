@@ -1,3 +1,4 @@
+import { ZenAnimator } from '../animation/ZenAnimator.js';
 import { ApexBrain } from '../ai/ApexBrain.js';
 import { ZenExpression } from '../ai/ZenExpression.js';
 import { ZEN_LOOK } from '../data/zenFaces.js';
@@ -7,21 +8,30 @@ import { BOSS_PHASE } from '../data/dungeonBosses.js';
 import { ENEMY_PROFILES } from '../data/enemies.js';
 import { ZEN_KITS, ZEN_MOVES } from '../data/zen.js';
 import { ZEN_VOICES } from '../data/zenSounds.js';
+import { STYLE_ART } from '../data/zenStyle.js';
+import { CutArt } from '../render/zen/CutArt.js';
 import { CollapseArt } from '../render/zen/CollapseArt.js';
+import { TearArt } from '../render/zen/TearArt.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { ClearSpot } from '../ui/ClearSpot.js';
 import { BossBase } from './BossBase.js';
+import { AllFour } from './zen/AllFour.js';
+import { BrokenStars } from './zen/BrokenStars.js';
 import { Grasp } from './zen/Grasp.js';
 import { OldFriends } from './zen/OldFriends.js';
 import { Rally } from './zen/Rally.js';
 import { RiftChain } from './zen/RiftChain.js';
+import { RiftStep } from './zen/RiftStep.js';
+import { Stillness } from './zen/Stillness.js';
 import { Swap } from './zen/Swap.js';
+import { Tear } from './zen/Tear.js';
 import { WallThrow } from './zen/WallThrow.js';
 import { ZenUltimate } from './zen/ZenUltimate.js';
 
 const MINDS = { planner: BossBrain, apex: ApexBrain };
-const SKILLS = { grasp: Grasp, chain: RiftChain, rally: Rally, swap: Swap, friends: OldFriends };
+const SKILLS = { grasp: Grasp, chain: RiftChain, rally: Rally, swap: Swap, friends: OldFriends, still: Stillness };
+const ARTS = { step: RiftStep, stars: BrokenStars };
 
 export class Boss extends BossBase {
   constructor(x, y, difficulty = 1) {
@@ -49,16 +59,22 @@ export class Boss extends BossBase {
     this.redsSinceGold = 0;
     this.moveId = null;
     this.move = null;
+    this.tear = null;
     this.weakPoint = null;
     this.blast = null;
     this.restedAt = {};
     this.skills = Object.fromEntries(Object.entries(SKILLS).filter(([id]) => this.moves[id]).map(([id, Skill]) => [id, new Skill(this, this.moves[id])]));
+    Object.values(this.moves).filter(({ art }) => ARTS[art]).forEach((move) => { this.skills[move.art] ??= new ARTS[move.art](this, move); });
     this.ultimate = this.kit?.ultimate ? new ZenUltimate(this, this.kit.ultimate) : null;
     if (this.ultimate) this.skills.worldEnd = this.ultimate;
+    if (this.kit?.allFour) this.skills.allFour = new AllFour(this, this.kit.allFour);
     this.peaceful = false;
     this.leastHp = 0;
     this.spent = null;
     this.expression = new ZenExpression(this);
+    this.struckAt = -Infinity;
+    this.struckAs = null;
+    if (this.styled) this.animator = new ZenAnimator();
   }
 
   get grieving() {
@@ -75,7 +91,8 @@ export class Boss extends BossBase {
   }
 
   get rules() {
-    return this.kit.rules;
+    const { rules, late } = this.kit;
+    return late && this.phase === 2 ? { ...rules, ...late } : rules;
   }
 
   get moves() {
@@ -84,6 +101,34 @@ export class Boss extends BossBase {
 
   get casting() {
     return this.attackStyle === 'skill';
+  }
+
+  get stepping() {
+    return this.attackStyle === 'step';
+  }
+
+  get styled() {
+    return this.kit?.mind === 'apex';
+  }
+
+  get striking() {
+    return this.styled && this.time - this.struckAt < STYLE_ART.body.fierce;
+  }
+
+  get foolable() {
+    return super.foolable && !this.casting && !this.ultimate?.casting;
+  }
+
+  get still() {
+    return this.skills.still?.holding === true || (this.casting && this.moveId === 'still' && this.state === 'windup');
+  }
+
+  get remembering() {
+    return this.skills.allFour?.casting === true;
+  }
+
+  get steady() {
+    return Boolean(this.ultimate?.casting || this.skills.still?.guarded || this.skills.allFour?.casting);
   }
 
   get awaiting() {
@@ -107,7 +152,7 @@ export class Boss extends BossBase {
   }
 
   get phase() {
-    return this.hp <= this.maxHp * BOSS_PHASE.at ? 2 : 1;
+    return this.hp <= this.maxHp * (this.kit?.phaseAt ?? BOSS_PHASE.at) ? 2 : 1;
   }
 
   createBrain() {
@@ -116,14 +161,15 @@ export class Boss extends BossBase {
   }
 
   attackSettings() {
-    if (this.casting || this.attackStyle === 'surge') return this.move;
+    if (this.casting || this.stepping || this.attackStyle === 'surge') return this.move;
     if (this.attackType === 'gold' && this.attackStyle === 'slash') return this.behavior.goldSlash;
     if (this.attackType === 'gold' && this.attackStyle === 'projectile') return this.behavior.goldProjectile;
     return this.behavior[this.attackStyle];
   }
 
-  styleOf(move, { player }) {
-    return move.style ?? this.goldStyleFor(Math.hypot(player.x - this.x, player.y - this.y));
+  styleOf(move, world) {
+    const { x, y } = this.quarry(world);
+    return move.style ?? this.goldStyleFor(Math.hypot(x - this.x, y - this.y));
   }
 
   windupTime() {
@@ -132,8 +178,16 @@ export class Boss extends BossBase {
 
   perform(id, hold, world, options) {
     super.perform(id, hold, world, options);
+    if (this.styled) this.faceToward(this.brain.fixedAim(this.quarry(world)));
+    this.tear = this.tearFor(this.move);
     if (this.move.rest) this.restedAt[id] = this.time + this.move.rest;
     if (this.casting) this.skills[id].prepare(world);
+    if (this.stepping) this.skills.step.prepare(world);
+  }
+
+  tearFor({ tear = null, lateTear = null }) {
+    if (!['slash', 'step'].includes(this.attackStyle)) return null;
+    return tear ?? (this.phase === 2 ? lateTear : null);
   }
 
   isFlashing() {
@@ -141,18 +195,18 @@ export class Boss extends BossBase {
   }
 
   goldHitIn(player) {
-    const own = this.casting ? Infinity : super.goldHitIn(player);
+    const own = this.casting || (this.stepping && !this.skills.step.reaches(player)) ? Infinity : super.goldHitIn(player);
     return Math.min(own, ...this.hazards.map((hazard) => hazard.goldHitIn?.(player) ?? Infinity));
   }
 
   windupVoice(world) {
-    const voice = ZEN_VOICES[this.moveId];
+    const voice = ZEN_VOICES[this.move?.voice ?? this.moveId];
     if (voice) world.sound(voice[0], { at: this });
     else super.windupVoice(world);
   }
 
   attackVoice(name, world) {
-    const voice = this.casting ? ZEN_VOICES[name] : null;
+    const voice = this.casting ? ZEN_VOICES[name] : ZEN_VOICES[this.move?.voice];
     if (voice) world.sound(voice[1], { at: this });
     else super.attackVoice(name, world);
   }
@@ -165,7 +219,37 @@ export class Boss extends BossBase {
     const before = this.time;
     if (this.alive) this.ultimate?.watch(world);
     super.update(dt, clock, world);
+    if (this.alive) this.skills.stars?.tick(world);
+    if (this.alive) this.skills.allFour?.tick(this.time - before);
     if (this.alive && this.surge) this.drawIn(world.player, this.time - before, clock);
+  }
+
+  trackTarget(player, dt, world) {
+    if (!this.styled) super.trackTarget(player, dt, world);
+  }
+
+  isQuiet(world) {
+    return !this.skills.stars?.stars.length && super.isQuiet(world);
+  }
+
+  fireProjectile(world) {
+    if (this.move?.art === 'stars') this.skills.stars.scatter(world);
+    else super.fireProjectile(world);
+  }
+
+  slash(clock, world) {
+    super.slash(clock, world);
+    if (this.alive && this.tear && this.state !== 'staggered') this.hazards.push(new Tear(this, { ...this.tear, x: this.x, y: this.y, angle: this.angle }));
+  }
+
+  pin(holder, clock, world) {
+    this.dropSkills();
+    super.pin(holder, clock, world);
+  }
+
+  endure(dt, clock, world) {
+    if (this.alive) this.ultimate?.watch(world);
+    super.endure(dt, clock, world);
   }
 
   mourn(player, dt) {
@@ -183,7 +267,7 @@ export class Boss extends BossBase {
   }
 
   startAction(world) {
-    return this.ultimate?.begin(world) ?? false;
+    return Boolean(this.ultimate?.begin(world) || this.skills.allFour?.begin(world));
   }
 
   runScript(dt, clock, world) {
@@ -192,13 +276,16 @@ export class Boss extends BossBase {
 
   strike(clock, world) {
     this.weakPoint = null;
+    this.struckAt = this.time;
+    this.struckAs = this.attackType;
     if (this.casting) this.skills[this.moveId].strike(clock, world);
+    else if (this.stepping) this.skills.step.strike(clock, world);
     else super.strike(clock, world);
   }
 
   struck(attackType, clock, world) {
     super.struck(attackType, clock, world);
-    if (!['beast', 'burst'].includes(attackType)) this.weakPoint?.onStruck(clock, world);
+    if (!['beast', 'burst'].includes(attackType)) this.weakPoint?.onStruck(clock, world, attackType);
   }
 
   releaseSurge(clock, world) {
@@ -224,11 +311,11 @@ export class Boss extends BossBase {
   }
 
   applyStagger(clock, duration, options) {
-    if (!this.ultimate?.casting) super.applyStagger(clock, duration, options);
+    if (!this.steady) super.applyStagger(clock, duration, options);
   }
 
   applyKnockback(direction, settings) {
-    if (!this.ultimate?.casting) super.applyKnockback(direction, settings);
+    if (!this.steady) super.applyKnockback(direction, settings);
   }
 
   reel(duration) {
@@ -245,6 +332,14 @@ export class Boss extends BossBase {
   cancelAttack() {
     this.dropSkills();
     super.cancelAttack();
+  }
+
+  settle() {
+    this.cancelAttack();
+    this.hazards = [];
+    this.squash = null;
+    this.animator.clear();
+    this.time += STYLE_ART.body.settled;
   }
 
   dropSkills() {
@@ -316,7 +411,35 @@ export class Boss extends BossBase {
     if (this.surge) CollapseArt.render(ctx, this, CONFIG.bossRoom);
     if (this.blast) CollapseArt.blast(ctx, { ...this.blast, age: this.time - this.blast.at });
     if (this.casting && this.state === 'windup') this.skills[this.moveId].renderWindup(ctx);
+    if (this.state === 'windup' && ARTS[this.move?.art]) this.skills[this.move.art].renderWindup(ctx);
     Object.values(this.skills).forEach((skill) => skill.render(ctx));
+  }
+
+  cutShare(settings, late) {
+    const { sweepDuration, visualDuration } = settings;
+    return (sweepDuration + late) / (sweepDuration + visualDuration);
+  }
+
+  renderSlashSweep(ctx) {
+    if (!this.styled) {
+      super.renderSlashSweep(ctx);
+      return;
+    }
+    if (this.state !== 'windup' || this.attackStyle !== 'slash') return;
+    if (this.tear) TearArt.crack(ctx, this, this.tear, (this.time - this.windupStartedAt) / (this.hitAt - this.windupStartedAt));
+    const settings = this.attackSettings();
+    const share = this.cutShare(settings, this.time - this.hitAt);
+    if (share > 0) CutArt.render(ctx, this, { settings, angle: this.angle, attackType: this.attackType }, share);
+  }
+
+  renderSlash(ctx) {
+    if (!this.styled) super.renderSlash(ctx);
+    else if (this.lastSlash && this.time < this.slashShownUntil) CutArt.render(ctx, this, this.lastSlash, this.cutShare(this.lastSlash.settings, this.lastSlash.settings.visualDuration - (this.slashShownUntil - this.time)));
+  }
+
+  renderFace(ctx, clock, spot) {
+    const swallowed = this.stepping && this.state === 'windup' && this.time > this.hitAt - STYLE_ART.body.swallow / 2;
+    if (!swallowed) super.renderFace(ctx, clock, spot);
   }
 
   renderOver(ctx) {
@@ -333,7 +456,7 @@ export class Boss extends BossBase {
   }
 
   renderTelegraphArea(ctx) {
-    if (!this.casting) super.renderTelegraphArea(ctx);
+    if (!this.casting && !this.stepping) super.renderTelegraphArea(ctx);
   }
 
   renderLabels(ctx, world) {

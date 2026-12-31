@@ -6,6 +6,7 @@ import { GlowDisc } from '../../effects/GlowDisc.js';
 import { Inventory } from '../../systems/Inventory.js';
 import { ItemUseSystem } from '../../systems/ItemUseSystem.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
+import { MaterialWorth } from '../../systems/MaterialWorth.js';
 import { WholeNumber } from '../../systems/WholeNumber.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { Run } from '../../world/Run.js';
@@ -29,18 +30,20 @@ export class InventoryTab extends PanelTab {
     return player.inventory.entries().sort((a, b) => a.item.difficulty - b.item.difficulty || a.item.exp - b.item.exp);
   }
 
-  static worth(entries) {
-    return `${WholeNumber.text(entries.reduce((sum, { item, count }) => sum + item.exp * count, 0))} exp in materials`;
+  static worth(entries, difficulty) {
+    return `${WholeNumber.text(entries.reduce((sum, { item, count }) => sum + MaterialWorth.of(item, difficulty) * count, 0))} exp in materials`;
   }
 
   static limit({ stackLimit }, simple) {
     return TutorialText.pick(ITEM_TEXT.limit, simple, { limit: stackLimit });
   }
 
-  static describe({ item, count }, simple) {
+  static describe({ item, count }, simple, difficulty) {
     const { name, ink } = RARITIES[item.rarity];
     if (item.type === 'material') {
-      return { title: item.name, ink, note: `${name} · ${Run.difficultyName(item.difficulty)}`, text: `${WholeNumber.text(item.exp)} exp each · ${count} held · ${WholeNumber.text(item.exp * count)} total`, hint: CONFIG.characterScreen.inventory.materialHint };
+      const exp = MaterialWorth.of(item, difficulty);
+      const before = exp === item.exp ? '' : ` (${WholeNumber.text(item.exp)} in ${Run.difficultyName(item.difficulty)})`;
+      return { title: item.name, ink, note: `${name} · ${Run.difficultyName(item.difficulty)}`, text: `${WholeNumber.text(exp)} exp each${before} · ${count} held · ${WholeNumber.text(exp * count)} total`, hint: CONFIG.characterScreen.inventory.materialHint };
     }
     return { title: item.name, ink, note: Inventory.isLimited(item) ? `${name} · ${InventoryTab.limit(item, simple)}` : name, text: item.lines.join(' '), hint: item.hint ?? '' };
   }
@@ -113,12 +116,12 @@ export class InventoryTab extends PanelTab {
   render(ctx, rect, { player, state }) {
     const entries = InventoryTab.entries(player);
     const chosen = this.shown(entries);
-    this.heading(ctx, rect, this.label, InventoryTab.worth(entries));
+    this.heading(ctx, rect, this.label, InventoryTab.worth(entries, player.difficulty));
     Array.from({ length: InventoryTab.room }).forEach((_, index) => this.renderSlot(ctx, this.slotRect(rect, index), entries[index], chosen));
     const { y } = this.page.detail;
     const plate = { x: rect.x, y: rect.y + y, width: rect.width, height: rect.height - y };
     this.plate(ctx, plate);
-    if (chosen) this.renderDetail(ctx, plate, chosen, state);
+    if (chosen) this.renderDetail(ctx, plate, chosen, { player, state });
     else this.renderEmpty(ctx, plate);
   }
 
@@ -156,9 +159,9 @@ export class InventoryTab extends PanelTab {
     lines.forEach((text, index) => this.text(ctx, text, x + width / 2, y + height / 2 + (index - (lines.length - 1) / 2) * line, { color: this.words.muted, align: 'center', baseline: 'middle' }));
   }
 
-  renderDetail(ctx, { x, y, width }, entry, state) {
+  renderDetail(ctx, { x, y, width }, entry, { player, state }) {
     const { padding, textY, line } = this.page.detail;
-    const { text, hint } = InventoryTab.describe(entry, state.game.tutorialProgress.simpleMode);
+    const { text, hint } = InventoryTab.describe(entry, state.game.tutorialProgress.simpleMode, player.difficulty);
     const next = this.paragraph(ctx, text, x + padding, y + textY, width - padding * 2, line);
     this.paragraph(ctx, hint, x + padding, next, width - padding * 2, line, { color: this.words.accent });
   }
@@ -170,7 +173,7 @@ export class InventoryTab extends PanelTab {
     JournalStage.ground(ctx, place.x);
     if (!entry) return;
     const { item } = entry;
-    const { title, note } = InventoryTab.describe(entry, state.game.tutorialProgress.simpleMode);
+    const { title, note } = InventoryTab.describe(entry, state.game.tutorialProgress.simpleMode, player.difficulty);
     GlowDisc.render(ctx, place.x, y, glow, rarityColor(item), opacity);
     ItemIcon.draw(ctx, item, place.x, y + JournalStage.sway(time, sway, rate), CONFIG.itemDrops.size[item.kind] * scale);
     JournalStage.caption(ctx, place, { title, note });

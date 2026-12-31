@@ -15,6 +15,7 @@ export class Camera {
     this.zoom = this.restZoom;
     this.baseZoom = this.restZoom;
     this.closer = 1;
+    this.wide = 1;
     this.punchAge = Infinity;
     this.zoomProfile = null;
     this.zoomAt = null;
@@ -26,6 +27,15 @@ export class Camera {
     this.kickSettings = null;
     this.kickDirection = { x: 0, y: 0 };
     this.focus = { zoom: 1, offsetX: 0, offsetY: 0, cap: Infinity };
+  }
+
+  get pose() {
+    const { x, y, zoom, lean, shakeOffset } = this;
+    return [x, y, zoom, lean.x, lean.y, shakeOffset.x, shakeOffset.y];
+  }
+
+  set pose([x, y, zoom, leanX, leanY, shakeX, shakeY]) {
+    Object.assign(this, { x, y, zoom, lean: { x: leanX, y: leanY }, shakeOffset: { x: shakeX, y: shakeY } });
   }
 
   rest() {
@@ -104,7 +114,7 @@ export class Camera {
 
     const near = this.zoomAt && this.zoom > 1 ? (this.zoom - 1) / (zoom.peak - 1) : 0;
     this.lean = near > 0 ? { x: (this.zoomAt.x - this.x - this.viewWidth / 2) * near, y: (this.zoomAt.y - this.y - this.viewHeight / 2) * near } : { x: 0, y: 0 };
-    this.zoom *= this.baseZoom * this.focus.zoom * this.closer;
+    this.zoom *= this.baseZoom * this.focus.zoom * this.closer * this.wide;
     if (this.focus.zoom > 1) this.zoom = Math.min(this.zoom, this.focus.cap);
 
     this.shakeRemaining = Math.max(0, this.shakeRemaining - realDt);

@@ -38,6 +38,15 @@ const CASES = {
   eyeOfTheStorm: ['stormlord', ({ player, clock }) => player.ultimate.empower(clock)],
   hysterics: ['death', ({ player, clock }) => player.passive.onFinish(clock)],
   agonyDivine: ['death', ({ state, player, clock }) => player.ultimate.land(clock, state)],
+  secondShadow: ['umbra', ({ state, player, clock }) => player.passive.send(clock, state)],
+  secondShadowRests: ['umbra', ({ player, clock }) => { player.passive.readyAt = clock + player.passive.settings.rest; }],
+  liveWire: ['umbra', ({ state, player, clock }) => player.liveWire.call(clock, state)],
+  liveWireFade: ['umbra', ({ state, player, clock }) => {
+    player.liveWire.call(clock, state);
+    player.liveWire.fade(clock, state);
+  }],
+  nowhereToRun: ['umbra', ({ state, player, clock }) => player.ultimate.land(clock, state)],
+  worseAndWorse: ['death', ({ state, player, clock }) => player.worseAndWorse.onFinish(clock, state)],
   notDoneYet: ['death', ({ player, clock }) => { player.notDoneYet.readyAt = clock + player.notDoneYet.settings.rest; }],
   totem: ['astralHunter', ({ player }) => player.inventory.add('totem', 1)],
   totemRest: ['astralHunter', ({ player, clock }) => { player.inventory.add('totem', 1); player.totem.readyAt = clock + TOTEM_BREAK.rest; }],

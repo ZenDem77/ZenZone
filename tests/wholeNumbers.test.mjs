@@ -5,7 +5,7 @@ import { CLASSES } from '../data/classes.js';
 import { GLOSSARY_TERMS } from '../data/glossary.js';
 import { CONFIG } from '../data/config.js';
 import { CHARACTER_TABS } from '../data/characterTabs.js';
-import { skillCards } from '../data/skillCards.js';
+import { SkillPages } from '../systems/SkillPages.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { PathText } from '../ui/character/PathText.js';
 import { DamageNumber } from '../effects/DamageNumber.js';
@@ -83,9 +83,7 @@ test('no skill, path, note or guide text shows a multiplier with an x', () => {
     paths.forEach((stage) => ['passive', 'skill', 'ultimate'].forEach((slot) => {
       if (stage[slot]?.text) assert.doesNotMatch(PathText.describe(stage[slot], classDef), old, `${stage.id} ${slot}`);
     }));
-    for (const simple of [false, true]) {
-      skillCards(player, simple).forEach(({ title, description, stats }) => assert.doesNotMatch([title, description, ...stats.flat()].join(' | '), old, `${id} ${title}`));
-    }
+    SkillPages.of(player).flatMap(({ parts }) => parts).forEach(({ name, text, notes, rows }) => assert.doesNotMatch([name, text.standard, text.simple, ...notes.map(({ standard }) => standard), ...rows.flatMap(({ label, value }) => [label, value])].join(' | '), old, `${id} ${name}`));
     GLOSSARY_TERMS.forEach(({ definition }) => say(definition, { ...TutorialText.values(classDef), wording: id }));
   }
 });

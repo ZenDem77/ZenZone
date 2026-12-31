@@ -90,6 +90,7 @@ export const run = (game, seconds) => {
 export const newRun = (classId = 'melee', seed = 1) => {
   store.clear();
   const game = new Game(createCanvas());
+  game.timeOf = (action) => { action(); return 0; };
   game.loading.instant = true;
   game.start();
   seedRandom(seed);

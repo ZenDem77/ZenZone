@@ -67,7 +67,7 @@ export const COMBO_PAGE = {
   name: { size: 21, level: 20, space: 10 },
   total: { size: 22 },
   note: { gap: 10, size: 20, least: 18 },
-  keys: { size: 24, gap: 5, turn: 8, line: 1.8, ink: '#24120f', fill: '#efe5d2', blood: '#7d101c' },
+  keys: { size: 24, gap: 5, turn: 8, line: 1.8, space: 2.5, ink: '#24120f', fill: '#efe5d2', blood: '#7d101c' },
   strip: { gap: 14, most: 1.35, waiting: 0.42, glow: { offset: 4, opacity: 0.4 } },
   text: { gap: 12, size: { standard: 21, simple: 22 }, least: 18, line: 1.2 },
   sign: { width: 1.7, long: 0.85, step: 0.55, line: 2.4 },

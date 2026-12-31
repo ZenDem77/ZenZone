@@ -18,8 +18,8 @@ export const REAPER_CHAPTERS = [
     title: { standard: 'Blood', simple: 'Blood' },
     pages: [
       { scene: 'bleed', bar: 'blood', text: { standard: 'The third swing costs {costPct}% of your HP. It is not gone: it stays on your bar as the dark part.', simple: 'Swing three takes a little HP. It stays as the dark part of your bar.' } },
-      { scene: 'bloodMarks', bar: 'blood', text: { standard: 'The dark part fills in three steps, at {lowPct}%, {halfPct}% and {fullPct}% of your HP. Each one makes your heavy attack stronger.', simple: 'It has three steps. Each step makes your heavy attack stronger.' } },
-      { scene: 'bloodLost', bar: 'blood', text: { standard: 'A red hit spills half of it on the ground. A gold hit takes all of it.', simple: 'Red hits take half of it. Gold hits take all of it.' } },
+      { scene: 'bloodMarks', bar: 'blood', text: { standard: 'The dark part fills in three steps, at {lowPct}%, {halfPct}% and {fullPct}% of your HP. Each one makes your heavy attack stronger. The scythe above your HP fills with it.', simple: 'It has three steps. Each step makes your heavy attack stronger. The scythe above your HP shows them.' } },
+      { scene: 'bloodLost', bar: 'blood', text: { standard: 'A red or gold hit spills one step of it on the ground, a blue hit two. Normal hits spill nothing.', simple: 'Red and gold hits take one step. Blue hits take two. Normal hits take none.' } },
     ],
     goal: { event: 'fullBlood', count: 3, text: { standard: 'Fill the dark part {count} times', simple: 'Fill the dark part {count} times' } },
     yard: { attack: false },
@@ -109,6 +109,8 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'burst', text: { standard: 'A full Drink now ends in a burst for {burst%} on everyone near.', simple: 'Your biggest heavy attack now ends with an explosion.' } },
       { scene: 'encore', text: { standard: 'Finish a combo, then hit with a full Drink. Now press E three times within {encoreTime}s: the whole Butchery, without the swings.', simple: 'Do a combo, then your biggest heavy attack. Then just press E three times.' } },
+      { scene: 'worse', text: { standard: 'Do not stop there. Each finished combo makes the last cut of the next one {streakPct}% stronger, up to {streakMost} times.', simple: 'Keep going! Every combo in a row makes the last cut of the next one stronger.' } },
+      { scene: 'worseLost', text: { standard: 'A red, gold or blue hit takes the whole streak. So does a dropped combo, or {streakTime}s without finishing one.', simple: 'Red, gold and blue hits end it. So does stopping in the middle, or waiting too long.' } },
     ],
     goal: { event: 'encore', count: 3, text: { standard: 'Finish Butchery {count} times right after a full Drink', simple: 'Heavy attack, then E three times. Do it {count} times.' } },
     yard: { attack: false, blood: FULL },
@@ -131,6 +133,7 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'agony', text: { standard: 'Press Q and turn the scythe on yourself. For {agonyTime}s you take {agonyReductionPct}% less damage and deal {agonyDamagePct}% more.', simple: 'Press Q. For a while you are very hard to kill and hit harder.' } },
       { scene: 'agonyWild', bar: 'blood', text: { standard: 'Every attack reaches farther, and you bleed the whole time. The dark part fills by itself, so Drink often.', simple: 'You reach farther and the dark part fills by itself. Use your heavy attack often.' } },
+      { scene: 'agonyHits', text: { standard: 'Hits barely stop you. Stuns are {agonyStunPct}% shorter, a red hit takes no step of your combo and a gold hit only one.', simple: 'Stuns are shorter. Red hits do not break your combo, gold hits take one step.' } },
     ],
     goal: { event: 'agonyCombo', count: 6, text: { standard: 'Finish {count} combos during Agony Divine', simple: 'Finish {count} combos after pressing Q' } },
     yard: { attack: false, ultimate: true },

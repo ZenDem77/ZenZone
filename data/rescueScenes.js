@@ -1,0 +1,62 @@
+const shared = {
+  duration: 2.05,
+  keeps: 0.15,
+  presence: { in: 0.16, out: 0.34 },
+  zoom: 1.4,
+  shake: { magnitude: 11, duration: 0.32, decay: true },
+};
+
+export const GRIN_SCENE = {
+  ...shared,
+  bars: { height: 62, color: '#060103' },
+  dark: [[0, '#0a0205'], [0.55, '#1f040b'], [1, '#080103']],
+  depth: 0.94,
+  drops: { count: 58, seed: 23, at: 0.12, late: 0.42, time: 0.42, far: [430, 860], size: [4, 10], tail: 0.17 },
+  glow: { radius: 190, opacity: 0.8 },
+  eyes: { at: 0.62, time: 0.1, y: 168, apart: 128, size: [62, 44], pupil: 9 },
+  mouth: { at: 0.78, time: 0.26, y: 262, wide: 285, lift: 84, thick: 74, teeth: 15, bite: 20 },
+  shiver: { size: 4, rate: 74 },
+  burst: { at: 1.2, zoom: { peak: 1.08, inTime: 0.03, hold: 0.05, outTime: 0.24 } },
+  flash: { color: '#ffe9e2', opacity: 0.5, time: 0.16 },
+  cut: { from: [-600, 230], to: [600, -230], bend: 130, wide: 34, time: 0.34, y: 200 },
+  halves: { apart: 150, slide: 90, turn: 0.13, fade: 0.42 },
+  spray: { count: 30, seed: 61, speed: [260, 900], size: [4, 13], fall: 900, time: 0.62 },
+  colors: { blood: '#a3122a', bright: '#d8324a', bone: '#efe6d8', shade: '#b3a48f', line: '#14040a', white: '#fff8f0' },
+};
+
+export const DAWN_SCENE = {
+  ...shared,
+  bars: { height: 62, color: '#0b0716' },
+  night: [[0, '#070a24'], [0.6, '#1d1a4a'], [1, '#3a2a5c']],
+  morning: [[0, '#5f6fc0'], [0.42, '#f3a7bb'], [0.68, '#ffd9a8'], [1, '#ffeccb']],
+  depth: 0.96,
+  stars: { count: 74, seed: 5, size: [1, 3.2], low: 470, twinkle: 7 },
+  sun: { at: 0.34, time: 0.86, from: 640, to: 330, radius: 142, halo: 3.1 },
+  rays: { count: 18, long: 980, wide: 0.075, turn: 0.22, opacity: 0.36 },
+  hills: [{ y: 498, rise: 46, step: 0.0061, shift: 1.3, night: '#17143a', day: '#a86f96' }, { y: 560, rise: 34, step: 0.0088, shift: 4.1, night: '#0d0b26', day: '#6d4a7c' }],
+  burst: { at: 1.2, zoom: { peak: 1.05, inTime: 0.05, hold: 0.06, outTime: 0.3 } },
+  shake: { magnitude: 4, duration: 0.3, decay: true },
+  flash: { color: '#fff4dc', opacity: 0.45, time: 0.34 },
+  ring: { reach: 760, time: 0.62, width: 30 },
+  petals: { count: 40, seed: 88, size: [6, 13], speed: [120, 470], rise: 150, spin: 5, time: 0.85 },
+  colors: { sun: '#fff3cf', edge: '#ffc98f', halo: '#ffb3a0', ray: '#fff0c4', star: '#e6ecff', petal: ['#ffd9ec', '#ffb9d6', '#fff2e0'] },
+};
+
+export const BANNER_SCENE = {
+  ...shared,
+  bars: { height: 62, color: '#100806' },
+  dusk: [[0, '#1b0f1a'], [0.5, '#4a2320'], [0.74, '#8d4a24'], [0.76, '#2c1712'], [1, '#120908']],
+  depth: 0.94,
+  ground: 540,
+  swords: { count: 11, seed: 37, near: 150, far: 610, tall: [70, 150], lean: 0.42, color: '#150b0c', edge: '#c9793a' },
+  pole: { at: 0.42, time: 0.2, from: -620, top: 118, foot: 548, width: 13, aside: -8 },
+  cloth: { at: 0.66, time: 0.46, wide: 285, tall: 172, columns: 22, wave: 17, rate: 9.5, length: 3.4, tear: 0.17 },
+  dust: { count: 18, seed: 12, speed: [70, 260], size: [14, 36], time: 0.6, color: '#b98457' },
+  land: { magnitude: 9, duration: 0.22, decay: true },
+  burst: { at: 1.2, zoom: { peak: 1.06, inTime: 0.04, hold: 0.05, outTime: 0.26 } },
+  flash: { color: '#fff0c2', opacity: 0.42, time: 0.22 },
+  ring: { reach: 640, time: 0.5, width: 24 },
+  embers: { count: 64, seed: 71, size: [2, 5.5], rise: [60, 240], sway: 22 },
+  glow: { radius: 330, opacity: 0.4 },
+  colors: { cloth: '#ffd35c', deep: '#c98a1e', fold: '#8a5512', line: '#2a1608', pole: '#6b4a2c', tip: '#ffe9a8', mark: '#fff6d8', ember: ['#ffb14a', '#ff8a3c', '#ffe08a'] },
+};

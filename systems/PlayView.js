@@ -18,7 +18,7 @@ export class PlayView {
   }
 
   static casting(boss) {
-    return Boolean(boss.casting || boss.ultimate?.casting || boss.surge);
+    return Boolean(boss.casting || boss.ultimate?.casting || boss.remembering || boss.surge);
   }
 
   static matters(enemy, state) {
@@ -46,9 +46,9 @@ export class PlayView {
     return Math.max(least, Math.min(close, ...shown.map((entity) => this.fit(entity, room))));
   }
 
-  wantedLook({ boss, player }) {
+  wantedLook({ boss, player: { viewPoint } }) {
     if (!PlayView.on || !boss?.alive) return { x: 0, y: 0 };
-    return { x: (boss.x - player.x) / 2, y: (boss.y - player.y) / 2 };
+    return { x: (boss.x - viewPoint.x) / 2, y: (boss.y - viewPoint.y) / 2 };
   }
 
   snap(state) {

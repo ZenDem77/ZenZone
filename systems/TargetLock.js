@@ -25,13 +25,17 @@ export class TargetLock {
     return Math.hypot(enemy.x - player.x, enemy.y - player.y) - enemy.radius;
   }
 
+  allows(player, enemy) {
+    return TargetLock.canTake(enemy) && player.canTarget(enemy);
+  }
+
   static canTake(enemy) {
     return enemy.alive && !enemy.intangible && !enemy.sheltered;
   }
 
   update(player, point, world, clock) {
     const leave = this.settings.leave + player.extraReach;
-    if (this.target && (!TargetLock.canTake(this.target) || !world.enemies.includes(this.target) || TargetLock.gap(player, this.target) > leave)) this.target = null;
+    if (this.target && (!this.allows(player, this.target) || !world.enemies.includes(this.target) || TargetLock.gap(player, this.target) > leave)) this.target = null;
     const pointed = this.pointedOut(player, point, world, clock);
     if (pointed) this.take(pointed);
     else if (!this.target) this.take(this.choose(player, world));
@@ -51,7 +55,7 @@ export class TargetLock {
   pick(player, point, world) {
     const leave = this.settings.leave + player.extraReach;
     const off = (enemy) => Math.hypot(enemy.x - point.x, enemy.y - point.y) - enemy.radius;
-    const near = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && off(enemy) <= TOUCH.pickSlack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0];
+    const near = world.enemies.filter((enemy) => this.allows(player, enemy) && off(enemy) <= TOUCH.pickSlack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0];
     if (near) this.take(near);
   }
 
@@ -101,7 +105,7 @@ export class TargetLock {
       return null;
     }
     const off = (enemy) => Math.hypot(enemy.x - point.x, enemy.y - point.y) - enemy.radius;
-    const under = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && off(enemy) <= slack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0] ?? null;
+    const under = world.enemies.filter((enemy) => this.allows(player, enemy) && off(enemy) <= slack && TargetLock.gap(player, enemy) <= leave).sort((a, b) => off(a) - off(b))[0] ?? null;
     if (under !== this.pointed) {
       this.pointed = under;
       this.pointedAt = clock;
@@ -112,7 +116,7 @@ export class TargetLock {
   choose(player, world) {
     const { fighting, sight } = this.settings;
     const take = this.settings.take + player.extraReach;
-    const near = world.enemies.filter((enemy) => TargetLock.canTake(enemy) && TargetLock.gap(player, enemy) <= take);
+    const near = world.enemies.filter((enemy) => this.allows(player, enemy) && TargetLock.gap(player, enemy) <= take);
     const cost = (enemy) => TargetLock.gap(player, enemy) - (enemy.fearless ? take : 0) - (['windup', 'chasing', 'recovery', 'staggered', 'busy'].includes(enemy.state) ? fighting : 0) + (sight && !TargetLock.sees(player, enemy, world, sight) ? sight.hidden : 0);
     return near.reduce((best, enemy) => (best === null || cost(enemy) < cost(best) ? enemy : best), null);
   }

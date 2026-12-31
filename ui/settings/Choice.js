@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config.js';
+import { FrameRate } from '../../systems/FrameRate.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { TouchTargets } from '../../systems/TouchTargets.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
@@ -6,8 +7,9 @@ import { TextFit } from '../TextFit.js';
 import { UiSounds } from '../UiSounds.js';
 
 export class Choice {
-  constructor({ options }) {
+  constructor({ options, wide = false }) {
     this.options = options;
+    this.wide = wide;
     this.parts = [];
     this.slid = null;
   }
@@ -35,7 +37,8 @@ export class Choice {
   }
 
   render(ctx, { right, middle, value, mouse, size, simple }) {
-    const { width, height } = size.choice;
+    const { height, wide } = size.choice;
+    const width = this.wide ? wide : size.choice.width;
     this.draw(ctx, { x: right - width, y: middle - height / 2, width, height }, { value, mouse, simple, fontSize: size.choice.fontSize });
   }
 
@@ -44,7 +47,7 @@ export class Choice {
     const { outline, line, inset, ease, radius, colors } = CONFIG.menus.controls;
     this.place(box).forEach((part) => TouchTargets.add(part));
     const chosen = Math.max(0, this.parts.findIndex((part) => part.value === value));
-    this.slid = this.slid === null ? chosen : this.slid + (chosen - this.slid) * ease;
+    this.slid = this.slid === null ? chosen : this.slid + (chosen - this.slid) * FrameRate.eased(ease);
     if (Math.abs(chosen - this.slid) < 0.01) this.slid = chosen;
     const share = this.parts[0].width;
     ctx.save();

@@ -93,9 +93,10 @@ export default async (page) => {
   };
   await scene('01-menu', () => { window.play(); window.game.exitRun(true); window.step(1); });
   await scene('02-settings', () => { window.game.changeState('Menu'); window.game.currentState.settingsPanel.open(); window.step(0.2); });
+  await scene('03-patch-notes', () => { window.game.changeState('PatchNotes'); window.step(0.5); });
   await scene('03-classes', () => { window.game.changeState('ClassSelect'); window.step(0.3); });
   await scene('03-classes-advanced', () => { window.game.currentState.showGroup('advanced'); window.step(1); });
-  for (const id of ['melee', 'summon', 'katana', 'scythe']) {
+  for (const id of ['melee', 'summon', 'katana', 'scythe', 'dagger']) {
     await scene(`03-upgrades-${id}`, (classId) => {
       const state = window.game.currentState;
       state.select(state.players.get(classId).classDef);
@@ -176,6 +177,27 @@ export default async (page) => {
   await scene('31-reaper-skills', () => { window.play('scythe', []).game.run.scroll.open(window.game.run.scroll.all[0].id); window.book('skills'); });
   await scene('32-reaper-notes', () => window.book('scroll'));
   await scene('33-reaper-combos', () => { const { activeTab } = window.game.currentState.characterScreen; activeTab.show(activeTab.book.combos.id, 0, window.game.run.player); window.step(0.3); });
+  await scene('34-assassin-about', () => { window.play('dagger', []); window.game.exitRun(true); window.game.changeState('ClassSelect', { classId: 'dagger' }); window.step(1); });
+  await scene('34-assassin-saves', () => { window.play('dagger', ['shadowbound', 'stormbound', 'umbra'], 85); window.game.exitRun(true); window.game.changeState('SlotSelect', { mode: 'load' }); window.step(1); });
+  await scene('34-assassin-stats', () => { window.play('dagger', ['shadowbound', 'stormbound', 'umbra'], 85); window.book('stats'); });
+  await scene('34-assassin-skills', () => { window.book('skills'); window.game.currentState.characterScreen.activeTab.jump('ultimate'); window.step(0.3); });
+  for (const [id, part] of [['shadowbound', 0], ['stormbound', 0], ['stormbound', 2], ['umbra', 0], ['umbra', 1]]) {
+    await scene(`34-assassin-class-${id}-${part}`, (stage, index) => {
+      window.book('class');
+      const { contentRect, activeTab } = window.game.currentState.characterScreen;
+      activeTab.picked = activeTab.nodes(contentRect, window.game.run.player).find((node) => node.stage?.id === stage);
+      activeTab.part = index;
+      window.step(0.3);
+    }, id, part);
+  }
+  await scene('35-assassin-fight', () => {
+    const state = window.play('dagger', ['shadowbound', 'stormbound', 'umbra'], 85);
+    for (const [tier, x, y] of [['elite', 130, -30], ['common', -160, 60]]) state.enemies.push(Object.assign(state.spawner.createEnemy(tier, { x: state.player.x + x, y: state.player.y + y }), { level: 60, dormantUntil: Infinity }));
+    state.player.current.set(1);
+    window.step(1);
+  });
+  await scene('36-assassin-link', () => { window.play('dagger', []).game.run.scroll.open(window.game.run.scroll.all[0].id); window.book('scroll'); });
+  await scene('37-assassin-combos', () => { const { activeTab } = window.game.currentState.characterScreen; activeTab.show(activeTab.book.combos.id, 0, window.game.run.player); window.step(0.6); });
   await scene('40-boss', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 90); window.game.changeState('BossRoom', { player: state.player }); window.game.currentState.intro.finish(false); window.step(1); });
   await scene('43-kiyo', () => { const state = window.play('melee', ['knight', 'paladin', 'dawnbringer'], 85); state.lair.log.seen = true; Object.assign(state.player, { x: state.lair.lake.x - 260, y: state.lair.lake.y }); state.lair.wake(state); window.step(1.4); });
   await scene('44-kiyo-ending', () => { const state = window.game.currentState; state.player.hp = state.player.maxHp; state.lair.head.hp = 1; window.step(4.5); });

@@ -34,7 +34,7 @@ const gold = (setup, enemy) => {
 };
 
 test('the Mage is fourth, and the special classes come last', () => {
-  assert.deepEqual(CLASSES.map(({ name }) => name), ['Swordsman', 'Archer', 'Summoner', 'Mage', 'Ronin', 'Reaper']);
+  assert.deepEqual(CLASSES.map(({ name }) => name), ['Swordsman', 'Archer', 'Summoner', 'Mage', 'Ronin', 'Reaper', 'Assassin']);
 });
 
 test('each bolt leaves a mark, three at most, and they fade after 4 seconds', () => {

@@ -190,7 +190,7 @@ export class KiyoSystem {
       return;
     }
     this.away = near ? 0 : this.away + dt;
-    if (this.away < KIYO_LAKE.away - 1e-6 || this.head.collapsed) return;
+    if (this.away < KIYO_LAKE.away - 1e-6 || this.head.collapsed || this.head.held) return;
     this.stage = 'leaving';
     this.head.withdraw(world);
   }

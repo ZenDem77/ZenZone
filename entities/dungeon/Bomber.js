@@ -17,7 +17,7 @@ export class Bomber extends Enemy {
     if (player.alive && CombatSystem.circlesOverlap(blast, player)) {
       CombatSystem.resolveHit(this, player, { attackType: 'red', clock, world, direction: CombatSystem.directionBetween(this, player) });
     } else {
-      CombatSystem.resolveMiss('red', player, { clock, world });
+      CombatSystem.resolveMiss('red', player, { clock, world, reaches: (spot) => CombatSystem.circlesOverlap(blast, spot) });
     }
     for (const enemy of world.enemies) {
       if (enemy === this || !enemy.alive || enemy.isInvincible(clock) || !CombatSystem.circlesOverlap(blast, enemy)) continue;

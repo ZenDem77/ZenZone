@@ -45,7 +45,7 @@ export class GateSystem {
   }
 
   static pickRank(board, { ranks: all, always, from = {} }, playerLevel) {
-    if (always && !board.open.some((gate) => gate.rank === always && !gate.extra)) return always;
+    if (always && playerLevel >= (from[always] ?? 1) && !board.open.some((gate) => gate.rank === always && !gate.extra)) return always;
     const ranks = Object.fromEntries(Object.entries(all).filter(([rank]) => playerLevel >= (from[rank] ?? 1)));
     let roll = Math.random() * Object.values(ranks).reduce((sum, weight) => sum + weight, 0);
     return Object.keys(ranks).find((rank) => (roll -= ranks[rank]) < 0) ?? Object.keys(ranks)[0];
@@ -66,7 +66,7 @@ export class GateSystem {
     const { player } = world;
     if (PathHint.waitsForGate(run)) gates.hurry(GATE_RULES.retry);
     gates.tick(dt);
-    gates.refreshLevels(player.level, settings.levelCap);
+    gates.refreshLevels(player.level, settings.levelCap, GATE_RULES.difficulties[run.difficulty]?.from);
     if (gates.isDue) this.openGate(world);
     this.updateKey(dt, gates, world);
     const { reach, time } = GATE_RULES.dwell;

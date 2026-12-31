@@ -5,6 +5,7 @@ export default async (page) => {
   };
   await page.open();
   await scene('01-menu', () => window.step(0.1));
+  await scene('01-patch-notes', () => { window.game.changeState('PatchNotes'); window.step(0.5); });
   await scene('02-class-select', () => { window.game.changeState('ClassSelect'); window.step(0.1); });
   await scene('02-class-select-advanced', () => { window.game.currentState.showGroup('advanced'); window.step(1); });
   await scene('02-class-select-upgrades', () => { window.game.currentState.showTab('upgrades'); window.step(1); });

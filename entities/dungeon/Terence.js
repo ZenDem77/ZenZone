@@ -61,13 +61,13 @@ export class Terence extends DungeonBoss {
 
   icicles(world) {
     const { count, ring, gap } = this.kit.icicles;
-    const { player } = world;
+    const { x, y } = this.quarry(world);
     const from = Math.random() * Math.PI * 2;
     const volley = {};
     for (let index = 0; index < count; index++) {
       const angle = from + (index / (count - 1)) * Math.PI * 2;
       const reach = index === 0 ? 0 : ring;
-      this.dropIcicle(player.x + Math.cos(angle) * reach, player.y + Math.sin(angle) * reach, index * gap, volley);
+      this.dropIcicle(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach, index * gap, volley);
     }
   }
 
@@ -100,7 +100,8 @@ export class Terence extends DungeonBoss {
     const remaining = glide + channel - this.scriptTime;
     if (this.time >= this.nextIcicleAt && remaining > icicleEvery) {
       this.nextIcicleAt += icicleEvery;
-      this.dropIcicle(world.player.x, world.player.y, 0);
+      const { x, y } = this.quarry(world);
+      this.dropIcicle(x, y, 0);
     }
     if (!this.cued && remaining <= CONFIG.combat.flashDuration) {
       this.cued = true;

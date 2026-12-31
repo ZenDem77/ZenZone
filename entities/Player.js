@@ -68,8 +68,10 @@ export class Player {
     this.dashOrigin = { x, y };
     this.lastDashAt = -Infinity;
     this.lastDashScale = 1;
+    this.dashStarts = [];
     this.invincibleUntil = -Infinity;
     this.guardUntil = -Infinity;
+    this.immuneUntil = -Infinity;
     this.captor = null;
     this.poison = new Poison();
     this.forcedMove = null;
@@ -241,6 +243,18 @@ export class Player {
     return StatSystem.value(this, key);
   }
 
+  get viewScale() {
+    return 1;
+  }
+
+  passesThrough() {
+    return false;
+  }
+
+  hidesFrom(enemy) {
+    return Boolean(this.unseen?.hides(enemy));
+  }
+
   isDashing(clock) {
     return clock < this.dashEndsAt - CONFIG.loop.timeEpsilon;
   }
@@ -255,6 +269,22 @@ export class Player {
 
   guard(clock, duration) {
     this.guardUntil = Math.max(this.guardUntil, clock + duration);
+  }
+
+  makeImmune(clock, duration) {
+    this.immuneUntil = Math.max(this.immuneUntil, clock + duration);
+  }
+
+  isImmune(clock) {
+    return clock < this.immuneUntil - CONFIG.loop.timeEpsilon;
+  }
+
+  refuseHarm(clock, world) {
+    if (!this.isImmune(clock)) return false;
+    const { text, color, sound } = CONFIG.guide.immunity;
+    this.showFeedback(text, color, clock);
+    world?.sound(sound);
+    return true;
   }
 
   isDefending() {
@@ -320,9 +350,25 @@ export class Player {
 
   swat() {}
 
+  static inDodgeWindow(clock, at, scale) {
+    const elapsed = clock - at;
+    return elapsed >= -CONFIG.loop.timeEpsilon && elapsed <= CONFIG.feel.dodgeWindow * scale + CONFIG.loop.timeEpsilon;
+  }
+
   dashedRecently(clock) {
-    const elapsed = clock - this.lastDashAt;
-    return elapsed >= -CONFIG.loop.timeEpsilon && elapsed <= CONFIG.feel.dodgeWindow * this.lastDashScale + CONFIG.loop.timeEpsilon;
+    return Player.inDodgeWindow(clock, this.lastDashAt, this.lastDashScale);
+  }
+
+  noteDash(clock, { x, y }, scale = 1) {
+    this.lastDashAt = clock;
+    this.lastDashScale = scale;
+    this.dashStarts = [...this.dashStarts.filter(({ at, scale: past }) => Player.inDodgeWindow(clock, at, past)), { at: clock, scale, x, y }];
+  }
+
+  dodgeSpots(clock) {
+    return this.dashStarts
+      .filter(({ at, scale }) => Player.inDodgeWindow(clock, at, scale))
+      .map(({ x, y }) => ({ x, y, radius: this.radius + CONFIG.feel.dodgeSlack }));
   }
 
   onDashAvoid(attackType, clock, world) {
@@ -395,6 +441,10 @@ export class Player {
     return 0;
   }
 
+  canTarget() {
+    return true;
+  }
+
   aimAt(point) {
     const { x, y } = this.lock?.target?.alive && !this.handAiming ? this.lock.aimSpot(this) : point;
     this.aimAngle = Math.atan2(y - this.y, x - this.x);
@@ -427,6 +477,8 @@ export class Player {
   letGo(captor) {
     if (this.captor === captor) this.captor = null;
   }
+
+  settle() {}
 
   dropAttack() {
     this.heavy.cancel();
@@ -473,13 +525,7 @@ export class Player {
     const defendPress = input.wasPressed('Space');
     if (defendPress) this.pressDefend(defendPress, world);
 
-    const healPress = input.wasPressed(CONFIG.heal.key);
-    if (healPress && this.healSkill.isReady(clock)) {
-      this.healSkill.start(clock);
-      world.sound('heal');
-    } else if (healPress) {
-      world.sound('skillDenied');
-    }
+    this.listenHeal(clock, input, world);
 
     const moveDirection = this.readMoveDirection(input);
     this.moveInput = moveDirection;
@@ -495,15 +541,7 @@ export class Player {
       world.sound('skillDenied');
     }
     const dashPress = input.wasPressed('Mouse2');
-    if (dashPress && this.canDash(clock)) {
-      this.startDash(dashPress.time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
-      this.dashSpeedScale = world.water.dashMultiplier(this);
-      if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
-      this.skillAim?.reset();
-      world.sound('dash');
-    } else if (dashPress && (this.dashCharges <= 0 || this.captor)) {
-      world.sound('skillDenied');
-    }
+    if (dashPress) this.pressDash(dashPress, moveDirection, clock, aimPoint, world);
 
     if (this.isDashing(clock)) {
       this.dropDashGhost(world);
@@ -514,6 +552,23 @@ export class Player {
     }
 
     this.updateAttackInput(clock, input, world);
+  }
+
+  listenHeal(clock, input, world) {
+    if (!input.wasPressed(CONFIG.heal.key)) return;
+    const ready = this.healSkill.isReady(clock);
+    if (ready) this.healSkill.start(clock);
+    world.sound(ready ? 'heal' : 'skillDenied');
+  }
+
+  pressDash({ time }, moveDirection, clock, aimPoint, world) {
+    if (this.canDash(clock)) {
+      this.startDash(time, this.chooseDashDirection(moveDirection, aimPoint), world.focusScale());
+      this.dashSpeedScale = world.water.dashMultiplier(this);
+      if (CONFIG.heavyAttack.heavyChargeCancelOnDash) this.heavy.cancel();
+      this.skillAim?.reset();
+      world.sound('dash');
+    } else if (this.dashCharges <= 0 || this.captor) world.sound('skillDenied');
   }
 
   holdToAim(skill, key, clock, input) {
@@ -646,14 +701,13 @@ export class Player {
     this.dashTrail = [];
     this.dashOrigin = { x: this.x, y: this.y };
     this.dashGhostAt = null;
-    this.lastDashAt = time;
+    this.noteDash(time, this, timeScale);
     if (this.dashCooldownEndsAt === null) {
       this.dashCooldownEndsAt = time + CONFIG.dash.cooldown;
     }
     this.dashCharges--;
     this.dashDirection = direction;
     this.dashEndsAt = time + CONFIG.dash.duration;
-    this.lastDashScale = timeScale;
     this.invincibleUntil = time + CONFIG.dash.invincibility * timeScale;
   }
 
@@ -666,11 +720,6 @@ export class Player {
     if (this.dashCooldownEndsAt === null || clock < this.dashCooldownEndsAt - CONFIG.loop.timeEpsilon) return;
     this.dashCharges = CONFIG.dash.charges;
     this.dashCooldownEndsAt = null;
-  }
-
-  dashCooldownProgress(clock) {
-    if (this.dashCooldownEndsAt === null) return 1;
-    return 1 - (this.dashCooldownEndsAt - clock) / CONFIG.dash.cooldown;
   }
 
   startForcedMove(clock, direction, settings, extras = {}) {
@@ -791,6 +840,14 @@ export class Player {
   }
 
   meetBoss() {}
+
+  get stacks() {
+    return null;
+  }
+
+  get viewPoint() {
+    return this;
+  }
 
   get groundLight() {
     return this.alive ? CONFIG.player.light : null;
@@ -999,6 +1056,24 @@ export class Player {
     this.lock?.render(ctx);
     this.skillAim?.render(ctx, this, world);
   }
+
+  get farAway() {
+    return false;
+  }
+
+  get rowMarks() {
+    return null;
+  }
+
+  liftOf() {
+    return 0;
+  }
+
+  renderFloor() {}
+
+  renderSpeed() {}
+
+  renderWind() {}
 
   renderBeasts() {}
 

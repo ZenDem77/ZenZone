@@ -18,12 +18,12 @@ export class StatSystem {
   }
 
   static levelParts(classDef, key, level) {
-    const { bases, penetrationPerLevel, penetrationCap } = CONFIG.statGrowth;
+    const { bases, penetrationCap, maxGrowthLevel } = CONFIG.statGrowth;
     if (key in bases) {
       const base = bases[key] * classDef.statMultipliers[key];
       return { base, growth: base * (StatSystem.growthFactor(level) - 1) };
     }
-    if (key === 'penetration') return { base: 0, growth: Math.min(penetrationPerLevel * (StatSystem.growthLevel(level) - 1), penetrationCap) };
+    if (key === 'penetration') return { base: 0, growth: (penetrationCap * (StatSystem.growthLevel(level) - 1)) / (maxGrowthLevel - 1) };
     return { base: classDef.stats[key], growth: 0 };
   }
 
@@ -111,7 +111,9 @@ export class StatSystem {
   }
 
   static enemyTier(tierId, tier, level, difficulty) {
-    return { ...tier, ...StatSystem.enemyStats(tierId, level, difficulty), weakestHit: StatSystem.weakestHit(difficulty) };
+    const { difficulties, tiers } = CONFIG.damage.early;
+    const multipliers = difficulties.includes(difficulty) ? tiers[tierId] : tier.multipliers;
+    return { ...tier, ...StatSystem.enemyStats(tierId, level, difficulty), weakestHit: StatSystem.weakestHit(difficulty), multipliers };
   }
 
   static weakestHit(difficulty) {

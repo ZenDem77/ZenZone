@@ -142,8 +142,8 @@ test('arrow keys walk through all six slots and stop at the edges', () => {
   assert.deepEqual(seen, [2, 5, 5, 6, 6, 3, 2]);
 });
 
-test('six saves with everything unlocked fit, and nothing needs scrolling', () => {
-  const kept = CLASSES.flatMap((classDef, index) => {
+for (const saved of [CLASSES.slice(0, CONFIG.save.slotCount), CLASSES.slice(-CONFIG.save.slotCount)]) test(`six saves with everything unlocked fit, and nothing needs scrolling: ${saved[0].id} to ${saved.at(-1).id}`, () => {
+  const kept = saved.flatMap((classDef, index) => {
     fill(index + 1, classDef);
     return [...storage].filter(([name]) => name.startsWith(`zenzone.save.${index + 1}`));
   });
@@ -154,11 +154,11 @@ test('six saves with everything unlocked fit, and nothing needs scrolling', () =
     game.tutorialProgress.simpleMode = simple;
     game.changeState('SlotSelect', { mode: 'load' });
     run(game, 0.3);
-    assert.equal(game.currentState.cards.filter(({ data }) => data).length, CLASSES.length);
+    assert.equal(game.currentState.cards.filter(({ data }) => data).length, saved.length);
     game.render();
     insideScreen('saves');
-    for (const classDef of CLASSES) {
-      game.changeState('SaveDetail', { slot: CLASSES.indexOf(classDef) + 1 });
+    for (const classDef of saved) {
+      game.changeState('SaveDetail', { slot: saved.indexOf(classDef) + 1 });
       run(game, 0.3);
       const { book } = game.currentState;
       assert.equal(book.tabs.length, 7);

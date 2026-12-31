@@ -4,6 +4,7 @@ import { KATANA_GLYPHS } from './glyphs.js';
 import { KATANA_PATHS } from './paths.js';
 import { TARGET_LOCK } from '../targetLock.js';
 import { KatanaPlayer } from '../../entities/KatanaPlayer.js';
+import { MoonBar } from '../../ui/stacks/MoonBar.js';
 
 export const KATANA_CLASS = {
   id: 'katana',
@@ -15,6 +16,7 @@ export const KATANA_CLASS = {
   swingSound: 'katanaCut',
   range: 'Short',
   ownGuide: true,
+  stackBar: MoonBar,
   spaceSkill: { name: 'Parry', description: 'Fills the moon on success' },
   focus: {
     role: { standard: 'Swift moonlit fighter', simple: 'Fast sword fighter' },

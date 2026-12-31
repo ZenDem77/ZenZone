@@ -69,7 +69,7 @@ export class RichText {
     return { lines, space };
   }
 
-  static render(ctx, layout, { x, y, lineHeight, fontSize, align = 'center', color }) {
+  static render(ctx, layout, { x, y, lineHeight, fontSize, align = 'center', color, targets = true }) {
     const style = CONFIG.tutorial.term;
     const boxes = [];
     ctx.save();
@@ -95,7 +95,7 @@ export class RichText {
       });
     });
     ctx.restore();
-    boxes.forEach((box) => TouchTargets.add(box));
+    if (targets) boxes.forEach((box) => TouchTargets.add(box));
     return boxes;
   }
 

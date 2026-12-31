@@ -1,4 +1,6 @@
-import { SAVE_BOOK_VIEW } from '../../data/menuScreens.js';
+import { CHARACTER_VIEW } from '../../data/characterScreen.js';
+import { CONFIG } from '../../data/config.js';
+import { MENU_LAYOUT, SAVE_BOOK_VIEW } from '../../data/menuScreens.js';
 import { SAVE_TABS } from '../../data/saveTabs.js';
 import { BookPages } from '../../systems/BookPages.js';
 import { PageList } from '../character/PageList.js';
@@ -18,6 +20,23 @@ export class SaveBook {
 
   get activeTab() {
     return this.tabs[this.activeIndex];
+  }
+
+  get wide() {
+    return Boolean(this.activeTab.hidesFigure);
+  }
+
+  get panel() {
+    if (!this.wide) return MenuLayout.panel;
+    const { top, bottom } = CHARACTER_VIEW.panel;
+    const { panelWidth: width } = this.activeTab;
+    return { x: MenuLayout.right - width, y: top, width, height: CONFIG.canvas.height - top - bottom };
+  }
+
+  get content() {
+    const { x, y, width, height } = this.panel;
+    const { padding } = MENU_LAYOUT.panel;
+    return { x: x + padding.x, y: y + padding.y, width: width - padding.x * 2, height: height - padding.y * 2 };
   }
 
   open({ player, state }) {
@@ -65,7 +84,7 @@ export class SaveBook {
       }
       return;
     }
-    this.activeTab.update(input, MenuLayout.content, context, realDt);
+    this.activeTab.update(input, this.content, context, realDt);
   }
 
   updateRealtime(realDt) {
@@ -81,8 +100,8 @@ export class SaveBook {
   }
 
   renderPanel(ctx, context) {
-    const { x, y, width, height } = MenuLayout.panel;
+    const { x, y, width, height } = this.panel;
     ThemePanel.board(ctx, x, y, width, height);
-    this.turning.render(ctx, 1, () => this.activeTab.render(ctx, MenuLayout.content, context));
+    this.turning.render(ctx, 1, () => this.activeTab.render(ctx, this.content, context));
   }
 }

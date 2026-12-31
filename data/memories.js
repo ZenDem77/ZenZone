@@ -7,8 +7,8 @@ export const MEMORY_RULES = {
   margin: 60,
   talk: 105,
   subtitleY: 640,
-  prompt: { y: 74, size: 21 },
-  paused: { size: 30, note: 17, dim: 0.6 },
+  prompt: { y: 74, size: 21, line: 34 },
+  paused: { size: 30, note: 19, dim: 0.75, color: '#fff6e0' },
   bars: { height: 44, color: '#07060f' },
   vignette: '#05040c',
 };
@@ -121,6 +121,7 @@ export const NIGHT = {
   lap: 5.5,
   portal: { x: 1130, y: 120, radius: 46, color: '#a98bff' },
   sleep: 7,
+  mark: { lift: 88, size: 9, bob: 4, rate: 3, color: '#ffe08a', edge: '#241640', line: 5 },
   bounds: { left: 200, right: 1080, top: 190, bottom: 650 },
 };
 

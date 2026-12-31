@@ -116,7 +116,7 @@ export const DUNGEON_TIERS = {
 };
 
 export const DUNGEON_BEHAVIORS = {
-  shieldbearer: { lunge: { triggerRange: 190, maxDistance: 190, travelDuration: 0.22 } },
+  shieldbearer: { lunge: { triggerRange: 190, maxDistance: 190, travelDuration: 0.22, rush: { distance: 190, duration: 0.22, turnaround: 0.3 } } },
   bomber: { blast: { triggerRange: 80, radius: 135, arcDegrees: 360 } },
   mender: { projectile: { triggerRange: 420, minColoredRange: 0, speed: { normal: 380 }, radius: 9, range: 620 } },
   burrower: { burrow: { triggerRange: 640, radius: 98, arcDegrees: 360 } },
@@ -184,7 +184,7 @@ export const ENEMY_BEHAVIOR = {
   homeTolerance: 6,
   returnHealPerSecond: 0.2,
   aimLockBeforeHit: 0.2,
-  lunge: { triggerRange: 170, maxDistance: 170, travelDuration: 0.2 },
+  lunge: { triggerRange: 170, maxDistance: 170, travelDuration: 0.2, rush: { distance: 220, duration: 0.24, turnaround: 0.3 } },
   projectile: { triggerRange: 320, minColoredRange: 280, speed: { normal: 420, red: 420, gold: 400 }, radius: 9, range: 520 },
   slash: { triggerRange: 130, radius: 150, arcDegrees: 150, sweepDuration: 0.12, visualDuration: 0.2 },
 };

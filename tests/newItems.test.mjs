@@ -144,11 +144,13 @@ test('winning against Kiyo rolls for an item each time', () => {
   assert.deepEqual(rolled, ['kiyo']);
 });
 
-test('keys only drop on Apex, and a Key S becomes a Key A below level 70', () => {
+test('keys only drop on Apex, and a key too heavy for the player becomes the next lower one', () => {
   const low = onMap(3, 60);
-  assert.equal(DropSystem.suited('gateKeyS', low.game.run), GATE_KEYS.A);
-  low.player.level = 70;
-  assert.equal(DropSystem.suited('gateKeyS', low.game.run), GATE_KEYS.S);
+  for (const [level, keyA, keyS] of [[60, 'B', 'B'], [69, 'B', 'B'], [70, 'A', 'A'], [79, 'A', 'A'], [80, 'A', 'S']]) {
+    low.player.level = level;
+    assert.equal(DropSystem.suited('gateKeyA', low.game.run), GATE_KEYS[keyA], `A at ${level}`);
+    assert.equal(DropSystem.suited('gateKeyS', low.game.run), GATE_KEYS[keyS], `S at ${level}`);
+  }
   const { state, game } = onMap(2, 40);
   state.drops.clear();
   withRandom(0, () => state.drops.rollItems('camp', { x: 0, y: 0 }, game.run));

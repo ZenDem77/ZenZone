@@ -1,4 +1,5 @@
 import { ReaperPlayer } from '../../entities/ReaperPlayer.js';
+import { BloodBar } from '../../ui/stacks/BloodBar.js';
 import { SCYTHE_ATTACK, SCYTHE_HEAVY, SCYTHE_HOOK, SCYTHE_STATS } from './combat.js';
 import { REAPER_CLASS_COLOR } from './figure.js';
 import { REAPER_GLYPHS } from './glyphs.js';
@@ -15,6 +16,7 @@ export const REAPER_CLASS = {
   swingSound: 'scytheSwing',
   range: 'Short',
   ownGuide: true,
+  stackBar: BloodBar,
   talks: true,
   spaceSkill: { name: 'Hook', description: 'Swings them past you' },
   focus: {

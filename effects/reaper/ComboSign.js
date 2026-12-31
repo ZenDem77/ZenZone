@@ -35,9 +35,13 @@ export class ComboSign {
     this.say(text, { count });
   }
 
-  drop() {
+  lose(count) {
+    this.say(this.look.names.lost, { count, gray: true });
+  }
+
+  drop(count = 0) {
     if (this.marks.length > 0) this.ending = { at: this.time, broken: true };
-    this.say(this.look.names.dropped, { gray: true });
+    this.say(this.look.names.dropped, { count, gray: true });
   }
 
   slip(steps) {

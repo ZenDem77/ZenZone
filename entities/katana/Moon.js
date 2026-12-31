@@ -3,6 +3,7 @@ import { MOON } from '../../data/katana/moon.js';
 export class Moon {
   constructor() {
     this.points = 0;
+    this.spends = 0;
   }
 
   static phaseOf(points) {
@@ -34,6 +35,6 @@ export class Moon {
   }
 
   spend(phase) {
-    this.lose(MOON.phases[phase].points);
+    if (this.lose(MOON.phases[phase].points) > 0) this.spends++;
   }
 }

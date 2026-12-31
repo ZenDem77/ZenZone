@@ -534,7 +534,7 @@ test('Zen starts Collapse only near the player, and never uses a skill again bef
   const beside = (boss, i) => [Math.min(1200, Math.max(80, boss.x + Math.cos(i) * 190)), Math.min(640, Math.max(80, boss.y + Math.sin(i) * 190))];
   const across = (boss) => [boss.x < 640 ? 1150 : 130, 360];
   const used = new Set();
-  for (const [index, stand] of [beside, across, beside, across].entries()) {
+  for (const [index, stand] of [beside, across, beside, across, beside, across].entries()) {
     const { boss, game, player } = arena(CLASS_IDS[index % 2], 1 + index);
     const last = {};
     const { perform } = boss;

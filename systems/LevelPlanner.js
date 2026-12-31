@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { getItem, materialsFor } from '../data/items.js';
+import { MaterialWorth } from './MaterialWorth.js';
 
 export class LevelPlanner {
   static levelCost(level) {
@@ -39,20 +40,21 @@ export class LevelPlanner {
     return total;
   }
 
-  static stacksOf(source) {
+  static stacksOf(source, difficulty) {
     const stacks = typeof source?.serialize === 'function' ? source.serialize() : source ?? {};
     return Object.entries(stacks)
       .map(([id, count]) => ({ item: getItem(id), count }))
       .filter(({ item, count }) => item?.type === 'material' && count > 0)
-      .sort((a, b) => b.item.exp - a.item.exp);
+      .map(({ item, count }) => ({ item, count, exp: MaterialWorth.of(item, difficulty) }))
+      .sort((a, b) => b.exp - a.exp);
   }
 
-  static expOf(materials) {
-    return Object.entries(materials).reduce((sum, [id, count]) => sum + (getItem(id)?.exp ?? 0) * count, 0);
+  static expOf(materials, difficulty) {
+    return LevelPlanner.stacksOf(materials, difficulty).reduce((sum, { exp, count }) => sum + exp * count, 0);
   }
 
-  static totalExp(inventory) {
-    return LevelPlanner.stacksOf(inventory).reduce((sum, { item, count }) => sum + item.exp * count, 0);
+  static totalExp(inventory, difficulty) {
+    return LevelPlanner.expOf(inventory, difficulty);
   }
 
   static reachedWith(level, progress, cap, exp) {
@@ -65,22 +67,22 @@ export class LevelPlanner {
     return { level: reached, progress: left };
   }
 
-  static highestReachable({ level, levelProgress, levelCap, inventory }) {
-    return LevelPlanner.reachedWith(level, levelProgress, levelCap, LevelPlanner.totalExp(inventory)).level;
+  static highestReachable({ level, levelProgress, levelCap, inventory, difficulty }) {
+    return LevelPlanner.reachedWith(level, levelProgress, levelCap, LevelPlanner.totalExp(inventory, difficulty)).level;
   }
 
-  static pick(inventory, need) {
-    const stacks = LevelPlanner.stacksOf(inventory);
+  static pick(inventory, need, difficulty) {
+    const stacks = LevelPlanner.stacksOf(inventory, difficulty);
     const picked = {};
     let remaining = need;
-    for (const { item, count } of stacks) {
-      const take = Math.min(count, Math.floor(remaining / item.exp));
+    for (const { item, count, exp } of stacks) {
+      const take = Math.min(count, Math.floor(remaining / exp));
       if (take <= 0) continue;
       picked[item.id] = take;
-      remaining -= take * item.exp;
+      remaining -= take * exp;
     }
     if (remaining > 0) {
-      const cover = [...stacks].reverse().find(({ item, count }) => item.exp >= remaining && count > (picked[item.id] ?? 0));
+      const cover = [...stacks].reverse().find(({ item, count, exp }) => exp >= remaining && count > (picked[item.id] ?? 0));
       if (!cover) return null;
       picked[cover.item.id] = (picked[cover.item.id] ?? 0) + 1;
     }
@@ -88,18 +90,18 @@ export class LevelPlanner {
   }
 
   static plan(player, target) {
-    const { level, levelProgress, levelCap, inventory } = player;
+    const { level, levelProgress, levelCap, inventory, difficulty } = player;
     if (level >= levelCap) return LevelPlanner.emptyPlan(level, levelProgress);
     const reachable = LevelPlanner.highestReachable(player);
     const goal = Math.min(Math.max(target, level + 1), levelCap, Math.max(reachable, level + 1));
     const affordable = reachable > level;
     const need = LevelPlanner.expToReach(level, levelProgress, goal);
-    const materials = affordable ? LevelPlanner.pick(inventory, need) ?? {} : {};
+    const materials = affordable ? LevelPlanner.pick(inventory, need, difficulty) ?? {} : {};
     return { ...LevelPlanner.outcome(player, materials), target: goal, affordable, need };
   }
 
   static outcome({ level, levelProgress, levelCap, difficulty }, materials) {
-    const spent = LevelPlanner.expOf(materials);
+    const spent = LevelPlanner.expOf(materials, difficulty);
     const reached = LevelPlanner.reachedWith(level, levelProgress, levelCap, spent);
     const atCap = reached.level >= levelCap;
     const refund = atCap ? LevelPlanner.refund(reached.progress, difficulty) : {};

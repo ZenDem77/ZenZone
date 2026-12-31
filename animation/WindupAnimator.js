@@ -11,10 +11,20 @@ export class WindupAnimator {
     return CONFIG.windupAnimation;
   }
 
+  clear() {
+    this.windup = null;
+    this.after = null;
+  }
+
   track(enemy, map) {
     this.map = map;
     if (enemy.state === 'windup') {
       const windup = this.describe(enemy);
+      if (windup && enemy.rush?.moving) {
+        this.windup = null;
+        this.after = { kind: 'release', at: enemy.time };
+        return;
+      }
       this.windup = windup;
       if (windup) this.after = null;
       return;

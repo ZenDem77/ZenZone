@@ -57,7 +57,7 @@ export class SaveDetailState extends State {
   }
 
   get buttons() {
-    return [this.closeButton, this.enterButton, this.renameButton, this.copyButton, this.deleteButton];
+    return this.book.wide ? [this.closeButton] : [this.closeButton, this.enterButton, this.renameButton, this.copyButton, this.deleteButton];
   }
 
   get simple() {
@@ -137,19 +137,21 @@ export class SaveDetailState extends State {
     if (this.press(input)) return;
     this.book.turn(MenuKeys.across(input), MenuKeys.down(input));
     this.book.update(this.game.step, input, this.context);
-    this.figure.update(this.game.step, input, { player: this.preview.player }, MenuLayout.columnArea(this.place));
+    if (this.book.wide) this.figure.hoveredCharacter = false;
+    else this.figure.update(this.game.step, input, { player: this.preview.player }, MenuLayout.columnArea(this.place));
     this.game.setPointer(this.buttons.some((button) => button.isHovered(input.mouse)) || this.book.isHovering(input.mouse) || this.figure.hoveredCharacter);
     const memory = this.book.activeTab.takeRequest?.();
     if (memory) this.game.openMemory(memory, { run: this.preview.run });
   }
 
   press(input) {
-    if (this.enterButton.isClicked(input)) {
+    if (input.wasPressed('Enter')) {
+      UiSounds.emit('uiConfirm');
       this.enterWorld();
       return true;
     }
-    if (input.wasPressed('Enter')) {
-      UiSounds.emit('uiConfirm');
+    if (this.book.wide) return false;
+    if (this.enterButton.isClicked(input)) {
       this.enterWorld();
       return true;
     }
@@ -225,7 +227,7 @@ export class SaveDetailState extends State {
   render(ctx) {
     const { mouse } = this.game.input;
     const { context } = this;
-    this.figure.render(ctx, context);
+    if (!this.book.wide) this.figure.render(ctx, context);
     this.opening.render(ctx, -1, () => {
       this.renderTitle(ctx, context.player);
       this.book.renderList(ctx);
@@ -239,7 +241,7 @@ export class SaveDetailState extends State {
   renderTitle(ctx, { className, level, levelCap }) {
     const { difficulty } = this.preview.run;
     const values = { level, cap: levelCap, difficulty: Run.difficultyName(difficulty) };
-    ScreenTitle.render(ctx, this.saveName, `${className} · ${TutorialText.pick(CHARACTER_TEXT.level, this.simple, values)}`);
+    ScreenTitle.render(ctx, this.saveName, `${className} · ${TutorialText.pick(CHARACTER_TEXT.level, this.simple, values)}`, CHARACTER_VIEW.title.width, this.book.wide ? CHARACTER_VIEW.title.wideLift : 0);
   }
 
   renderButtons(ctx) {

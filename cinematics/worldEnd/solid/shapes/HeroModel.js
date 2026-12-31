@@ -6,6 +6,8 @@ import { Vec } from '../gl/Vec.js';
 import { BookModel } from './BookModel.js';
 import { BowModel } from './BowModel.js';
 import { CapeCloth } from './CapeCloth.js';
+import { DaggerDress } from './DaggerDress.js';
+import { DaggerModel } from './DaggerModel.js';
 import { HeroAura } from './HeroAura.js';
 import { HeroGear } from './HeroGear.js';
 import { KatanaDress } from './KatanaDress.js';
@@ -16,22 +18,24 @@ import { Shapes } from './Shapes.js';
 import { StaffModel } from './StaffModel.js';
 import { SwordModel } from './SwordModel.js';
 
-const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, book: BookModel, katana: KatanaModel, scythe: ScytheModel };
-const DRESSES = { katana: KatanaDress, scythe: ReaperDress };
+const WEAPONS = { sword: SwordModel, bow: BowModel, staff: StaffModel, book: BookModel, katana: KatanaModel, scythe: ScytheModel, dagger: DaggerModel };
+const DRESSES = { katana: KatanaDress, scythe: ReaperDress, dagger: DaggerDress };
+const STILL = [0, 0, 0, 0];
+const flameOf = (flame) => (flame ? { uFlame: flame.kind, uFlames: flame.colors, uFlameLight: flame.light } : { uFlame: 0 });
 
 export class HeroModel {
-  constructor(gl, hero) {
+  constructor(gl, hero, { shelf = new MeshShelf(gl), detail = 4 } = {}) {
     const look = hero.puppet.look?.look ?? {};
     this.gl = gl;
     this.id = hero.id;
     this.size = hero.radius / HERO_MODEL.unit;
-    this.outline = Tint.linear(HERO_MODEL.outline.color);
     this.skin = Tint.linear(hero.color);
-    this.shelf = new MeshShelf(gl);
-    this.ball = this.shelf.mesh(Shapes.ball(4));
+    this.shelf = shelf;
+    this.ball = this.shelf.mesh(Shapes.ball(detail));
     this.cape = look.cape ? new CapeCloth(this.shelf, look.cape) : null;
     const dress = Object.keys(DRESSES).find((name) => hero.puppet[name]);
     this.gear = dress ? new DRESSES[dress](this.shelf, hero) : new HeroGear(this.shelf, look, hero.radius);
+    this.outline = Tint.linear(this.gear.outline ?? HERO_MODEL.outline.color);
     this.aura = new HeroAura(this.shelf, look.aura, hero.radius);
     this.weapon = new WEAPONS[Object.keys(WEAPONS).find((name) => hero.puppet[name])](this.shelf, hero);
   }
@@ -59,7 +63,7 @@ export class HeroModel {
     return Frame.join(stand, Frame.of({ y: [0, Math.max(HERO_MODEL.leastRise, rise), 0] }));
   }
 
-  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ring = 0, halo = 1, ...pose }) {
+  ready({ rise = 1, guard = 0, time = 0, wind = 0, side = 1, armed = true, swing = 0, grip = null, ring = 0, halo = 1, look = 0, ...pose }) {
     const { weapon } = this;
     const { hand, frame } = weapon.hold(rise, guard, side, grip, { time, ring });
     const hands = armed ? weapon.hands(hand, rise, guard, grip) : HeroModel.empty(swing);
@@ -67,7 +71,7 @@ export class HeroModel {
     const pieces = [
       { ...ball([0, HERO_MODEL.center, 0], 1, this.skin), skin: true },
       ...hands.filter(({ radius }) => radius > HERO_MODEL.hands.least).map(({ at, radius }) => ball(at, radius, weapon.hand)),
-      ...this.gear.pieces(this.ball, rise, time, { hands, wind, halo }),
+      ...this.gear.pieces(this.ball, rise, time, { hands, wind, halo, look }),
       ...this.aura.pieces(rise, time),
       ...(armed ? weapon.parts : []).filter(({ string }) => !(string && grip?.drawn)).map((part) => ({ ...part, frame: part.frame ?? (part.place ? Frame.join(frame, part.place) : frame) })),
     ];
@@ -88,33 +92,35 @@ export class HeroModel {
   render(program, light) {
     this.renderOutline(program, light);
     this.cape?.render(program, this.model, light);
-    this.pieces.forEach(({ mesh, frame, color, other, shine = 0, skin, steel }) => {
-      program.set({ uModel: frame, uBase: color, uBaseB: other ?? color, uSplitAt: other ? 0 : -9, uSkin: skin ? 1 : 0, uSteel: steel ? 1 : 0, uShine: Tint.scale(color, shine * (1 - (light.uFlat ?? 0))) });
+    this.pieces.forEach(({ mesh, frame, color, other, shine = 0, skin, steel, flow = STILL, flame }) => {
+      program.set({ ...flameOf(flame), uFlow: flow, uModel: frame, uBase: color, uBaseB: other ?? color, uSplitAt: other ? 0 : -9, uSkin: skin ? 1 : 0, uSteel: steel ? 1 : 0, uShine: Tint.scale(color, shine * (1 - (light.uFlat ?? 0))) });
       mesh.draw();
     });
+    program.set({ uFlame: 0, uFlow: STILL });
   }
 
   cast(program) {
     program.set({ uModel: this.model, uGrow: 0 });
     this.cape?.cloth.draw();
-    this.pieces.forEach(({ mesh, frame }) => {
-      program.set({ uModel: frame });
+    this.pieces.forEach(({ mesh, frame, flow = STILL }) => {
+      program.set({ uModel: frame, uFlow: flow });
       mesh.draw();
     });
+    program.set({ uFlow: STILL });
   }
 
   renderOutline(program, light) {
     const { gl, outline, pieces, shell, weapon } = this;
     const { grow, thin, flat } = HERO_MODEL.outline;
     const extra = flat * (light.uFlat ?? 0);
-    program.use({ ...light, uCel: 1, uSkin: 0, uSplitAt: -9, uFlat: 1, uShine: [0, 0, 0], uBase: outline });
+    program.use({ ...light, uCel: 1, uSkin: 0, uFlame: 0, uSplitAt: -9, uFlat: 1, uShine: [0, 0, 0], uBase: outline });
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.FRONT);
     program.set({ uModel: shell, uGrow: thin * extra });
     if (this.armed) weapon.shell.forEach((mesh) => mesh.draw());
-    pieces.filter(({ bold, edged }) => bold || edged).forEach(({ mesh, frame, bold }) => {
+    pieces.filter(({ bold, edged }) => bold || edged).forEach(({ mesh, frame, bold, flow = STILL }) => {
       const size = Math.hypot(frame[0], frame[1], frame[2]);
-      program.set({ uModel: frame, uGrow: (bold ? (grow * this.size) / size : thin) * (1 + extra) });
+      program.set({ uModel: frame, uFlow: flow, uGrow: (bold ? (grow * this.size) / size : thin) * (1 + extra) });
       mesh.draw();
     });
     gl.disable(gl.CULL_FACE);

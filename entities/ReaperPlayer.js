@@ -24,7 +24,7 @@ import { Temper } from './reaper/Temper.js';
 
 const TAU = Math.PI * 2;
 const LAST_CUT = 'butchery3';
-const EXTRAS = ['scent', 'dread', 'notDoneYet'];
+const EXTRAS = ['scent', 'dread', 'worseAndWorse', 'notDoneYet'];
 
 export class ReaperPlayer extends Player {
   constructor(classDef, x, y) {
@@ -49,11 +49,16 @@ export class ReaperPlayer extends Player {
     this.scroll = null;
     this.scent = null;
     this.dread = null;
+    this.worseAndWorse = null;
     this.notDoneYet = null;
   }
 
   static renderIcon(ctx, id, place) {
     ReaperIcon.render(ctx, id, place);
+  }
+
+  get stacks() {
+    return { share: this.blood.filled, spends: this.blood.spends, tally: this.worseAndWorse?.count ?? 0 };
   }
 
   get scythe() {
@@ -107,6 +112,7 @@ export class ReaperPlayer extends Player {
     if (this.chain.expired(clock)) this.loseChain(clock, world);
     this.now = clock;
     this.temper.update(clock);
+    this.worseAndWorse?.update(clock);
     super.update(dt, clock, input, aimPoint, world);
   }
 
@@ -171,7 +177,10 @@ export class ReaperPlayer extends Player {
     this.nextAttackAt = clock + CHAIN_INTERVAL * scale;
     this.counters.skills++;
     const own = id === LAST_CUT ? this.pathSkill.settings.lastCut : CHAIN_CUTS[id].multiplier;
-    const cut = { ...CHAIN_CUTS[id], multiplier: own + (carries ? CHAIN_CUTS[carries].multiplier : 0) };
+    const bonus = last ? this.worseAndWorse?.bonus ?? 0 : 0;
+    const { shake } = CHAIN_CUTS[id];
+    const harder = { ...shake, magnitude: shake.magnitude * (1 + bonus * (this.worseAndWorse?.settings.shake ?? 0)) };
+    const cut = { ...CHAIN_CUTS[id], shake: harder, multiplier: own * (1 + bonus) + (carries ? CHAIN_CUTS[carries].multiplier : 0) };
     if (last) this.chain.finishRoute();
     this.strike(cut, { attackType: 'skill', route, finishes: last, earns, title, steps, bleeds: true, carries, id, countsAs: 'normal' }, clock, world);
   }
@@ -283,9 +292,10 @@ export class ReaperPlayer extends Player {
     if (this.path.length === 0) this.chain.end();
     this.passive?.onFinish(clock, world);
     this.temper.onFinish(clock, world);
+    this.worseAndWorse?.onFinish(clock, world);
     if (title) {
       const { names, finish } = COMBO_SIGN;
-      this.sign.finish(names[title], this.temper.streak);
+      this.sign.finish(names[title], this.worseAndWorse?.count ?? this.temper.streak);
       world.sound(finish[Math.min(finish.length, this.temper.streak) - 1]);
     }
     this.scroll?.onCombo(route);
@@ -303,7 +313,7 @@ export class ReaperPlayer extends Player {
   }
 
   drop(clock, world) {
-    this.sign.drop();
+    this.sign.drop(this.worseAndWorse?.lose(world));
     world.sound(COMBO_SIGN.drop);
     this.passive?.onDrop(clock);
     this.temper.onDrop(clock, world);
@@ -466,7 +476,11 @@ export class ReaperPlayer extends Player {
       world.sound('bloodLost');
     }
     this.scroll?.onHurt(type, lost);
-    const slips = this.attackConfig.slips[type];
+    const streak = this.worseAndWorse?.onHurt(type, world) ?? 0;
+    if (streak > 1) this.sign.lose(streak);
+    const usual = this.attackConfig.slips[type];
+    const slips = this.ultimate?.slips?.(type, usual, clock) ?? usual;
+    if (slips < usual) this.takeBack(clock);
     this.unlanded = slips ? null : this.unlanded;
     if (!slips || !this.chain.open) return;
     if (this.chain.slip(slips, clock)) {
@@ -476,7 +490,7 @@ export class ReaperPlayer extends Player {
       return;
     }
     if (this.path.length > 0) {
-      this.sign.drop();
+      this.sign.drop(streak);
       world.sound(COMBO_SIGN.drop);
       this.passive?.onDrop(clock);
       this.temper.onHurt(clock, world);
@@ -484,9 +498,10 @@ export class ReaperPlayer extends Player {
   }
 
   applyStagger(clock, duration, options) {
-    super.applyStagger(clock, duration, options);
-    this.chain.hold(clock + duration);
-    this.chain.stretch(clock, clock + duration);
+    const stun = this.ultimate?.shortenStun?.(duration, clock) ?? duration;
+    super.applyStagger(clock, stun, options);
+    this.chain.hold(clock + stun);
+    this.chain.stretch(clock, clock + stun);
   }
 
   updateWeapon(clock, world) {
@@ -528,6 +543,7 @@ export class ReaperPlayer extends Player {
     this.hooked = null;
     this.chain.reset();
     this.temper.reset();
+    this.worseAndWorse?.reset();
     this.sign.reset();
     this.notDoneYet?.reset();
     this.body.reset();
@@ -539,12 +555,13 @@ export class ReaperPlayer extends Player {
   }
 
   saveOwn(clock) {
-    return { blood: this.blood.share, scenes: this.ultimate?.saveScenes(clock) ?? null, notDoneYet: this.notDoneYet?.save(clock) ?? null };
+    return { blood: this.blood.share, scenes: this.ultimate?.saveScenes(clock) ?? null, streak: this.worseAndWorse?.save(clock) ?? null, notDoneYet: this.notDoneYet?.save(clock) ?? null };
   }
 
   restoreOwn(data, clock) {
     this.blood.set(data?.blood);
     this.ultimate?.restoreScenes(data?.scenes, clock);
+    this.worseAndWorse?.load(data?.streak, clock);
     this.notDoneYet?.load(data?.notDoneYet, clock);
   }
 

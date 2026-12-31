@@ -1,10 +1,56 @@
 # ZenZone QA report
 
-- **Newest round:** 3, right below. What follows it describes rounds 1 and 2
+- **Newest round:** 4, right below, then round 3. What follows them describes rounds 1 and 2
 - **Tested in round 2:** `v1.0.10`: Kiyo's shore attacks and retreat, the slim HP bar, Kiyo in the 3D ultimates, and the fixes listed here. The first round was on `v1.0.5`
 - **Date:** 2026-12-29 (first round 2026-12-28)
 - **Machine:** Windows 11, Ryzen 5 5600, 34 GB RAM, Node 24, Chrome 159, Edge 159
 - **How to continue:** see "Run it again" at the end; add new issues with the next free ID
+
+## Round 4: 2026-12-31, `v1.1.0` before its release
+
+This round added seven kinds of bots that do things the game is not made for. Three smaller issues were found, and all three are fixed.
+
+| Check | Executed | Passed | Failed |
+|---|---|---|---|
+| Automated tests | 2,150 | 2,150 | 0 |
+| Random bot runs after the last game fix, twenty kinds | 1,919 | 1,919 | 0 |
+| Real keys, mouse and touch in Chrome, Edge and emulated phones * | 85 | 85 | 0 |
+| Release build, offline play, download page, blocked storage * | 13 | 13 | 0 |
+| Full storage and two tabs * | 8 | 8 | 0 |
+| Updates to a new version * | 5 | 5 | 0 |
+| Reachable ground on all three maps * | 3 | 3 | 0 |
+| Overlapping or cut text, 294 screens at three sizes * | 882 | 882 | 0 |
+| Class and skill descriptions that fit their box | 30,360 | 30,360 | 0 |
+
+\* Run before the label fix in QA-19, which only changes a few words on the Skills page.
+
+Memory: about 0.03 MB more per cycle over 162 fights, slowing down over time; listeners stay about the same. Speed: 166 to 180 frames per second at normal speed; slowed 4 times, 51 with 150 enemies and 57 or more elsewhere. No real phone was used.
+
+### QA-17: At the evening fire, someone already heard speaks again
+- **Category:** story. **Severity:** Medium. **Status:** fixed and verified
+- **Steps:** in The Night Before, stand between two people, one of them already heard, and talk.
+- **Expected:** the one not heard yet speaks.
+- **Actual:** the nearest one spoke, also when already heard.
+- **File:** `cinematics/memories/NightPlay.js`
+- **Test:** `tests/story.test.mjs`; fails without the fix.
+
+### QA-18: The fallen player disappears while Zen carries them out
+- **Category:** graphics. **Severity:** Low. **Status:** fixed and verified
+- **Steps:** lose to Zen while the graphics card resets, as it can after sleep or a driver restart.
+- **Actual:** the picture of the player was lost and never painted again.
+- **File:** `effects/PlayerSoulDeath.js`
+- **Test:** `tests/pictures.test.mjs`; fails without the fix.
+
+### QA-19: Some labels on the Skills page shrink too much
+- **Category:** interface. **Severity:** Low. **Status:** fixed and verified
+- **Actual:** long values pushed their labels down to a size that is hard to read on a phone.
+- **Files:** `data/skillPages/`
+- **Fix:** shorter words.
+- **Check:** `tools/qa/descriptions.mjs` now reports a label as soon as it shrinks by more than 2%.
+
+### Open notes
+- **Leaving during a campfire memory:** it counts as seen as soon as the player sits down, so closing the game during it skips the rest. It can be replayed on the Memories page.
+- **Sound without a source:** `end-of-the-world.m4a` in Zen's ultimate still has no source in its credits.
 
 ## Round 3: 2026-12-29, `v1.0.11` with the new character screen and Journal (not committed yet)
 
@@ -120,7 +166,6 @@ In the first round of this version the offline check failed once, while the stor
 - **Actual:** the card starts at 178 px, but the notice ends at 194 px, or at 227 px with two lines.
 - **Cause:** the card did not wait for notices.
 - **Files:** `states/CombatState.js`, `states/MapState.js`, `states/DungeonState.js`
-- **Evidence:** [before](evidence/QA-02-before.png), [after: notice first](evidence/QA-02-after-notice.png), [after: then the title](evidence/QA-02-after-title.png)
 - **Fix:** the card waits until the notice is gone. On a computer it does not wait for place names, which never touch it.
 - **Test:** two tests in `tests/phoneSizes.test.mjs`; both fail without the fix.
 
@@ -156,7 +201,7 @@ In the first round of this version the offline check failed once, while the stor
 - **Actual:** the save holds level 7.
 - **Cause:** each tab writes its own state and never checks whether the save changed.
 - **Files:** `systems/SaveSystem.js`, `Game.js`, `ui/OtherTab.js`
-- **Evidence:** `node tools/qa/storage.mjs` keeps the newer level after the fix; [the new window](evidence/QA-05-after.png)
+- **Evidence:** `node tools/qa/storage.mjs` keeps the newer level after the fix
 - **Fix:** the tab that opened the save last owns it. The older one stops, shows "This save is open in another tab" and can no longer write to it. Play here loads the newest save and stops the other tab.
 - **Tests:** four in `tests/saves.test.mjs`, one by finger in `tests/touchScreens.test.mjs`, and the check above in Chrome.
 
@@ -279,6 +324,9 @@ The game is stable on Chrome and Edge. Play on one Android phone and one iPhone 
 | `node tools/check.mjs` | rules and all tests |
 | `node tools/qa/suite.mjs` | all tests in parallel, faster (159 s) |
 | `node tools/qa/hunt.mjs --seconds=50 --seed=1` | random bots; use a new seed each time |
+| `node tools/qa/hunt.mjs --plans=memories,quests,echoes,items,upgrades,trip,glitches --coverage=1` | bots that misuse story scenes, quests, items, upgrades, the world trip and the browser; `--coverage=1` lists the scenes they reached |
+| `node tools/qa/hunt.mjs --class=dagger --seed=1` | the same with one class in every run |
+| `node tools/qa/hunt.mjs --plans=domain --place=zen` | the Assassin with Nowhere to Run, chain and doubles; place: map, crowd, zen, dungeon, arena or lake |
 | `node tools/qa/replay.mjs <plan> <seed>` | replays one bot run |
 | `node tools/qa/live.mjs <folder>` | real input in Chrome, Edge and emulated phones |
 | `node tools/qa/storage.mjs` | full storage, two tabs, fullscreen |
@@ -286,7 +334,11 @@ The game is stable on Chrome and Edge. Play on one Android phone and one iPhone 
 | `node tools/qa/terrain.mjs` | reachable ground on every map |
 | `node tools/shot.mjs tools/qa/texts.mjs <folder>` | overlapping and cut text; add `--phone=1560x720x90` for phones |
 | `node tools/qa/leaks.mjs 50 fight:0` | memory |
+| `node tools/shot.mjs tools/qa/descriptions.mjs <folder>` | every class and skill description fits its box |
 | `node tools/qa/speed.mjs 1,4` | speed, normal and slowed |
+| `node tools/qa/frames.mjs` | time per frame in every kind of scene; add `--software` for a computer without a graphics chip |
+| `node tools/qa/drawCost.mjs` | time of each drawn part |
+| `node tools/qa/rates.mjs` | every frame rate choice in the real game, normal and slowed |
 | `LIST=9 node tools/shot.mjs tools/scenes/phone.mjs <folder> --phone=1280x720x0` | phone sizes |
 
 Bot seeds only replay the same way while the bot and the game stay unchanged.

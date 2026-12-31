@@ -69,16 +69,21 @@ export class WaterSurface {
     return canvas;
   }
 
-  render(ctx, time) {
+  static near({ left, top, right, bottom }, x, y) {
+    const margin = CONFIG.water.detailMargin;
+    return x > left - margin && x < right + margin && y > top - margin && y < bottom + margin;
+  }
+
+  render(ctx, time, view) {
     ctx.save();
     this.pond.trace(ctx, 0);
     ctx.clip();
     this.renderCaustics(ctx, time);
     const { glitter } = Smoothness.look;
-    if (glitter) this.renderGlints(ctx, time);
+    if (glitter) this.renderGlints(ctx, time, view);
     this.renderFoam(ctx, time);
     ctx.restore();
-    if (glitter) this.renderSparkles(ctx, time);
+    if (glitter) this.renderSparkles(ctx, time, view);
   }
 
   paintStillCaustics(ctx) {
@@ -102,12 +107,13 @@ export class WaterSurface {
     ctx.restore();
   }
 
-  renderGlints(ctx, time) {
+  renderGlints(ctx, time, view) {
     const { period, drift, color, opacity, lineWidth, bend } = this.settings.glints;
     ctx.strokeStyle = color;
     ctx.lineWidth = lineWidth;
     ctx.lineCap = 'round';
     for (const glint of this.glints) {
+      if (!WaterSurface.near(view, glint.x, glint.y)) continue;
       const progress = (time / period + glint.offset) % 1;
       const swell = Math.sin(Math.PI * progress);
       const half = (glint.length * (0.5 + swell * 0.5)) / 2;
@@ -141,11 +147,12 @@ export class WaterSurface {
     ctx.setLineDash([]);
   }
 
-  renderSparkles(ctx, time) {
+  renderSparkles(ctx, time, view) {
     const { sparkles } = this.settings;
     ctx.save();
     ctx.fillStyle = sparkles.color;
     for (const sparkle of this.sparkles) {
+      if (!WaterSurface.near(view, sparkle.x, sparkle.y)) continue;
       const glow = Math.sin(Math.PI * 2 * sparkle.frequency * time + sparkle.phase);
       if (glow <= 0) continue;
       const size = sparkles.size * glow;

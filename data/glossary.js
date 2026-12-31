@@ -11,8 +11,8 @@ export const GLOSSARY_TERMS = [
     id: 'cue ring',
     term: { standard: 'Cue ring', simple: 'Cue ring' },
     definition: {
-      standard: 'A red or gold ring that shrinks onto the attacker over the last {cueTime}s of a [[windup]]. The hit lands the moment it closes. For a shot, the ring closes on the projectile as it reaches you.',
-      simple: 'A colored ring shrinks onto the enemy. The hit lands when it closes.',
+      standard: 'A red or gold ring that shrinks onto the attacker over the last {cueTime}s of a [[windup]]. The hit lands the moment it closes, and the attack no longer turns once the ring shows. For a shot, the ring closes on the projectile as it reaches you.',
+      simple: 'A colored ring shrinks onto the enemy. The hit lands when it closes. It will not turn anymore.',
     },
   },
   {
@@ -27,15 +27,15 @@ export const GLOSSARY_TERMS = [
     id: 'red attack',
     term: { standard: 'Red attack', simple: 'Red attack' },
     definition: {
-      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe.',
-      simple: 'Red attacks hit harder. They stun you. Dash to stay safe.',
+      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] ({earlyRed%} from Commons, Elites and Legends on {casualName} and {challengerName}) and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe. A red lunge always rushes its whole marked lane, so step or dash out of it, not straight back.',
+      simple: 'Red attacks hit harder. They stun you. Dash to stay safe. Get out of the red lane, not straight back.',
     },
   },
   {
     id: 'gold attack',
     term: { standard: 'Gold attack', simple: 'Gold attack' },
     definition: {
-      standard: 'The strongest attack, marked in gold. It deals {goldMultiplier%} [[damage]], causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
+      standard: 'The strongest attack, marked in gold. It deals {goldMultiplier%} [[damage]] ({earlyGold%} from Legends on {casualName} and {challengerName}), causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
       simple: 'Gold attacks hit hardest. They push you back. Use Space or dash.',
     },
   },
@@ -83,7 +83,7 @@ export const GLOSSARY_TERMS = [
     id: 'dodge',
     term: { standard: 'Dodge', simple: 'Dodge' },
     definition: {
-      standard: 'Avoiding a hit. A [[dash]] whose [[invincibility]] covers a red or gold hit is a perfect dodge: you take no damage and see "Perfect dodge!".',
+      standard: 'Avoiding a hit. A [[dash]] whose [[invincibility]] covers a red or gold hit is a perfect dodge: you take no damage and see "Perfect dodge!". It only counts if the attack would have hit you.',
       simple: 'Dash as a red or gold hit lands. You take no damage.',
     },
   },
@@ -173,6 +173,7 @@ export const GLOSSARY_TERMS = [
     definition: {
       katana: { standard: 'Holding left mouse to power up a [[heavy attack]]. Let go to use it.', simple: 'Hold the button, then let go.' },
       scythe: { standard: 'Holding left mouse to power up a [[heavy attack]]. Let go to use it.', simple: 'Hold the button, then let go.' },
+      dagger: { standard: 'Holding left mouse to power up a [[heavy attack]]. Let go to use it.', simple: 'Hold the button, then let go.' },
       standard: 'Holding left mouse to power up a [[heavy attack]]. Charging starts after {tapThreshold}s of holding and is full after {chargeTime}s more. The bar under you shows the [[multiplier]].',
       simple: 'Hold the button. A bar fills under you.',
     },
@@ -181,9 +182,10 @@ export const GLOSSARY_TERMS = [
     id: 'multiplier',
     term: { standard: 'Multiplier', simple: 'Multiplier' },
     definition: {
-      katana: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
-      scythe: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
-      standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. A full [[charge]] gives {maxMultiplier%}. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.',
+      katana: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      scythe: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      dagger: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. A full [[charge]] gives {maxMultiplier%}. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.',
       simple: 'It makes a hit stronger. 200% means twice the damage.',
     },
   },
@@ -207,7 +209,7 @@ export const GLOSSARY_TERMS = [
     id: 'exp material',
     term: { standard: 'Exp material', simple: 'Material' },
     definition: {
-      standard: 'Shard, Crystal and Core, worth {casualMaterials} exp in {casualName}, {challengerMaterials} in {challengerName} and {apexMaterials} in {apexName}. Walk within {magnetRadius} px to pull a drop in. Drops vanish after {dropLifetime}s.',
+      standard: 'Shard, Crystal and Core, worth {casualMaterials} exp in {casualName}, {challengerMaterials} in {challengerName} and {apexMaterials} in {apexName}. Materials from {casualName} and {challengerName} keep only {oldWorth%} of their worth in {apexName}. Walk within {magnetRadius} px to pull a drop in. Drops vanish after {dropLifetime}s.',
       simple: 'Shiny drops from enemies. Walk close to grab them.',
     },
   },
@@ -287,7 +289,7 @@ export const GLOSSARY_TERMS = [
     id: 'penetration',
     term: { standard: 'Penetration', simple: 'Armor break' },
     definition: {
-      standard: 'Ignores part of the target\'s [[defense]]: {penetrationPerLevel}% per [[level]] up to level {growthMaxLevel}, and never more than {penetrationMax}%.',
+      standard: 'Ignores part of the target\'s [[defense]]: it grows with every [[level]] and reaches {penetrationMax}% at level {growthMaxLevel}, which is also the most it can be.',
       simple: 'It breaks through enemy armor. It grows each level.',
     },
   },
@@ -449,6 +451,7 @@ export const GLOSSARY_TERMS = [
     definition: {
       katana: { standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades.' },
       scythe: { standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades.' },
+      dagger: { standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}.', simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades.' },
       standard: 'A rare crystal from a [[legend]] on {challengerName} ({pentaChancePct}% chance, sure on the {pentaGuarantee}th without one) or {apexName} ({pentaApexChancePct}%, sure on the {pentaApexGuarantee}th). It never vanishes from the ground and you never lose it by falling. Each [[minor upgrade]] costs {minorCost}, and {switchCost} can switch your path after the second [[class upgrade]].',
       simple: 'Legends drop it sometimes, from {challengerName} on. Use it for small class upgrades, or save {switchCost} to switch your path.',
     },
@@ -465,7 +468,7 @@ export const GLOSSARY_TERMS = [
     id: 'safe stun',
     term: { standard: 'Safe stun', simple: 'Safe stun' },
     definition: {
-      standard: 'In [[Moonglass|moonglass]] a stunned boss lies still for a long time, and nothing can hurt you until it ends, so play your longest combo. The bar under its HP shows the time left. It trembles in the last {safeStunWarning}s, then pushes you away. Each boss is stunned in its own way, shown on its card.',
+      standard: 'In [[Moonglass|moonglass]] a stunned boss lies still for a long time, and nothing can hurt you until it ends, so play your longest combo. The bar under its HP shows the time left. It trembles in the last {safeStunWarning}s, then pushes you away. Each boss is stunned in its own way, shown under its name.',
       simple: 'In Moonglass a stunned boss cannot hurt you. Hit it as much as you can. It shakes before it wakes.',
     },
   },
@@ -473,8 +476,8 @@ export const GLOSSARY_TERMS = [
     id: 'moonglass',
     term: { standard: 'Moonglass', simple: 'Moonglass' },
     definition: {
-      standard: 'A still pool in the far northeast of {apexName}. Look in from its edge to choose a boss and fight it as often as you like, purely for fun. Bosses drop nothing there, a fall costs nothing, and you come back as you went in. Each boss has its own fixed [[level]], so a higher level hits it harder and takes less damage. Each boss has 3 stars to earn.',
-      simple: 'A pool in {apexName}. Choose a boss and fight for fun. You lose nothing.',
+      standard: 'A still pool in the far northeast of {apexName}. Look in from its edge to choose a boss and fight it as often as you like, purely for fun. Bosses drop nothing there, a fall costs nothing, and you come back as you went in. Each boss has its own fixed [[level]], so a higher level hits it harder and takes less damage. Each boss has 3 stars to earn, and your best time earns one of four ranks. The timer shows the best rank you can still reach.',
+      simple: 'A pool in {apexName}. Choose a boss and fight for fun. You lose nothing. Win faster for a better rank.',
     },
   },
   {
@@ -505,7 +508,7 @@ export const GLOSSARY_TERMS = [
     id: 'gate key',
     term: { standard: 'Gate Key', simple: 'Gate Key' },
     definition: {
-      standard: 'A [[usable item]] that opens an extra [[dungeon gate]] in front of you, only on {apexName}. Its letter is the rank, and the place decides which dungeon it is. A Gate Key S needs level {keyLevel}. One such gate can be open at a time, and it stays until its boss falls.',
+      standard: 'A [[usable item]] that opens an extra [[dungeon gate]] in front of you, only on {apexName}. Its letter is the rank, and the place decides which dungeon it is. A Gate Key A needs level {keyLevelA}, a Gate Key S level {keyLevelS}. One such gate can be open at a time, and it stays until its boss falls.',
       simple: 'It opens a dungeon where you stand. Its letter is the rank.',
     },
   },
@@ -545,7 +548,7 @@ export const GLOSSARY_TERMS = [
     id: 'dungeon gate',
     term: { standard: 'Dungeon gate', simple: 'Dungeon gate' },
     definition: {
-      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp on {challengerName} and less on {apexName}, and a gate more than {gateGrace} levels below you gives even less. There is no way out until its boss falls, and falling yourself resets its rooms. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
+      standard: 'A portal to a dungeon, found on Challenger and Apex. Its letter is its rank, from C up to S. On {apexName}, rank A is always level {rankALevel} and rank S level {rankSLevel}. Stand in it to go in. Enemies inside give {dungeonExpPct}% more exp on {challengerName} and less on {apexName}, and a gate more than {gateGrace} levels below you gives even less. There is no way out until its boss falls, and falling yourself resets its rooms. Beating the boss closes the gate, and a new one opens elsewhere after about {gateMinutes} minutes.',
       simple: 'Stand in it to enter a dungeon. Beat the boss to get out. A new one opens later.',
     },
   },
@@ -561,7 +564,7 @@ export const GLOSSARY_TERMS = [
     id: 'octa crystal',
     term: { standard: 'Octa Crystal', simple: 'Octa Crystal' },
     definition: {
-      standard: 'A crystal from the boss of every rank A [[dungeon|dungeon gate]], found on Apex. You never lose it by falling. The last [[class upgrade]] costs {finalCost} and needs level {finalLevel}.',
+      standard: 'A crystal from the boss of every rank A [[dungeon|dungeon gate]], found on Apex from level {keyLevelA}. You never lose it by falling. The last [[class upgrade]] costs {finalCost} and needs level {finalLevel}.',
       simple: 'Beat a rank A dungeon to get one. {finalCost} unlock your final class.',
     },
   },

@@ -148,7 +148,7 @@ export class ClassUpgrades extends PanelTab {
     ctx.strokeStyle = lit ? colors.chosen : colors.edge;
     ctx.lineWidth = chosen ? colors.chosenLine : colors.line;
     ctx.stroke();
-    ClassLook.renderIcon(ctx, classDef, [stage.id], x, y + (node.twin ? 0 : size.lift), node.twin ? twin.look : size.look, lit ? this.time : 0);
+    ClassLook.renderIcon(ctx, classDef, [stage.id], x, y, node.twin ? twin.look : size.look, lit ? this.time : 0, node.twin ? 0 : -size.lift);
     ctx.fillStyle = lit ? colors.chosen : this.words.color;
     ctx.textAlign = node.twin ? 'left' : 'center';
     ctx.textBaseline = node.twin ? 'middle' : 'alphabetic';

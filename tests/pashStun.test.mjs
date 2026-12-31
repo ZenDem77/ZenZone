@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { fullPath, stunned } from './helpers/moonglass.mjs';
 import { hitsOn } from './helpers/pash.mjs';
 import { CLASSES } from '../data/classes.js';
+import { DaggerBot } from '../tools/balance/DaggerBot.mjs';
 import { DuelBot, SKILLS } from '../tools/balance/DuelBot.mjs';
 import { KatanaBot } from '../tools/balance/KatanaBot.mjs';
 import { ReaperBot } from '../tools/balance/ReaperBot.mjs';
 
-const BOTS = { katana: KatanaBot, scythe: ReaperBot };
+const BOTS = { katana: KatanaBot, scythe: ReaperBot, dagger: DaggerBot };
 const NEAR = { ranged: 220, summon: 190, mage: 200 };
 const LONGEST_PAUSE = 1.7;
 

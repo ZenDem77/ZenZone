@@ -13,6 +13,7 @@ export class InputSystem {
     this.mouse = { x: 0, y: 0, buttons: new Set() };
     this.typed = [];
     this.wheel = 0;
+    this.dragged = 0;
     this.interruptions = 0;
     this.touch = new TouchControls(this);
     this.playInput = new PlayInput(this);
@@ -94,6 +95,10 @@ export class InputSystem {
     return this.pressed.find((press) => press.code === code) ?? null;
   }
 
+  pressOrder(codes) {
+    return this.pressed.map(({ code }) => code).filter((code) => codes.includes(code));
+  }
+
   takeWheel() {
     const wheel = this.wheel;
     this.wheel = 0;
@@ -112,5 +117,6 @@ export class InputSystem {
     this.pressed.length = 0;
     this.typed.length = 0;
     this.wheel = 0;
+    this.dragged = 0;
   }
 }

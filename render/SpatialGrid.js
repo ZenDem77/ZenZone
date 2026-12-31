@@ -1,3 +1,5 @@
+const ROW_LIMIT = 1048576;
+
 export class SpatialGrid {
   constructor(items, cellSize) {
     this.cellSize = cellSize;
@@ -10,7 +12,7 @@ export class SpatialGrid {
   }
 
   key(column, row) {
-    return `${column},${row}`;
+    return column * ROW_LIMIT + row;
   }
 
   query(view, padding) {

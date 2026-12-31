@@ -28,6 +28,7 @@ export class AudioSystem {
     this.clips = null;
     this.loops = new Map();
     this.beds = new Map();
+    this.away = false;
   }
 
   get canPlay() {
@@ -81,6 +82,24 @@ export class AudioSystem {
     param.setValueAtTime(frequency, now + close);
     param.setValueAtTime(frequency, now + close + duration);
     param.exponentialRampToValueAtTime(this.context.sampleRate / 2, now + close + duration + open);
+  }
+
+  stepBack(away) {
+    if (away === this.away) return;
+    this.away = away;
+    if (!this.buses) return;
+    const { frequency, level, time } = CONFIG.audio.away;
+    const now = this.context.currentTime;
+    const filter = this.buses.game.frequency;
+    const { gain } = this.buses.clear;
+    filter.cancelScheduledValues(now);
+    gain.cancelScheduledValues(now);
+    filter.setTargetAtTime(away ? frequency : this.context.sampleRate / 2, now, time);
+    gain.setTargetAtTime(CONFIG.audio.buses.game * (away ? level : 1), now, time);
+  }
+
+  busOf({ bus = 'game', near = false }) {
+    return this.away && near ? 'stage' : bus;
   }
 
   createBus(level, output) {
@@ -268,7 +287,9 @@ export class AudioSystem {
     gain.linearRampToValueAtTime(level * CONFIG.audio.buses.music * this.music.level, now + duration);
   }
 
-  channel({ bus = 'game', reverb = 0 }, pan = 0) {
+  channel(recipe, pan = 0) {
+    const { reverb = 0 } = recipe;
+    const bus = this.busOf(recipe);
     const input = this.context.createGain();
     input.gain.value = CONFIG.audio.synthGain;
     const panner = this.context.createStereoPanner?.() ?? null;

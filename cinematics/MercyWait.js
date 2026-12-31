@@ -33,7 +33,7 @@ export class MercyWait {
   static begins({ boss, player, ultimateScene }) {
     const floor = boss.maxHp * MERCY.floor;
     const free = player.alive && !player.captor && !player.forcedMove;
-    return boss.alive && boss.hp <= floor + 0.5 && free && !ultimateScene && !boss.ultimate?.casting;
+    return boss.alive && boss.hp <= floor + 0.5 && free && !ultimateScene && !boss.steady;
   }
 
   get laying() {
@@ -61,8 +61,7 @@ export class MercyWait {
     world.stopSound('charge');
     world.projectiles = [];
     player.resetMotion({ fade: true });
-    boss.cancelAttack();
-    boss.hazards = [];
+    boss.settle();
     boss.spent = ZEN_FACES.spent;
     boss.expression.snap(player);
     world.sound('allQuiet');

@@ -3,6 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
 import { CLASS_VIEW, MENU_LAYOUT } from '../data/menuScreens.js';
 import { CLASS_SELECT_TEXT } from '../data/menuText.js';
+import { ClassSystem } from '../systems/ClassSystem.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Button } from '../ui/Button.js';
 import { ScreenTitle } from '../ui/ScreenTitle.js';
@@ -17,8 +18,6 @@ import { Entrance } from '../ui/menu/Entrance.js';
 import { MenuKeys } from '../ui/menu/MenuKeys.js';
 import { MenuLayout } from '../ui/menu/MenuLayout.js';
 import { Choice } from '../ui/settings/Choice.js';
-
-const IN_ORDER = CLASS_SELECT_TEXT.groups.flatMap(({ value }) => CLASSES.filter(({ group }) => group === value));
 
 export class ClassSelectState extends State {
   constructor(game) {
@@ -35,7 +34,13 @@ export class ClassSelectState extends State {
     this.turning = new Entrance();
     this.tab = CLASS_SELECT_TEXT.tabs[0].value;
     this.slot = null;
-    this.classDef = IN_ORDER[0];
+    this.order = ClassSelectState.order();
+    [this.classDef] = this.order;
+  }
+
+  static order() {
+    const shown = ClassSystem.shown();
+    return CLASS_SELECT_TEXT.groups.flatMap(({ value }) => shown.filter(({ group }) => group === value));
   }
 
   get backdrop() {
@@ -51,7 +56,7 @@ export class ClassSelectState extends State {
   }
 
   get classes() {
-    return IN_ORDER.filter(({ group }) => group === this.group);
+    return this.order.filter(({ group }) => group === this.group);
   }
 
   get player() {
@@ -83,6 +88,7 @@ export class ClassSelectState extends State {
 
   enter({ slot = null, classId = null } = {}) {
     this.slot = slot;
+    this.order = ClassSelectState.order();
     this.tab = CLASS_SELECT_TEXT.tabs[0].value;
     Object.assign(this.closeButton, MenuLayout.close);
     Object.assign(this.chooseButton, MenuLayout.action);
@@ -91,7 +97,7 @@ export class ClassSelectState extends State {
     this.figure.stand(this.place);
     this.panels.about.onOpen();
     this.opening.start();
-    this.select(classId ? getClass(classId) : IN_ORDER[0]);
+    this.select(classId ? getClass(classId) : this.order[0]);
   }
 
   select(classDef) {
@@ -102,7 +108,7 @@ export class ClassSelectState extends State {
   }
 
   showGroup(group) {
-    this.select(IN_ORDER.find((classDef) => classDef.group === group));
+    this.select(this.order.find((classDef) => classDef.group === group));
   }
 
   showTab(tab) {
@@ -112,7 +118,7 @@ export class ClassSelectState extends State {
   }
 
   step(by) {
-    const next = IN_ORDER[IN_ORDER.indexOf(this.classDef) + by];
+    const next = this.order[this.order.indexOf(this.classDef) + by];
     if (!next) return;
     UiSounds.emit('uiTick');
     this.select(next);

@@ -4,6 +4,7 @@ import { ARENA_TEXT } from '../data/arenaText.js';
 import { CONFIG } from '../data/config.js';
 import { BOSS_CAMERA } from '../data/dungeonBosses.js';
 import { DUNGEON_RULES } from '../data/dungeons.js';
+import { FIGHT_TIMER } from '../data/moonglassScreen.js';
 import { OneFinger } from '../cinematics/pash/OneFinger.js';
 import { PashRehearsal } from '../cinematics/pash/PashRehearsal.js';
 import { BreathSet } from '../cinematics/pash/solid/BreathSet.js';
@@ -14,24 +15,23 @@ import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
 import { ArenaReward } from '../systems/ArenaReward.js';
 import { ArenaRoster } from '../systems/ArenaRoster.js';
 import { ArenaStars } from '../systems/ArenaStars.js';
+import { ClearTime } from '../systems/ClearTime.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { ArenaResult } from '../ui/arena/ArenaResult.js';
-import { StarPanel } from '../ui/arena/StarPanel.js';
+import { FightTimer } from '../ui/arena/FightTimer.js';
+import { MoonPause } from '../ui/arena/MoonPause.js';
 import { StunCounter } from '../ui/arena/StunCounter.js';
 import { BossPanel } from '../ui/BossPanel.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { ArenaMap } from '../world/ArenaMap.js';
 import { CombatState } from './CombatState.js';
 
-const ARENA_OPTIONS = ['resume', 'retry', 'settings', 'leave'];
-
 export class ArenaState extends CombatState {
   constructor(game) {
     super(game, new ArenaMap());
     this.allowsCharacterScreen = false;
     this.allowsJournal = false;
-    this.pauseMenu.options = ARENA_OPTIONS;
-    this.pauseMenu.attach(new StarPanel(this));
+    this.pauseMenu = new MoonPause(game, this);
     this.bossPanel = new BossPanel();
     this.banner = new NoticeBanner(CONFIG.worldMap.notice);
     this.resultView = new ArenaResult();
@@ -49,6 +49,7 @@ export class ArenaState extends CombatState {
     this.ending = null;
     this.farewell = null;
     this.time = 0;
+    this.stunned = { damage: 0, best: false };
     this.fadeAge = Infinity;
   }
 
@@ -146,7 +147,7 @@ export class ArenaState extends CombatState {
     player.unseen?.settle(this.foe);
     player.dread?.settle(this.foe);
     this.enemies.push(this.foe);
-    Object.assign(this, { time: 0, result: null, ending: null, farewell: null, stars: new ArenaStars(entry, player), missed: new Set() });
+    Object.assign(this, { time: 0, result: null, ending: null, farewell: null, stars: new ArenaStars(entry, player), missed: new Set(), stunned: { damage: 0, best: false } });
     this.banner.clear();
     this.look = this.wantedLook();
     this.camera.follow(this.cameraTarget(), map, CONFIG.mapVisuals.cameraEdgeMargin);
@@ -204,14 +205,19 @@ export class ArenaState extends CombatState {
   }
 
   cameraTarget() {
-    return { x: this.player.x + this.look.x, y: this.player.y + this.look.y };
+    const { viewPoint } = this.player;
+    return { x: viewPoint.x + this.look.x, y: viewPoint.y + this.look.y };
+  }
+
+  get looksAhead() {
+    return true;
   }
 
   wantedLook() {
-    const { foe, player } = this;
+    const { foe, player: { viewPoint } } = this;
     if (!foe?.alive) return { x: 0, y: 0 };
     const { share, reachX, reachY } = BOSS_CAMERA;
-    const toward = (axis, reach) => Math.max(-reach, Math.min(reach, (foe[axis] - player[axis]) * share));
+    const toward = (axis, reach) => Math.max(-reach, Math.min(reach, (foe[axis] - viewPoint[axis]) * share));
     return { x: toward('x', reachX), y: toward('y', reachY) };
   }
 
@@ -228,6 +234,7 @@ export class ArenaState extends CombatState {
     this.look.y += (wanted.y - this.look.y) * share;
     if (!this.ending) {
       this.time += dt;
+      if (FightTimer.wanes(this.entry, this.time - dt, this.time)) this.sound(FIGHT_TIMER.sound);
       this.checkStars();
       return;
     }
@@ -286,7 +293,8 @@ export class ArenaState extends CombatState {
   }
 
   keepStun({ damage }) {
-    this.game.run.arena.noteStun(this.entry.id, damage);
+    const best = this.game.run.arena.noteStun(this.entry.id, damage);
+    this.stunned = { damage: Math.max(this.stunned.damage, damage), best: this.stunned.best || best };
     this.game.saveRun();
   }
 
@@ -303,12 +311,14 @@ export class ArenaState extends CombatState {
     const { game, player, entry, time } = this;
     const { arena } = game.run;
     this.stars.update({ time, stun: this.foe.stun });
-    const news = arena.noteWin(entry.id, { time, stars: this.stars.result(true) });
+    const { time: before } = arena.record(entry.id);
+    const by = { classId: player.classDef.id, level: player.level, date: ClearTime.date(game.now()) };
+    const news = arena.noteWin(entry.id, { time, stars: this.stars.result(true), by });
     const { stars, rewarded } = arena.record(entry.id);
     const allStars = stars.every(Boolean) && !rewarded;
     const reward = allStars ? this.onThreeStars(entry) : null;
     this.farewell = this.foe.farewell?.(this) ?? null;
-    this.ending = { wait: Math.max(ARENA_FLOOR.ending, this.farewell?.length ?? 0), result: { won: true, time, allStars, reward, ...news } };
+    this.ending = { wait: Math.max(ARENA_FLOOR.ending, this.farewell?.length ?? 0), result: { won: true, time, before, stun: this.stunned, allStars, reward, ...news } };
     this.projectiles = this.projectiles.filter((projectile) => projectile.hits === 'enemies');
     player.guard(game.clock, ARENA_FLOOR.ending * 4);
     if (!player.alive) player.hp = 1;
@@ -321,7 +331,8 @@ export class ArenaState extends CombatState {
 
   onPlayerDefeated() {
     this.dying = null;
-    this.showResult({ won: false, time: this.time, newStars: [], bestTime: false });
+    const { time, stunned: stun, entry } = this;
+    this.showResult({ won: false, time, before: this.game.run.arena.record(entry.id).time, stun, newStars: [], bestTime: false });
   }
 
   showResult(result) {
@@ -371,7 +382,9 @@ export class ArenaState extends CombatState {
   renderHud(ctx) {
     if (this.boss) this.bossPanel.render(ctx, this.boss);
     const { hits, damage } = this.foe.stun;
-    StunCounter.render(ctx, { hits, damage, best: this.game.run.arena.record(this.entry.id).stun, simple: this.simple, opacity: this.counterOpacity() });
+    const record = this.game.run.arena.record(this.entry.id);
+    FightTimer.render(ctx, { entry: this.entry, time: this.time, best: this.ending?.result.before ?? record.time, simple: this.simple, clock: this.game.clock });
+    StunCounter.render(ctx, { hits, damage, best: record.stun, simple: this.simple, opacity: this.counterOpacity() });
   }
 
   renderHudLayer(ctx, clock) {

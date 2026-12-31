@@ -11,7 +11,7 @@ export const MENU_LAYOUT = {
 export const MENU_FIGURE = {
   y: 398,
   looks: 2.75,
-  plain: { melee: 2.75 },
+  plain: { melee: 2.75, dagger: 2.75 },
   long: { scythe: 2.05, katana: 2.45, melee: 2.45 },
   restAngle: { katana: -2.7 },
   glow: { radius: 270, inner: '66', outer: '00' },
@@ -29,7 +29,7 @@ export const CLASS_VIEW = {
     out: 14,
     radius: 14,
     line: 2.8,
-    portrait: { x: 11, size: 58, radius: 10, back: '#1d1738', edge: '#e8c98a', line: 2, tint: '40', scale: 0.76, poses: { melee: { x: 23, y: 36, angle: -2.05 }, ranged: { x: 26, y: 29, angle: -0.35 }, summon: { x: 24, y: 28, angle: -0.95 }, mage: { x: 24, y: 26, angle: -0.3 }, katana: { x: 26, y: 33, angle: -2.2 }, scythe: { x: 26, y: 32, angle: 0.4 } } },
+    portrait: { x: 11, size: 58, radius: 10, back: '#1d1738', edge: '#e8c98a', line: 2, tint: '40', scale: 0.76, poses: { melee: { x: 23, y: 36, angle: -2.05 }, ranged: { x: 26, y: 29, angle: -0.35 }, summon: { x: 24, y: 28, angle: -0.95 }, mage: { x: 24, y: 26, angle: -0.3 }, katana: { x: 26, y: 33, angle: -2.2 }, scythe: { x: 26, y: 32, angle: 0.4 }, dagger: { x: 29, y: 24, angle: 1.45 } } },
     text: { x: 84, padding: 8, name: 25, nameY: 30, note: 20, noteY: 57 },
     gem: 7,
     active: { fill: '#8a5a24', edge: '#ffe9b0', note: '#ffe2a0' },

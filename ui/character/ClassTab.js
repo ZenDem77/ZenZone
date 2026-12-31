@@ -195,6 +195,12 @@ export class ClassTab extends PanelTab {
     return Array.from({ length: count }, (_, index) => ({ x: rect.x + inset + index * (width + gap), y: rect.y + rect.height - inset - height, width, height }));
   }
 
+  lineStep(rect, parts, lines) {
+    const { padding, text, line, below } = this.page.detail;
+    const end = this.tabRects(rect, parts)[0]?.y ?? rect.y + rect.height;
+    return Math.min(line, (end - below - rect.y - padding - text) / Math.max(1, lines - 1));
+  }
+
   choose(node, player) {
     const choice = this.choiceFor(player, node);
     const changed = this.picked?.key !== node.key || (choice && choice !== this.selected);
@@ -333,7 +339,7 @@ export class ClassTab extends PanelTab {
     ctx.lineWidth = owned || chosen ? node.chosen : node.outline;
     ctx.stroke();
     const { look: icon, lift } = this.isSingle(player) ? node.tall : { look: twin === null ? node.looks[tier] : node.twin.look, lift: 0 };
-    ClassLook.renderIcon(ctx, player.classDef, [stage.id], 0, -lift, icon, owned || hovered || chosen ? this.time : 0);
+    ClassLook.renderIcon(ctx, player.classDef, [stage.id], 0, 0, icon, owned || hovered || chosen ? this.time : 0, lift);
     ctx.restore();
     const column = rect.width / ClassSystem.finalStage;
     ctx.save();
@@ -433,7 +439,9 @@ export class ClassTab extends PanelTab {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     TextFit.fillLine(ctx, part.name, left, top + name, width - this.measure(side, text.small, false) - padding, text.body, { bold: true, family: this.font });
-    this.wrap(ctx, part.text, width, text.small).forEach((value, index) => this.text(ctx, value, left, top + textY + index * line, { size: text.small }));
+    const lines = this.wrap(ctx, part.text, width, text.small);
+    const step = this.lineStep(rect, parts.length, lines.length);
+    lines.forEach((value, index) => this.text(ctx, value, left, top + textY + index * step, { size: text.small }));
     this.tabRects(rect, parts.length).forEach((tab, index) => this.renderTab(ctx, tab, parts[index].name, index === shown, index === this.overTab));
   }
 

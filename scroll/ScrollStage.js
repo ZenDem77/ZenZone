@@ -4,12 +4,13 @@ import { COMBO_STRIP } from '../data/katana/comboPage.js';
 import { STAGE } from '../data/katana/scrollScenes.js';
 import { bookOf } from '../data/scrollBooks.js';
 import { GoldImpactEffect } from '../effects/GoldImpactEffect.js';
+import { ShatterDeathEffect } from '../effects/ShatterDeathEffect.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
-import { TimeSystem } from '../systems/TimeSystem.js';
 import { InkFoe } from './InkFoe.js';
 import { StageAgony } from './StageAgony.js';
 import { StageCamera } from './StageCamera.js';
+import { StageClock } from './StageClock.js';
 import { StageInput } from './StageInput.js';
 import { StageNight } from './StageNight.js';
 
@@ -26,7 +27,8 @@ export class ScrollStage {
     this.pointerOverUi = false;
     this.map = { blocksEntity: NO, blocksCircle: NO, resolveCircle() {} };
     this.water = { speedMultiplier: ONE, dashMultiplier: ONE, lungeMultiplier: ONE, splash() {}, inWater: NO };
-    this.game = { time: new TimeSystem() };
+    this.game = new StageClock(this);
+    this.ultimateHint = { show() {} };
     this.strokes = ScrollStage.ground(new SeededRandom(STAGE.ground.seed));
     this.clock = 0;
     this.restart();
@@ -60,10 +62,10 @@ export class ScrollStage {
     this.player.level = reader.level;
     this.player.setPath(scene.path?.(reader.path) ?? reader.path, reader.minorRank);
     this.player.hp = this.player.maxHp;
+    this.enemies = (scene.foes ?? []).map(([foeX, foeY, look]) => new InkFoe(foeX, foeY, this.player, { ...this.book.foe, ...look }));
     this.book.notes.readyStage(this, scene);
     this.player.lastCombatAt = this.clock;
     this.aim = { x: x + 100, y };
-    this.enemies = (scene.foes ?? []).map(([foeX, foeY]) => new InkFoe(foeX, foeY, this.player, this.book.foe));
     this.player.aimAt(this.aim);
     if (this.player.pathSkill) this.player.pathSkill.readyAt = -Infinity;
   }
@@ -108,7 +110,8 @@ export class ScrollStage {
     this.follow(dt);
     if (this.scene.hp === undefined) this.player.hp = this.player.maxHp;
     this.player.update(dt, this.clock, this.input, this.aim, this);
-    this.enemies.forEach((foe) => foe.update(dt, this.clock, this));
+    this.enemies.forEach((foe) => foe.tick(dt, this.clock, this));
+    this.player.settle(this.clock, this);
     this.effects.updateGame(dt);
     this.input.endTick();
     if (this.releases) this.input.held.delete('Mouse0');
@@ -129,6 +132,7 @@ export class ScrollStage {
 
   isDue(when) {
     if (typeof when === 'number') return this.waited >= when;
+    if (typeof when === 'function') return when(this);
     if (when.before !== undefined) return this.timeToHit !== null && this.timeToHit <= when.before;
     return this.player.heavy.charging && this.player.heavy.elapsed(this.clock) >= when.charged;
   }
@@ -166,6 +170,17 @@ export class ScrollStage {
     this.input.press('Mouse2', this.clock);
   }
 
+  sprint(x, y) {
+    this.input.steer(x, y);
+    this.input.press('Mouse2', this.clock);
+    this.input.held.add('Mouse2');
+  }
+
+  halt() {
+    this.input.steer(0, 0);
+    this.input.held.delete('Mouse2');
+  }
+
   space() {
     this.note(this.book.colors.note ?? this.book.colors.mark);
     this.input.press('Space', this.clock);
@@ -174,6 +189,17 @@ export class ScrollStage {
   skill() {
     this.note(this.book.colors.note ?? this.book.colors.mark);
     this.input.press(CONFIG.classUpgrades.key, this.clock);
+  }
+
+  ultimate() {
+    this.input.press(CONFIG.ultimate.key, this.clock);
+  }
+
+  fell(index) {
+    const foe = this.enemies[index];
+    foe.alive = false;
+    this.enemies = this.enemies.filter((enemy) => enemy !== foe);
+    this.effects.add(new ShatterDeathEffect(foe));
   }
 
   attack(index, type, style = 'slash') {
@@ -230,6 +256,17 @@ export class ScrollStage {
 
   goldHitIn(player) {
     return Math.min(Infinity, ...this.enemies.map((foe) => foe.goldHitIn(player)));
+  }
+
+  cameraTarget() {
+    const [x, y] = this.scene.look ?? [0, 0];
+    return { x, y };
+  }
+
+  startUltimate(ultimate) {
+    this.skillCast = null;
+    this.game.time.clear();
+    this.ultimateScene = this.book.notes.ultimateScene(this, ultimate);
   }
 
   startSkillCast(skill) {
@@ -324,15 +361,24 @@ export class ScrollStage {
     ctx.restore();
   }
 
+  renderLayers(ctx) {
+    const { player, clock } = this;
+    player.renderFloor(ctx);
+    player.pathSkill?.renderGround(ctx, clock);
+    player.renderBeasts(ctx, clock);
+  }
+
   renderPlay(ctx) {
     const { player, effects, enemies, clock, skillCast, night, ultimateScene: scene } = this;
     const view = this.camera.visibleBounds();
+    if (this.book.layered) this.renderLayers(ctx);
     scene?.renderUnder(ctx);
     skillCast?.renderUnder(ctx, view);
-    if (!night?.alive) player.renderHeavyPreview(ctx, clock, this);
+    if (!night?.alive && !scene?.hidesMarks) player.renderHeavyPreview(ctx, clock, this);
     effects.renderUnder(ctx);
     enemies.forEach((foe) => foe.render(ctx, clock + (scene?.creep ?? 0)));
     if (night?.alive) night.render(ctx);
+    if (this.book.layered) player.renderSigns(ctx, clock, this);
     effects.renderWorld(ctx);
     effects.renderGame(ctx);
     skillCast?.renderInk(ctx, view);

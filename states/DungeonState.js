@@ -127,17 +127,22 @@ export class DungeonState extends CombatState {
   }
 
   cameraTarget() {
-    return { x: this.player.x + this.look.x, y: this.player.y + this.look.y };
+    const { viewPoint } = this.player;
+    return { x: viewPoint.x + this.look.x, y: viewPoint.y + this.look.y };
+  }
+
+  get looksAhead() {
+    return Boolean(this.boss);
   }
 
   wantedLook() {
-    const { boss, player } = this;
+    const { boss, player: { viewPoint } } = this;
     if (!boss) return { x: 0, y: 0 };
     const { share, reachX, reachY } = BOSS_CAMERA;
     const moons = this.enemies.filter((enemy) => enemy === boss || enemy.owner === boss);
     const toward = (axis, reach) => {
       const middle = moons.reduce((sum, moon) => sum + moon[axis], 0) / moons.length;
-      return Math.max(-reach, Math.min(reach, (middle - player[axis]) * share));
+      return Math.max(-reach, Math.min(reach, (middle - viewPoint[axis]) * share));
     };
     return { x: toward('x', reachX), y: toward('y', reachY) };
   }

@@ -10,7 +10,7 @@ import { BOSS_BREAK } from '../data/dungeonBosses.js';
 import { DUNGEON_RANKS, DUNGEON_RULES, GATE_RULES, STORY_GATE } from '../data/dungeons.js';
 import { ZEN_SKILLS } from '../data/zenSkills.js';
 import { ZEN_ULTIMATE } from '../data/zenUltimate.js';
-import { TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
+import { MATERIAL_WORTH, TOTEM, TOTEM_BREAK, UPGRADE_CRYSTAL, materialsFor } from '../data/items.js';
 import { QUEST_RULES } from '../data/quests.js';
 import { BAIT, GATE_KEY, ITEM_DROPS } from '../data/usableItems.js';
 import { WholeNumber } from '../systems/WholeNumber.js';
@@ -96,13 +96,17 @@ export class TutorialText {
     const { damage, water } = CONFIG;
     return {
       cueTime: CONFIG.combat.flashDuration,
-      keyLevel: GATE_KEY.from.S,
+      keyLevelA: GATE_KEY.from.A,
+      keyLevelS: GATE_KEY.from.S,
+      rankALevel: DUNGEON_RANKS.A.levels[0],
+      rankSLevel: DUNGEON_RANKS.S.levels[0],
       baitMost: BAIT.most,
       cloverChestPct: percent(ITEM_DROPS.bossChest.find(({ item }) => item === 'luckyClover').chance),
       redMultiplier: damage.multipliers.red,
       goldMultiplier: damage.multipliers.gold,
+      earlyRed: damage.early.tiers.legend.red,
+      earlyGold: damage.early.tiers.legend.gold,
       levelFactor: percent(damage.levelFactorPerLevel),
-      penetrationPerLevel: Number((CONFIG.statGrowth.penetrationPerLevel * 100).toFixed(2)),
       penetrationMax: percent(CONFIG.statGrowth.penetrationCap),
       growthMaxLevel: CONFIG.statGrowth.maxGrowthLevel,
       statGrowthPct: Number(((CONFIG.statGrowth.statGrowthRate - 1) * 100).toFixed(2)),
@@ -153,7 +157,7 @@ export class TutorialText {
       safeStunWarning: ARENA_STUN.tremble,
       breakBonusPct: percent(BOSS_BREAK.vulnerable),
       restHealPct: percent(DUNGEON_RULES.restHeal),
-      storyGateLevel: DUNGEON_RANKS[STORY_GATE.rank].levels[0],
+      storyGateLevel: STORY_GATE.levels[0],
       gateGrace: DUNGEON_RULES.lowGate.grace,
       gateMinutes: Math.round(GATE_RULES.respawn / 60),
       totemLimit: TOTEM.stackLimit,
@@ -178,6 +182,7 @@ export class TutorialText {
       sneakPct: percent(CONFIG.damage.sneakMultiplier - 1),
       characterKey: CONFIG.characterScreen.key.replace('Key', ''),
       journalKey: CONFIG.journal.key.replace('Key', ''),
+      oldWorth: MATERIAL_WORTH[3][2],
       casualMaterials: TutorialText.materialValues(1),
       challengerMaterials: TutorialText.materialValues(2),
       apexMaterials: TutorialText.materialValues(3),

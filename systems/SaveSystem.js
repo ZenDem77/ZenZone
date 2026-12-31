@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { SMOOTH } from '../data/smooth.js';
+import { FRAME_RATE } from '../data/frameRate.js';
 import { getClass } from '../data/classes.js';
 import { ClassSystem } from './ClassSystem.js';
 import { CheckpointSystem } from './CheckpointSystem.js';
@@ -293,10 +294,6 @@ export class SaveSystem {
     return { ...record, ...restored, name: SaveSystem.cleanName(record.name), savedAt, crystalsClaimed, legendsSinceCrystal, classPath, minorRank, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
-  static hasAnySave() {
-    return SaveSystem.slots.some((slot) => SaveSystem.load(slot) !== null);
-  }
-
   static deleteSlot(slot, deletedAt = 0) {
     const save = SaveSystem.load(slot) && SaveSystem.parse(SaveSystem.slotKey(slot));
     const checkpoints = CONFIG.difficulty.levels.map((_, index) => SaveSystem.parse(SaveSystem.checkpointKey(slot, index + 1)));
@@ -393,7 +390,7 @@ export class SaveSystem {
   }
 
   static loadSettings() {
-    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0 };
+    const defaults = { volume: CONFIG.audio.defaultVolume, muted: false, musicVolume: CONFIG.audio.defaultMusic, shake: 1, reduceFlashes: false, hideCompanion: false, strongLanguage: true, flatScenes: false, fullscreen: true, scenesTold: false, graphics: 'auto', graphicsAdvice: 0, frameRate: 'auto', frameRateAdvice: FRAME_RATE.auto.first, frameReadout: false };
     try {
       const data = JSON.parse(localStorage.getItem(CONFIG.save.settingsKey) ?? 'null');
       const volumeValid = typeof data?.volume === 'number' && data.volume >= 0 && data.volume <= 1;
@@ -408,6 +405,9 @@ export class SaveSystem {
         scenesTold: data?.scenesTold === true,
         graphics: SMOOTH.modes.includes(data?.graphics) ? data.graphics : defaults.graphics,
         graphicsAdvice: SMOOTH.levels[data?.graphicsAdvice] ? data.graphicsAdvice : defaults.graphicsAdvice,
+        frameRate: FRAME_RATE.modes.includes(data?.frameRate) ? data.frameRate : defaults.frameRate,
+        frameRateAdvice: FRAME_RATE.auto.rates.includes(data?.frameRateAdvice) ? data.frameRateAdvice : defaults.frameRateAdvice,
+        frameReadout: data?.frameReadout === true,
       };
       if (!volumeValid || typeof data.muted !== 'boolean') return { ...defaults, ...comfort };
       return { volume: data.volume, muted: data.muted, ...comfort };
@@ -435,6 +435,23 @@ export class SaveSystem {
   static saveTutorialProgress(progress) {
     try {
       localStorage.setItem(CONFIG.save.tutorialKey, JSON.stringify(progress));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static loadNotesRead() {
+    try {
+      return localStorage.getItem(CONFIG.save.notesKey);
+    } catch {
+      return null;
+    }
+  }
+
+  static saveNotesRead(version) {
+    try {
+      localStorage.setItem(CONFIG.save.notesKey, version);
       return true;
     } catch {
       return false;

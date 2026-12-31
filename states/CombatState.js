@@ -1,6 +1,8 @@
 import { State } from './State.js';
 import { SKILL_READY_SOUNDS } from '../data/sounds.js';
 import { bookOf } from '../data/scrollBooks.js';
+import { Glide } from '../systems/Glide.js';
+import { StillWorld } from '../render/StillWorld.js';
 import { FootstepSystem } from '../systems/FootstepSystem.js';
 import { TopLabel } from '../ui/TopLabel.js';
 import { UiSounds } from '../ui/UiSounds.js';
@@ -37,6 +39,7 @@ import { JournalNews } from '../systems/JournalNews.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { ShieldOutline } from '../ui/ShieldOutline.js';
 import { SpilledBar } from '../ui/SpilledBar.js';
+import { StackBar } from '../ui/stacks/StackBar.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 import { TitleCard } from '../ui/TitleCard.js';
 import { StatusBar } from '../ui/StatusBar.js';
@@ -53,6 +56,10 @@ import { SkillCast } from '../cinematics/casts/SkillCast.js';
 import { UltimateCinematic } from '../cinematics/ultimates/UltimateCinematic.js';
 import { Companion } from '../entities/Companion.js';
 import { MemoryScene } from '../cinematics/MemoryScene.js';
+import { BannerScene } from '../cinematics/BannerScene.js';
+import { DawnScene } from '../cinematics/DawnScene.js';
+import { GrinScene } from '../cinematics/GrinScene.js';
+import { TotemScene } from '../cinematics/TotemScene.js';
 import { MEMORY, MEMORY_DELAY } from '../data/storyScenes.js';
 import { COMPANION_TEXT } from '../data/companionText.js';
 import { BOND } from '../data/companion.js';
@@ -73,6 +80,7 @@ import { ScreenFit } from '../systems/ScreenFit.js';
 import { PhoneSizes } from '../systems/PhoneSizes.js';
 import { ClearSpot } from '../ui/ClearSpot.js';
 import { PlayView } from '../systems/PlayView.js';
+const RESCUE_SCENES = { totem: TotemScene, notDoneYet: GrinScene, secondDawn: DawnScene, lastOneStanding: BannerScene };
 
 export class CombatState extends State {
   constructor(game, areaConfig) {
@@ -89,6 +97,7 @@ export class CombatState extends State {
     this.skillCluster = new SkillCluster();
     this.shieldOutline = new ShieldOutline(this.healthBar);
     this.spilledBar = new SpilledBar();
+    this.stackBar = new StackBar(this.healthBar);
     this.titleCard = new TitleCard();
     this.statusBar = new StatusBar(this.healthBar.centerX - bar.width / 2, this.healthBar.y);
     this.ultimateHint = new UltimateHint();
@@ -114,6 +123,7 @@ export class CombatState extends State {
     this.hubOpen = false;
     this.paused = false;
     this.pauseMenu = new PauseMenu(game);
+    this.stillWorld = new StillWorld();
     this.effects = new EffectsSystem();
     this.damageNumbers = new DamageNumberSystem(this.camera);
     this.deathEffects = new DeathEffectSystem();
@@ -132,6 +142,7 @@ export class CombatState extends State {
     this.companion = new Companion();
     this.showsCompanion = true;
     this.storyScene = null;
+    this.rescue = null;
     this.queuedItem = null;
     this.queuedMemory = null;
     this.bondNews = null;
@@ -143,7 +154,7 @@ export class CombatState extends State {
   }
 
   get keepsInput() {
-    return this.ultimateScene?.keepsInput ?? false;
+    return this.ultimateScene?.keepsInput ?? this.storyScene?.keepsInput ?? false;
   }
 
   get cinematic() {
@@ -193,8 +204,15 @@ export class CombatState extends State {
     this.companion.puppet = null;
     this.camera.rest();
     this.camera.follow(this.cameraTarget(), this.map, CONFIG.mapVisuals.cameraEdgeMargin);
-    this.game.input.suppressHeld();
+    if (!scene.keepsHands) this.game.input.suppressHeld();
     scene.finish();
+  }
+
+  playRescue() {
+    if (!this.rescue || this.cinematic || this.dying) return;
+    const { id, guard } = this.rescue;
+    this.rescue = null;
+    this.playScene(new RESCUE_SCENES[id](this, guard));
   }
 
   playMemories(dt) {
@@ -261,6 +279,13 @@ export class CombatState extends State {
     this.sound('skillCast');
   }
 
+  startSlip(slip) {
+    this.game.setPointer(false);
+    this.skillCast = null;
+    this.clearTimeEffects();
+    this.ultimateScene = new slip.settings.type(this, slip);
+  }
+
   holdFight() {
     this.skillCast = null;
     this.clearTimeEffects();
@@ -320,6 +345,7 @@ export class CombatState extends State {
   }
 
   exit() {
+    this.stillWorld.drop();
     this.ultimateScene?.leave?.();
     this.storyScene?.leave?.();
   }
@@ -356,12 +382,13 @@ export class CombatState extends State {
   }
 
   updateEnemies(dt, clock) {
-    this.enemies.forEach((enemy) => enemy.update(dt, clock, this));
+    this.enemies.forEach((enemy) => enemy.tick(dt, clock, this));
   }
 
   resetCombat() {
     this.player.poison.clear();
     this.sceneChanges = SceneMode.changes;
+    this.stillWorld.drop();
     this.paused = false;
     this.hubOpen = false;
     this.shutBooks();
@@ -372,6 +399,7 @@ export class CombatState extends State {
     this.ultimateScene?.leave?.();
     this.ultimateScene = null;
     this.storyScene = null;
+    this.rescue = null;
     this.queuedItem = null;
     this.queuedMemory = null;
     this.memoryWait = MEMORY_DELAY;
@@ -417,6 +445,7 @@ export class CombatState extends State {
     this.projectiles = this.projectiles.filter((projectile) => projectile.alive);
     this.separateEnemies();
     this.separatePlayer(clock);
+    this.player.settle(clock, this);
     this.deathEffects.updateGame(dt, this);
     this.removeDeadEnemies();
     this.drops.update(dt, this.player, this);
@@ -439,7 +468,11 @@ export class CombatState extends State {
 
   get touchMode() {
     if (this.paused || this.dying || !this.player) return 'menu';
-    return this.cinematic && !this.ultimateScene ? 'scene' : 'play';
+    return this.cinematic && !this.ultimateScene && !this.storyScene?.keepsHands ? 'scene' : 'play';
+  }
+
+  get glides() {
+    return !this.paused && !this.cinematic && !this.dying && this.player !== null;
   }
 
   get litKeys() {
@@ -656,6 +689,7 @@ export class CombatState extends State {
   pause() {
     UiSounds.emit('uiOpen');
     this.pauseMenu.open();
+    this.stillWorld.drop();
     this.paused = true;
   }
 
@@ -935,6 +969,7 @@ export class CombatState extends State {
   explainUltimate(input) {
     const { ultimate } = this.player;
     if (!ultimate || ultimate.isReady(this.game.clock) || !this.ultimateHint.asked(input)) return;
+    if (Object.values(ultimate.missing(this.game.clock)).every((part) => part === null)) return;
     this.ultimateHint.show();
     if (!input.wasPressed(CONFIG.ultimate.key)) this.sound('skillDenied');
   }
@@ -948,6 +983,7 @@ export class CombatState extends State {
   }
 
   updateRealtime(realDt) {
+    this.playRescue();
     if (this.tracksPlaytime) this.game.run?.addPlaytime(realDt);
     this.updateAutosave(realDt);
     const { pace = 1, bodyPace = 1 } = this.ultimateScene ?? {};
@@ -958,6 +994,7 @@ export class CombatState extends State {
     this.deathEffects.update(realDt * pace);
     this.damageNumbers.update(realDt);
     if (!this.framed) this.playView.update(realDt, this);
+    this.camera.wide = this.framed ? 1 : this.player?.viewScale ?? 1;
     this.camera.updateFeel(realDt);
     this.skillCast?.update(realDt);
     if (this.skillCast?.finished) this.skillCast = null;
@@ -965,6 +1002,8 @@ export class CombatState extends State {
     if (!this.holdsTitles) this.titleCard.update(realDt);
     this.shieldOutline.update(realDt, this.player.shieldTotal());
     this.spilledBar.update(realDt, this.player);
+    this.stackBar.update(realDt, this.player, this.game.clock, this.bodiesOnScreen());
+    this.statusBar.bottom = this.healthBar.y - this.stackBar.height;
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
     this.journalButton.update(realDt);
@@ -1064,7 +1103,11 @@ export class CombatState extends State {
   }
 
   cameraTarget() {
-    return this.player;
+    return this.player.viewPoint;
+  }
+
+  get looksAhead() {
+    return false;
   }
 
   groundSpeed() {
@@ -1124,14 +1167,14 @@ export class CombatState extends State {
         const distance = Math.hypot(dx, dy);
         const overlap = a.radius + b.radius - distance;
         if (overlap <= 0 || a.intangible || b.intangible || a.swims || b.swims || distance === 0) continue;
-        const pushX = (dx / distance) * (overlap / 2);
-        const pushY = (dy / distance) * (overlap / 2);
-        a.x -= pushX;
-        a.y -= pushY;
-        b.x += pushX;
-        b.y += pushY;
-        this.map.resolveCircle(a);
-        this.map.resolveCircle(b);
+        if (a.held && b.held) continue;
+        const [shareA, shareB] = a.held ? [0, 1] : b.held ? [1, 0] : [0.5, 0.5];
+        a.x -= (dx / distance) * overlap * shareA;
+        a.y -= (dy / distance) * overlap * shareA;
+        b.x += (dx / distance) * overlap * shareB;
+        b.y += (dy / distance) * overlap * shareB;
+        if (shareA > 0) this.map.resolveCircle(a);
+        if (shareB > 0) this.map.resolveCircle(b);
       }
     }
   }
@@ -1140,7 +1183,7 @@ export class CombatState extends State {
     const { player } = this;
     if (!player.alive || player.captor || player.isDashing(clock) || player.isHeavyDashing()) return;
     for (const enemy of this.enemies) {
-      if (enemy.intangible) continue;
+      if (enemy.intangible || enemy.passing || player.passesThrough(enemy)) continue;
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const distance = Math.hypot(dx, dy);
@@ -1188,6 +1231,17 @@ export class CombatState extends State {
       if (this.paused) this.renderPaused(ctx);
       return;
     }
+    if (this.paused && !this.game.guide.showingCard && !this.game.guide.freezeAmount()) this.stillWorld.render(ctx, (own) => this.renderScene(own, clock, scene));
+    else {
+      this.stillWorld.drop();
+      this.renderScene(ctx, clock, scene);
+    }
+    if (this.showsGuide) this.game.guide.renderHud(ctx);
+    if (this.paused) this.renderPaused(ctx);
+    if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  renderScene(ctx, clock, scene) {
     ctx.save();
     ClearSpot.view = this.camera;
     this.camera.apply(ctx);
@@ -1202,7 +1256,9 @@ export class CombatState extends State {
     if (backdropDim > 0) this.renderDim(ctx, backdropDim);
     this.water.render(ctx, [...(this.dying ? [] : [this.player]), ...enemies.filter(({ swims }) => !swims)]);
     this.deathEffects.renderGround(ctx);
+    if (!this.dying && !scene && !this.storyScene) this.player.renderSpeed(ctx, this.camera);
     this.drops.render(ctx, view);
+    this.player.renderFloor(ctx);
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
     this.player.renderBeasts(ctx, clock);
     scene?.renderUnder(ctx);
@@ -1230,11 +1286,12 @@ export class CombatState extends State {
     scene?.renderOver(ctx);
     this.skillCast?.renderOver(ctx);
     this.water.renderSpray(ctx);
-    if (!this.skillCast?.inking) {
+    if (this.showsCanopy) {
       this.map.renderCanopy(ctx, this.camera, this.dying ? enemies : [this.player, ...enemies, ...this.keptInView()]);
       this.renderSkyLife(ctx);
     }
     this.effects.renderOver(ctx);
+    if (!this.dying && !scene && !this.storyScene) this.player.renderWind(ctx, view);
     this.storyScene?.renderWorld(ctx);
     if (!this.dying && !scene && !this.storyScene && !this.skillCast?.inking) {
       this.renderLabels(ctx);
@@ -1251,9 +1308,10 @@ export class CombatState extends State {
     this.effects.renderScreen(ctx);
     this.storyScene?.renderScreen(ctx);
     this.renderUnderPause(ctx);
-    if (this.showsGuide) this.game.guide.renderHud(ctx);
-    if (this.paused) this.renderPaused(ctx);
-    if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  get showsCanopy() {
+    return !this.skillCast?.inking;
   }
 
   enemiesInView(enemies) {
@@ -1261,7 +1319,11 @@ export class CombatState extends State {
   }
 
   renderEnemy(ctx, enemy, clock) {
-    enemy.render(ctx, clock);
+    const lift = this.player.liftOf(enemy);
+    ctx.save();
+    ctx.translate(0, -lift);
+    Glide.rigid(ctx, enemy, () => enemy.render(ctx, clock));
+    ctx.restore();
     if (!enemy.swims) this.water.renderOver(ctx, enemy);
   }
 
@@ -1278,7 +1340,7 @@ export class CombatState extends State {
     const lift = this.ultimateScene?.playerLift() ?? this.skillCast?.playerLift() ?? 0;
     ctx.save();
     ctx.translate(0, -lift);
-    this.player.render(ctx, clock);
+    Glide.rigid(ctx, this.player, () => this.player.render(ctx, clock));
     ctx.restore();
     this.water.renderOver(ctx, this.player);
     if (this.player.poison.doses > 0) PoisonBubbles.render(ctx, this.player, clock);
@@ -1310,6 +1372,11 @@ export class CombatState extends State {
     ctx.restore();
   }
 
+  bodiesOnScreen() {
+    const { camera, player, enemies } = this;
+    return [player, ...enemies.filter(({ alive }) => alive)].map((body) => ({ ...camera.worldToScreen(body), radius: body.radius * camera.zoom }));
+  }
+
   renderHealthBar(ctx) {
     const { player, healthBar: bar } = this;
     bar.render(ctx, player.hp / player.maxHp, StatSystem.hpText(player), {
@@ -1322,6 +1389,7 @@ export class CombatState extends State {
 
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
+    this.stackBar.render(ctx);
     this.renderHealthBar(ctx);
     const statuses = StatusSystem.collect(this.player, this, clock);
     this.statusBar.render(ctx, statuses);

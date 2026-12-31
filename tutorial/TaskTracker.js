@@ -90,18 +90,16 @@ export class TaskTracker {
     this.watching = null;
   }
 
-  updateDodge(dummy, player, clock) {
+  updateDodge(dummy, player) {
     if (!dummy) return;
     if (dummy.state === 'windup') {
-      this.watching ??= { type: dummy.attackType, dodges: player.counters.dodges[dummy.attackType], staggerAt: player.staggerStartedAt };
+      this.watching ??= { type: dummy.attackType, dodges: player.counters.dodges[dummy.attackType] };
       return;
     }
     const attack = this.watching;
     this.watching = null;
     if (!attack || attack.type !== this.task.attack) return;
-    const dodgedThrough = player.counters.dodges[attack.type] > attack.dodges;
-    const dashedAway = player.dashedRecently(clock) && player.staggerStartedAt === attack.staggerAt;
-    if (dodgedThrough || dashedAway) this.count++;
+    if (player.counters.dodges[attack.type] > attack.dodges) this.count++;
   }
 
   updateStagger(player) {

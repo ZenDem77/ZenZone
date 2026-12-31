@@ -10,6 +10,7 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
 import { WoundSystem } from '../systems/WoundSystem.js';
 import { Surge } from './Surge.js';
+import { LungeRush } from './LungeRush.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 import { EnemyExpression } from '../ai/EnemyExpression.js';
 import { COMBAT_FACES } from '../data/expressions.js';
@@ -22,6 +23,9 @@ import { AttackPreview } from '../effects/AttackPreview.js';
 import { OutlinedText } from '../ui/OutlinedText.js';
 
 const SIDE_HITS = ['beast', 'burst'];
+const UNAWARE = ['idle', 'returning'];
+const COMMITTED = ['windup', 'busy'];
+const WARNED = ['red', 'gold'];
 
 export class Enemy {
   constructor(tierId, tier, level, x, y, behavior = ENEMY_BEHAVIOR) {
@@ -63,8 +67,12 @@ export class Enemy {
     this.panic = null;
     this.wound = null;
     this.hunts = false;
+    this.aimedAt = null;
+    this.fooledBy = null;
+    this.holder = null;
     this.planAttack();
     this.hitAt = 0;
+    this.rush = null;
     this.lungeStart = null;
     this.lungeEnd = null;
     this.recoveryEndsAt = 0;
@@ -97,6 +105,10 @@ export class Enemy {
     this.expression = new EnemyExpression(this);
   }
 
+  get ownMultipliers() {
+    return this.tier.multipliers;
+  }
+
   get comesApart() {
     return CONFIG.deathEffects.tiers[this.tierId] !== 'explosion';
   }
@@ -112,6 +124,29 @@ export class Enemy {
 
   get fearless() {
     return false;
+  }
+
+  get foolable() {
+    return !this.hunts && this.attackType !== 'blue' && !UNAWARE.includes(this.state);
+  }
+
+  quarry(world) {
+    return this.aimedAt ?? this.pickQuarry(world);
+  }
+
+  pickQuarry(world) {
+    return (this.foolable && world.player.decoyFor?.(this)) || world.player;
+  }
+
+  markQuarry(world) {
+    this.aimedAt = COMMITTED.includes(this.state) ? this.quarry(world) : null;
+  }
+
+  sense(quarry, player) {
+    const clone = quarry === player ? null : quarry;
+    if (clone === this.fooledBy) this.brain?.sense(quarry);
+    else this.brain?.refocus(quarry);
+    this.fooledBy = clone;
   }
 
   get hitShare() {
@@ -243,6 +278,7 @@ export class Enemy {
 
   isFlashing() {
     return this.state === 'windup'
+      && !this.rush?.spent
       && this.attackType !== 'normal'
       && this.attackType !== 'blue'
       && this.attackStyle !== 'projectile'
@@ -266,6 +302,45 @@ export class Enemy {
     return this.attackSettings().speed[this.attackType];
   }
 
+  get held() {
+    return this.holder !== null;
+  }
+
+  pin(holder, clock, world) {
+    if (this.state === 'windup' && this.surge) this.breakSurge(clock, world);
+    else if (COMMITTED.includes(this.state)) this.cancelAttack();
+    this.foresight.drop();
+    this.brain?.heavyDodge.cancel();
+    this.knockback = null;
+    this.cowering = false;
+    this.holder = holder;
+  }
+
+  unpin(holder) {
+    if (this.holder === holder) this.holder = null;
+  }
+
+  tick(dt, clock, world) {
+    if (this.held) this.endure(dt, clock, world);
+    else this.update(dt, clock, world);
+  }
+
+  endure(dt, clock, world) {
+    if (!this.alive || clock < this.dormantUntil - CONFIG.loop.timeEpsilon) return;
+    this.timeScale = world.timeScale(clock);
+    const step = dt * this.timeScale;
+    this.time += step;
+    const { timeEpsilon } = CONFIG.loop;
+    const stunOver = this.state === 'staggered' && this.time >= this.staggerEndsAt - timeEpsilon;
+    const alertOver = this.state === 'alerted' && this.time >= this.alertEndsAt - timeEpsilon;
+    if (stunOver || alertOver) this.state = 'chasing';
+    this.regenerating = false;
+    this.regenGlow = Math.max(0, this.regenGlow - step / CONFIG.regenGlow.fadeTime);
+    this.healAura.update(step, this.regenGlow);
+    this.animator.track(this, world.map);
+    this.expression.update(world.player);
+  }
+
   update(dt, clock, world) {
     if (!this.alive) return;
     if (clock < this.dormantUntil - CONFIG.loop.timeEpsilon) return;
@@ -275,10 +350,12 @@ export class Enemy {
     this.updateKnockback(world);
     this.regenerating = false;
     const { player } = world;
-    this.brain?.sense(player);
-    const seen = this.brain ? this.brain.perceived() : player;
+    this.markQuarry(world);
+    const quarry = this.quarry(world);
+    this.sense(quarry, player);
+    const seen = this.brain ? this.brain.perceived() : quarry;
     const distance = Math.hypot(seen.x - this.x, seen.y - this.y);
-    const detects = seen.alive && !player.unseen?.hides(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
+    const detects = seen.alive && !player.hidesFrom(this) && distance <= this.tier.detectionRange * (this.state === 'idle' ? (this.activity?.awareness ?? 1) * (player.title?.noticeScale() ?? 1) : 1);
 
     this.foresight.update(world);
     const terror = this.terrorOf(player, detects, world);
@@ -311,7 +388,7 @@ export class Enemy {
         case 'chasing':
           if (this.startAction(world)) break;
           if (this.brain) this.brain.update(dt, world);
-          else this.updateChase(dt * this.terrainSpeed(world), player, distance, world);
+          else this.updateChase(dt * this.terrainSpeed(world), quarry, distance, world);
           break;
         case 'busy':
           this.updateAction(dt, world);
@@ -333,6 +410,7 @@ export class Enemy {
     if (this.healAura.update(dt, this.regenGlow) && world.isOnScreen?.(this)) world.sound('healSparkleEnemy', { at: this });
     world.lair?.fear.keepOut(this);
     world.map.resolveCircle(this);
+    this.markQuarry(world);
     this.animator.track(this, world.map);
     this.expression.update(player);
   }
@@ -413,6 +491,19 @@ export class Enemy {
     this.windupHeard = false;
     this.lungeStart = null;
     this.lungeEnd = null;
+    this.rush = this.rushSettings ? new LungeRush(this, this.rushSettings) : null;
+  }
+
+  get rushSettings() {
+    return this.attackStyle === 'lunge' && this.attackType === 'red' ? this.attackSettings().rush : undefined;
+  }
+
+  get rushProbe() {
+    return 0;
+  }
+
+  get passing() {
+    return this.state === 'windup' && this.rush?.spent === true;
   }
 
   windupTime() {
@@ -427,7 +518,7 @@ export class Enemy {
     if (this.foresight.waiting || !['idle', 'returning', 'alerted', 'chasing'].includes(this.state)) return false;
     this.attackType = type;
     this.attackStyle = style;
-    this.faceToward(world.player);
+    this.faceToward(this.quarry(world));
     this.foresight.begin(world, () => this.beginWindup());
     return true;
   }
@@ -465,10 +556,14 @@ export class Enemy {
     return entries[entries.length - 1][0];
   }
 
+  get keepsAim() {
+    return WARNED.includes(this.attackType) && this.attackStyle !== 'projectile';
+  }
+
   aimLockTime() {
-    if (this.brain) return this.brain.aimLockTime();
-    const lead = this.attackType === 'normal' ? this.behavior.aimLockBeforeHit : CONFIG.combat.flashDuration;
-    return this.hitAt - lead;
+    const warned = this.hitAt - CONFIG.combat.flashDuration;
+    if (this.brain) return this.keepsAim ? Math.min(warned, this.brain.aimLockTime()) : this.brain.aimLockTime();
+    return this.attackType === 'normal' ? this.hitAt - this.behavior.aimLockBeforeHit : warned;
   }
 
   updateWindup(clock, world, dt) {
@@ -486,12 +581,13 @@ export class Enemy {
       world.sound(`${this.attackType}Cue`, { at: this });
       world.onCueStart?.(this);
     }
-    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(world.player, dt);
+    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(this.quarry(world), dt, world);
     else if (!this.aimLocked) {
       this.aimLocked = true;
-      this.brain?.markAimLock(world.player);
+      this.brain?.markAimLock(this.quarry(world));
     }
-    if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
+    if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world, clock);
+    if (this.rush || this.state !== 'windup') return;
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
 
     this.strike(clock, world);
@@ -503,7 +599,10 @@ export class Enemy {
   }
 
   strikeSurge(attackType, clock, world, countsAs) {
-    if (!this.surge.strike(attackType, countsAs)) return;
+    if (this.surge.strike(attackType, countsAs)) this.breakSurge(clock, world);
+  }
+
+  breakSurge(clock, world) {
     const { stun, shatter, ring } = this.surge.settings;
     const color = CONFIG.theme.telegraph.blue;
     this.surge = null;
@@ -534,6 +633,7 @@ export class Enemy {
     world.camera.shake(blast.shake);
     if (!player.alive) return;
     const { outcome } = CombatSystem.resolveHit(this, player, { attackType: 'blue', clock, world, multiplier: this.hitShare });
+    if (outcome === 'immune') return;
     player.drainDashes(clock);
     if (outcome === 'hit' && player.alive) this.onSurgeHit(clock, world);
   }
@@ -560,12 +660,16 @@ export class Enemy {
     return false;
   }
 
-  trackTarget(player, dt) {
+  trackTarget(player, dt, world) {
     const point = this.brain ? this.brain.aimPoint(player) : player;
     if (this.brain) this.brain.turnFacing(point, dt);
     else this.faceToward(point);
     if (this.attackStyle !== 'lunge') return;
     const distance = Math.hypot(point.x - this.x, point.y - this.y);
+    if (this.rush) {
+      this.lungeEnd = this.rush.aim(distance - this.radius - (player.radius ?? 0), world);
+      return;
+    }
     const travel = Math.min(Math.max(distance - this.radius, 0), this.attackSettings().maxDistance);
     this.lungeEnd = {
       x: this.x + Math.cos(this.angle) * travel,
@@ -574,10 +678,14 @@ export class Enemy {
   }
 
   lungeTravelStart() {
-    return this.hitAt - this.attackSettings().travelDuration;
+    return this.rush ? this.rush.startsAt : this.hitAt - this.attackSettings().travelDuration;
   }
 
-  advanceLunge(world) {
+  advanceLunge(world, clock) {
+    if (this.rush) {
+      this.rush.advance(world, clock);
+      return;
+    }
     if (!this.lungeStart) {
       this.lungeStart = { x: this.x, y: this.y };
       this.lungeVoice(world);
@@ -596,7 +704,7 @@ export class Enemy {
       CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, direction });
       return;
     }
-    CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+    CombatSystem.resolveMiss(this.attackType, player, { clock, world, reaches: (spot) => CombatSystem.circlesOverlap(this, spot) });
   }
 
   fireProjectile(world) {
@@ -623,11 +731,12 @@ export class Enemy {
     this.lastSlash = { settings, angle: this.angle, attackType: this.attackType };
     this.slashShownUntil = this.time + visualDuration;
     this.attackVoice('enemySlash', world);
-    if (player.alive && CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, player)) {
+    const reaches = (spot) => CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, spot);
+    if (player.alive && reaches(player)) {
       CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, multiplier: this.hitShare });
       return;
     }
-    CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+    CombatSystem.resolveMiss(this.attackType, player, { clock, world, reaches });
   }
 
   applyStagger(clock, duration, { type = null } = {}) {
@@ -636,6 +745,7 @@ export class Enemy {
   }
 
   applyKnockback(direction, settings) {
+    if (this.held) return;
     this.knockback = { from: { x: this.x, y: this.y }, direction, ...settings, startedAt: this.time, traveled: 0 };
   }
 
@@ -686,6 +796,7 @@ export class Enemy {
   cancelAttack() {
     this.feintCancelAt = null;
     this.surge = null;
+    this.rush = null;
     this.lungeStart = null;
     this.state = 'chasing';
     this.planAttack();
@@ -790,7 +901,7 @@ export class Enemy {
     this.healAura.render(ctx, this.x, this.y, this.radius, this.regenGlow);
     if (this.state === 'staggered') this.renderStagger(ctx);
     if (this.state === 'alerted') AlertMark.render(ctx, this.x, this.y, this.radius, this.angle, this.time - this.alertStartedAt, this.alertEndsAt - this.alertStartedAt);
-    if (this.isFlashing()) {
+    if (this.isFlashing() && !this.rush?.past) {
       CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining());
     }
 

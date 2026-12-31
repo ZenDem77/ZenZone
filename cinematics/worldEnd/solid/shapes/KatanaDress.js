@@ -11,9 +11,10 @@ const { sleeve: SLEEVE, feet: FEET, scarf: SCARF, cloth: CLOTH, plate: PLATE, ha
 const STILL = Frame.of();
 
 export class KatanaDress {
-  constructor(shelf, hero, katana = hero.puppet.katana) {
+  constructor(shelf, hero, katana = hero.puppet.katana, sleeveShape = SLEEVE) {
     const { sleeve, foot, body, cloth, plate, halo, head } = katana;
     this.shelf = shelf;
+    this.sleeveShape = sleeveShape;
     this.unit = hero.radius;
     this.head = this.makeHead(shelf, katana, hero.radius);
     this.sleeves = [1, -1].map((side) => ({ side, mesh: shelf.mesh([0, 0, 0, 0, 1, 0]), cuff: shelf.mesh([0, 0, 0, 0, 1, 0]) }));
@@ -72,7 +73,7 @@ export class KatanaDress {
   }
 
   fold(side, hand, wind, time) {
-    const { shoulder: [x, y, z], steps, sides, radii, sag, out, flat, cuff } = SLEEVE;
+    const { shoulder: [x, y, z], steps, sides, radii, sag, out, flat, cuff } = this.sleeveShape;
     const from = [x * side, y, z];
     const away = Vec.sub(hand, from);
     const end = Vec.add(hand, Vec.unit(away), -0.1);

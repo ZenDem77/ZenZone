@@ -18,6 +18,7 @@ const onApex = (seed = 1) => {
   game.run.difficulty = 3;
   game.run.player.level = 60;
   game.run.kiyo.seen = true;
+  game.run.arena.seen = true;
   game.changeState('Map', { resume: true, rescale: true, player: game.run.player });
   const state = game.currentState;
   state.enemies = [];
@@ -230,6 +231,7 @@ test('a captive is freed after the guards fall, and a bait cage springs an ambus
 test('beating a gate of the right rank counts, and a twist lets something out', () => {
   const setup = onApex();
   const { state, log } = setup;
+  setup.player.level = 70;
   const quest = take(setup, 'temple');
   run(setup.game, 0.1);
   const spot = QuestSites.far(state, state.map.center);

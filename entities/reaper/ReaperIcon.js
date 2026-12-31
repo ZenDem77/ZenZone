@@ -4,7 +4,6 @@ import { REAPER_LOOKS } from '../../data/reaper/looks.js';
 import { ReaperFigure } from './ReaperFigure.js';
 import { ReaperPose } from './ReaperPose.js';
 
-const UP = -Math.PI / 2;
 const figures = new Map();
 
 export class ReaperIcon {
@@ -18,17 +17,17 @@ export class ReaperIcon {
     return figures.get(key);
   }
 
-  static render(ctx, id, { x, y, radius, time }) {
+  static render(ctx, id, { x, y, radius, time, angle }) {
     const entry = ReaperIcon.figure(id);
     const body = { x: 0, y: 0, radius: CONFIG.player.radius };
     const pose = { ...ReaperPose.named('home'), look: 0 };
     const gap = entry.seenAt === null ? 0 : Math.min(0.1, Math.max(0, time - entry.seenAt));
     entry.seenAt = time;
-    entry.figure.update(gap, body, pose, UP, time);
+    entry.figure.update(gap, body, pose, angle, time);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(radius / body.radius, radius / body.radius);
-    entry.figure.render(ctx, body, pose, UP, { unarmed: true, color: REAPER_LOOKS[id]?.color ?? REAPER_CLASS_COLOR, time, mood: 1 });
+    entry.figure.render(ctx, body, pose, angle, { unarmed: true, color: REAPER_LOOKS[id]?.color ?? REAPER_CLASS_COLOR, time, mood: 1 });
     ctx.restore();
   }
 }

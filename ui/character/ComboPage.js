@@ -1,18 +1,17 @@
 import { COMBO_PAGE } from '../../data/reaper/comboList.js';
-import { ComboScript } from '../../scroll/ComboScript.js';
-import { ComboTotals } from '../../scroll/ComboTotals.js';
-import { BloodSign } from '../../scroll/BloodSign.js';
 import { ScrollText } from '../../scroll/ScrollText.js';
-import { REAPER_GLYPHS } from '../../data/reaper/glyphs.js';
 import { TouchMode } from '../../systems/TouchMode.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
 import { TextFit } from '../TextFit.js';
 
 const { keys: KEYS } = COMBO_PAGE;
-const SKILL_GLYPH = REAPER_GLYPHS.wound;
 const HELD = { hold1: 1, hold2: 2, hold3: 3 };
 
 export class ComboPage {
+  static known(pages, steps) {
+    return pages.map((page) => ({ ...page, rows: page.rows.filter(({ rank }) => rank <= steps) })).filter(({ rows }) => rows.length > 0);
+  }
+
   static rowRects({ words: { left, width }, top }, { rows }) {
     const { height, gap } = COMBO_PAGE.rows;
     return rows.map((_, index) => ({ x: left, y: top + index * (height + gap), width, height }));
@@ -31,10 +30,11 @@ export class ComboPage {
     return { x: stage.x, y, width: stage.width, text: below, room: practice.y - text.gap / 2 - below };
   }
 
-  static render(ctx, layout, { page, chosen, hovered, pressed, player, simple, colors, family }) {
+  static render(ctx, layout, { page, chosen, hovered, pressed, player, simple, book, family }) {
     const { note, text } = COMBO_PAGE;
+    const { colors, comboKit: kit } = book;
     ctx.save();
-    ComboPage.rowRects(layout, page).forEach((rect, index) => ComboPage.row(ctx, page.rows[index], rect, { player, colors, family, active: index === chosen, hovered: index === hovered }));
+    ComboPage.rowRects(layout, page).forEach((rect, index) => ComboPage.row(ctx, page.rows[index], rect, { player, colors, kit, family, active: index === chosen, hovered: index === hovered }));
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = colors.soft;
@@ -42,7 +42,7 @@ export class ComboPage {
     TextFit.fillBlock(ctx, ScrollText.pick(page.note, player, simple), foot.x, foot.y, foot.width, foot.height, note.size, { family, lineGap: text.line, minSize: note.least });
     const row = page.rows[chosen];
     const under = ComboPage.underVideo(layout);
-    ComboPage.keys(ctx, ComboScript.keys(row), under.x, under.y, under.width, family, { most: COMBO_PAGE.strip.most, pressed, glow: colors.glow });
+    ComboPage.keys(ctx, kit.script.keys(row), under.x, under.y, under.width, family, { kit, most: COMBO_PAGE.strip.most, pressed, glow: colors.glow });
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = colors.ink;
@@ -50,7 +50,7 @@ export class ComboPage {
     ctx.restore();
   }
 
-  static row(ctx, entry, { x, y, width, height }, { player, colors, family, active, hovered }) {
+  static row(ctx, entry, { x, y, width, height }, { player, colors, kit, family, active, hovered }) {
     const { name, total, rows } = COMBO_PAGE;
     const left = x + rows.inset;
     const right = x + width - rows.inset;
@@ -65,30 +65,30 @@ export class ComboPage {
     ctx.fill();
     ctx.restore();
     ctx.stroke();
-    const known = player.path.length >= entry.rank;
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'right';
     ctx.fillStyle = colors.glow;
     ctx.font = TextFit.font(total.size, { bold: true, family });
-    const damage = ComboTotals.shown(entry, player);
+    const damage = kit.totals.shown(entry, player);
     ctx.fillText(damage, right, y + rows.name);
     const room = right - ctx.measureText(damage).width - left - name.space;
     ctx.font = TextFit.font(name.level, { family });
-    const level = `Level ${ComboTotals.level(entry.rank)}`;
+    const level = `Level ${kit.totals.level(entry.rank)}`;
     const levelWidth = ctx.measureText(level).width;
     ctx.textAlign = 'left';
     ctx.fillStyle = colors.ink;
     ctx.font = TextFit.font(name.size, { bold: true, family });
     const nameWidth = Math.min(ctx.measureText(entry.name).width, room - levelWidth - name.space);
     TextFit.fillLine(ctx, entry.name, left, y + rows.name, nameWidth + 1, name.size, { bold: true, family });
-    ctx.fillStyle = known ? colors.soft : colors.glow;
+    ctx.fillStyle = colors.soft;
     ctx.font = TextFit.font(name.level, { family });
     ctx.fillText(level, left + nameWidth + name.space, y + rows.name);
-    ComboPage.keys(ctx, entry.keys, left, y + rows.keys, right - left, family);
+    ComboPage.keys(ctx, entry.keys, left, y + rows.keys, right - left, family, { kit });
     ctx.restore();
   }
 
   static wide(key) {
+    if (key === 'guard' && !TouchMode.on) return KEYS.size * KEYS.space;
     return HELD[key] ? KEYS.size * (0.8 + HELD[key] * 0.62) : key === 'click' ? KEYS.size * 0.72 : KEYS.size;
   }
 
@@ -100,7 +100,8 @@ export class ComboPage {
     return list.reduce((sum, key) => sum + ComboPage.wide(key) + KEYS.gap, -KEYS.gap) + ComboPage.spaces(list).reduce((sum, space) => sum + space, 0);
   }
 
-  static keys(ctx, list, x, y, width, family, { most = 1, pressed = null, glow = null } = {}) {
+  static keys(ctx, list, x, y, width, family, { kit, most = 1, pressed = null, glow = null }) {
+    const look = { ...KEYS, ...kit.look };
     const spaces = ComboPage.spaces(list);
     const scale = Math.min(most, width / ComboPage.length(list));
     const { strip } = COMBO_PAGE;
@@ -110,7 +111,7 @@ export class ComboPage {
     ctx.lineWidth = KEYS.line;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.strokeStyle = KEYS.ink;
+    ctx.strokeStyle = look.ink;
     let at = 0;
     list.forEach((key, index) => {
       at += spaces[index];
@@ -118,7 +119,7 @@ export class ComboPage {
       ctx.translate(at, 0);
       if (pressed !== null && index >= pressed) ctx.globalAlpha *= strip.waiting;
       if (pressed !== null && index === pressed - 1) ComboPage.lit(ctx, ComboPage.wide(key), glow);
-      ComboPage.key(ctx, key, family);
+      ComboPage.key(ctx, key, family, look, kit.glyphs);
       ctx.restore();
       at += ComboPage.wide(key) + KEYS.gap;
     });
@@ -136,43 +137,49 @@ export class ComboPage {
     ctx.restore();
   }
 
-  static key(ctx, key, family) {
-    if (key === 'skill') ComboPage.cap(ctx, family);
+  static key(ctx, key, family, look, glyphs) {
+    if (key === 'skill') ComboPage.cap(ctx, family, look, glyphs.skill);
+    else if (key === 'guard') ComboPage.guard(ctx, family, look, glyphs.guard);
     else if (key === 'dodge') ComboPage.dodge(ctx);
-    else if (TouchMode.on) ComboPage.attack(ctx, HELD[key] ?? 0);
-    else ComboPage.mouse(ctx, HELD[key] ?? 0);
+    else if (TouchMode.on) ComboPage.attack(ctx, HELD[key] ?? 0, look, glyphs.attack);
+    else ComboPage.mouse(ctx, HELD[key] ?? 0, look);
   }
 
-  static cap(ctx, family, look = KEYS, glyph = SKILL_GLYPH) {
+  static guard(ctx, family, look, glyph) {
+    if (TouchMode.on) ComboPage.cap(ctx, family, look, glyph);
+    else ComboPage.cap(ctx, family, look, null, { wide: look.size * look.space, label: 'Space', share: 0.6 });
+  }
+
+  static cap(ctx, family, look, glyph, { wide = look.size, label = 'E', share = 0.72 } = {}) {
     const { size, fill, ink } = look;
     ctx.fillStyle = fill;
     ctx.beginPath();
-    ctx.roundRect(0, 0, size, size, size * 0.22);
+    ctx.roundRect(0, 0, wide, size, size * 0.22);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = TextFit.font(size * 0.72, { bold: true, family });
+    ctx.font = TextFit.font(size * share, { bold: true, family });
     if (!TouchMode.on) {
-      ctx.fillText('E', size / 2, size * 0.54);
+      ctx.fillText(label, wide / 2, size * 0.54);
       return;
     }
     ctx.translate(size / 2, size / 2);
     GlyphRenderer.draw(ctx, glyph, size * 0.4, { color: ink, lineWidth: look.line });
   }
 
-  static attack(ctx, drops, look = KEYS, glyph = REAPER_GLYPHS.attack) {
+  static attack(ctx, drops, look, glyph) {
     const { size } = look;
     const wide = size * 0.72;
     ctx.save();
     ctx.translate(wide / 2, size / 2);
     GlyphRenderer.draw(ctx, glyph, size * 0.5, { color: look.ink, lineWidth: look.line });
     ctx.restore();
-    ComboPage.drops(ctx, drops, wide);
+    ComboPage.drops(ctx, drops, wide, look);
   }
 
-  static mouse(ctx, drops, look = KEYS) {
+  static mouse(ctx, drops, look) {
     const { size, fill, blood } = look;
     const wide = size * 0.72;
     const body = () => {
@@ -193,15 +200,15 @@ export class ComboPage {
     ctx.moveTo(wide / 2, 0);
     ctx.lineTo(wide / 2, size * 0.45);
     ctx.stroke();
-    ComboPage.drops(ctx, drops, wide);
+    ComboPage.drops(ctx, drops, wide, look);
   }
 
-  static drops(ctx, drops, wide) {
+  static drops(ctx, drops, wide, { drop }) {
     const { size } = KEYS;
     for (let index = 0; index < drops; index++) {
       ctx.save();
       ctx.translate(wide + size * (0.4 + index * 0.62), size * 0.55);
-      BloodSign.drop(ctx, size * 0.34, 1);
+      drop(ctx, size * 0.34, 1);
       ctx.restore();
     }
   }

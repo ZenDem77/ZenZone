@@ -1,7 +1,7 @@
 export const SETTINGS_TABS = [
   { id: 'sound', name: { standard: 'Sound', simple: 'Sound' }, rows: ['volume', 'music'] },
-  { id: 'graphics', name: { standard: 'Graphics', simple: 'Graphics' }, rows: ['quality', 'cinematics', 'shake', 'flashes', 'fullscreen'] },
-  { id: 'game', name: { standard: 'Game', simple: 'Game' }, rows: ['simple', 'companion', 'language'] },
+  { id: 'graphics', name: { standard: 'Graphics', simple: 'Graphics' }, rows: ['quality', 'frameRate', 'cinematics', 'shake', 'flashes', 'fullscreen'] },
+  { id: 'game', name: { standard: 'Game', simple: 'Game' }, rows: ['simple', 'companion', 'language', 'frameReadout'] },
 ];
 
 export const SETTINGS_ROWS = {
@@ -19,6 +19,21 @@ export const SETTINGS_ROWS = {
       { value: 'low', name: { standard: 'Low', simple: 'Low' } },
     ],
   },
+  frameRate: {
+    control: 'choice',
+    wide: true,
+    name: { standard: 'Frame rate (FPS)', simple: 'Pictures per second' },
+    note: { standard: 'Up to {refresh} on this screen', simple: 'This screen shows up to {refresh}' },
+    auto: { standard: 'Picked for this device: {rate}', simple: 'Picked for you: {rate}' },
+    options: [
+      { value: 'auto', name: { standard: 'Auto', simple: 'Auto' } },
+      { value: '30', name: { standard: '30', simple: '30' } },
+      { value: '60', name: { standard: '60', simple: '60' } },
+      { value: '120', name: { standard: '120', simple: '120' } },
+      { value: 'unlimited', name: { standard: 'Unlimited', simple: 'No limit' } },
+    ],
+  },
+  frameReadout: { control: 'switch', name: { standard: 'Show FPS', simple: 'Show speed' }, note: { standard: 'Frame rate, frame time and long frames', simple: 'How fast the game is running' } },
   cinematics: { control: 'switch', sides: ['2D', '3D'], name: { standard: 'Cinematics', simple: 'Big scenes' } },
   shake: {
     control: 'choice',

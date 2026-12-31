@@ -21,18 +21,22 @@ export class NotDoneYet extends ClassPassive {
   survive(amount, clock, world) {
     const { player } = this;
     if (amount < player.hp || !this.isReady(clock, world)) return amount;
-    const { share, rest, guard, shout, color, sound, ring, shake, stop } = this.settings;
+    const { share, rest, guard } = this.settings;
     this.readyAt = clock + rest;
     if (world?.boss) this.spent = true;
     player.blood.set(0);
     player.hp = player.maxHp * share;
     player.guard(clock, guard);
-    player.showFeedback(shout, color, clock);
-    world?.sound(sound);
-    world?.effects?.ring(player.x, player.y, color, ring);
-    world?.camera?.shake(shake);
-    world?.game?.time?.play([{ type: 'stop', duration: stop }]);
+    if (world) world.rescue = { id: 'notDoneYet', guard: this };
     return 0;
+  }
+
+  release(world) {
+    const { player } = this;
+    const { guard, shout, color, ring } = this.settings;
+    player.guard(world.game.clock, guard);
+    player.showFeedback(shout, color, world.game.clock);
+    world.effects.ring(player.x, player.y, color, ring);
   }
 
   save(clock) {

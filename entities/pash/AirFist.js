@@ -16,6 +16,11 @@ export class AirFist extends Projectile {
     this.hangLeft = 0;
     this.inside = false;
     this.prey = null;
+    this.mark = null;
+  }
+
+  get goal() {
+    return this.mark ?? this.prey;
   }
 
   get armed() {
@@ -80,14 +85,14 @@ export class AirFist extends Projectile {
     const { hang, notice, back } = this.turn;
     this.stage = 'hang';
     this.aim(this.angle, 0);
-    this.hangLeft = Math.max(hang, notice - this.gapTo(this.prey) / back);
+    this.hangLeft = Math.max(hang, notice - this.gapTo(this.goal) / back);
     this.turnFrom = { angle: this.angle, time: this.hangLeft };
   }
 
   hang(dt) {
     const { back, range } = this.turn;
     this.hangLeft = Math.max(0, this.hangLeft - dt);
-    const wanted = Math.atan2(this.prey.y - this.y, this.prey.x - this.x);
+    const wanted = Math.atan2(this.goal.y - this.y, this.goal.x - this.x);
     const { angle, time } = this.turnFrom;
     const turn = Math.atan2(Math.sin(wanted - angle), Math.cos(wanted - angle));
     this.angle = angle + turn * (1 - this.hangLeft / time);
@@ -107,8 +112,9 @@ export class AirFist extends Projectile {
   }
 
   onMissed(clock, world) {
-    if (world.player.dashedRecently(clock)) this.volley.hit = true;
-    super.onMissed(clock, world);
+    const dodged = super.onMissed(clock, world);
+    if (dodged) this.volley.hit = true;
+    return dodged;
   }
 
   onHit(world, target, { outcome }, clock) {

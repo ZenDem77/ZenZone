@@ -35,6 +35,17 @@ export class ScrollRecord {
     return unread.find((chapter) => chapter.rank === rank)?.id;
   }
 
+  pages(id) {
+    return ScrollRecord.chapter(id).pages.filter(({ secret }) => !secret || this.isDone(id));
+  }
+
+  renew(id) {
+    if (!ScrollRecord.chapter(id).pages.some(({ secret }) => secret)) return false;
+    this.read = this.read.filter((each) => each !== id);
+    this.fresh = true;
+    return true;
+  }
+
   isOpen(id) {
     return this.opened.includes(id);
   }

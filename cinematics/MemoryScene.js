@@ -4,7 +4,6 @@ import { GlowDisc } from '../effects/GlowDisc.js';
 import { CompanionRenderer } from '../render/CompanionRenderer.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { Song } from '../systems/Song.js';
-import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
 import { StoryScene } from './StoryScene.js';
 import { ScreenFit } from '../systems/ScreenFit.js';
@@ -60,7 +59,6 @@ export class MemoryScene extends StoryScene {
     this.renderDust(ctx);
     this.scenes[this.index](ctx);
     CompanionRenderer.render(ctx, { x: ScreenFit.side + watcher.x, y: watcher.y + Math.sin(this.time * 2) * 4, time: this.time, scale: watcher.scale, face: 'sad', look: { x: 0, y: -1 }, form: { worn: this.world.game.run.companion.worn } });
-    CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, 50);
     ctx.restore();
   }
 

@@ -5,16 +5,18 @@ import { Enemy } from '../../entities/Enemy.js';
 import { DamageSystem } from '../../systems/DamageSystem.js';
 import { StatSystem } from '../../systems/StatSystem.js';
 import { bossDuel } from './bossDuel.mjs';
+import { DaggerBot } from './DaggerBot.mjs';
 import { DuelBot, SKILLS } from './DuelBot.mjs';
 import { KatanaBot } from './KatanaBot.mjs';
 import { ReaperBot } from './ReaperBot.mjs';
 
 const HP = 1e12;
-const BOTS = { katana: KatanaBot, scythe: ReaperBot };
+const BOTS = { katana: KatanaBot, scythe: ReaperBot, dagger: DaggerBot };
+const ROAMS = ['dagger'];
 export const LEVEL = CONFIG.classUpgrades.levels[1];
 export const SCENES = {
-  single: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100, scythe: 100 }, offsets: [[0, 0]] },
-  group: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100, scythe: 100 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
+  single: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100, scythe: 100, dagger: 90 }, offsets: [[0, 0]] },
+  group: { distance: { melee: 100, ranged: 240, summon: 190, mage: 200, katana: 100, scythe: 100, dagger: 90 }, offsets: [[0, 0], [30, -60], [30, 60], [70, -25], [70, 25]] },
 };
 export const CONDITIONS = { steady: {}, skilled: { hpShare: 0.5, defendEvery: 6 } };
 
@@ -90,17 +92,19 @@ export const duel = ({ classId, path, rank, scene, skill, seed, seconds = 90 }) 
   seedRandom(seed);
   let guard = seconds * 60 * 4;
   let total = 0;
+  let chargedAt = null;
   while (game.clock < seconds && guard-- > 0) {
     if (!state.cinematic) bot.tick();
     game.update();
+    if (player.ultimate?.charged) chargedAt ??= game.clock;
     total += dealt(state.enemies);
     state.enemies.forEach((enemy) => { enemy.hp = HP; });
     player.hp = player.maxHp;
-    if (!player.isHeavyDashing() && !player.isDashing?.(game.clock)) Object.assign(player, home);
+    if (!ROAMS.includes(classId) && !player.isHeavyDashing() && !player.isDashing?.(game.clock)) Object.assign(player, home);
     state.enemies.forEach((enemy, index) => Object.assign(enemy, spots[index], { knockback: null }));
   }
   const { dodges, defends, wounds, skills, ultimates } = player.counters;
-  return { value: total / perHit(player, dummy) / game.clock, report: { faced: bot.faced, dodged: dodges.red + dodges.gold, parried: defends, wounds, skills, ultimates } };
+  return { value: total / perHit(player, dummy) / game.clock, report: { chargedAt, faced: bot.faced, dodged: dodges.red + dodges.gold, parried: defends, wounds, skills, ultimates, ...bot.done } };
 };
 
 export const KINDS = { stand, duel, boss: bossDuel };

@@ -1,4 +1,5 @@
 import { HEAD, NOISE } from '../../../worldEnd/solid/shaders/common.js';
+import { FLAME } from '../../../worldEnd/solid/shaders/flame.js';
 import { FLAT_SHARE, LIGHT } from './light.js';
 
 export const heroOf = ({ given = '', added = '' } = {}) => `${HEAD}
@@ -8,10 +9,15 @@ out vec4 oColor;
 uniform vec3 uEye, uBase, uBaseB, uShine, uRimColor, uFace, uFaceColor;
 uniform float uSkin, uFlat, uSplitAt, uCharge, uBold;
 uniform sampler2D uPaint;
-${NOISE}${FLAT_SHARE}${LIGHT}${given}
+${NOISE}${FLAT_SHARE}${LIGHT}${FLAME}${given}
 void main() {
   vec3 n = normalize(vNormal), v = normalize(uEye - vPoint);
   if (!gl_FrontFacing) n = -n;
+  if (uFlame > .5) {
+    vec3 fire = flameOf(n, v);
+    oColor = vec4(mix(hazed(fire * uFlameLight, vPoint, uEye), fire, uPlain), 0.);
+    return;
+  }
   vec3 base = mix(uBase, uBaseB, smoothstep(uSplitAt - .01, uSplitAt + .01, vLocal.x) * step(-8., uSplitAt));
   float face = 0.;
   if (uSkin > .5) {

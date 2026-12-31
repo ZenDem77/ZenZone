@@ -103,6 +103,7 @@ export class EscortQuest extends QuestKind {
     world.game.saveRun();
     world.playScene(new DialogueScene(world, walker, STORY_TALKS.witness.place, {
       score: world.storySong,
+      canSkip: false,
       onAct: () => {
         this.laid = world.map.visuals.time;
         world.sound('flowerLaid');

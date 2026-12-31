@@ -47,6 +47,10 @@ export class LevelSystem {
     return player.level - startLevel;
   }
 
+  static levelUpFully(player) {
+    return LevelSystem.levelUpWith(player, LevelPlanner.plan(player, LevelPlanner.highestReachable(player)).materials);
+  }
+
   static isMaxLevel(player) {
     return player.level >= player.levelCap;
   }
