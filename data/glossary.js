@@ -11,8 +11,8 @@ export const GLOSSARY_TERMS = [
     id: 'cue ring',
     term: { standard: 'Cue ring', simple: 'Cue ring' },
     definition: {
-      standard: 'A red or gold ring that shrinks onto the attacker over the last {cueTime}s of a [[windup]]. The hit lands the moment it closes. For a shot, the ring closes on the projectile as it reaches you.',
-      simple: 'A colored ring shrinks onto the enemy. The hit lands when it closes.',
+      standard: 'A red or gold ring that shrinks onto the attacker over the last {cueTime}s of a [[windup]]. The hit lands the moment it closes, and the attack no longer turns once the ring shows. For a shot, the ring closes on the projectile as it reaches you.',
+      simple: 'A colored ring shrinks onto the enemy. The hit lands when it closes. It will not turn anymore.',
     },
   },
   {

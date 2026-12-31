@@ -25,6 +25,7 @@ import { OutlinedText } from '../ui/OutlinedText.js';
 const SIDE_HITS = ['beast', 'burst'];
 const UNAWARE = ['idle', 'returning'];
 const COMMITTED = ['windup', 'busy'];
+const WARNED = ['red', 'gold'];
 
 export class Enemy {
   constructor(tierId, tier, level, x, y, behavior = ENEMY_BEHAVIOR) {
@@ -551,11 +552,14 @@ export class Enemy {
     return entries[entries.length - 1][0];
   }
 
+  get keepsAim() {
+    return WARNED.includes(this.attackType) && this.attackStyle !== 'projectile';
+  }
+
   aimLockTime() {
-    if (this.rush) return this.hitAt - CONFIG.combat.flashDuration;
-    if (this.brain) return this.brain.aimLockTime();
-    const lead = this.attackType === 'normal' ? this.behavior.aimLockBeforeHit : CONFIG.combat.flashDuration;
-    return this.hitAt - lead;
+    const warned = this.hitAt - CONFIG.combat.flashDuration;
+    if (this.brain) return this.keepsAim ? Math.min(warned, this.brain.aimLockTime()) : this.brain.aimLockTime();
+    return this.attackType === 'normal' ? this.hitAt - this.behavior.aimLockBeforeHit : warned;
   }
 
   updateWindup(clock, world, dt) {
