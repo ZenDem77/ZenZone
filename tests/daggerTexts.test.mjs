@@ -30,23 +30,22 @@ const spoken = () => {
   return [focus, spaceSkill, ...parts, ...paths[0].minors.flatMap(({ name, text }) => [name, text])].flatMap(strings);
 };
 
-test('a released game does not show the class yet, and a save with it still opens', () => {
+test('a released game shows the class, and a save with it opens', () => {
   const ids = (released) => ClassSystem.shown(released).map(({ id }) => id);
   assert.deepEqual(ids(false), CLASSES.map(({ id }) => id));
   assert.equal(CLASSES.at(-1).id, 'dagger');
-  assert.deepEqual(ids(true), ids(false).filter((id) => id !== 'dagger' || getClass('dagger').finished));
-  const hidden = getClass('dagger').finished !== true;
+  assert.deepEqual(ids(true), ids(false));
   const game = newRun('dagger');
   game.exitRun(true);
   release();
   game.changeState('ClassSelect');
   const state = game.currentState;
   state.showGroup('advanced');
-  assert.equal(state.classes.some(({ id }) => id === 'dagger'), !hidden);
+  assert.ok(state.classes.some(({ id }) => id === 'dagger'));
   for (let index = 0; index < 9; index++) state.step(1);
   run(game, 0.2);
   game.render();
-  assert.equal(state.classDef.id === 'dagger', !hidden);
+  assert.equal(state.classDef.id, 'dagger');
   assert.equal(SaveSystem.load(1).classId, 'dagger');
   assert.equal(game.continueRun(1), true);
   assert.equal(game.run.player.classDef.id, 'dagger');

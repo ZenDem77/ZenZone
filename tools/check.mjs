@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SKIPPED = new Set(['.git', '.claude', 'node_modules', 'tools', 'tests', 'docs', 'assets', 'dist']);
-const TEXT_FILES = ['data/tutorial.js', 'data/glossary.js', 'data/guide.js', 'data/ultimateText.js', 'data/crystalText.js', 'data/characterText.js', 'data/menuText.js', 'data/sceneText.js', 'data/dungeonText.js', 'data/dungeons.js', 'data/blessings.js', 'data/residents.js', 'data/settlements.js', 'data/quests.js', 'data/questText.js', 'data/titles.js', 'data/zen.js', 'data/zenUltimate.js', 'data/loading.js', 'data/usableItems.js', 'data/keepsakes.js', 'data/companionText.js', 'data/zenLines.js', 'data/ending.js', 'data/storyText.js', 'data/storyQuest.js', 'data/katana/scrollChapters.js', 'data/dagger/scrollChapters.js', 'data/dagger/comboList.js', 'data/katana/comboPage.js', 'data/katana/scrollPage.js', 'data/katana/yard.js', 'data/reaper/comboList.js', 'data/reaper/scrollChapters.js', 'data/reaper/temper.js', 'data/touch.js', 'data/journalText.js'];
+const TEXT_FILES = ['data/tutorial.js', 'data/glossary.js', 'data/guide.js', 'data/ultimateText.js', 'data/crystalText.js', 'data/characterText.js', 'data/menuText.js', 'data/sceneText.js', 'data/dungeonText.js', 'data/dungeons.js', 'data/blessings.js', 'data/residents.js', 'data/settlements.js', 'data/quests.js', 'data/questText.js', 'data/titles.js', 'data/zen.js', 'data/zenUltimate.js', 'data/loading.js', 'data/usableItems.js', 'data/keepsakes.js', 'data/companionText.js', 'data/zenLines.js', 'data/ending.js', 'data/storyText.js', 'data/storyQuest.js', 'data/katana/scrollChapters.js', 'data/dagger/scrollChapters.js', 'data/dagger/comboList.js', 'data/katana/comboPage.js', 'data/katana/scrollPage.js', 'data/katana/yard.js', 'data/reaper/comboList.js', 'data/reaper/scrollChapters.js', 'data/reaper/temper.js', 'data/touch.js', 'data/journalText.js', 'data/patchNotesView.js'];
 const CALL_PLACEHOLDERS = new Set(['links', 'most', 'shadowPct', 'sparkCut', 'surgeCut', 'blackCut', 'followTime', 'followPerfect', 'followPlain', 'doubleTime', 'doubleStun', 'doubleRest', 'doubles', 'echoPct', 'chainTime', 'snapCut', 'lateCut', 'lateTime', 'chainWait', 'wireHold', 'wireBonus', 'wireTime', 'wireFade', 'missTime', 'missRest', 'domainTime', 'domainBonusPct', 'gallowsTime', 'executionPct', 'lastCut1', 'lastCut2', 'lastCut3', 'lastCut4', 'slipCut', 'time', 'spent', 'refund', 'names', 'difficulty', 'slot', 'progress', 'lowPct', 'lowHits', 'tiredPct', 'cost', 'cap', 'worn', 'limit', 'count', 'name', 'step', 'steps', 'number', 'speed', 'bossLevel', 'bossGoal', 'page', 'pages', 'chargePct', 'seconds', 'skillName', 'skillPath', 'skillText', 'skillCooldown', 'practiceCooldown', 'ultimateName', 'finalName', 'ultimateText', 'rank', 'level', 'rooms', 'room', 'held', 'max', 'amount', 'amountPct', 'belowPct', 'bossTitle', 'quest', 'goal', 'giver', 'place', 'trust', 'bonusPct', 'meters', 'maxQuests', 'points', 'crystals', 'skill', 'exp', 'prey', 'part', 'tier', 'need', 'captive', 'wave', 'left', 'tossKey', 'itemName', 'state', 'friend', 'bond', 'pickup', 'campfirePct', 'fromLevel', 'eliteLevel', 'legendLevel', 'easedLevel', 'deletedLimit', 'ago', 'restart', 'crescentCut', 'halfCut', 'fullCut', 'lungeWindow', 'lungeReach', 'perfectWindow', 'perfectStun', 'threadPct', 'threadMost', 'threadTime', 'flickerReach', 'flickerUses', 'flickerWindow', 'flickerSlipCut', 'flickerAdded', 'flickerCut', 'nightReach', 'nightCut', 'senseLead', 'unseenReach', 'lostRed', 'lostGold', 'label', 'grace', 'costPct', 'halfPct', 'fullPct', 'floorPct', 'halfHits', 'fullHits', 'healPct', 'hookStun', 'woundTime', 'woundPct', 'lastCut', 'hastePct', 'hasteMost', 'burst', 'encoreTime', 'agonyTime', 'agonyReductionPct', 'agonyStunPct', 'agonyDamagePct', 'streakPct', 'streakMost', 'streakTime']);
 const DYNAMIC_KEYS = new Set(['rim', 'deep', 'medium', 'low']);
 const ONLY_IN = [
@@ -133,6 +133,11 @@ if (problems.size === 0) {
   TouchMode.on = false;
   for (const file of TEXT_FILES) for (const [name, value] of Object.entries(await load(file))) visitText(file, value, name);
 }
+
+const branches = spawnSync('git', ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes/origin'], { cwd: root, encoding: 'utf8' }).stdout ?? '';
+const { PATCH_NOTES } = await load('data/patchNotes.js');
+const { PatchVersions } = await import('./PatchVersions.mjs');
+PatchVersions.missing(branches.split(/\r?\n/), PATCH_NOTES).forEach((version) => report('data/patchNotes.js', `no notes for branch v${version}`));
 
 const design = fs.readFileSync(path.join(root, 'docs/GDD.md'), 'utf8');
 if (design.startsWith('PK')) report('docs/GDD.md', 'is a Word file, not Markdown');

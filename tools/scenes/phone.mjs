@@ -93,6 +93,7 @@ export default async (page) => {
   };
   await scene('01-menu', () => { window.play(); window.game.exitRun(true); window.step(1); });
   await scene('02-settings', () => { window.game.changeState('Menu'); window.game.currentState.settingsPanel.open(); window.step(0.2); });
+  await scene('03-patch-notes', () => { window.game.changeState('PatchNotes'); window.step(0.5); });
   await scene('03-classes', () => { window.game.changeState('ClassSelect'); window.step(0.3); });
   await scene('03-classes-advanced', () => { window.game.currentState.showGroup('advanced'); window.step(1); });
   for (const id of ['melee', 'summon', 'katana', 'scythe', 'dagger']) {

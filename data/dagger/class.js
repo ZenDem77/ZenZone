@@ -7,7 +7,6 @@ import { DAGGER_PATHS } from './paths.js';
 
 export const DAGGER_CLASS = {
   id: 'dagger',
-  finished: false,
   sounds: { hit: 'daggerHit', heavy: 'boltHit', skill: 'daggerHit', step: 'chainStep', on: { armor: 'daggerHitArmor', stone: 'daggerHitStone', ice: 'daggerHitIce', wood: 'daggerHitWood' } },
   swingSound: 'daggerRush',
   name: 'Assassin',

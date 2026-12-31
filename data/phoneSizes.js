@@ -3,6 +3,7 @@ import { CONFIG } from './config.js';
 import { BOSS_PANEL } from './dungeonBosses.js';
 import { DUNGEON_VIEW } from './dungeons.js';
 import { DIALOGUE, PAGE_NOTE, STORY_SPOT, SUBTITLE } from './friends.js';
+import { PATCH_NOTES_VIEW } from './patchNotesView.js';
 import { QUEST_VIEW } from './quests.js';
 import { RESIDENT_VIEW, TALK_CARD } from './settlements.js';
 import { CHAPTER_CARD } from './storyQuest.js';
@@ -87,6 +88,7 @@ export const PHONE_SIZES = [
     divider: { y: 192, width: 460 },
     button: { width: 460, height: 82, y: 214, gap: 11, tall: 104, fontSize: 32 },
   }],
+  [PATCH_NOTES_VIEW.button, { width: 250, height: 80, fontSize: 28 }],
   [CONFIG.menus.settings.touch, { note: { size: 21 }, name: { size: 27 }, tabs: { height: 70 }, controls: { choice: { fontSize: 23, height: 66 }, slider: { icon: 62, iconGap: 14 } } }],
   [CONFIG.menus.pause.touch, { detail: { size: 21 }, unsaved: { size: 18 }, button: { fontSize: 31 } }],
   [CONFIG.menus.deletedPanel, { button: { height: 52 } }],

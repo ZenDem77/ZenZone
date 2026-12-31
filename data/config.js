@@ -1367,6 +1367,7 @@ export const CONFIG = {
     deletedLimit: 3,
     settingsKey: 'zenzone.settings',
     tutorialKey: 'zenzone.tutorial',
+    notesKey: 'zenzone.notes',
     checkpointKeyInfix: '.checkpoint.',
     version: 3,
     autosaveInterval: 30,

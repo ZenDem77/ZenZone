@@ -445,6 +445,23 @@ export class SaveSystem {
     }
   }
 
+  static loadNotesRead() {
+    try {
+      return localStorage.getItem(CONFIG.save.notesKey);
+    } catch {
+      return null;
+    }
+  }
+
+  static saveNotesRead(version) {
+    try {
+      localStorage.setItem(CONFIG.save.notesKey, version);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   static saveSettings(settings) {
     try {
       localStorage.setItem(CONFIG.save.settingsKey, JSON.stringify(settings));

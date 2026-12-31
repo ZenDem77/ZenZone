@@ -2,12 +2,16 @@ import { State } from './State.js';
 import { CONFIG } from '../data/config.js';
 import { CLASSES, getClass } from '../data/classes.js';
 import { MENU_TEXT } from '../data/menuText.js';
+import { PATCH_NOTES_TEXT, PATCH_NOTES_VIEW } from '../data/patchNotesView.js';
+import { PatchNews } from '../systems/PatchNews.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { FRIENDS } from '../data/song.js';
 import { Song } from '../systems/Song.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { Backdrop } from '../ui/Backdrop.js';
 import { Button } from '../ui/Button.js';
+import { NewsDot } from '../ui/NewsDot.js';
+import { MenuLayout } from '../ui/menu/MenuLayout.js';
 import { SaveLabel } from '../ui/saves/SaveLabel.js';
 import { SettingsPanel } from '../ui/settings/SettingsPanel.js';
 import { ThemePanel } from '../ui/ThemePanel.js';
@@ -19,6 +23,9 @@ export class MenuState extends State {
     this.latest = null;
     this.entries = [];
     this.age = 0;
+    const { width, height, fontSize } = PATCH_NOTES_VIEW.button;
+    this.notesButton = new Button({ x: 0, y: 0, width, height, label: '', fontSize, quiet: true, sound: 'uiOpen' });
+    this.freshNotes = false;
   }
 
   get beds() {
@@ -36,6 +43,8 @@ export class MenuState extends State {
     const { data } = this.latest ?? {};
     Backdrop.scene.setHero(data ? getClass(data.classId) : CLASSES[0], data?.classPath ?? [], data);
     this.entries = this.buildEntries();
+    this.freshNotes = PatchNews.fresh;
+    Object.assign(this.notesButton, { x: MenuLayout.right - this.notesButton.width, y: PATCH_NOTES_VIEW.button.y });
   }
 
   buildEntries() {
@@ -68,7 +77,11 @@ export class MenuState extends State {
       this.game.setPointer(this.settingsPanel.active && this.settingsPanel.isHovering(input.mouse));
       return;
     }
-    this.game.setPointer(this.entries.some(({ button }) => button.isHovered(input.mouse)));
+    this.game.setPointer([this.notesButton, ...this.entries.map(({ button }) => button)].some((button) => button.isHovered(input.mouse)));
+    if (this.notesButton.isClicked(input)) {
+      this.game.changeState('PatchNotes');
+      return;
+    }
     this.entries.find(({ button }) => button.isClicked(input))?.action();
   }
 
@@ -80,6 +93,7 @@ export class MenuState extends State {
     const simple = this.game.tutorialProgress.simpleMode;
     const mouse = this.settingsPanel.active ? { x: -1, y: -1 } : this.game.input.mouse;
     this.renderTitle(ctx, simple);
+    this.renderNotesButton(ctx, simple, mouse);
     const { stagger, duration, slide } = CONFIG.menus.main.reveal;
     this.entries.forEach(({ text, tall, button }, index) => {
       const shown = Math.max(0, Math.min(1, (this.age - index * stagger) / duration));
@@ -92,6 +106,17 @@ export class MenuState extends State {
       ctx.restore();
     });
     this.settingsPanel.render(ctx, this.game.input.mouse);
+  }
+
+  renderNotesButton(ctx, simple, mouse) {
+    const { notesButton: button } = this;
+    const { radius, inset } = PATCH_NOTES_VIEW.button.dot;
+    button.label = TutorialText.pick(PATCH_NOTES_TEXT.title, simple);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, this.age / CONFIG.menus.main.reveal.duration);
+    button.render(ctx, mouse);
+    if (this.freshNotes) NewsDot.render(ctx, button.x + inset, button.y + inset, radius);
+    ctx.restore();
   }
 
   renderTitle(ctx, simple) {

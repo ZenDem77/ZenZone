@@ -4,6 +4,7 @@ import { InputSystem } from './systems/InputSystem.js';
 import { Fullscreen } from './systems/Fullscreen.js';
 import { TimeSystem } from './systems/TimeSystem.js';
 import { MenuState } from './states/MenuState.js';
+import { PatchNotesState } from './states/PatchNotesState.js';
 import { ClassSelectState } from './states/ClassSelectState.js';
 import { MapState } from './states/MapState.js';
 import { PictureShelf } from './render/PictureShelf.js';
@@ -111,6 +112,7 @@ export class Game {
     this.updateNotice = new UpdateNotice();
     this.states = {
       Menu: new MenuState(this),
+      PatchNotes: new PatchNotesState(this),
       ClassSelect: new ClassSelectState(this),
       SlotSelect: new SlotSelectState(this),
       SaveDetail: new SaveDetailState(this),

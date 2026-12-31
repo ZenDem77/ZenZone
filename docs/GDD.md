@@ -34,7 +34,8 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 
 | State | Purpose |
 | --- | --- |
-| Menu | Continue (the save played last), New Game, Saves, Tutorial and Settings |
+| Menu | Continue (the save played last), New Game, Saves, Tutorial and Settings, with Patch Notes at the top right |
+| Patch Notes | What changed in each version (§12). Opened from the menu, closed with the red X or Esc |
 | Class Select | The same layout on a computer and a phone, on one screen without scrolling: the classes in a list on the left, the chosen one large in the middle, a panel on the right and one button below it. A switch above the list shows **Beginner** classes (Swordsman, Archer, Summoner, Mage) or **Advanced** ones (Ronin, Reaper, Assassin); it opens on Beginner, and `group` in each class entry decides. There is room for five classes in a group. Choosing a class only shows it; Choose goes on, and the red X goes back. **About** says what the class focuses on, its guard skill, and five starting stats as bars measured against the best of all classes. Attack and movement speed are words from Very slow to Very fast instead of numbers (data/speedWords.js, ui/SpeedWords.js); the character screen still shows the numbers. **Upgrades** shows each path, what it focuses on and its looks with their levels, both final classes where a path forks, and for a class with one path a list of strengths (`focus.strengths`). A tap on a look puts it on the large character. The texts are the `focus` entries of each class and path, each in a standard and a simple version. Up and down or W and S change the class, and so does a swipe; Enter chooses, Esc goes back |
 | Slot Select | The Saves screen: six cards, three in a row, all visible at once. A tap selects a card and the buttons below act on it, so no single tap can start, replace or delete a game. It opens on the save played last. A save can be played at once with Enter the world, or looked at with Open Save Book; an empty slot starts a new game there. For a new game the same screen opens on the first empty slot, and a filled one has Replace this save, which asks first and must be held for 1.5s. Deleted saves lists the last 3 deleted or replaced saves, each with Restore |
 | Save Book | An extra page that shows one save without entering it, in the style of the character screen: its pages in a list, the character in the middle, the chosen page on the right, and below them Rename, Copy, Delete (a pop-up names the save, and its button must be held for 1.5s) and Enter the world. Nothing scrolls. Without an empty slot, Copy says why it can't copy |
@@ -1167,6 +1168,13 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
 - **Loading screen:** whenever a map or the boss room has to be drawn first, or the player travels, a loading screen covers the pause: a sky in the area's colors, rising stars, a turning magic circle with runes, the place's name, a gameplay tip and a progress line. From Challenger on, the tip on the way into Zen's room is about Zen. It lasts at least 1.5s for maps and 0.9s for the boss room and travel, and the game clock waits (CONFIG.loading, data/loading.js).
 - **World map (M or click the minimap):** pauses the game and shows the whole area painted in its own colors with place names, waypoints, discovered camps, Zen's entrance, the player and one pin. Drag moves it, the wheel zooms, clicking a mark shows its details (with Travel on awake waypoints and the player’s own waystone) and clicking empty ground sets a pin, which the minimap also shows. M, Esc or × closes it. A camp appears after the player comes within 620 px of it. Awake waypoints, found camps and pins are saved with the run and survive death.
 - **Area looks:** data/looks.js holds each area's colors. Amberfall Valley has muted amber grass, maples and birches; Moonreach Highlands has blue-violet grass, pines, moonwoods and crystals under a night grade; its snowfield is pale blue and its desert a muted dusk tan, both kept mid-tone so attack colors, white effects and text stand out. Campfires are a soft, dim orange so they never read as a red or gold attack.
+- **Patch Notes (states/PatchNotesState.js, ui/notes/, texts in data/patchNotes.js, sizes in data/patchNotesView.js):** all changes of one version on a single page that scrolls, the one screen where scrolling is wanted.
+  - Categories in this order: New Features, Classes, Bosses and Enemies, Items, Balance, UI and Controls, Bug Fixes. One without changes is left out. Changes to a class stand under its name and picture, and a changed number shows old → new in one neutral color.
+  - The list on the left jumps to a category and lights up the one being read. Drag, wheel, or the up and down arrows scroll, and a flick keeps gliding.
+  - Newest version first. With two or more versions, arrows at the top (or left and right, or a swipe) turn to an older or newer one.
+  - A version number is its branch name without the v. tools/check.mjs reports a branch from v1.1.0 on that has no notes. The numbers in the notes are history and are never read from config.
+  - A dot on the menu button shows until the newest notes are opened. This is saved for all saves together.
+  - Never name a secret: hidden bosses, the ending, Zen's moves, what a class's own guide keeps back, or a class still hidden in the released game (tests/patchNotes.test.mjs).
 - **Map look (Casual; the other areas use the same layers in their own colors):** a fresh fantasy meadow, drawn procedurally with canvas shapes (no image files) from the mapSeed setting, so it looks the same every run. Decoration is render-only, drawn below all entities, and never changes hitboxes or gameplay. Ground: muted grass (#86b37a) with 220 soft patches in light green, dark green and teal shadow (120–320 px, 12–18% opacity), pre-drawn in 1000 × 1000 px chunks and drawn only on screen. Cliffs: each obstacle is a stone formation inside its hitbox: an uneven top (8–10 points), a darker 28 px front face with 3–4 cracks, moss on top, grass tufts at the base and a shadow to the bottom-right. Obstacles 300 px wide or more get a smaller second level raised 16 px. Border: a 220 px cliff wall outside the playable edge with boulders, moss and about 150 round trees on top, three layers of hazy snow-capped mountains beyond it moving at 0.9× camera speed, and a sky gradient (#bfe6ff to #e9f7ff) behind everything. Sunlight is a faint white gradient from the top-left, and shadows fall to the bottom-right. Life: 1500 grass tufts of 3 blades, spread evenly with Poisson-disk sampling (at least 60 px apart, the grassMinSpacing setting), sway 8° at 0.4 Hz as a wave across the map; tufts within 40 px of the player or an enemy bend 18° away and spring back over 0.35s. There are 400 small flower clusters (pale white, blue, lilac and teal), 40 pinwheel flowers turning 60° per second, and 200 small stones. Five soft cloud shadows drift across the map at 20 px/s, and 40 dandelion seeds and 20 leaves drift across the screen, fading near its edges. Counts scale with the area, so the boss room and tutorial arena get fewer. Ponds are drawn above the ground and below entities (see "Water look and feel" below), and no grass, flowers, pinwheels or stones grow inside them. Detail: mapDetailLevel (high, medium, low) sets 1500, 720 or 300 tufts and scales the drifting particles to match.
 - **Water look and feel:** ponds go from pale shallows to a deep blue center, with a wet sand rim, pebbles, a white foam line that follows the shore, foam that laps toward it, a slowly moving web of light in the shallows, and small glints. Lily pads bob, some with a flower, and drift away from anyone near; reeds sway and bend. Everything here is visual and never changes movement or hitboxes.
   - Wading: anyone in water has a wavy waterline across the lower body, a foam ring and a shadow under the surface, easing in over the same 0.1s as the slowdown.
@@ -2037,6 +2045,8 @@ data/
   menuScene.js
   menuScreens.js
   menuText.js
+  patchNotes.js
+  patchNotesView.js
   saveTabs.js
   sceneText.js
   settingsMenu.js
@@ -2809,6 +2819,7 @@ states/
   MapState.js
   MenuState.js
   NameState.js
+  PatchNotesState.js
   SaveDetailState.js
   SlotSelectState.js
   State.js
@@ -2871,6 +2882,7 @@ systems/
   PathHint.js
   LevelPlanner.js
   LevelSystem.js
+  PatchNews.js
   PathfindingSystem.js
   PlayView.js
   SaveSystem.js
@@ -2959,6 +2971,10 @@ ui/
     MenuLayout.js
     Pager.js
     StatBars.js
+  notes/
+    NotesPage.js
+    NotesRail.js
+    NotesScroll.js
   saves/
     DeletedPanel.js
     DeletePrompt.js
@@ -3189,6 +3205,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Drop chances, bond points and scene timings are first values **(proposed)**
 - The recorded combat and cutscene sounds were matched to the old ones by measurement only and have not been heard yet; tools/sounds/index.html compares them
 - The new menu sounds (portal dive, quill, menu wind) have not been heard yet
+- The Patch Notes in real play, above all scrolling with a finger on a real phone
 - The new Skills page in real play, on a computer and a real phone (docs/specs/skills-page.md)
 - Class Select, Saves, Save Book, Journal, lessons, glossary and the changed windows in real play, on a computer and on a real phone (docs/specs/menu-screens.md, docs/specs/journal-and-ui.md)
 - Zen's ultimate on other computers: the 3D scene holds about 180 frames per second at 1.25× size on the development PC, but has not been tried on weaker ones
@@ -3285,7 +3302,7 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
 - **Pause button:** the first of the three buttons at the top right (Pause, Character, Journal), which are bigger on a phone. In a lesson it leaves the lesson, as Esc does.
 - **Scenes:** a tap in the bottom right corner skips. Against World's End a tap anywhere parries. In memories the stick walks and a tap acts.
 - **Upright phone:** the game pauses, goes silent and asks to turn the phone.
-- **Menus:** a tap counts when the finger lifts, and lands on the nearest button within 30 px. A swipe does what the arrow keys do: it turns pages, parts and lists. Nothing scrolls.
+- **Menus:** a tap counts when the finger lifts, and lands on the nearest button within 30 px. A swipe does what the arrow keys do: it turns pages, parts and lists. Nothing scrolls, except the Patch Notes, which follow the finger (`input.dragged`).
 - **Zoom:** two fingers enlarge any menu page up to 3 times, drawn sharper while enlarged. On the world map they zoom the map, and one finger moves it.
 - **Typing a name:** a tap on the field opens the phone's keyboard.
 - **Bigger layouts:** every screen has its own phone size. A tap anywhere on a switch's row flips it.
