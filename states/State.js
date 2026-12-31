@@ -27,6 +27,10 @@ export class State {
     return 'menu';
   }
 
+  get glides() {
+    return false;
+  }
+
   get litKeys() {
     return [];
   }

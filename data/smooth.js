@@ -3,6 +3,7 @@ export const SMOOTH = {
   window: 2.5,
   settle: 1.5,
   longest: 0.25,
+  goal: 60,
   slowBelow: 48,
   gain: 1.1,
   retry: { after: 60, above: 57 },

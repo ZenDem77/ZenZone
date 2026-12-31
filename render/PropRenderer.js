@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { FrameRate } from '../systems/FrameRate.js';
 import { PictureShelf } from './PictureShelf.js';
 import { SpatialGrid } from './SpatialGrid.js';
 import { PropPainter } from './PropPainter.js';
@@ -37,13 +38,14 @@ export class PropRenderer {
 
   render(ctx, view, time, actors) {
     const { fade, sway } = this.settings;
+    const ease = FrameRate.eased(fade.ease);
     const visible = this.grid.query(view, fade.margin).sort((a, b) => a.y - b.y);
     const fades = new Map();
     for (const prop of visible) {
       const { half, height } = this.settings.view[prop.kind];
       const target = this.hides(prop, actors) ? fade.opacity : 1;
       const before = this.fades.get(prop) ?? target;
-      const opacity = before + (target - before) * fade.ease;
+      const opacity = before + (target - before) * ease;
       fades.set(prop, opacity);
       const image = this.image(prop);
       ctx.save();

@@ -1,5 +1,6 @@
 import { BLOOD } from '../data/reaper/blood.js';
 import { SCYTHE_HOOK } from '../data/reaper/combat.js';
+import { REAPER_EXTRAS } from '../data/reaper/extras.js';
 import { REAPER_PATHS } from '../data/reaper/paths.js';
 import { YARD } from '../data/katana/yard.js';
 
@@ -38,6 +39,9 @@ export class ReaperNotes {
       hasteMost: passive.most,
       burst,
       encoreTime: encore,
+      streakPct: percent(REAPER_EXTRAS.worseAndWorse.share),
+      streakMost: REAPER_EXTRAS.worseAndWorse.most,
+      streakTime: REAPER_EXTRAS.worseAndWorse.lasts,
       agonyTime: ultimate.duration,
       agonyReductionPct: percent(ultimate.reduction),
       agonyStunPct: percent(ultimate.stunCut),

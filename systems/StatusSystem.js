@@ -11,6 +11,7 @@ export class StatusSystem {
       passive?.status(clock),
       StatusSystem.withGlyph(pathSkill?.status(clock), player.pathGlyph),
       StatusSystem.withGlyph(ultimate?.status(clock), player.ultimateGlyph),
+      player.worseAndWorse?.status(clock),
       player.notDoneYet?.status(clock, world),
       player.liveWire?.status(clock),
       ...(player.title?.statuses(clock) ?? []),

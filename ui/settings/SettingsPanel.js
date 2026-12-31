@@ -110,7 +110,7 @@ export class SettingsPanel {
       ctx.fillRect(area.x, area.y, area.width, 1);
       ctx.restore();
     }
-    const left = area.width - room[SETTINGS_ROWS[id].control];
+    const left = area.width - room[SETTINGS_ROWS[id].wide ? 'wide' : SETTINGS_ROWS[id].control];
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.text;

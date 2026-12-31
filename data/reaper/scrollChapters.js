@@ -109,6 +109,8 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'burst', text: { standard: 'A full Drink now ends in a burst for {burst%} on everyone near.', simple: 'Your biggest heavy attack now ends with an explosion.' } },
       { scene: 'encore', text: { standard: 'Finish a combo, then hit with a full Drink. Now press E three times within {encoreTime}s: the whole Butchery, without the swings.', simple: 'Do a combo, then your biggest heavy attack. Then just press E three times.' } },
+      { scene: 'worse', text: { standard: 'Do not stop there. Each finished combo makes the last cut of the next one {streakPct}% stronger, up to {streakMost} times.', simple: 'Keep going! Every combo in a row makes the last cut of the next one stronger.' } },
+      { scene: 'worseLost', text: { standard: 'A red, gold or blue hit takes the whole streak. So does a dropped combo, or {streakTime}s without finishing one.', simple: 'Red, gold and blue hits end it. So does stopping in the middle, or waiting too long.' } },
     ],
     goal: { event: 'encore', count: 3, text: { standard: 'Finish Butchery {count} times right after a full Drink', simple: 'Heavy attack, then E three times. Do it {count} times.' } },
     yard: { attack: false, blood: FULL },

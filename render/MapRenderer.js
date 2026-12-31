@@ -35,7 +35,7 @@ export class MapRenderer {
       () => { this.grass = new GrassField(map, random.fork(40), look); },
       () => {
         this.clouds = new CloudShadows(map, random.fork(50), look);
-        this.particles = new AmbientParticles(random.fork(60), look);
+        this.particles = new AmbientParticles(random.fork(60), look, createCanvas);
         this.grade = new AreaGrade(map.grade, createCanvas);
       },
     ];

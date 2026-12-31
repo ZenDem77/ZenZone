@@ -1,9 +1,10 @@
+import { CONFIG } from '../../data/config.js';
 import { BLOOD } from '../../data/reaper/blood.js';
 import { BLOOD_BAR } from '../../data/stackBars.js';
 import { SeededRandom } from '../../render/SeededRandom.js';
 
 const TAU = Math.PI * 2;
-const { back: BACK, edge: EDGE, steel: STEEL, shine: SHINE, notch: NOTCH, shaft: SHAFT, joint: JOINT, surface: SURFACE, glow: GLOW, grin: GRIN, eyes: EYES, drips: DRIPS, splash: SPLASH, sweep: SWEEP } = BLOOD_BAR;
+const { back: BACK, edge: EDGE, steel: STEEL, shine: SHINE, notch: NOTCH, shaft: SHAFT, joint: JOINT, surface: SURFACE, glow: GLOW, grin: GRIN, eyes: EYES, drips: DRIPS, splash: SPLASH, sweep: SWEEP, tally: TALLY } = BLOOD_BAR;
 const { ink: INK, color: DARK, light: LIGHT } = BLOOD.drops;
 
 export class BloodBar {
@@ -77,6 +78,24 @@ export class BloodBar {
       if (fall < 1) this.renderSplash(ctx, index, fall);
     }
     if (sweep < 1) this.renderSweep(ctx, sweep);
+    if (meter.tally > 1) this.renderTally(ctx, meter);
+    ctx.restore();
+  }
+
+  renderTally(ctx, { tally, tallyPop }) {
+    const share = Math.min(1, tally / TALLY.most);
+    const text = `${TALLY.word} ×${tally}`;
+    ctx.save();
+    ctx.translate(TALLY.x, TALLY.y);
+    ctx.scale(1 + TALLY.pop * tallyPop, 1 + TALLY.pop * tallyPop);
+    ctx.font = `bold italic ${TALLY.size + TALLY.grow * share}px ${CONFIG.theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = TALLY.ink;
+    ctx.lineWidth = TALLY.line;
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = share === 1 ? TALLY.full : TALLY.color;
+    ctx.fillText(text, 0, 0);
     ctx.restore();
   }
 

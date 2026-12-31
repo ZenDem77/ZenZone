@@ -9,6 +9,8 @@ export class PathfindingSystem {
     this.cols = Math.ceil(map.width / this.cell);
     this.rows = Math.ceil(map.height / this.cell);
     this.grids = new Map();
+    this.edged = null;
+    this.edges = null;
   }
 
   refresh() {
@@ -54,7 +56,24 @@ export class PathfindingSystem {
   }
 
   clearPath(from, to, radius) {
-    return !this.map.obstacles.some((rect) => this.segmentHitsRect(from, to, rect, radius));
+    const { obstacles } = this.map;
+    const edges = this.edgesOf(obstacles);
+    const left = Math.min(from.x, to.x) - radius;
+    const right = Math.max(from.x, to.x) + radius;
+    const top = Math.min(from.y, to.y) - radius;
+    const bottom = Math.max(from.y, to.y) + radius;
+    for (let index = 0, at = 0; index < obstacles.length; index++, at += 4) {
+      if (edges[at] > right || edges[at + 1] > bottom || edges[at + 2] < left || edges[at + 3] < top) continue;
+      if (this.segmentHitsRect(from, to, obstacles[index], radius)) return false;
+    }
+    return true;
+  }
+
+  edgesOf(obstacles) {
+    if (this.edged === obstacles && this.edges.length === obstacles.length * 4) return this.edges;
+    this.edged = obstacles;
+    this.edges = Float64Array.from(obstacles.flatMap(({ x, y, width, height }) => [x, y, x + width, y + height]));
+    return this.edges;
   }
 
   segmentHitsRect(from, to, rect, pad) {

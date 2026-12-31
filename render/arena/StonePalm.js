@@ -61,11 +61,12 @@ export class StonePalm extends MirrorFloor {
 
   renderAround(ctx, eye, view) {
     const { lantern, colors, curl: { dust } } = STONE_PALM;
-    this.sea.render(ctx, eye, view);
+    if (!CloudSea.covered(view)) this.sea.render(ctx, eye, view);
     this.renderStone(ctx, view);
     if (lantern.x - lantern.glow < view.right && lantern.y - lantern.glow < view.bottom) GlowDisc.render(ctx, lantern.x, lantern.y - 44, lantern.glow, colors.lantern, 0.34 + 0.05 * Math.sin(this.time * 7) * Math.sin(this.time * 2.3));
     this.fingers.render(ctx, { curl: this.bent, time: this.time, eye, dust: this.dust / dust });
   }
+
 
   renderStone(ctx, view) {
     const { half } = STONE_PALM;

@@ -1,6 +1,8 @@
 import { State } from './State.js';
 import { SKILL_READY_SOUNDS } from '../data/sounds.js';
 import { bookOf } from '../data/scrollBooks.js';
+import { Glide } from '../systems/Glide.js';
+import { StillWorld } from '../render/StillWorld.js';
 import { FootstepSystem } from '../systems/FootstepSystem.js';
 import { TopLabel } from '../ui/TopLabel.js';
 import { UiSounds } from '../ui/UiSounds.js';
@@ -121,6 +123,7 @@ export class CombatState extends State {
     this.hubOpen = false;
     this.paused = false;
     this.pauseMenu = new PauseMenu(game);
+    this.stillWorld = new StillWorld();
     this.effects = new EffectsSystem();
     this.damageNumbers = new DamageNumberSystem(this.camera);
     this.deathEffects = new DeathEffectSystem();
@@ -342,6 +345,7 @@ export class CombatState extends State {
   }
 
   exit() {
+    this.stillWorld.drop();
     this.ultimateScene?.leave?.();
     this.storyScene?.leave?.();
   }
@@ -384,6 +388,7 @@ export class CombatState extends State {
   resetCombat() {
     this.player.poison.clear();
     this.sceneChanges = SceneMode.changes;
+    this.stillWorld.drop();
     this.paused = false;
     this.hubOpen = false;
     this.shutBooks();
@@ -464,6 +469,10 @@ export class CombatState extends State {
   get touchMode() {
     if (this.paused || this.dying || !this.player) return 'menu';
     return this.cinematic && !this.ultimateScene && !this.storyScene?.keepsHands ? 'scene' : 'play';
+  }
+
+  get glides() {
+    return !this.paused && !this.cinematic && !this.dying && this.player !== null;
   }
 
   get litKeys() {
@@ -680,6 +689,7 @@ export class CombatState extends State {
   pause() {
     UiSounds.emit('uiOpen');
     this.pauseMenu.open();
+    this.stillWorld.drop();
     this.paused = true;
   }
 
@@ -1221,6 +1231,17 @@ export class CombatState extends State {
       if (this.paused) this.renderPaused(ctx);
       return;
     }
+    if (this.paused && !this.game.guide.showingCard && !this.game.guide.freezeAmount()) this.stillWorld.render(ctx, (own) => this.renderScene(own, clock, scene));
+    else {
+      this.stillWorld.drop();
+      this.renderScene(ctx, clock, scene);
+    }
+    if (this.showsGuide) this.game.guide.renderHud(ctx);
+    if (this.paused) this.renderPaused(ctx);
+    if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  renderScene(ctx, clock, scene) {
     ctx.save();
     ClearSpot.view = this.camera;
     this.camera.apply(ctx);
@@ -1287,9 +1308,6 @@ export class CombatState extends State {
     this.effects.renderScreen(ctx);
     this.storyScene?.renderScreen(ctx);
     this.renderUnderPause(ctx);
-    if (this.showsGuide) this.game.guide.renderHud(ctx);
-    if (this.paused) this.renderPaused(ctx);
-    if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
   }
 
   get showsCanopy() {
@@ -1304,7 +1322,7 @@ export class CombatState extends State {
     const lift = this.player.liftOf(enemy);
     ctx.save();
     ctx.translate(0, -lift);
-    enemy.render(ctx, clock);
+    Glide.rigid(ctx, enemy, () => enemy.render(ctx, clock));
     ctx.restore();
     if (!enemy.swims) this.water.renderOver(ctx, enemy);
   }
@@ -1322,7 +1340,7 @@ export class CombatState extends State {
     const lift = this.ultimateScene?.playerLift() ?? this.skillCast?.playerLift() ?? 0;
     ctx.save();
     ctx.translate(0, -lift);
-    this.player.render(ctx, clock);
+    Glide.rigid(ctx, this.player, () => this.player.render(ctx, clock));
     ctx.restore();
     this.water.renderOver(ctx, this.player);
     if (this.player.poison.doses > 0) PoisonBubbles.render(ctx, this.player, clock);

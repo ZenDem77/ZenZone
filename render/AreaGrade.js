@@ -39,6 +39,7 @@ export class AreaGrade {
     if (opacity <= 0) return;
     ctx.save();
     ctx.globalAlpha = opacity;
+    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.shelf.take('grade', () => this.paint()), view.left, view.top, view.right - view.left, view.bottom - view.top);
     ctx.restore();
   }

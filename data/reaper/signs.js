@@ -5,6 +5,7 @@ export const COMBO_SIGN = {
     payback: 'Payback!',
     encore: 'Encore!',
     dropped: 'Dropped',
+    lost: 'Lost',
   },
   steps: { sound: 'comboStep', pitch: 1.122, click: 0.5, cut: 1 },
   finish: ['comboDone', 'comboDoneTwo', 'comboDoneThree'],

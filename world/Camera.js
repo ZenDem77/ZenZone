@@ -29,6 +29,15 @@ export class Camera {
     this.focus = { zoom: 1, offsetX: 0, offsetY: 0, cap: Infinity };
   }
 
+  get pose() {
+    const { x, y, zoom, lean, shakeOffset } = this;
+    return [x, y, zoom, lean.x, lean.y, shakeOffset.x, shakeOffset.y];
+  }
+
+  set pose([x, y, zoom, leanX, leanY, shakeX, shakeY]) {
+    Object.assign(this, { x, y, zoom, lean: { x: leanX, y: leanY }, shakeOffset: { x: shakeX, y: shakeY } });
+  }
+
   rest() {
     this.baseZoom = this.restZoom;
   }

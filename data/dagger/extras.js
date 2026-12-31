@@ -21,17 +21,17 @@ export const DAGGER_CHAIN_EXTRAS = {
 export const DAGGER_WIRE_EXTRAS = {
   liveWire: {
     type: LiveWire,
-    name: 'Gone in a Flash',
+    name: 'Lightspeed',
     glyph: DAGGER_GLYPHS.liveWire,
     label: 'Speed',
     text: {
-      standard: 'Outside a fight, hold dash for {hold}s to call lightning down on yourself: for {lasts}s you run {bonus} px/s faster and enemies can’t see you, even while you stand still, and you run through them. Giving or taking a hit ends it, and then dash needs its usual rest.',
+      standard: 'Outside a fight, hold dash for {hold}s to call lightning down on yourself: for {lasts}s you run {bonus} px/s faster, right through enemies, and they can’t see you until {unseen}s after it ends. Giving or taking a hit ends it, and then dash needs its usual rest.',
       simple: 'No fight? Hold dash. Lightning strikes you. You run very fast, and enemies can’t see you.',
     },
-    hold: 0.5,
+    hold: 0.25,
     bonus: 1000,
     lasts: 3,
-    fade: { lasts: 1 },
+    unseen: 2,
     gather: { name: 'wireGather', least: 0.2 },
     call: { sound: 'wireCall' },
     aura: { name: 'wireAura' },

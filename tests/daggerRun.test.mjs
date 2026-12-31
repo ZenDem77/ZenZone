@@ -49,17 +49,16 @@ const added = ({ state }, type) => {
   return found;
 };
 
-test('dash held for 0.5s calls the lightning, and a tap is only a dash', () => {
-  assert.equal(WIRE.hold, 0.5);
+test('dash held for 0.25s calls the lightning, and a tap is only a dash', () => {
+  assert.equal(WIRE.hold, 0.25);
   const setup = arena(STEPS.shadowbound);
   wait(setup, 1);
   const from = setup.player.x;
   holdDash(setup);
   wait(setup, 0.2);
   assert.ok(setup.player.x - from > 100, 'the press still dashes at once');
-  wait(setup, 0.2);
   assert.equal(setup.player.liveWire.active, false, 'not yet');
-  wait(setup, 0.15);
+  wait(setup, 0.1);
   assert.equal(setup.player.liveWire.active, true);
   const tapped = arena(STEPS.shadowbound);
   wait(tapped, 1);
@@ -69,7 +68,7 @@ test('dash held for 0.5s calls the lightning, and a tap is only a dash', () => {
   const early = arena(STEPS.shadowbound);
   wait(early, 1);
   holdDash(early);
-  wait(early, 0.35);
+  wait(early, 0.18);
   letGo(early);
   wait(early, 1);
   assert.equal(early.player.liveWire.active, false, 'let go too early');
@@ -123,9 +122,9 @@ test('no lightning in a fight: the hold starts to count when the fight is over',
   wait(setup, 2);
   assert.equal(setup.player.liveWire.active, false);
   setup.state.enemies = [];
-  wait(setup, 0.4);
-  assert.equal(setup.player.liveWire.active, false);
   wait(setup, 0.2);
+  assert.equal(setup.player.liveWire.active, false);
+  wait(setup, 0.1);
   assert.equal(setup.player.liveWire.active, true);
   const { game, player, state } = zenRoom(2, { classId: 'dagger', path: STEPS.shadowbound, level: 60 });
   holdDash({ game, player, state });
@@ -149,9 +148,9 @@ test('enemies do not see him while the lightning lasts, moving or not', () => {
     assert.ok(['idle', 'returning'].includes(enemy.state));
     wait(setup, TICK);
   }
-  assert.equal(WIRE.fade.lasts, 1);
-  wait(setup, 0.9);
-  assert.ok(['idle', 'returning'].includes(enemy.state), 'he stays unseen for a second');
+  assert.equal(WIRE.unseen, 2);
+  wait(setup, 1.9);
+  assert.ok(['idle', 'returning'].includes(enemy.state), 'he stays unseen for two seconds');
   wait(setup, 0.2);
   assert.ok(!['idle', 'returning'].includes(enemy.state), 'then it sees him again');
 });
@@ -164,7 +163,7 @@ test('bosses and enemies that come for him still find him', () => {
   assert.equal(arena(STEPS.shadowbound).player.hidesFrom({ hunts: false, fearless: false }), false, 'only while the lightning lasts');
 });
 
-test('no safe second after a hit, and a hit ends the safe second', () => {
+test('no safe time after a hit, and a hit ends the safe time', () => {
   const plain = { hunts: false, fearless: false };
   const setup = charged();
   wait(setup, 0.2);
@@ -180,7 +179,7 @@ test('no safe second after a hit, and a hit ends the safe second', () => {
   assert.equal(later.player.hidesFrom(plain), false);
 });
 
-test('he runs through enemies, but not after the safe second', () => {
+test('he runs through enemies, but not after the safe time', () => {
   const setup = charged();
   const { player, state } = setup;
   const enemy = foe(setup, 120);
@@ -196,7 +195,7 @@ test('he runs through enemies, but not after the safe second', () => {
   const gap = () => Math.hypot(player.x - enemy.x, player.y - enemy.y);
   Object.assign(player, { x: enemy.x + 5, y: enemy.y });
   while (player.liveWire.active) wait(setup, TICK);
-  wait(setup, 0.5);
+  wait(setup, 1.5);
   assert.ok(gap() < 10);
   wait(setup, 0.6);
   assert.ok(gap() >= player.radius + enemy.radius - 0.01);
@@ -287,9 +286,9 @@ test('a building buzz, a crackling aura and an end can be heard', () => {
   holdDash(setup);
   wait(setup, 0.1);
   assert.equal(player.heldSound(game.clock), null, 'a tap stays quiet');
-  wait(setup, 0.1);
+  wait(setup, 0.05);
   const early = player.heldSound(game.clock);
-  wait(setup, 0.2);
+  wait(setup, 0.07);
   const late = player.heldSound(game.clock);
   assert.deepEqual([early.name, late.name], [WIRE.gather.name, WIRE.gather.name]);
   assert.ok(late.level > early.level);
@@ -385,10 +384,10 @@ test('the dash button fills while he holds it and empties while the lightning la
   const shown = () => state.skillCluster.states(player, game.clock).dash.charge;
   assert.equal(shown(), null);
   holdDash(setup);
-  wait(setup, 0.25);
+  wait(setup, 0.12);
   const half = shown().fraction;
   assert.ok(half > 0.3 && half < 0.7, `${half}`);
-  wait(setup, 0.3);
+  wait(setup, 0.2);
   const full = shown().fraction;
   wait(setup, 1.5);
   assert.ok(full > 0.9 && shown().fraction < 0.6);

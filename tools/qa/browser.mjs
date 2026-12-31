@@ -8,7 +8,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const BROWSERS = { chrome: 'C:/Program Files/Google/Chrome/Application/chrome.exe', edge: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' };
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const openBrowser = async ({ name = 'chrome', folder = path.resolve(import.meta.dirname, '../..'), width = 1280, height = 720, dpr = 1, mobile = false, userAgent = null, page = '/' } = {}) => {
+export const openBrowser = async ({ name = 'chrome', folder = path.resolve(import.meta.dirname, '../..'), width = 1280, height = 720, dpr = 1, mobile = false, userAgent = null, page = '/', extra = [] } = {}) => {
   const root = path.resolve(folder);
   const server = createServer((request, response) => {
     const file = path.join(root, decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/\/$/, '/index.html'));
@@ -18,7 +18,7 @@ export const openBrowser = async ({ name = 'chrome', folder = path.resolve(impor
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'zenzone-qa-'));
-  const child = spawn(BROWSERS[name], ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--mute-audio', '--enable-precise-memory-info', '--js-flags=--expose-gc', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(BROWSERS[name], ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--mute-audio', '--enable-precise-memory-info', '--js-flags=--expose-gc', `--window-size=${width},${height}`, ...extra, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const port = await new Promise((resolve, reject) => {
     let log = '';
     child.stderr.on('data', (chunk) => {
@@ -68,6 +68,8 @@ export const openBrowser = async ({ name = 'chrome', folder = path.resolve(impor
       await wait(800);
       await evaluate(async () => {
         const { Game } = await import('/Game.js');
+        const { frame } = Game.prototype;
+        Game.prototype.frame = function onlyTheTested(time) { if (this === window.game) frame.call(this, time); };
         document.querySelector('canvas').replaceWith(Object.assign(document.createElement('canvas'), { id: 'game' }));
         window.game = new Game(document.querySelector('canvas'));
         window.game.start();

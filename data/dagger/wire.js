@@ -7,7 +7,7 @@ export const DAGGER_WIRE_ART = {
   beats: [0.042, 0.042, 0.083, 0.125],
   aura: {
     fade: 0.22,
-    seen: 0.25,
+    seen: 0.5,
     impact: 0.055,
     ink: '#05070f',
     spikes: 26,

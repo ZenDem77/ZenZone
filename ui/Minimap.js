@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { TOUCH } from '../data/touch.js';
 import { PictureShelf } from '../render/PictureShelf.js';
+import { FrameRate } from '../systems/FrameRate.js';
 import { Smoothness } from '../systems/Smoothness.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { MapIcons } from './MapIcons.js';
@@ -17,7 +18,7 @@ export class Minimap {
     this.scale = settings.diameter / (viewWidth * settings.minimapViewScale);
     this.worldRadius = this.radius / this.scale;
     this.shelf = new PictureShelf();
-    this.age = 0;
+    this.wait = 0;
   }
 
   contains(point) {
@@ -47,17 +48,18 @@ export class Minimap {
       return;
     }
     const picture = this.shelf.take('picture', () => this.createPicture());
-    if (this.age % minimapEvery === 0) {
+    this.wait -= FrameRate.ticks;
+    if (this.wait < 0.5) {
+      this.wait = minimapEvery + 0.5;
       const own = picture.getContext('2d');
       own.clearRect(0, 0, picture.width, picture.height);
       this.paint(own, view());
     }
-    this.age++;
     ctx.drawImage(picture, 0, 0);
   }
 
   createPicture() {
-    this.age = 0;
+    this.wait = 0;
     const { width, height } = this.settings.picture;
     return Object.assign(document.createElement('canvas'), { width: width + ScreenFit.edge, height });
   }

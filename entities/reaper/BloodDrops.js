@@ -30,12 +30,13 @@ export class BloodDrops {
   }
 
   render(ctx, { x, y, radius }, front, wild) {
-    const { most, orbit, size, rate, bob, ink, color, light } = DROPS;
+    const { most, partial, orbit, size, rate, bob, ink, color, light } = DROPS;
     if (this.shown < 0.05) return;
     ctx.save();
     ctx.translate(x, y);
     for (let index = 0; index < most; index++) {
-      const grown = Math.min(1, Math.max(0, this.shown - index));
+      const share = Math.min(1, Math.max(0, this.shown - index));
+      const grown = share > DROPS.whole ? 1 : share * partial;
       if (grown <= 0.05) continue;
       const angle = this.time * rate * (wild ? 2 : 1) + (index / most) * TAU;
       const high = Math.sin(angle);

@@ -141,7 +141,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   - **Falling Petal (entities/passives/FallingPetal.js):** a normal, red or gold hit that lands while Moon Draw is charging is dodged by itself, up to twice per charge. He slips 58 px aside, takes no damage and keeps the charge. Hits within 0.2s count as the same one. It gives no moon, no Unbroken and no Flicker reset, and does not help against blue attacks or Zen's ultimate.
 - **What stays quiet:** Class Select shows the class openly, but the menu's lessons, the glossary, tips and the first-run guide say nothing about the moon, and nothing shows that something is left out (ownGuide in the class entry, tests/hidden.test.mjs). Inside a run, the Moon Scroll teaches the class (§12.3).
 
-**Reaper:** a laughing maniac with a scythe whose fighting is far more exact than he looks. He spills his own blood in the right combos, tears enemies open and drinks it back. Like the Ronin he rewards skill: measured against one enemy, a finished Death deals about 82% of a normal class's damage when played badly, 119% decently and 124% mastered; against five it is 76%, 107% and 108%. The plain class rewards it little (about 101%), because its combos start at level 20. Drink stays at about 40% of his damage or less. Numbers are in data/reaper/.
+**Reaper:** a laughing maniac with a scythe whose fighting is far more exact than he looks. He spills his own blood in the right combos, tears enemies open and drinks it back. Like the Ronin he rewards skill: measured against one enemy, a finished Death deals about 84% of a normal class's damage when played badly, 133% decently and 134% mastered; against five it is 79%, 114% and 111%. The plain class rewards it little (about 101%), because its combos start at level 20. Drink stays at about 40% of his damage or less. Numbers are in data/reaper/.
 
 - **Spilled blood (entities/reaper/SpilledBlood.js, data/reaper/blood.js):** HP he spends stays on the HP bar as a dark part (ui/SpilledBar.js), up to 18% of max HP, with marks at 6%, 12% and at full. Drops circle him and show the same. It never fades with time, is part of the saved moment and empties on death.
 
@@ -153,7 +153,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   | Hit by red or gold | −1 step (6% of max HP) |
   | Hit by blue | −2 steps (12%) |
 
-- **The floor:** his own attacks and bleeding never take him below 30% HP. Down there they are free and take half as much blood from the enemy instead, so he can always heal back up.
+- **The floor:** his own attacks and bleeding never take him below 30% HP. Down there they are free and take half as much blood from the enemy instead, all the way up to full blood, so he can always heal back up.
 - **Combos (entities/reaper/ComboChain.js, numbers in data/reaper/combat.js and chains.js).** What E does depends on the clicks before it. A click comes every 0.42s, an E cut every 0.45s, and 1.2s without an attack starts over. A dash or a hook never does: the combo waits and can go on for 2.5s afterwards.
 
   | Level | Input | Name | Damage |
@@ -191,7 +191,8 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 - **Several enemies:** the target takes full damage, others 40%, and 35% from Drink.
 - **Target lock (§6.5):** he turns to the marked enemy by himself, with a step of up to 40 px to stay in reach. For him the brackets also show full blood.
 - **Temper (entities/reaper/Temper.js, data/reaper/temper.js):** each finished combo in a row widens his grin and makes him shake, but he laughs out loud only in Agony Divine. After a combo dropped halfway he swears at the player in a line above him, at most one every 12s and never over another speaker. Settings has a **Strong language** switch for this class only, during a run; off uses milder lines.
-- **Three more passives (all from level 50, data/reaper/extras.js):**
+- **Four more passives (all from level 50, data/reaper/extras.js):**
+  - **Worse and Worse (label Combo streak, entities/passives/WorseAndWorse.js):** each finished combo makes the last cut of the next one 10% stronger, up to 10 times, so ×2 at most. Open Wound, Butchery, Payback and Encore all count. A red, gold or blue hit ends the streak, also during Agony Divine, and so does a dropped combo or 9s without finishing one. Normal hits do not. The number stands on his blood bar and behind each combo name, and the last cut shakes harder the longer it lasts. Losing it writes a gray *Lost ×6* or *Dropped ×6*. The streak is part of the saved moment.
   - **Scent (label Tracking):** wounded enemies cannot heal, not even through a Mender. Before Scent, a wound only adds damage. They leave a dark trail and stay marked at the edge of the screen.
   - **Dread (label Fear):** enemies that notice him tremble, stare and step back instead of attacking. Only the ones he hits fight back, until they have walked home. Bosses, Zen, quest enemies that come in waves or attack someone else, and the Legend a whistle calls are not afraid.
   - **Not Done Yet (label Last stand):** with at least half blood, a deadly hit takes all the blood instead and leaves him at 10% HP. Once per boss fight, every 90s elsewhere. It plays its own 2s scene (§8, Saved from death).
@@ -268,7 +269,7 @@ Each class has two paths, except the Ronin, the Reaper and the Assassin, who hav
 | Mage | Tide Mage | Shatter: the next hit on a frozen enemy breaks the ice for ×2.5, and ×0.8 to others within 110 px. Each missing soak makes both a third weaker. It ends the freeze. Water bolts and Ice come with it (§4) | Ice breaker |
 | Ronin | Duelist | Unbroken: each perfect dodge or parry gives +3% damage, up to 5 times. A red hit takes one, a gold hit three, and all fade 15s after the last one. Threads of light on the blade show the count. Three more passives come with it: Zanshin, Unseen and Falling Petal (§4) | Perfect streak |
 | Reaper | Laughing Reaper | Hysterics: each finished combo makes him attack 4% faster, up to 3 times, for 12s. A dropped combo ends it. **Bloodletting (E) comes with it**, 30 levels earlier than other skills | Frenzy |
-| Assassin | Shadowbound | Second Shadow: a dodge or parry leaves a double for 4s, at most every 10s. Enemies attack it, it repeats Black Bolt more weakly, and it stuns those near it when it vanishes (§4). Two more passives come with it. Gone in a Flash (Speed): outside a fight, holding dash for 0.5s calls lightning down on himself, and for 3s he runs 1000 px/s faster, enemies cannot see him, moving or not, and he runs through them. When the 3s run out he stays unseen, and walks through enemies, for 1s more. Bosses, quest attackers and a whistled legend still find him. Giving or taking a hit, a stun, a heavy charge or the ultimate ends it early. When it ends, both dashes are used up and come back after the usual 0.8s. Never There (Confusion): from the second cut in a row on, white attacks miss him until 0.5s after his last cut; a boss falls for it at most every 3s, and red, gold and blue attacks still hit | Decoy |
+| Assassin | Shadowbound | Second Shadow: a dodge or parry leaves a double for 4s, at most every 10s. Enemies attack it, it repeats Black Bolt more weakly, and it stuns those near it when it vanishes (§4). Two more passives come with it. Lightspeed (Speed): outside a fight, holding dash for 0.25s calls lightning down on himself, and for 3s he runs 1000 px/s faster, enemies cannot see him, moving or not, and he runs through them. When the 3s run out he stays unseen, and walks through enemies, for 2s more. Bosses, quest attackers and a whistled legend still find him. Giving or taking a hit, a stun, a heavy charge or the ultimate ends it early. When it ends, both dashes are used up and come back after the usual 0.8s. Never There (Confusion): from the second cut in a row on, white attacks miss him until 0.5s after his last cut; a boss falls for it at most every 3s, and red, gold and blue attacks still hit | Decoy |
 
 | From | Second upgrade (level 50) | Skill on E | Cooldown |
 | --- | --- | --- | --- |
@@ -281,7 +282,7 @@ Each class has two paths, except the Ronin, the Reaper and the Assassin, who hav
 | Ember Mage | Pyromancer | Wildfire: a wall of fire across the target (up to 350 px away), 320 px long, for 5s. Enemies in it take ×0.15 every 0.5s and catch 1 burn each time. Lightning that touches it makes the whole wall explode once, for ×2 within 100 px of it. It blocks nobody | 14s |
 | Tide Mage | Cryomancer | Undertow: a whirlpool of 170 px at the target (up to 400 px away) for 2.5s. It pulls enemies together, deals ×2 in 5 ticks and leaves 3 soaks. Bosses are hit and soaked, not pulled | 16s |
 | Duelist | Blademaster | Flicker: blinks up to 260 px toward the marked enemy (the cursor when none is marked) and cuts everyone in a 120 px wide lane, the enemy aimed at for ×1.1 and others for 45% of that; 0.25s invincible. With an enemy at the cursor it ends right behind them, within its range. Slipping through a red or gold hit counts as a perfect dodge: the moment it succeeds a second cut lands on everyone the first one hit, which makes ×2.2 in total (`slip` in data/katana/paths.js), and 2 extra uses open for 3s (`chain`). Hitting a dungeon boss that has collapsed from a full break bar counts the same: 0.1s later (`breakCut`) come the second cut, the extra uses, +2 moon and one Unbroken stack. Other stuns do not count, and Zen has no break bar. Extra uses deal the normal ×1.1, and slipping again with one adds no cut, uses or time. A Moon Draw of any phase that hits after the first extra use and before the second gives that use back and adds 1s, once: 3 extra uses in all. The cooldown starts after the last extra use, or when the time ends; the extra uses are part of the saved moment. The E button shows the uses left and a ring for the time. The damage lands as one hit but shows as five small numbers (×0.1 each on a full hit) and then a big one with the rest (up to 4 enemies; more show one number each). The game clock stands still while it plays (its mini ultimate, §12) | 14s |
-| Laughing Reaper | Crimson Psycho | No new skill, because E came at level 20. A full Drink ends in a burst for ×0.9 on everyone in its area, and Encore and the passives Scent, Dread and Not Done Yet are added (§4) | None: E costs blood instead |
+| Laughing Reaper | Crimson Psycho | No new skill, because E came at level 20. A full Drink ends in a burst for ×0.9 on everyone in its area, and Encore and the passives Worse and Worse, Scent, Dread and Not Done Yet are added (§4) | None: E costs blood instead |
 | Shadowbound | Stormbound | Shackle: a chain hits the marked enemy up to 340 px away for ×0.8 and holds on for 6s. Meanwhile the player rushes it from up to 420 px, shadows strike twice and the links fill 1.5 times as fast. E again is **Snap**: behind the enemy with a strike for ×1.3, or ×2.6 in the last second. Thrown at an enemy about to land a red or gold attack within reach, it slips through: the throw hits for ×2, the attack is stopped, the enemy stunned for 1s, and the double comes at once, even while it rests. Only this slip plays a **mini ultimate** of 1.56s, every time (§12). Time stands still during it, and the results are the same if it is cut short. Another passive comes with it: Long Chain (Carry over: when the chained enemy dies, the chain takes the nearest one within 300 px with its full time, and waits 3s for one) | 14s |
 
 - Trade Places always moves the player at least 200 px, unless a rock is in the way: with the bear too close, they slide on past it.
@@ -1144,7 +1145,7 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - While a red or gold cue is on screen, the scenery darkens by 22% (in over 0.12s, out over 0.3s) so the telegraph is the brightest thing in view. Enemy slashes are drawn in their attack color, and pale violet for normal attacks.
   - **Stack bars (ui/stacks/, numbers in data/stackBars.js):** each special class has a bar of its own on top of the HP bar, after the Forte bars of Wuthering Waves. It only shows the stacks the class already has and changes no rule; the signs around the character stay. A class names its bar with `stackBar` and reports its stacks with `stacks` (share from 0 to 1, and how often they were spent).
     - **Ronin, MoonBar:** three crescents on each side light up from the outside in, one per point, and the moon in the middle grows with them. Full: it glows and petals drift by. A red or gold hit breaks the lost crescents into shards, and Moon Draw sends light out to both sides.
-    - **Reaper, BloodBar:** blood runs along a scythe blade past two notches, one per step. Full: the blade glows and drips, and a grin with two eyes opens on it. Lost blood splashes off, and Drink sweeps along the edge.
+    - **Reaper, BloodBar:** blood runs along a scythe blade past two notches, one per step. Full: the blade glows and drips, and a grin with two eyes opens on it. Lost blood splashes off, and Drink sweeps along the edge. From level 50 the combo streak stands above the blade as *Combo ×2*, grows with it and turns red at ×10. It has nothing to do with the level of the heavy attack.
     - **Assassin, ChainBar:** lightning runs through three links between two daggers. Full: the chain is white and tight, with sparks on the blades. Spent links shoot out through a dagger. Current is never lost, so nothing falls.
     - An empty bar is half see-through 4s after the last fight. While the player or an enemy stands behind it, it is see-through too, so it hides nobody. Reduced flashes makes its light weaker and the lightning calmer. It grows with the HP bar on a phone and has no sound of its own, because gaining, losing and spending already have theirs.
   - **Status icons:** a row of 26 px icons (46 px on a phone) sits just above the HP bar, or above the stack bar of a special class, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn, Eye of the Storm, The Great Hunt, Falling Mountain and One Heart. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned, Frost (on Terence's ice) and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
@@ -1195,13 +1196,13 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **Calm on purpose:** standing still with full links, no step changes more pixels than the Ronin or the Reaper. tools/scenes/calm.mjs measures it.
   - **Shackle (effects/dagger/ShackleArt.js, DAGGER_SHACKLE in data/dagger/effects.js):** the chain hangs loose between hand and enemy, drawn below enemies and warnings. In its last second it pulls straight and turns white, and a white ring closes on the skill button. Snap scatters its links; when time runs out they just fall. With Long Chain the free end waits on the ground.
   - **Slipping through a red or gold attack (cinematics/dagger/SlipScene.js, solid/SlipPlay.js, numbers in data/dagger/slip.js):** a mini ultimate in 3D, with the same beats in 2D as the backup. Time stops, the attack cuts through smoke in its own color, a chain shoots out of the dark and winds around the enemy, light runs along it while the Assassin stands behind with glowing eyes, then 0.14s of silence, and the chain pulls tight in one strike.
-  - **Gone in a Flash (numbers in data/dagger/wire.js):** made after hand-drawn anime lightning.
+  - **Lightspeed (numbers in data/dagger/wire.js):** made after hand-drawn anime lightning.
     - **Hold:** sparks climb from the feet to the head, the hair rises, a buzz grows louder and the dash button fills. A tap is only a dash, and letting go early calls nothing.
     - **Strike (effects/dagger/SkyStrike.js):** he throws his arms wide, a thick white bolt comes down from above the screen and he stands in it as a dark figure for one moment. Then a short blank, a second bolt of another shape, and thin remains. Light and small bolts run along the ground. The game stops for 0.07s.
     - **Aura (effects/dagger/WireAura.js):** spikes of lightning cover the whole body and get a new shape at uneven times, 0.04s to 0.13s apart. Bolts jump between hands, feet, head and blades, the hair turns to bright lightning, and the light falls on him and the ground. When he runs, the spikes stream backwards.
     - **Trail (effects/dagger/WireTrail.js):** three jagged lines, from the body and both hands, that break up at the end, with blue afterimages between them and sparks on sharp turns.
     - **Speed (entities/dagger/SpeedSense.js, `speed` in data/dagger/wire.js):** while he moves, the ground blurs along his direction and he, the enemies and drops stay sharp (effects/dagger/GroundBlur.js). His body stretches backwards (SmearBody.js), wind lines pass by (WindLines.js), and the grass bends behind him. Starting cracks three rings through the air and throws dust (SonicRing.js, sound wireLaunch); stopping lets wind and dust overtake him (wireStop). A normal walk shows none of it, and reduced flashes makes it weaker.
-    - **View:** the camera eases out to 0.72 zoom during the run, about 40% more in every direction, looks ahead of him, and eases back after it. In the safe second his body is half see-through.
+    - **View:** the camera eases out to 0.72 zoom during the run, about 40% more in every direction, looks ahead of him, and eases back after it. In the 2 safe seconds after it his body is half see-through.
     - **Sounds:** wireGather while holding, wireCall for the strike (crack, tearing and a short rumble), wireAura as a crackling loop with small wireCrackle snaps over it, more often while running, and wireEnd.
     - With reduced flashes one calm bolt fades slowly, nobody turns dark, and the aura is dimmer and keeps its shape. On a phone it is a thumb held on the dash button, and the button empties while the lightning lasts.
   - **Never There:** a missed attack shows Miss! over the player, a ? under the enemy and a burning shadow where he stood. It does not count as a dodge.
@@ -1371,7 +1372,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
     - **Moon returns:** ice cracks across the sky, stones fall, then water, wind, a warm low chord and the bell again. It rings out for 1.8s in the game.
     - **Falling halves** splash when and where they land, on a channel of their own that is not lowered, so nothing splashes when nobody falls.
     - **Recordings:** assets/audio/moonless/ (sources in CREDITS.md), with clips the game already had. Until the score is ready, separate sounds play at the same moments.
-- **Reaper:** rusty iron over stone, wet cloth and a voice. 48 sounds and a charging hum (data/reaper/sounds.js), layered with free recordings (assets/audio/reaper/ with its CREDITS.md, data/reaper/recordings.js).
+- **Reaper:** rusty iron over stone, wet cloth and a voice. 51 sounds and a charging hum (data/reaper/sounds.js). A growing combo streak sounds a little deeper and louder with each step, the tenth has a sound of its own, and losing it is a cracking snap. All are layered with free recordings (assets/audio/reaper/ with its CREDITS.md, data/reaper/recordings.js).
   - **Voice:** he laughs only in Agony Divine, and his angry lines come with a growl.
   - **Combos:** each step rings one note higher, quieter for clicks than for E. A finished combo closes with a scrape and a bell that get heavier up to the fourth in a row, a dropped one with a dull iron clank.
   - **Blood:** a heavy drop into water at each mark, with a low tone below the full one.
@@ -1415,6 +1416,12 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
 - **Settings:** one page for the main menu and the pause menu (ui/settings/SettingsPanel.js), with the tabs Sound, Graphics and Game. The rows of each tab are in data/settingsMenu.js, and what each row changes is in ui/settings/SettingsDesk.js. On or off is a switch, one of several is a row of choices, and an amount is a slider. A new setting gets a row here, never a button in the pause menu. Every change is saved at once, apart from game saves.
 - **Switch buttons:** on or off buttons outside Settings show the same switch (ui/SwitchButton.js): Simple Mode in the tutorial, and Auto dummy and Timing in lessons.
 - **Graphics quality:** Auto (the default), High, Medium or Low. Auto measures the game, picks what this device can run and remembers it for next time; the row shows its pick. High, Medium and Low stay as chosen. What each level leaves out is in §16, Speed.
+- **Frame rate (FPS):** Auto (the default), 30, 60, 120 or Unlimited. It only changes how often the picture is drawn; the game itself always runs 60 updates per second, so speed, damage and timing are the same at every choice (tests/frameRate.test.mjs). Numbers are in data/frameRate.js.
+  - **30, 60 and 120** are upper limits. A screen that cannot show 120 gets its own highest rate.
+  - **Unlimited** draws as often as the screen refreshes. A browser never draws more often than that.
+  - **Auto** starts at 60. On a computer with a screen of 90 Hz or more it goes up to 120 after 12 smooth seconds of play with plenty of time left over, and back to 60 for the rest of the session if that does not hold. It picks the highest rate up to 120 that the screen can show evenly: 90 on a 180 Hz screen, 72 on 144 Hz, 120 on 120 or 240 Hz. On phones it never goes above 60, to save battery and heat. If a device stays below 45 even after the graphics quality could not help, Auto picks a steady 30 and tries 60 again once, after 2 smooth minutes. The choice is remembered for next time.
+  - **Above 60**, the camera, the player, enemies, projectiles, beasts and Snow are drawn between their last two positions, so movement gets smoother. Poses, effects, menus and scenes still change 60 times per second.
+- **Show FPS:** in the Game tab, off by default. Shows the frame rate, the average, the slowest 1%, the time per frame, long frames and memory (only Chrome and Edge report memory).
 - **Volume:** a master volume (5 steps) and mute, in Settings (slide the bar, press the speaker, or press M, −, = there or in the pause menu). Every sound and loop follows it. Music has its own row under it, 70% at first. Audio starts on the first click or key press.
 - **Comfort:** two rows in Settings. Screen shake sets the strength of camera shake and recoil: 100%, 75%, 50%, 25% or Off. Softer flashes dims screen flashes to 20% of their strength, stops a dying Legend from blinking, keeps lightning steady, and draws every ultimate impact frame on the dark background so nothing alternates. Red and gold attack warnings never change. Settings: CONFIG.comfort, applied through systems/Comfort.js.
 - **Fullscreen:** a switch in Settings. On a phone it is on by default: the first tap opens it, because browsers only allow it after a touch, and turning it off is remembered. Esc still pauses while in fullscreen where the browser allows it (Chrome and Edge; holding Esc leaves). In other browsers Esc leaves fullscreen, and the game pauses. Browsers without fullscreen do not show the switch. Built in systems/Fullscreen.js.
@@ -1521,7 +1528,7 @@ A second guide, only for special classes and only inside a run. Each such class 
   | Second Shadow | Shadowbound | A boss attacks the double | Even Zen falls for it |
   | Shackle | Stormbound | Snap in the last second | The late Snap |
   | Long Chain | Stormbound | The chain takes the next enemy | |
-  | Gone in a Flash | Shadowbound | Call the lightning | |
+  | Lightspeed | Shadowbound | Call the lightning | |
   | Never There | Shadowbound | Make a white attack miss | |
   | Nowhere to Run | Umbra | Finish a row of four | |
   | Last Link | Umbra | Last Link after at least one row | Rows make it stronger |
@@ -1577,7 +1584,7 @@ A second guide, only for special classes and only inside a run. Each such class 
 - tools/pash/index.html plays Master Pash's two scenes without fighting him, with every class, in 3D or 2D, long or short, also in slow motion, and can stop the 3D on purpose. It works with fingers on a phone held sideways. `tools/scenes/pash3d.mjs` takes pictures of their key moments.
 - tools/kiyo/index.html plays Kiyo's first sight, the fight and both lengths of the ending in 3D or 2D, and can stop the 3D on purpose.
 - tools/morning/index.html plays Morning and its titles in 3D or 2D, and can stop the 3D on purpose to test the switch.
-- tools/qa/ holds the quality checks: random bots, real input in Chrome and Edge, storage, offline play, terrain, text overlap, memory and speed. docs/qa/QA_REPORT.md lists the commands, results and open issues.
+- tools/qa/ holds the quality checks: random bots, real input in Chrome and Edge, storage, offline play, terrain, text overlap, memory and speed (frames.mjs times whole frames per scene, drawCost.mjs each drawn part, rates.mjs tries every frame rate choice in the real loop), and descriptions that do not fit (descriptions.mjs). docs/qa/QA_REPORT.md lists the commands, results and open issues.
 - Names read from a save are looked up with `Object.hasOwn`, and positions are moved back inside the map, so a damaged save cannot crash or block a fight.
 - tools/balance.mjs compares the damage of every class build. Class ids after it limit the run, for example `node tools/balance.mjs melee`. With `levels` it plays every class badly, decently and masterfully instead.
 - Tests check scenes and other big objects with `assert.ok(x === null)`, never `assert.equal`: a failed `assert.equal` prints the whole game as text and can fill the computer's memory.
@@ -2082,6 +2089,7 @@ data/
   touch.js
   touchWords.js
   smooth.js
+  frameRate.js
   tutorial.js
   zen.js
   zenSkills.js
@@ -2518,6 +2526,7 @@ entities/
     Hysterics.js
     LongShot.js
     NotDoneYet.js
+    WorseAndWorse.js
     Oathguard.js
     Scent.js
     Shatter.js
@@ -2644,6 +2653,7 @@ render/
   WaystoneRenderer.js
   KeyGateRenderer.js
   LuckLeaf.js
+  StillWorld.js
   MeatRenderer.js
   BossPicture.js
   FloorMist.js
@@ -2857,6 +2867,10 @@ systems/
   SaveSystem.js
   SceneMode.js
   Smoothness.js
+  FrameRate.js
+  StepClock.js
+  Glide.js
+  FrameMeter.js
   SnapshotSystem.js
   SoundLibrary.js
   ClipBank.js
@@ -2978,6 +2992,7 @@ ui/
   InventoryDebugView.js
   ItemIcon.js
   InstallPage.js
+  FrameReadout.js
   LevelBadge.js
   StatusBar.js
   UltimateHint.js
@@ -3279,7 +3294,12 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
   - Items that lie close together join into one, checked 4 times per second.
   - At most 240 sparks exist at once; the oldest go first.
   - The minimap and the map's ground are painted once and reused.
-- The game never draws the same picture twice on screens faster than 60 per second, which saves battery.
+- **Frame rate** (systems/FrameRate.js, §12): the picture has its own limit, apart from the 60 updates per second of the game. Below that, systems/StepClock.js evens out small timing errors of the browser, so each picture shows the same amount of movement.
+- The game never draws the same picture twice, which saves battery. While another window is in front it draws 15 times per second, and nothing at all in a hidden tab.
+- While the game is paused, the world behind the menu is painted once and refreshed 4 times per second (render/StillWorld.js).
+- Anything that eases while it is drawn, instead of in an update, uses FrameRate.eased() or FrameRate.ticks, or it would run at a different speed at every frame rate.
+- An entity with parts at places of their own in the world is drawn through Glide.rigid(), so its parts stay together between two updates.
+- Seeing around rocks skips every rock outside the line's own box, and the grid lookups use plain numbers, so big fights cost about a third of what they did.
 - 3D scenes that run too slowly switch to 2D by themselves (§12.1, Cinematics).
 - Every class has a target lock that picks and keeps an enemy in the order above (§6.5). On a phone, dragging replaces the mouse.
 - An ultimate locks in every enemy inside its area when Q is pressed and hits them all equally, with no priority. With nobody in the area it does not fire and keeps its charge.

@@ -136,7 +136,7 @@ test('every pose draws at every step without an error', () => {
         figure.renderShade(pen(), body, shown, facing, { time: index / 7, opacity: 0.4 });
       }
     });
-    DaggerIcon.render(pen(), id, { x: 30, y: 30, radius: 11, time: 2 });
+    DaggerIcon.render(pen(), id, { x: 30, y: 30, radius: 11, time: 2, angle: 1.35 });
   }
   assert.deepEqual(Object.keys(DAGGER_FIGURES), ['base', 'shadowbound', 'stormbound', 'umbra']);
 });

@@ -163,6 +163,7 @@ The name Death is the user's choice. Laughing Reaper and Crimson Psycho are prop
 
 **More passives from level 50 (agreed; Scent moved here from level 20 on 2026-12-29; labels Tracking, Fear and Last stand)**
 - **Scent:** wounded enemies leave a faint dark trail and stay marked at the edge of the screen. **Agreed: they cannot heal** while the wound is open, neither by themselves nor through a Mender.
+- **Worse and Worse (label Combo streak, agreed 2026-12-31):** each finished combo makes the last cut of the next one 10% stronger, up to ×10. A red, gold or blue hit, a dropped combo or 9s without one ends it. Chosen over a flat damage bonus, because it rewards clean play most.
 - **Dread:** enemies that notice him tremble and stare instead of attacking. Only the ones he hits fight back; the others keep trembling until they are hit too.
   - Bosses, Zen, quest enemies that come in waves or attack someone else, and the Legend a whistle calls are not afraid.
   - An enemy he has hit is afraid again once it has walked home.

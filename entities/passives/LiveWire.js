@@ -118,7 +118,7 @@ export class LiveWire extends ClassPassive {
 
   fade(clock, world) {
     this.end(clock, world);
-    this.fadesAt = clock + this.settings.fade.lasts;
+    this.fadesAt = clock + this.settings.unseen;
   }
 
   end(clock, world) {
@@ -160,8 +160,8 @@ export class LiveWire extends ClassPassive {
   }
 
   status(clock) {
-    const { bonus, lasts, fade } = this.settings;
+    const { bonus, lasts, unseen } = this.settings;
     if (this.active) return StatusSystem.timed('liveWire', this.endsAt, lasts, clock, { bonus });
-    return StatusSystem.timed('liveWireFade', this.fadesAt, fade.lasts, clock);
+    return StatusSystem.timed('liveWireFade', this.fadesAt, unseen, clock);
   }
 }

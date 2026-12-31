@@ -4,6 +4,7 @@ const finger = (angle, width, reach, more = {}) => ({ angle: angle * DEGREES, wi
 export const STONE_PALM = {
   seed: 7611,
   half: 1210,
+  solid: 690,
   scale: { high: 0.9, low: 0.6 },
   colors: {
     ink: '#1d1a2c', side: '#2d2b42', stone: '#666a82', light: '#9a9cb0', dark: '#474a62', broken: '#a9a7b4', shine: '#ffe9bd',

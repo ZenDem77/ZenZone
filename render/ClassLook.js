@@ -15,12 +15,14 @@ export class ClassLook {
     return CLASS_LOOKS[id] ? new ClassLook(CLASS_LOOKS[id]) : null;
   }
 
-  static renderIcon(ctx, classDef, path, x, y, radius, time = 0) {
+  static renderIcon(ctx, classDef, path, x, y, radius, time = 0, lift = 0) {
     if (classDef.entity.renderIcon) {
-      classDef.entity.renderIcon(ctx, path?.at(-1) ?? null, { x, y, radius, time });
+      const { icons } = CONFIG.classLook;
+      const { angle, size } = icons[classDef.id] ?? icons.plain;
+      classDef.entity.renderIcon(ctx, path?.at(-1) ?? null, { x: x + Math.cos(angle) * lift, y: y + Math.sin(angle) * lift, radius: radius * size, time, angle });
       return;
     }
-    ClassLook.paintIcon(ctx, ClassLook.for(path?.at(-1) ?? classDef.id), classDef.color, { x, y, radius, time });
+    ClassLook.paintIcon(ctx, ClassLook.for(path?.at(-1) ?? classDef.id), classDef.color, { x, y: y - lift, radius, time });
   }
 
   static paintIcon(ctx, look, color, { x, y, radius, time = 0, angle = -Math.PI / 2 }) {

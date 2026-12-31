@@ -5,6 +5,7 @@ import { apexVisit } from './helpers/moonglass.mjs';
 import { CLASSES } from '../data/classes.js';
 import { CONFIG } from '../data/config.js';
 import { TOUCH } from '../data/touch.js';
+import { FrameRate } from '../systems/FrameRate.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { SkillCluster } from '../ui/SkillCluster.js';
 
@@ -437,4 +438,36 @@ test('a thumb held on the dash button calls the Assassin’s lightning', () => {
   run(game, 0.5);
   assert.equal(player.liveWire.active, true, 'it lasts with the thumb away');
   assert.ok(player.moveSpeed(game.clock) > 900);
+});
+
+test('fingers can pick every frame rate and turn the FPS panel on', () => {
+  const { game, state, touch } = arena();
+  run(game, 0.1);
+  state.pause();
+  const { settingsPanel: panel } = state.pauseMenu;
+  const tap = ({ x, y, width, height }) => {
+    assert.ok(width >= 64 && height >= 48, `finger-sized: ${width}x${height}`);
+    touch.start(1, { x: x + width / 2, y: y + height / 2 });
+    run(game, 0.05);
+    touch.end(1);
+    run(game, 0.05);
+    game.render();
+  };
+  panel.open('graphics');
+  game.render();
+  try {
+    for (const { value } of panel.controls.frameRate.options.toReversed()) {
+      tap(panel.controls.frameRate.parts.find((part) => part.value === value));
+      assert.equal(FrameRate.mode, value);
+    }
+    const before = panel.desk.get('frameReadout');
+    panel.open('game');
+    game.render();
+    const { x, y, width, height } = panel.rowRect(panel.rows.indexOf('frameReadout'));
+    tap({ x: x + width - 90, y: y + 15, width: 80, height: height - 30 });
+    assert.equal(panel.desk.get('frameReadout'), !before);
+    panel.desk.set('frameReadout', before);
+  } finally {
+    FrameRate.choose('auto');
+  }
 });

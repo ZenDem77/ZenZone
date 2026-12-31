@@ -1,5 +1,9 @@
+import { PictureShelf } from './PictureShelf.js';
+
 export class AmbientParticles {
-  constructor(random, look) {
+  constructor(random, look, createCanvas) {
+    this.createCanvas = createCanvas;
+    this.shelf = new PictureShelf();
     this.look = look;
     this.random = random;
     this.particles = null;
@@ -87,19 +91,31 @@ export class AmbientParticles {
   }
 
   renderSeed(ctx, x, y, alpha, seeds) {
+    const half = Math.ceil(Math.max(seeds.radius, seeds.fluff)) + 1;
     ctx.globalAlpha = alpha;
+    ctx.drawImage(this.shelf.take('seed', () => this.paintSeed(seeds, half)), x - half, y - half, half * 2, half * 2);
+  }
+
+  paintSeed(seeds, half) {
+    const { pictureScale } = this.settings.particles;
+    const picture = this.createCanvas(half * 2 * pictureScale, half * 2 * pictureScale);
+    const ctx = picture.getContext('2d');
+    ctx.scale(pictureScale, pictureScale);
+    ctx.translate(half, half);
+    ctx.lineCap = 'round';
     ctx.fillStyle = seeds.color;
     ctx.strokeStyle = seeds.color;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(x, y, seeds.radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, seeds.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     for (let index = -1; index <= 1; index++) {
       const angle = -Math.PI / 2 + index * 0.6;
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(angle) * seeds.fluff, y + Math.sin(angle) * seeds.fluff);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(angle) * seeds.fluff, Math.sin(angle) * seeds.fluff);
     }
     ctx.stroke();
+    return picture;
   }
 }

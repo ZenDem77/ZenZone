@@ -285,7 +285,7 @@ export class GrassField {
 
   bendAmount(tuft, time, actors) {
     const { reach, pressDuration, springDuration } = this.settings.grass.bend;
-    const presser = actors.find((actor) => Math.hypot(tuft.x - actor.x, tuft.y - actor.y) < actor.radius + reach);
+    const presser = this.presserOf(tuft, actors, reach);
     if (presser) {
       if (tuft.pressedAt === null) tuft.pressedAt = time - Math.max(0, tuft.amount) * pressDuration;
       tuft.releasedAt = null;
@@ -307,6 +307,16 @@ export class GrassField {
     }
     tuft.amount = tuft.from * (1 - this.easeOutBack(progress));
     return tuft.amount;
+  }
+
+  presserOf(tuft, actors, reach) {
+    for (const actor of actors) {
+      const near = actor.radius + reach;
+      const dx = tuft.x - actor.x;
+      const dy = tuft.y - actor.y;
+      if (dx < near && dx > -near && dy < near && dy > -near && Math.hypot(dx, dy) < near) return actor;
+    }
+    return null;
   }
 
   easeOutBack(t) {

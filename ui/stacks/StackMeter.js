@@ -13,6 +13,8 @@ export class StackMeter {
   snap(stacks) {
     this.share = stacks?.share ?? 0;
     this.spends = stacks?.spends ?? 0;
+    this.tally = stacks?.tally ?? 0;
+    this.talliedAt = -Infinity;
     this.shown = this.share;
     this.tight = this.full ? 1 : 0;
     this.pops = Array(this.pieces).fill(-Infinity);
@@ -26,6 +28,15 @@ export class StackMeter {
 
   get sweep() {
     return Math.min(1, (this.time - this.sweptAt) / STACK_BARS.sweep);
+  }
+
+  get tallyPop() {
+    return Math.max(0, 1 - (this.time - this.talliedAt) / STACK_BARS.pop) ** 2;
+  }
+
+  noteTally(tally) {
+    if (tally > this.tally) this.talliedAt = this.time;
+    this.tally = tally;
   }
 
   count(share) {
@@ -61,6 +72,7 @@ export class StackMeter {
   update(realDt, stacks) {
     this.time += realDt;
     if (stacks.share !== this.share || stacks.spends !== this.spends) this.note(stacks);
+    this.noteTally(stacks.tally ?? 0);
     this.shown += (this.share - this.shown) * (1 - Math.exp(-FOLLOW * realDt));
     if (Math.abs(this.share - this.shown) < NEAR) this.shown = this.share;
     this.tight += ((this.full ? 1 : 0) - this.tight) * (1 - Math.exp(-SETTLE * realDt));

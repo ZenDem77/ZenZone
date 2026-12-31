@@ -100,6 +100,19 @@ test('each cut that hits spills blood, a miss costs nothing', () => {
   assert.equal(share(miss), 1);
 });
 
+test('at low HP his cuts still fill the blood to the top, so Drain can be charged', () => {
+  for (const hp of [0.3, 0.31, 0.34, 0.4, 0.46]) {
+    const setup = arena(DEATH, { minors: 4 });
+    foe(setup, 90);
+    const { player } = setup;
+    player.hp = player.maxHp * hp;
+    for (let combo = 0; combo < 5 && !player.blood.full; combo++) chain(setup, 'LLEEE');
+    assert.equal(player.blood.full, true, `${player.blood.filled} at ${hp}`);
+    assert.equal(player.heavy.best, 3);
+    assert.ok(player.hp / player.maxHp >= BLOOD.floor - 1e-9);
+  }
+});
+
 test('his own cuts and bleeding never take him under the floor, and spill less there', () => {
   const setup = arena(DEATH);
   foe(setup, 90);

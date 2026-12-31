@@ -43,6 +43,7 @@ export const BLOOD_BAR = {
   drips: { count: 4, pace: 0.8, drop: 13 },
   splash: { count: 7, seed: 73, far: [26, 18], drop: 34, size: 2.6 },
   sweep: { color: '#ffd9d2', long: 0.4, line: 4 },
+  tally: { x: 88, y: -57, word: 'Combo', size: 17, grow: 5, pop: 0.4, line: 5, most: 10, ink: '#16060a', color: '#efe6d8', full: '#ff6a5e' },
 };
 
 export const CHAIN_BAR = {

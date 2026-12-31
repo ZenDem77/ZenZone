@@ -66,9 +66,14 @@ export class CloudSea {
       const across = ((((x + this.time * speed + span) % (span * 2)) + span * 2) % (span * 2)) - span + eye.x * depth;
       const down = y + eye.y * depth;
       if (across + size < view.left || across - size > view.right || down + size < view.top || down - size > view.bottom) return;
+      if (CloudSea.covered({ left: across - size, right: across + size, top: down - size / 2, bottom: down + size / 2 })) return;
       ctx.drawImage(this.picture(kind), across - size, down - size / 2, size * 2, size);
     });
     ctx.restore();
+  }
+
+  static covered({ left, top, right, bottom }) {
+    return Math.hypot(Math.max(Math.abs(left), Math.abs(right)), Math.max(Math.abs(top), Math.abs(bottom))) <= STONE_PALM.solid;
   }
 
   static peak(ctx, x, y, size) {

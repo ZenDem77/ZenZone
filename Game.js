@@ -30,6 +30,12 @@ import { SceneMode } from './systems/SceneMode.js';
 import { MusicSystem } from './systems/MusicSystem.js';
 import { AmbienceSystem } from './systems/AmbienceSystem.js';
 import { Smoothness } from './systems/Smoothness.js';
+import { Device } from './systems/Device.js';
+import { FrameMeter } from './systems/FrameMeter.js';
+import { FrameRate } from './systems/FrameRate.js';
+import { Glide } from './systems/Glide.js';
+import { StepClock } from './systems/StepClock.js';
+import { FrameReadout } from './ui/FrameReadout.js';
 import { TouchTargets } from './systems/TouchTargets.js';
 import { TouchZoom } from './systems/TouchZoom.js';
 import { TouchMode } from './systems/TouchMode.js';
@@ -49,7 +55,7 @@ import { GuideRecord } from './guide/GuideRecord.js';
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false });
     this.canvas.width = CONFIG.canvas.width;
     this.canvas.height = CONFIG.canvas.height;
     this.sharpness = 1;
@@ -60,7 +66,11 @@ export class Game {
     this.saveFailed = false;
     this.leavesUnsaved = false;
     this.clock = 0;
-    this.accumulator = 0;
+    this.steps = new StepClock(this.step, CONFIG.loop.maxFrameTime);
+    this.glide = new Glide();
+    this.meter = new FrameMeter();
+    this.readout = new FrameReadout(this.meter);
+    this.worked = 0;
     this.lastFrameTime = 0;
     this.running = false;
 
@@ -86,6 +96,8 @@ export class Game {
     Comfort.apply(settings);
     SceneMode.apply(settings);
     Smoothness.apply(settings);
+    FrameRate.apply(settings);
+    FrameReadout.apply(settings);
     Fullscreen.apply(settings);
     this.audio = new AudioSystem(settings);
     this.music = new MusicSystem(this.audio);
@@ -132,6 +144,7 @@ export class Game {
         this.audio.sleep();
       } else {
         if (!this.otherTab.active) this.audio.wake();
+        this.lastFrameTime = performance.now() / 1000;
       }
     });
     window.addEventListener('pointerdown', () => this.audio.unlock());
@@ -143,7 +156,7 @@ export class Game {
   }
 
   saveSettings() {
-    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings, ...Fullscreen.settings });
+    SaveSystem.saveSettings({ ...this.audio.settings, ...Comfort.settings, ...SceneMode.settings, ...Smoothness.settings, ...FrameRate.settings, ...FrameReadout.settings, ...Fullscreen.settings });
   }
 
   start() {
@@ -352,19 +365,53 @@ export class Game {
     if (!this.running) return;
     requestAnimationFrame((time) => this.frame(time));
     const now = timeMs / 1000;
-    const frameTime = Math.min(now - this.lastFrameTime, CONFIG.loop.maxFrameTime);
+    const gap = now - this.lastFrameTime;
     this.lastFrameTime = now;
-    this.accumulator += frameTime;
-
-    while (this.accumulator >= this.step) {
-      this.update();
-      this.accumulator -= this.step;
-    }
-
+    FrameRate.see(gap);
+    this.steps.add(gap);
+    this.worked += this.timeOf(() => this.catchUp());
     this.trackUps(now);
-    this.keepSmooth(frameTime);
     if (this.loading.covers) this.loading.work();
-    if (this.updatedSinceRender) this.render();
+    this.draw(now);
+  }
+
+  get accumulator() {
+    return this.steps.waiting;
+  }
+
+  set accumulator(value) {
+    this.steps.waiting = value;
+  }
+
+  catchUp() {
+    while (this.steps.take()) {
+      if (this.blends) this.glide.remember(this.currentState);
+      else this.glide.forget();
+      this.update();
+    }
+  }
+
+  get blends() {
+    if (!FrameRate.blends || !this.focused || this.turned) return false;
+    if (this.loading.active || this.dive.active || this.otherTab.active || this.updateNotice.active) return false;
+    return this.currentState?.glides === true;
+  }
+
+  draw(now) {
+    const { blends } = this;
+    if (!this.updatedSinceRender && !blends) return;
+    if (!FrameRate.ready(now, this.focused)) return;
+    const gap = FrameRate.drew(now, this.focused);
+    this.updatedSinceRender = this.updatedSinceRender && !this.loading.covers && !this.turned;
+    const work = this.worked + this.timeOf(() => {
+      if (blends) this.glide.show(this.currentState, this.steps.share, () => this.render());
+      else this.render();
+    });
+    this.worked = 0;
+    this.updatedSinceRender = false;
+    this.meter.note(gap, work, FrameRate.reachable);
+    if (FrameReadout.wanted) this.readout.render(this.ctx, gap);
+    this.keepSmooth(gap, work);
   }
 
   touchLayout() {
@@ -537,16 +584,25 @@ export class Game {
     this.ctx.scale(sharpness, sharpness);
   }
 
-  keepSmooth(frameTime) {
+  keepSmooth(gap, work) {
     if (this.loading.active || this.turned || !this.focused || this.currentState.ultimateScene) {
       Smoothness.rest();
+      FrameRate.rest();
       return;
     }
     const { level } = Smoothness;
-    Smoothness.watch(frameTime);
-    if (Smoothness.level === level) return;
-    this.refreshSharpness();
-    this.saveSettings();
+    Smoothness.watch(gap, FrameRate.goal);
+    if (Smoothness.level !== level) {
+      FrameRate.rest();
+      this.refreshSharpness();
+      this.saveSettings();
+      return;
+    }
+    if (!this.currentState.glides) FrameRate.rest();
+    else if (FrameRate.judge(gap, work, { phone: Device.phone, effects: level, spent: Smoothness.spent })) {
+      Smoothness.again();
+      this.saveSettings();
+    }
   }
 
   refreshSharpness() {

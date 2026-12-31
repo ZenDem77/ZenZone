@@ -47,11 +47,20 @@ export class Smoothness {
     Smoothness.rest();
   }
 
+  static get spent() {
+    return Smoothness.mode !== 'auto' || Smoothness.settled;
+  }
+
+  static again() {
+    Object.assign(Smoothness, { settled: false, before: null, steady: 0 });
+    Smoothness.rest();
+  }
+
   static rest() {
     Object.assign(Smoothness, { time: 0, frames: 0, settling: SMOOTH.settle });
   }
 
-  static watch(frameTime) {
+  static watch(frameTime, goal = SMOOTH.goal) {
     if (Smoothness.mode !== 'auto') return;
     if (frameTime >= SMOOTH.longest) {
       Smoothness.rest();
@@ -68,7 +77,7 @@ export class Smoothness {
     const spent = Smoothness.time;
     Smoothness.time = 0;
     Smoothness.frames = 0;
-    Smoothness.judge(rate, spent);
+    Smoothness.judge((rate * SMOOTH.goal) / goal, spent);
   }
 
   static judge(rate, spent) {

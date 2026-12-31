@@ -3,10 +3,12 @@ import { SCENE_TEXT } from '../../data/sceneText.js';
 import { SETTINGS_ROWS, SETTINGS_TABS } from '../../data/settingsMenu.js';
 import { SMOOTH } from '../../data/smooth.js';
 import { Comfort } from '../../systems/Comfort.js';
+import { FrameRate } from '../../systems/FrameRate.js';
 import { Fullscreen } from '../../systems/Fullscreen.js';
 import { SceneMode } from '../../systems/SceneMode.js';
 import { Smoothness } from '../../systems/Smoothness.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
+import { FrameReadout } from '../FrameReadout.js';
 import { UiSounds } from '../UiSounds.js';
 
 export class SettingsDesk {
@@ -17,6 +19,8 @@ export class SettingsDesk {
       volume: { get: () => audio.effectiveVolume, set: (value) => audio.setVolume(value), mute: () => audio.toggleMute(), muted: () => audio.muted },
       music: { get: () => audio.music.level, set: (value) => audio.music.setVolume(value), mute: () => audio.music.toggleMute(), muted: () => audio.music.muted },
       quality: { get: () => Smoothness.mode, set: (value) => this.setQuality(value) },
+      frameRate: { get: () => FrameRate.mode, set: (value) => FrameRate.choose(value) },
+      frameReadout: { get: () => FrameReadout.wanted, set: () => FrameReadout.toggle() },
       cinematics: { get: () => !SceneMode.flat, set: () => SceneMode.toggle() },
       shake: { get: () => Comfort.shake, set: (value) => { Comfort.shake = value; } },
       flashes: { get: () => Comfort.reduceFlashes, set: () => Comfort.toggleFlashes() },
@@ -53,6 +57,7 @@ export class SettingsDesk {
   note(id, simple) {
     const row = SETTINGS_ROWS[id];
     if (id === 'cinematics') return TutorialText.pick(SCENE_TEXT.details[SceneMode.status], simple);
+    if (id === 'frameRate') return TutorialText.pick(FrameRate.mode === 'auto' ? row.auto : row.note, simple, { rate: Math.round(FrameRate.target), refresh: Math.round(FrameRate.refresh) });
     if (id !== 'quality' || Smoothness.mode !== 'auto') return TutorialText.pick(row.note, simple);
     const now = row.options.find(({ value }) => value === SMOOTH.modes[Smoothness.level]);
     return TutorialText.pick(row.auto, simple, { level: TutorialText.pick(now.name, simple) });

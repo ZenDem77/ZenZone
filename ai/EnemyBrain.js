@@ -368,8 +368,9 @@ export class EnemyBrain {
       if (other === enemy || !other.alive || other.swims) continue;
       const dx = enemy.x - other.x;
       const dy = enemy.y - other.y;
-      const distance = Math.hypot(dx, dy);
       const minimum = enemy.radius + other.radius + this.settings.spacing;
+      if (dx >= minimum || dy >= minimum || -dx >= minimum || -dy >= minimum) continue;
+      const distance = Math.hypot(dx, dy);
       if (distance >= minimum || distance === 0) continue;
       const share = other.brain && other.state === 'chasing' ? 0.5 : 1;
       const push = (minimum - distance) * share;

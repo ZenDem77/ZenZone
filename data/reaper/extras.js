@@ -1,9 +1,26 @@
 import { Dread } from '../../entities/passives/Dread.js';
 import { NotDoneYet } from '../../entities/passives/NotDoneYet.js';
 import { Scent } from '../../entities/passives/Scent.js';
+import { WorseAndWorse } from '../../entities/passives/WorseAndWorse.js';
 import { REAPER_GLYPHS } from './glyphs.js';
 
 export const REAPER_EXTRAS = {
+  worseAndWorse: {
+    type: WorseAndWorse,
+    name: 'Worse and Worse',
+    label: 'Combo streak',
+    glyph: REAPER_GLYPHS.worse,
+    text: {
+      standard: 'Each finished combo makes the last cut of your next one {sharePct}% stronger, up to {most} times. A red, gold or blue hit, a dropped combo or {lasts}s without one ends it.',
+      simple: 'Every combo in a row makes the last cut of the next one stronger. Getting hit hard ends it.',
+    },
+    share: 0.1,
+    most: 10,
+    lasts: 9,
+    breaks: ['red', 'gold', 'blue'],
+    shake: 0.35,
+    sounds: { up: 'streakUp', deeper: 0.94, louder: 0.05, full: 'streakFull', lost: 'streakLost' },
+  },
   scent: {
     type: Scent,
     name: 'Scent',

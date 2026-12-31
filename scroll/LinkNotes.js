@@ -41,7 +41,7 @@ export class LinkNotes {
       chainWait: DAGGER_CHAIN_EXTRAS.longChain.wait,
       wireHold: DAGGER_WIRE_EXTRAS.liveWire.hold,
       wireBonus: DAGGER_WIRE_EXTRAS.liveWire.bonus,
-      wireFade: DAGGER_WIRE_EXTRAS.liveWire.fade.lasts,
+      wireFade: DAGGER_WIRE_EXTRAS.liveWire.unseen,
       wireTime: DAGGER_WIRE_EXTRAS.liveWire.lasts,
       missTime: DAGGER_WIRE_EXTRAS.neverThere.lasts,
       missRest: DAGGER_WIRE_EXTRAS.neverThere.bossRest,

@@ -33,6 +33,8 @@ export const REAPER_SCENES = {
   floor: { zoom: 0.92, at: [-40, 10], hp: 0.33, foes: [[66, 10]], script: [...WOUND, TAP(0.6), TAP(), CUT(), CUT(), CUT(), END(1.4)] },
   floorDrink: { zoom: 0.72, at: [-90, 10], hp: 0.3, blood: 0.18, foes: [[70, 10]], script: [...DRINK(0.8), END(1.7)] },
   burst: { zoom: 0.62, at: [-110, 10], blood: 0.18, foes: [[60, 10], [110, -80], [40, 110]], script: [...DRINK(0.6), END(1.8)] },
+  worse: { zoom: 0.72, at: [-40, 10], foes: [[66, 10]], script: [...WOUND, TAP(0.6), TAP(), CUT(), CUT(), CUT(), TAP(0.6), TAP(), TAP(), CUT(), CUT(), CUT(), END(1.6)] },
+  worseLost: { zoom: 0.72, at: [-40, 10], foes: [[66, 10]], script: [...WOUND, TAP(0.6), TAP(), CUT(), CUT(), CUT(), [0.5, 'attack', 0, 'red'], END(2.4)] },
   encore: { zoom: 0.72, at: [-40, 10], blood: 0.12, foes: [[66, 10]], script: [...WOUND, ...DRINK(0.75), CUT(1.05), CUT(), CUT(), END(1.5)] },
   dread: { zoom: 0.72, at: [-230, 40], foes: [[-60, -36], [80, -50], [170, 30]], script: [[0.4, 'walk', 1, 0], [1.5, 'walk', 0, 0], END(1.6)] },
   dreadHit: { zoom: 0.72, at: [-120, 20], foes: [[-6, 20], [110, -60], [150, 70]], script: [TAP(0.9), TAP(), TAP(), END(1.5)] },

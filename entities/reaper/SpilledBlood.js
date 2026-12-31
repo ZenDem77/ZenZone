@@ -37,11 +37,11 @@ export class SpilledBlood {
 
   spill(player, cost = BLOOD.cost) {
     return this.change(() => {
-      const wanted = Math.min(cost, this.most - this.share);
+      const missing = this.most - this.share;
       const room = Math.max(0, player.hp / player.maxHp - BLOOD.floor);
-      const paid = Math.min(wanted, room);
+      const paid = Math.min(cost, missing, room);
       player.hp -= paid * player.maxHp;
-      this.set(this.share + paid + (wanted - paid) * BLOOD.drained);
+      this.set(this.share + Math.min(missing, paid + (cost - paid) * BLOOD.drained));
     });
   }
 

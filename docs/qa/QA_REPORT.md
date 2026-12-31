@@ -288,7 +288,11 @@ The game is stable on Chrome and Edge. Play on one Android phone and one iPhone 
 | `node tools/qa/terrain.mjs` | reachable ground on every map |
 | `node tools/shot.mjs tools/qa/texts.mjs <folder>` | overlapping and cut text; add `--phone=1560x720x90` for phones |
 | `node tools/qa/leaks.mjs 50 fight:0` | memory |
+| `node tools/shot.mjs tools/qa/descriptions.mjs <folder>` | every class and skill description fits its box |
 | `node tools/qa/speed.mjs 1,4` | speed, normal and slowed |
+| `node tools/qa/frames.mjs` | time per frame in every kind of scene; add `--software` for a computer without a graphics chip |
+| `node tools/qa/drawCost.mjs` | time of each drawn part |
+| `node tools/qa/rates.mjs` | every frame rate choice in the real game, normal and slowed |
 | `LIST=9 node tools/shot.mjs tools/scenes/phone.mjs <folder> --phone=1280x720x0` | phone sizes |
 
 Bot seeds only replay the same way while the bot and the game stay unchanged.

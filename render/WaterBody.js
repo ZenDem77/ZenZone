@@ -157,10 +157,10 @@ export class WaterBody {
     const { size } = this;
     const near = [...actors.filter((actor) => Math.hypot(actor.x - this.pond.x, actor.y - this.pond.y) < size), ...(this.pond.stirs?.() ?? [])];
     ctx.drawImage(this.shelf.take('water', () => this.paint()), this.pond.x - size / 2, this.pond.y - size / 2);
-    this.surface.render(ctx, time);
+    this.surface.render(ctx, time, view);
     this.pond.renderDeep?.(ctx, view);
-    this.renderLilyPads(ctx, time, near);
-    this.renderReeds(ctx, time, near);
+    this.renderLilyPads(ctx, time, near, view);
+    this.renderReeds(ctx, time, near, view);
   }
 
   static still = { x: 0, y: 0, turn: 0, torn: 0 };
@@ -179,7 +179,7 @@ export class WaterBody {
     return push;
   }
 
-  renderLilyPads(ctx, time, actors) {
+  renderLilyPads(ctx, time, actors, view) {
     const { lilyPads } = this.settings;
     const { bob, shadow, flower } = lilyPads;
     const notch = (lilyPads.notchDegrees * Math.PI) / 360;
@@ -188,8 +188,11 @@ export class WaterBody {
       const wave = time * bob.rate * Math.PI * 2 + pad.phase;
       const push = WaterBody.push(pad, actors, lilyPads.push);
       const tossed = this.pond.tossed?.(pad) ?? WaterBody.still;
+      const x = pad.x + push.x + tossed.x + Math.sin(wave * 0.6) * bob.distance;
+      const y = pad.y + push.y + tossed.y + Math.cos(wave) * bob.distance;
+      if (!WaterSurface.near(view, x, y)) continue;
       ctx.save();
-      ctx.translate(pad.x + push.x + tossed.x + Math.sin(wave * 0.6) * bob.distance, pad.y + push.y + tossed.y + Math.cos(wave) * bob.distance);
+      ctx.translate(x, y);
       ctx.scale(pad.scale, pad.scale * (lilyPads.height / lilyPads.width));
       ctx.fillStyle = shadow.color;
       ctx.globalAlpha = shadow.opacity;
@@ -226,11 +229,12 @@ export class WaterBody {
     ctx.fill();
   }
 
-  renderReeds(ctx, time, actors) {
+  renderReeds(ctx, time, actors, view) {
     const { reeds } = this.settings;
     ctx.save();
     ctx.lineCap = 'round';
     for (const reed of this.reeds) {
+      if (!WaterSurface.near(view, reed.x, reed.y)) continue;
       const push = WaterBody.push(reed, actors, reeds.push);
       const sway = Math.sin(time * reeds.sway.rate * Math.PI * 2 + reed.phase) * reeds.sway.angle;
       for (const stalk of reed.stalks) {

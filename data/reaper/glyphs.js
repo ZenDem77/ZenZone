@@ -48,6 +48,12 @@ export const REAPER_GLYPHS = {
     { type: 'fill', points: [...curve(1.12, -2.5, -0.95, [-0.02, 0.36], 11), ...curve(0.92, -1.05, -2.35, [0.02, 0.5], 11)].map(([x, y]) => [-x, -y]) },
     { type: 'circle', cx: 0, cy: 0, r: 0.17, fill: true },
   ],
+  worse: [
+    { type: 'line', points: [[-0.86, 0.72], [-0.62, 0.3]] },
+    { type: 'line', points: [[-0.4, 0.76], [0, -0.02]] },
+    { type: 'line', points: [[0.08, 0.8], [0.66, -0.4]] },
+    drop(0.7, -0.62, 0.2),
+  ],
   notDoneYet: [
     { type: 'line', points: [[0, -0.92], [0, 0.92]] },
     { type: 'line', points: [[-0.6, -0.36], [0.6, -0.36]] },
