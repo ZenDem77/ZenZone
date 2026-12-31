@@ -40,7 +40,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 | Slot Select | The Saves screen: six cards, three in a row, all visible at once. A tap selects a card and the buttons below act on it, so no single tap can start, replace or delete a game. It opens on the save played last. A save can be played at once with Enter the world, or looked at with Open Save Book; an empty slot starts a new game there. For a new game the same screen opens on the first empty slot, and a filled one has Replace this save, which asks first and must be held for 1.5s. Deleted saves lists the last 3 deleted or replaced saves, each with Restore |
 | Save Book | An extra page that shows one save without entering it, in the style of the character screen: its pages in a list, the character in the middle, the chosen page on the right, and below them Rename, Copy, Delete (a pop-up names the save, and its button must be held for 1.5s) and Enter the world. Nothing scrolls. Without an empty slot, Copy says why it can't copy |
 | Ending | Plays the true ending again from the Memories page and returns there; Esc leaves, Enter skips one scene |
-| Memory | Plays one memory of the four friends, The Door or The Night Before (§10.3), then returns to the map or the Save Book. Enter skips it, Esc pauses |
+| Memory | Plays one memory of the four friends, The Door or The Night Before (§10.3), then returns to the map or the Save Book. Only a replay can be skipped with Enter; Esc pauses |
 | Name Journey | Names a new game before it starts; the old save in a replaced slot is only removed here, on confirm |
 | Map | Main play area with enemies and obstacles |
 | Boss Room | Locked arena with the boss |
@@ -745,7 +745,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
   - Collapse starts only within 420 px of the player. Its power falls silent for 0.35s before the blast, and hits still count then, so an Archer has time for three arrows.
   - While held, thrown or just freed, the player cannot be hurt by anything else. Zen being stunned or beaten always lets the player go, and no skill is feinted.
   - A key shows next to the player whenever one helps: Space in the hand, the attack button on the chain.
-- **Second half (Apex, data/zenSky.js, cinematics/SkyBreakScene.js, render/zen/OpenSky.js):** starts at 60% HP (kit.phaseAt; Challenger stays at half). Once he is between attacks, a 2.6s scene pauses the fight: he cuts the air, the picture cracks and falls away, and the room is left as a floor of drifting plates under an open sky, for the rest of the fight and after loading a save. It can be skipped like other scenes. The plates are only a picture: the walls stay where they were.
+- **Second half (Apex, data/zenSky.js, cinematics/SkyBreakScene.js, render/zen/OpenSky.js):** starts at 60% HP (kit.phaseAt; Challenger stays at half). Once he is between attacks, a 2.6s scene pauses the fight: he cuts the air, the picture cracks and falls away, and the room is left as a floor of drifting plates under an open sky, for the rest of the fight and after loading a save. It cannot be skipped. The plates are only a picture: the walls stay where they were.
   - The pauses inside his combos are half as long.
   - Rift Step and the gold slash leave a tear too (0.45 of a normal hit). Their warnings show the crack from the start, and an attack that was already coming keeps its first shape.
   - A parry or stun that lands with one of his slashes leaves no tear.
@@ -962,7 +962,8 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 
 - **The truth:** Matt, Qyrie, Terence, Frank and Zen walked into the first gate. Zen was hurt and they carried him to the door, which let only one person out, and only while someone held it. They chose him. He left them his laugh, Snow, so they wouldn't be alone; they sent her out at the end. He has guarded the gate ever since, so nobody else walks in.
 - **“Batak”** appears seven times. No scene explains it until Wick does in The Night Before, the sixth time. Its glossary entry unlocks at Qyrie's campfire. A test keeps the count at seven.
-- **Talks (cinematics/DialogueScene.js, texts in data/storyText.js):** story talks use a large portrait and words that appear one by one, with a soft voice sound per person. F shows the whole line, then the next one; Enter skips the talk.
+- **Talks (cinematics/DialogueScene.js, texts in data/storyText.js):** story talks use a large portrait and words that appear one by one, with a soft voice sound per person. F shows the whole line, then the next one; Enter skips the talk, except Ebba's at the old gate.
+- **Skipping:** Snow waking up, the friends' four wordless memories, Ebba at the old gate, her naming, the four campfires, the echoes' last words, The Door, the violet charm, The Night Before and Zen breaking the room open can't be skipped and show no hint. The played memories can be skipped when replayed from the Memories page or the Save Book. A new story scene (cinematics/StoryScene.js) can't be skipped unless it adds a skip() of its own.
 - **Memories (cinematics/memories/, numbers in data/memories.js):** played as Zen, seen from behind his hood. Nobody can lose one.
 
 | Memory | Where | What the player does |
@@ -972,7 +973,7 @@ Every resident has one quest (data/quests.js, stories in data/questText.js). A g
 | Terence | Frostveil Reach | Bring four lights to the fire through a storm |
 | Frank | Sunscar Dunes | Stay out of the circles of Frank's fireworks |
 | The Door | After the gate | Walk to the door, leave the laugh behind, walk out alone |
-| The Night Before | Near Zen's Threshold | Talk to the guests around the fire, then sit until morning |
+| The Night Before | Near Zen's Threshold | Talk to every guest around the fire. The top of the screen counts them and a gold gem floats over those still waiting. After the last talk the hero sits down and everyone sleeps until morning |
 
 - **Night guests:** the main story's residents always come, plus up to 3 others whose quests the player finished (QuestLog.helped).
 - **Memories page** in the Journal and the Save Book: the packing list, the campfires, The Door and the ending, each playable again once seen. A tap chooses one and the big button plays it; the list opens in the panel. Unseen ones are blank.
@@ -1169,7 +1170,7 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
 - **World map (M or click the minimap):** pauses the game and shows the whole area painted in its own colors with place names, waypoints, discovered camps, Zen's entrance, the player and one pin. Drag moves it, the wheel zooms, clicking a mark shows its details (with Travel on awake waypoints and the player’s own waystone) and clicking empty ground sets a pin, which the minimap also shows. M, Esc or × closes it. A camp appears after the player comes within 620 px of it. Awake waypoints, found camps and pins are saved with the run and survive death.
 - **Area looks:** data/looks.js holds each area's colors. Amberfall Valley has muted amber grass, maples and birches; Moonreach Highlands has blue-violet grass, pines, moonwoods and crystals under a night grade; its snowfield is pale blue and its desert a muted dusk tan, both kept mid-tone so attack colors, white effects and text stand out. Campfires are a soft, dim orange so they never read as a red or gold attack.
 - **Patch Notes (states/PatchNotesState.js, ui/notes/, texts in data/patchNotes.js, sizes in data/patchNotesView.js):** all changes of one version on a single page that scrolls, the one screen where scrolling is wanted.
-  - Categories in this order: New Features, Classes, Bosses and Enemies, Items, Balance, UI and Controls, Bug Fixes. One without changes is left out. Changes to a class stand under its name and picture, and a changed number shows old → new in one neutral color.
+  - Categories in this order: New Features, Classes, Bosses and Enemies, Items, Balance, UI and Controls, Bug Fixes. One without changes is left out. A new class stands first in Classes, with a "New Class" tag above its name. Changes to a class stand under its name and picture, and a changed number shows old → new in one neutral color.
   - The list on the left jumps to a category and lights up the one being read. Drag, wheel, or the up and down arrows scroll, and a flick keeps gliding.
   - Newest version first. With two or more versions, arrows at the top (or left and right, or a swipe) turn to an older or newer one.
   - A version number is its branch name without the v. tools/check.mjs reports a branch from v1.1.0 on that has no notes. The numbers in the notes are history and are never read from config.

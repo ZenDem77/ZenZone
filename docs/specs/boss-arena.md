@@ -1,6 +1,6 @@
 # Moonglass, the boss arena
 
-**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. The place is finished, and so is its first boss, Master Pash (`docs/specs/master-pash.md`). Matt and Frank, the first stand-ins, were removed from the game on 2026-12-29 and live on only in the tests. Build plan for parts 1 to 3: `docs/superpowers/plans/2026-12-29-moonglass.md`.
+**Status:** second draft, 2026-12-29, with stun time and stun method chosen per boss since the same day. It replaces the first draft, which was built around timers, five levels and rewards. The place is finished, and so is its first boss, Master Pash (`docs/specs/master-pash.md`). Matt and Frank, the first stand-ins, were removed from the game on 2026-12-29 and live on only in the tests.
 
 - **Agreed** marks what the user decided. **Proposed** marks a suggestion that still needs a yes. Everything without a mark is proposed.
 - All numbers are first values, to be measured and played.
@@ -26,7 +26,7 @@
 ## 2. How a visit goes
 
 1. The player walks up to the pool. **F: Look into the water** appears (agreed: an interact button). On a phone it is the hand button that already appears for talking. It opens the **boss list**. Touching the water alone does nothing.
-2. Each boss has a full screen of still water with its picture before a moon, its best time as the largest thing, its best stun, and 3 stars with their conditions (drawn in docs/specs/moonglass-looks.html, approved 2026-12-31). The best time also gives a moon rank: Crescent, Half, Full or Golden. The player picks one and presses Fight. Its standing stone glows, its shape appears in the pool, and the player sinks through.
+2. Each boss has a full screen of still water with its picture before a moon, its best time as the largest thing, its best stun, and 3 stars with their conditions (approved 2026-12-31). The best time also gives a moon rank: Crescent, Half, Full or Golden. The player picks one and presses Fight. Its standing stone glows, its shape appears in the pool, and the player sinks through.
 3. A short intro plays, then the fight starts. Enter or a tap skips the intro.
 4. **After a win:** the time and whether it is a new best, the moon rank, the best stun, the stars earned now and before, and the buttons Again, Other boss and Leave.
 5. **After a defeat:** the same buttons. Again starts over with the intro, like Retry (user, 2026-12-29).

@@ -7,16 +7,18 @@ import { Easing } from './Easing.js';
 import { StoryScene } from './StoryScene.js';
 
 export class DialogueScene extends StoryScene {
-  constructor(world, speaker, lines, { onEnd = () => {}, onAct = () => {}, score = null } = {}) {
+  constructor(world, speaker, lines, { onEnd = () => {}, onAct = () => {}, score = null, canSkip = true } = {}) {
     super(world, Infinity);
     this.speaker = speaker;
     this.onEnd = onEnd;
     this.song = score;
+    this.canSkip = canSkip;
     this.line = lines[0];
     const { input, tutorialProgress } = world.game;
     this.input = input;
     this.box = new DialogueBox(lines, {
       simple: tutorialProgress.simpleMode,
+      canSkip,
       sound: (name, options) => world.sound(name, options),
       onLine: (line) => {
         this.line = line;
@@ -47,8 +49,7 @@ export class DialogueScene extends StoryScene {
   }
 
   skip() {
-    if (this.time < STORY_SCENE.skipAfter || this.duration !== Infinity) return;
-    this.skipped = true;
+    if (!this.canSkip || this.time < STORY_SCENE.skipAfter || this.duration !== Infinity) return;
     this.box.close();
   }
 

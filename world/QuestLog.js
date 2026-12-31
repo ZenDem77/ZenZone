@@ -73,10 +73,6 @@ export class QuestLog {
     this.talks[giver] = (this.talks[giver] ?? 0) + 1;
   }
 
-  get nextStory() {
-    return this.finished.length > 0 ? Object.keys(QUESTS).find((id) => QUESTS[id].story > 1 && this.isOffered(id)) ?? null : null;
-  }
-
   offerFrom(giver) {
     return Object.keys(QUESTS).find((id) => QUESTS[id].giver === giver && this.isOffered(id)) ?? null;
   }

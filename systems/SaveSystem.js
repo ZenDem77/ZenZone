@@ -294,10 +294,6 @@ export class SaveSystem {
     return { ...record, ...restored, name: SaveSystem.cleanName(record.name), savedAt, crystalsClaimed, legendsSinceCrystal, classPath, minorRank, guide: SaveSystem.readGuide(record.guide), checkpoint: SaveSystem.readCheckpoint(slot, loaded) };
   }
 
-  static hasAnySave() {
-    return SaveSystem.slots.some((slot) => SaveSystem.load(slot) !== null);
-  }
-
   static deleteSlot(slot, deletedAt = 0) {
     const save = SaveSystem.load(slot) && SaveSystem.parse(SaveSystem.slotKey(slot));
     const checkpoints = CONFIG.difficulty.levels.map((_, index) => SaveSystem.parse(SaveSystem.checkpointKey(slot, index + 1)));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { run } from './helpers/headless.mjs';
+import { press, run } from './helpers/headless.mjs';
 import { arena, cast, place, until } from './helpers/zenArena.mjs';
 import { zenRoom } from './helpers/zenRoom.mjs';
 import { BOSS_PHASE } from '../data/dungeonBosses.js';
@@ -48,7 +48,7 @@ test('below 60% the sky breaks open once, in a short scene that pauses the fight
   assert.equal(state.storyScene, null);
 });
 
-test('the scene waits until his attack is over, and can be skipped', () => {
+test('the scene waits until his attack is over, and cannot be skipped', () => {
   const visit = arena(1, { sky: false });
   const { boss, game, state } = visit;
   cast(visit, 'redSlash');
@@ -58,8 +58,10 @@ test('the scene waits until his attack is over, and can be skipped', () => {
   assert.equal(state.storyScene, null);
   until(game, () => scene(visit), 4);
   run(game, 0.5);
-  state.storyScene.skip();
+  press(game, 'Enter');
   run(game, 0.1);
+  assert.ok(scene(visit));
+  until(game, () => !state.storyScene, 4);
   assert.equal(state.storyScene, null);
   assert.ok(state.sky);
 });

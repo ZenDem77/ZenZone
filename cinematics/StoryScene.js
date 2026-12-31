@@ -1,4 +1,3 @@
-import { CONFIG } from '../data/config.js';
 import { STORY_SCENE } from '../data/storyScenes.js';
 import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
@@ -10,7 +9,6 @@ export class StoryScene {
     this.time = 0;
     this.cues = [];
     this.fired = 0;
-    this.skipped = false;
   }
 
   start() {}
@@ -35,11 +33,7 @@ export class StoryScene {
 
   play() {}
 
-  skip() {
-    if (this.time < STORY_SCENE.skipAfter) return;
-    this.skipped = true;
-    this.time = this.duration;
-  }
+  skip() {}
 
   finish() {}
 
@@ -66,6 +60,5 @@ export class StoryScene {
 
   renderScreen(ctx) {
     CinematicOverlay.renderBars(ctx, STORY_SCENE.bars, Easing.inOut(this.presence));
-    if (this.presence > 0.5) CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, STORY_SCENE.bars.height);
   }
 }

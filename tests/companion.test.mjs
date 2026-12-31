@@ -44,14 +44,15 @@ test('an older save past Casual still meets her at the entrance', () => {
   assert.ok(until(game, () => game.run.companion.found && !state.storyScene, 8));
 });
 
-test('skipping her first scene still brings her along', () => {
+test('her first scene cannot be skipped and brings her along', () => {
   const { game, state, player } = onMap(1);
   Object.assign(player, { x: state.charm.x, y: state.charm.y });
   assert.ok(until(game, () => state.storyScene, 1));
   run(game, 0.5);
   press(game, 'Enter');
   run(game, 0.5);
-  assert.ok(state.storyScene === null);
+  assert.ok(state.storyScene);
+  assert.ok(until(game, () => !state.storyScene, 5));
   assert.equal(game.run.companion.found, true);
 });
 

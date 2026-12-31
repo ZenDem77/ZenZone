@@ -120,7 +120,6 @@ In the first round of this version the offline check failed once, while the stor
 - **Actual:** the card starts at 178 px, but the notice ends at 194 px, or at 227 px with two lines.
 - **Cause:** the card did not wait for notices.
 - **Files:** `states/CombatState.js`, `states/MapState.js`, `states/DungeonState.js`
-- **Evidence:** [before](evidence/QA-02-before.png), [after: notice first](evidence/QA-02-after-notice.png), [after: then the title](evidence/QA-02-after-title.png)
 - **Fix:** the card waits until the notice is gone. On a computer it does not wait for place names, which never touch it.
 - **Test:** two tests in `tests/phoneSizes.test.mjs`; both fail without the fix.
 
@@ -156,7 +155,7 @@ In the first round of this version the offline check failed once, while the stor
 - **Actual:** the save holds level 7.
 - **Cause:** each tab writes its own state and never checks whether the save changed.
 - **Files:** `systems/SaveSystem.js`, `Game.js`, `ui/OtherTab.js`
-- **Evidence:** `node tools/qa/storage.mjs` keeps the newer level after the fix; [the new window](evidence/QA-05-after.png)
+- **Evidence:** `node tools/qa/storage.mjs` keeps the newer level after the fix
 - **Fix:** the tab that opened the save last owns it. The older one stops, shows "This save is open in another tab" and can no longer write to it. Play here loads the newest save and stops the other tab.
 - **Tests:** four in `tests/saves.test.mjs`, one by finger in `tests/touchScreens.test.mjs`, and the check above in Chrome.
 

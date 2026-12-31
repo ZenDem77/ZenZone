@@ -1,6 +1,6 @@
 # The Skills page
 
-The Skills page of the character screen (C) explains everything a class can do. It was a page with one line per ability that players checked once or twice. The clickable mockup it came from is `docs/specs/skills-page-looks.html`.
+The Skills page of the character screen (C) explains everything a class can do. It was a page with one line per ability that players checked once or twice.
 
 ## Rules
 

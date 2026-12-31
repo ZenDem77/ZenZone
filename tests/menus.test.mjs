@@ -257,7 +257,7 @@ test('a deleted save comes back whole, even when it was the only one', () => {
   const state = openSave(game, 1);
   click(game, state.deleteButton);
   hold(game, state.deletePrompt.holdButton);
-  assert.equal(SaveSystem.hasAnySave(), false);
+  assert.ok(SaveSystem.slots.every((slot) => SaveSystem.load(slot) === null));
   assert.equal(game.currentStateName, 'SlotSelect');
   game.changeState('Menu');
   click(game, game.currentState.entry('saves').button);

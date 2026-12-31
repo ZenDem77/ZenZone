@@ -10,6 +10,7 @@ import { FlowerRenderer } from '../../render/FlowerRenderer.js';
 import { ResidentRenderer } from '../../render/ResidentRenderer.js';
 import { Song } from '../../systems/Song.js';
 import { OutlinedText } from '../../ui/OutlinedText.js';
+import { ThemePanel } from '../../ui/ThemePanel.js';
 import { CinematicOverlay } from '../CinematicOverlay.js';
 import { DialogueBox } from '../DialogueBox.js';
 import { Easing } from '../Easing.js';
@@ -49,13 +50,17 @@ export class NightPlay extends MemoryPlay {
     return reach.sort((a, b) => Math.hypot(a.x - this.hero.x, a.y - this.hero.y) - Math.hypot(b.x - this.hero.x, b.y - this.hero.y))[0] ?? null;
   }
 
-  get atSeat() {
-    return MemoryPlay.near(this.hero, NIGHT.seat, 70);
+  get walking() {
+    return !this.box && this.phase !== 'sleep';
+  }
+
+  get guide() {
+    if (!this.walking) return null;
+    return this.text(STORY_PROMPTS.everyone, { count: this.guests.filter(({ heard }) => heard).length, max: this.guests.length });
   }
 
   get prompt() {
-    if (this.box || this.phase === 'sleep') return null;
-    if (this.atSeat) return STORY_PROMPTS.morning;
+    if (!this.walking) return null;
     return this.nearGuest ? STORY_PROMPTS.talk : null;
   }
 
@@ -69,7 +74,9 @@ export class NightPlay extends MemoryPlay {
     }
     if (this.box) {
       this.box.update(dt, input);
-      if (this.box.finished) this.box = null;
+      if (!this.box.finished) return;
+      this.box = null;
+      if (this.guests.every(({ heard }) => heard)) this.enter('sleep');
       return;
     }
     this.walk(dt, MemoryPlay.wish(input), NIGHT.bounds, 190);
@@ -78,14 +85,12 @@ export class NightPlay extends MemoryPlay {
       this.hero.x = NIGHT.fire.x + ((this.hero.x - NIGHT.fire.x || 1) / (gap || 1)) * 66;
       this.hero.y = NIGHT.fire.y + ((this.hero.y - NIGHT.fire.y || 1) / (gap || 1)) * 66;
     }
-    if (!MemoryPlay.acted(input)) return;
-    if (this.atSeat) this.enter('sleep');
-    else if (this.nearGuest) this.listen(this.nearGuest);
+    if (MemoryPlay.acted(input) && this.nearGuest) this.listen(this.nearGuest);
   }
 
   listen(guest) {
     const line = NIGHT_LINES[guest.id] ?? { face: 'talk', text: guest.spec.again };
-    this.box = new DialogueBox([{ who: guest.id, ...line }], { simple: this.stage.simple, sound: (name, options) => this.stage.sound(name, options) });
+    this.box = new DialogueBox([{ who: guest.id, ...line }], { simple: this.stage.simple, canSkip: this.stage.canSkip, sound: (name, options) => this.stage.sound(name, options) });
     this.hero.stride = 0;
     if (guest.id === 'sunniva' && !guest.heard) this.stage.sound('soupPour');
     if (guest.id === 'ebba' && !this.flower) {
@@ -178,11 +183,27 @@ export class NightPlay extends MemoryPlay {
       FlowerRenderer.flower(ctx, this.flower.x + (this.hero.x - this.flower.x) * share, this.flower.y - 50 + (this.hero.y - this.flower.y) * share, 0.1, 1.5);
       ctx.restore();
     }
-    const guest = this.box ? null : this.nearGuest;
-    if (!guest || asleep) return;
+    if (!this.walking) return;
+    this.guests.filter(({ heard }) => !heard).forEach((waiting) => this.renderMark(ctx, waiting));
+    const guest = this.nearGuest;
+    if (!guest) return;
     ctx.save();
     ctx.textAlign = 'center';
     OutlinedText.render(ctx, guest.spec.name, guest.x, guest.y - 58, 17);
+    ctx.restore();
+  }
+
+  renderMark(ctx, { x, y }) {
+    const { lift, size, bob, rate, color, edge, line } = NIGHT.mark;
+    const top = y - lift + Math.sin(this.time * rate + x) * bob;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = line;
+    ctx.lineJoin = 'round';
+    ThemePanel.gem(ctx, x, top, size);
+    ctx.stroke();
+    ctx.fill();
     ctx.restore();
   }
 

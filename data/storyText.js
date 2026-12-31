@@ -109,7 +109,7 @@ export const STORY_PROMPTS = {
   sit: both('{talkKey}: Sit by the old fire', '{talkKey}: Sit down'),
   join: both('{talkKey}: Join them at the fire', '{talkKey}: Sit with friends'),
   talk: same('{talkKey}: Talk'),
-  morning: both('{talkKey}: Sit until morning', '{talkKey}: Sleep until morning'),
+  everyone: both('Talk to everyone around the fire ({count} of {max})', 'Talk to everyone ({count} of {max})'),
   leave: both('{talkKey}: Leave it with them', '{talkKey}: Leave it with them'),
   putDown: both('{talkKey}: Put it down', '{talkKey}: Put it down'),
   race: both('Run to the big tree', 'Run to the big tree!'),
@@ -138,6 +138,8 @@ export const STORY_SPOTS = {
 };
 
 export const MEMORIES_TEXT = {
+  paused: same('Paused'),
+  pausedNote: { ...both('Esc: Go on', 'Esc: Go on'), touch: both('Tap to go on', 'Tap to go on') },
   subtitle: same('{count} of {max}'),
   play: both('Live it again', 'See it again'),
   read: both('Read the list', 'Read it'),

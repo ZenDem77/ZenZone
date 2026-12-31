@@ -722,11 +722,6 @@ export class Player {
     this.dashCooldownEndsAt = null;
   }
 
-  dashCooldownProgress(clock) {
-    if (this.dashCooldownEndsAt === null) return 1;
-    return 1 - (this.dashCooldownEndsAt - clock) / CONFIG.dash.cooldown;
-  }
-
   startForcedMove(clock, direction, settings, extras = {}) {
     this.forcedMove = {
       from: { x: this.x, y: this.y },

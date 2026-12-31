@@ -210,7 +210,6 @@ test('the story runs in order, once, and is kept in the save', () => {
   chain.forEach((id, index) => {
     chain.slice(index + 1).forEach((later) => assert.equal(log.isOffered(later), false));
     assert.equal(log.offerFrom(QUESTS[id].giver), id);
-    if (index > 0) assert.equal(log.nextStory, id);
     state.quests.accept(id, giver(state, id), state);
     log.find(id).done = true;
     state.quests.finish(id, giver(state, id), state);

@@ -120,7 +120,9 @@ test('a version branch without notes is reported, older ones are not', () => {
 test('the Assassin is in the released game and in the notes of 1.1.0', () => {
   assert.ok(ClassSystem.shown(true).some(({ id }) => id === 'dagger'));
   const { sections } = PATCH_NOTES.find(({ version }) => version === '1.1.0');
-  const entry = sections.flatMap(({ entries }) => entries).find((one) => one.class === 'dagger');
+  const [entry] = sections.find(({ id }) => id === 'classes').entries;
+  assert.deepEqual([entry.class, entry.tag], ['dagger', 'New Class']);
+  assert.equal(sections.flatMap(({ entries }) => entries).filter((one) => one.class === 'dagger').length, 1);
   assert.doesNotMatch([entry.text, ...entry.points].join(' '), /\bbar\b|\blinks?\b|last second|combo|snap|shackle|zen\b/i);
 });
 

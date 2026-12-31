@@ -18,6 +18,7 @@ export const PATCH_NOTES_VIEW = {
     after: 16,
     entry: { gap: 14, listGap: 4, rule: 1.2 },
     portrait: { drop: 2, size: 58, room: 76, least: 66 },
+    tag: { height: 24, below: 6, padding: 11, radius: 12, size: 15, y: 17 },
     name: { size: 25, y: 22, line: 34 },
     text: { size: 21, y: 19, line: 28 },
     point: { above: 5, gem: 5, gemX: 6, gemY: 12, indent: 24 },

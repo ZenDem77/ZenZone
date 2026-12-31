@@ -5,11 +5,9 @@ import { ZEN_COLORS } from '../data/zenSkills.js';
 import { GlowDisc } from '../effects/GlowDisc.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { OpenSky } from '../render/zen/OpenSky.js';
-import { CinematicOverlay } from './CinematicOverlay.js';
 import { Easing } from './Easing.js';
 import { RescueScene } from './RescueScene.js';
 import { Shatter } from './worldEnd/Shatter.js';
-import { STORY_SCENE } from '../data/storyScenes.js';
 
 const { cut: CUT, cracks: CRACKS, fall: FALL, burst: BURST, cells: CELLS, sky: HEAVENS } = SKY_SCENE;
 
@@ -49,10 +47,6 @@ export class SkyBreakScene extends RescueScene {
       const angle = Math.atan2(middle.y - height / 2, middle.x - width / 2);
       return { points, middle, angle, far: Math.hypot(middle.x - width / 2, middle.y - height / 2) / Math.hypot(width / 2, height / 2), spin: random.range(-FALL.spin, FALL.spin), late: random.range(0, FALL.late) };
     });
-  }
-
-  skip() {
-    if (this.time >= STORY_SCENE.skipAfter) this.time = this.duration;
   }
 
   finish() {
@@ -183,10 +177,5 @@ export class SkyBreakScene extends RescueScene {
     this.boss.render(ctx, game.clock);
     player.render(ctx, game.clock);
     ctx.restore();
-  }
-
-  renderScreen(ctx) {
-    super.renderScreen(ctx);
-    if (this.shown > 0.5) CinematicOverlay.renderSkipHint(ctx, CONFIG.bossIntro.skip, SKY_SCENE.bars.height);
   }
 }

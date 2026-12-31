@@ -58,13 +58,17 @@ export class NotesPage {
   }
 
   layEntry(ctx, entry, from) {
-    const { inset, portrait, name, point, change, colors } = PATCH_NOTES_VIEW.page;
+    const { inset, portrait, tag, name, point, change, colors } = PATCH_NOTES_VIEW.page;
     const classDef = entry.class ? getClass(entry.class) : null;
     const x = inset + (classDef ? portrait.room : 0);
     const room = this.width - inset - x;
     const title = classDef?.name ?? entry.name;
     let y = from;
     if (classDef) this.add(y, portrait.least, (at, top) => this.renderPortrait(at, classDef, inset, top + portrait.drop));
+    if (entry.tag) {
+      this.add(y, tag.height, (at, top) => NotesPage.renderTag(at, entry.tag, x, top));
+      y += tag.height + tag.below;
+    }
     if (title) {
       this.add(y, name.line, (at, top) => NotesPage.write(at, title, x, top + name.y, { size: name.size, bold: true, color: colors.accent }));
       y += name.line;
@@ -135,6 +139,17 @@ export class NotesPage {
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(value, x, y);
+  }
+
+  static renderTag(ctx, label, x, y) {
+    const { tag, band, colors } = PATCH_NOTES_VIEW.page;
+    ctx.font = NotesPage.font(tag.size, true);
+    const width = ctx.measureText(label).width + tag.padding * 2;
+    ctx.fillStyle = colors.accent;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, tag.height, tag.radius);
+    ctx.fill();
+    NotesPage.write(ctx, label, x + tag.padding, y + tag.y, { size: tag.size, bold: true, color: band.ink });
   }
 
   static renderChange(ctx, [label, before, after], { x, y, width }) {

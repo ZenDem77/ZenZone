@@ -264,7 +264,7 @@ Every click or E is one cut for ×0.6, one every 0.24s. Four cuts make a row, sh
 
 ## 10. Look
 
-The drawing is `docs/specs/assassin-looks.html`; it opens in any browser. **New** is the approved look, **Before** the first one, which was too flashy. It also shows a small fight and pictures of the Ronin and the Reaper from the game. It is not game code.
+The look was approved from a drawing that was removed once he was built; the first drawing was too flashy.
 
 **Three words:** black flame, blue lightning, cold steel.
 
