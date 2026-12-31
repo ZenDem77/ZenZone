@@ -76,7 +76,7 @@ export class DeathEffectSystem {
     if (player.alive && CombatSystem.circlesOverlap(blast, player)) {
       CombatSystem.resolveHit(enemy, player, { attackType: 'red', clock, world, direction: CombatSystem.directionBetween(blast, player) });
     } else {
-      CombatSystem.resolveMiss('red', player, { clock, world });
+      CombatSystem.resolveMiss('red', player, { clock, world, reaches: (spot) => CombatSystem.circlesOverlap(blast, spot) });
     }
     world.enemies
       .filter((target) => target.alive && CombatSystem.circlesOverlap(blast, target))

@@ -704,7 +704,7 @@ export class Enemy {
       CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, direction });
       return;
     }
-    CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+    CombatSystem.resolveMiss(this.attackType, player, { clock, world, reaches: (spot) => CombatSystem.circlesOverlap(this, spot) });
   }
 
   fireProjectile(world) {
@@ -731,11 +731,12 @@ export class Enemy {
     this.lastSlash = { settings, angle: this.angle, attackType: this.attackType };
     this.slashShownUntil = this.time + visualDuration;
     this.attackVoice('enemySlash', world);
-    if (player.alive && CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, player)) {
+    const reaches = (spot) => CombatSystem.circleInArc(this, this.angle, radius, arcDegrees, spot);
+    if (player.alive && reaches(player)) {
       CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, multiplier: this.hitShare });
       return;
     }
-    CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+    CombatSystem.resolveMiss(this.attackType, player, { clock, world, reaches });
   }
 
   applyStagger(clock, duration, { type = null } = {}) {

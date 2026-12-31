@@ -83,7 +83,7 @@ export const GLOSSARY_TERMS = [
     id: 'dodge',
     term: { standard: 'Dodge', simple: 'Dodge' },
     definition: {
-      standard: 'Avoiding a hit. A [[dash]] whose [[invincibility]] covers a red or gold hit is a perfect dodge: you take no damage and see "Perfect dodge!".',
+      standard: 'Avoiding a hit. A [[dash]] whose [[invincibility]] covers a red or gold hit is a perfect dodge: you take no damage and see "Perfect dodge!". It only counts if the attack would have hit you.',
       simple: 'Dash as a red or gold hit lands. You take no damage.',
     },
   },

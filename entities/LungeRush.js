@@ -107,6 +107,12 @@ export class LungeRush {
     return touch <= reach + TOUCH ? Math.min(reach, Math.max(this.traveled, touch)) : null;
   }
 
+  reaches(spot) {
+    const { along, aside } = this.placeOf(spot);
+    const reachSum = this.enemy.radius + spot.radius;
+    return aside < reachSum && along > 0 && along - Math.sqrt(reachSum ** 2 - aside ** 2) <= this.length;
+  }
+
   strike(world, clock) {
     this.spent = true;
     const { outcome } = CombatSystem.resolveHit(this.enemy, world.player, { attackType: this.enemy.attackType, clock, world, direction: this.direction });
@@ -117,6 +123,6 @@ export class LungeRush {
     const { player } = world;
     if (this.spent || !player.alive || !player.dashedRecently?.(clock) || this.touchOf(player, this.length) !== null) return;
     this.spent = true;
-    CombatSystem.resolveMiss(this.enemy.attackType, player, { clock, world });
+    CombatSystem.resolveMiss(this.enemy.attackType, player, { clock, world, reaches: (spot) => this.reaches(spot) });
   }
 }

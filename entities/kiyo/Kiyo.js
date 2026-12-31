@@ -489,10 +489,10 @@ export class Kiyo extends DungeonBoss {
     world.water.splash('blast', this, world);
   }
 
-  answer(share, player, world, { catches = null } = {}) {
+  answer(reaches, player, world, { catches = null } = {}) {
     const { clock } = world.game;
-    if (!player.alive || !share) {
-      CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+    if (!player.alive || !reaches(player)) {
+      CombatSystem.resolveMiss(this.attackType, player, { clock, world, reaches });
       return;
     }
     const hits = catches ? { multiplier: KIYO.hold.first, effects: { ...CONFIG.combat.hitEffects.gold, knockback: false } } : {};
@@ -506,7 +506,7 @@ export class Kiyo extends DungeonBoss {
 
   closeCoil(world) {
     const { player } = world;
-    this.answer(Math.hypot(player.x - this.mark.x, player.y - this.mark.y) < this.move.radius, player, world, { catches: {} });
+    this.answer((spot) => this.near(this.mark, this.move.radius - player.radius, spot), player, world, { catches: {} });
     if (this.moveId === 'coil' && this.doubled && !this.caught) this.next = { id: 'coilSecond', world };
   }
 
@@ -514,14 +514,14 @@ export class Kiyo extends DungeonBoss {
     const { lake } = this.lair;
     this.tailUntil = this.time + this.move.after;
     world.water.splash('heavy', this.mark, world);
-    this.answer(this.near(this.mark, this.move.radius - world.player.radius, world.player), world.player, world, { catches: { dragTo: { x: lake.x, y: lake.y } } });
+    this.answer((spot) => this.near(this.mark, this.move.radius - world.player.radius, spot), world.player, world, { catches: { dragTo: { x: lake.x, y: lake.y } } });
   }
 
   flickTail(world) {
     this.tailUntil = this.time + this.move.after;
     if (!this.pound(this.mark, world)) world.water.splash('heavy', this.mark, world);
     world.effects.ring(this.mark.x, this.mark.y, KIYO.ground.color, { ...KIYO.ground.ring, endRadius: this.move.radius });
-    this.answer(this.near(this.mark, this.move.radius - world.player.radius, world.player), world.player, world);
+    this.answer((spot) => this.near(this.mark, this.move.radius - world.player.radius, spot), world.player, world);
   }
 
   sweepTail(world) {
@@ -529,15 +529,17 @@ export class Kiyo extends DungeonBoss {
     const { lake } = this.lair;
     const { degrees, after } = this.move;
     this.tailUntil = this.time + after;
-    const angle = Math.atan2(player.y - lake.y, player.x - lake.x);
-    const away = Math.abs(Math.atan2(Math.sin(angle - this.sweepAngle), Math.cos(angle - this.sweepAngle)));
+    const reaches = (spot) => {
+      const angle = Math.atan2(spot.y - lake.y, spot.x - lake.x) - this.sweepAngle;
+      return lake.contains(spot, this.sweepReach) && Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) <= (degrees * Math.PI) / 360;
+    };
     world.camera.shake(KIYO.dive.shake);
     for (const share of KIYO.sweepMarks.shares) {
       const at = this.sweepAngle + share * (Math.PI / 2);
       const reach = lake.radiusAt(at) * KIYO.sweepMarks.reach;
       world.water.splash('blast', { x: lake.x + Math.cos(at) * reach, y: lake.y + Math.sin(at) * reach }, world);
     }
-    this.answer(lake.contains(player, this.sweepReach) && away <= (degrees * Math.PI) / 360, player, world);
+    this.answer(reaches, player, world);
   }
 
   startRecovery() {

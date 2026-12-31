@@ -68,6 +68,7 @@ export class Player {
     this.dashOrigin = { x, y };
     this.lastDashAt = -Infinity;
     this.lastDashScale = 1;
+    this.dashStarts = [];
     this.invincibleUntil = -Infinity;
     this.guardUntil = -Infinity;
     this.immuneUntil = -Infinity;
@@ -349,9 +350,25 @@ export class Player {
 
   swat() {}
 
+  static inDodgeWindow(clock, at, scale) {
+    const elapsed = clock - at;
+    return elapsed >= -CONFIG.loop.timeEpsilon && elapsed <= CONFIG.feel.dodgeWindow * scale + CONFIG.loop.timeEpsilon;
+  }
+
   dashedRecently(clock) {
-    const elapsed = clock - this.lastDashAt;
-    return elapsed >= -CONFIG.loop.timeEpsilon && elapsed <= CONFIG.feel.dodgeWindow * this.lastDashScale + CONFIG.loop.timeEpsilon;
+    return Player.inDodgeWindow(clock, this.lastDashAt, this.lastDashScale);
+  }
+
+  noteDash(clock, { x, y }, scale = 1) {
+    this.lastDashAt = clock;
+    this.lastDashScale = scale;
+    this.dashStarts = [...this.dashStarts.filter(({ at, scale: past }) => Player.inDodgeWindow(clock, at, past)), { at: clock, scale, x, y }];
+  }
+
+  dodgeSpots(clock) {
+    return this.dashStarts
+      .filter(({ at, scale }) => Player.inDodgeWindow(clock, at, scale))
+      .map(({ x, y }) => ({ x, y, radius: this.radius + CONFIG.feel.dodgeSlack }));
   }
 
   onDashAvoid(attackType, clock, world) {
@@ -684,14 +701,13 @@ export class Player {
     this.dashTrail = [];
     this.dashOrigin = { x: this.x, y: this.y };
     this.dashGhostAt = null;
-    this.lastDashAt = time;
+    this.noteDash(time, this, timeScale);
     if (this.dashCooldownEndsAt === null) {
       this.dashCooldownEndsAt = time + CONFIG.dash.cooldown;
     }
     this.dashCharges--;
     this.dashDirection = direction;
     this.dashEndsAt = time + CONFIG.dash.duration;
-    this.lastDashScale = timeScale;
     this.invincibleUntil = time + CONFIG.dash.invincibility * timeScale;
   }
 

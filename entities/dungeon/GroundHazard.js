@@ -43,7 +43,7 @@ export class GroundHazard {
     this.onLand?.(world);
     if (!player.alive || this.volley.hit) return;
     if (!this.covers(player)) {
-      CombatSystem.resolveMiss(this.type, player, { clock, world });
+      CombatSystem.resolveMiss(this.type, player, { clock, world, reaches: (spot) => this.covers(spot) });
       return;
     }
     const { outcome } = CombatSystem.resolveHit(this.owner, player, { attackType: this.type, moveId: this.moveId, clock, world, multiplier: this.share, direction: CombatSystem.directionBetween(this, player) });

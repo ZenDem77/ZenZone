@@ -112,8 +112,9 @@ export class AirFist extends Projectile {
   }
 
   onMissed(clock, world) {
-    if (world.player.dashedRecently(clock)) this.volley.hit = true;
-    super.onMissed(clock, world);
+    const dodged = super.onMissed(clock, world);
+    if (dodged) this.volley.hit = true;
+    return dodged;
   }
 
   onHit(world, target, { outcome }, clock) {

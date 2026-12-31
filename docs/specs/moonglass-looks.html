@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moonglass: new screens</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#04060f;color:#eef2ff;font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+main{max-width:1280px;margin:0 auto;padding:12px}
+canvas{display:block;width:100%;border-radius:8px}
+.set{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}
+.set span{color:#a9b4d0;font-size:16px;min-width:76px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;color:#dfe7ff;background:#121a36;border:1px solid #384a7c;border-radius:22px;cursor:pointer}
+button[aria-pressed=true]{background:#dfe8ff;color:#10162c}
+button:focus-visible{outline:2px solid #9fd0ff;outline-offset:2px}
+</style></head><body><main>
+<div class="set" id="views"><span>Screen</span></div>
+<div class="set" id="picks"></div>
+<canvas id="c" width="2560" height="1440"></canvas>
+</main>
+<script type="module">
+import { MOONGLASS_VIEW } from '../../data/arena.js';
+import { ARENA_PASH } from '../../data/arenaBosses/pash.js';
+import { BossPicture } from '../../render/BossPicture.js';
+import { MoonSign } from '../../render/MoonSign.js';
+import { SeededRandom } from '../../render/SeededRandom.js';
+import { StarRow } from '../../ui/arena/StarRow.js';
+
+const TAU = Math.PI * 2;
+const FONT = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+const W = 1280;
+const H = 720;
+const canvas = document.getElementById('c');
+const screen = canvas.getContext('2d');
+const shelf = Object.assign(document.createElement('canvas'), { width: W, height: H });
+const shelfCtx = shelf.getContext('2d');
+let ctx = screen;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const part = (t, from, to) => clamp((t - from) / (to - from));
+const out = (v) => 1 - (1 - v) ** 3;
+const RANKS = [
+  { id: 'dark', name: 'Not beaten yet', lit: 0, best: null },
+  { id: 'crescent', name: 'Crescent Moon', lit: 0.2, best: 171.65, next: 'Half Moon: under 2:30' },
+  { id: 'half', name: 'Half Moon', lit: 0.5, best: 131.4, next: 'Full Moon: under 1:40' },
+  { id: 'full', name: 'Full Moon', lit: 1, best: 84.2, next: 'Golden Moon: under 1:10' },
+  { id: 'gold', name: 'Golden Moon', lit: 1, best: 68.85, gold: true, next: 'The highest rank' },
+];
+const random = new SeededRandom(4411);
+const STARS = Array.from({ length: 150 }, () => ({ x: random.next() * W, y: random.next() * 470, size: random.range(0.6, 2), phase: random.next() * TAU }));
+const MIST = Array.from({ length: 9 }, () => ({ x: random.next() * W, y: random.range(-30, 40), size: random.range(160, 330), drift: random.range(4, 12) }));
+const SHARDS = Array.from({ length: 16 }, (_, i) => ({ x: (i % 8) * 0.125, row: Math.floor(i / 8), fall: random.range(0.6, 1.5), side: random.range(-26, 26), turn: random.range(-0.5, 0.5) }));
+
+const look = { view: 'choose', rank: 3, news: 'best', at: performance.now() / 1000, still: null };
+
+const text = (words, x, y, size, color, { align = 'left', bold = false, glow = 0, alpha = 1 } = {}) => {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow * 2; }
+  ctx.fillText(words, x, y);
+  ctx.restore();
+};
+
+const digits = (words, x, y, size, color, options = {}) => {
+  ctx.save();
+  ctx.font = `bold ${size}px ${FONT}`;
+  const wide = Math.max(...'0123456789'.split('').map((n) => ctx.measureText(n).width));
+  const widths = [...words].map((c) => (/[0-9–]/.test(c) ? wide : ctx.measureText(c).width + size * 0.05));
+  const all = widths.reduce((a, b) => a + b, 0);
+  let at = options.align === 'center' ? x - all / 2 : x;
+  ctx.restore();
+  [...words].forEach((c, i) => { text(c, at + widths[i] / 2, y, size, color, { ...options, bold: true, align: 'center' }); at += widths[i]; });
+  return all;
+};
+
+const halo = (x, y, radius, color, opacity) => {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  g.addColorStop(0, color); g.addColorStop(1, `${color}00`);
+  ctx.save(); ctx.globalAlpha *= opacity; ctx.fillStyle = g; ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2); ctx.restore();
+};
+
+const moon = (x, y, radius, { lit, gold = 0 }, t) => {
+  const face = gold > 0.5 ? '#ffe3a0' : '#e9efff';
+  const shade = gold > 0.5 ? '#edbf69' : '#b9c4e6';
+  if (lit > 0) halo(x, y, radius * (1.5 + lit * 0.5), gold > 0.5 ? '#ffc65c' : '#8fa8ff', 0.16 + lit * 0.34);
+  if (gold > 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = gold;
+    ctx.strokeStyle = '#ffd98a';
+    ctx.lineWidth = Math.max(1.4, radius * 0.014);
+    ctx.beginPath(); ctx.arc(0, 0, radius * 1.11, 0, TAU); ctx.stroke();
+    if (radius > 40) for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * TAU + t * 0.03;
+      const reach = radius * (1.17 + (i % 4 ? 0.03 : 0.09) + 0.01 * Math.sin(t * 2 + i));
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * radius * 1.14, Math.sin(a) * radius * 1.14); ctx.lineTo(Math.cos(a) * reach, Math.sin(a) * reach); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath(); ctx.arc(0, 0, radius, 0, TAU);
+  ctx.fillStyle = '#141c3c'; ctx.fill();
+  ctx.strokeStyle = '#5b6ea8'; ctx.lineWidth = Math.max(1, radius * 0.008); ctx.stroke();
+  if (lit > 0) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, -Math.PI / 2, Math.PI / 2);
+    const bend = 1 - lit * 2;
+    ctx.ellipse(0, 0, Math.abs(bend) * radius, radius, 0, Math.PI / 2, -Math.PI / 2, bend > 0);
+    ctx.closePath();
+    ctx.fillStyle = face; ctx.fill(); ctx.clip();
+    ctx.fillStyle = shade; ctx.globalAlpha *= 0.6;
+    const scale = radius / MOONGLASS_VIEW.moon.radius;
+    for (const [cx, cy, r] of MOONGLASS_VIEW.moon.craters) { ctx.beginPath(); ctx.arc(cx * scale, cy * scale, r * scale, 0, TAU); ctx.fill(); }
+  }
+  ctx.restore();
+};
+
+const world = (t, horizon) => {
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#04060f'); sky.addColorStop(1, '#18224a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = '#dfe8ff';
+  for (const { x, y, size, phase } of STARS) if (y < horizon - 6) { ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 0.9 + phase); ctx.fillRect(x, y, size, size); }
+  ctx.globalAlpha = 1;
+};
+
+const water = (t, horizon) => {
+  const deep = ctx.createLinearGradient(0, horizon, 0, H);
+  deep.addColorStop(0, '#16204a'); deep.addColorStop(0.3, '#0b1230'); deep.addColorStop(1, '#04060f');
+  ctx.fillStyle = deep; ctx.fillRect(0, horizon, W, H - horizon);
+};
+
+const mirror = (t, horizon, depth, opacity, squash, draw) => {
+  const strip = 4;
+  shelfCtx.setTransform(1, 0, 0, 1, 0, 0);
+  shelfCtx.clearRect(0, 0, W, H);
+  ctx = shelfCtx;
+  draw();
+  ctx = screen;
+  for (let row = 0; row < depth; row += strip) {
+    const share = row / depth;
+    ctx.save();
+    ctx.globalAlpha = opacity * (1 - share);
+    const from = horizon - (row + strip) / squash;
+    ctx.translate(Math.sin(t * 1.3 + row * 0.16) * (1 + share * 6), horizon + row + strip);
+    ctx.scale(1, -1);
+    if (from >= 0) ctx.drawImage(shelf, 0, from, W, strip / squash, 0, 0, W, strip);
+    ctx.restore();
+  }
+};
+
+const mistAt = (t, horizon) => MIST.forEach(({ x, y, size, drift }) => {
+  ctx.save(); ctx.translate(((x + t * drift) % (W + size * 2)) - size, horizon + y); ctx.scale(1, 0.16); halo(0, 0, size, '#a9b9ee', 0.13); ctx.restore();
+});
+
+const ripple = (x, y, age, reach = 420) => {
+  if (age < 0 || age > 2) return;
+  for (const late of [0, 0.22, 0.44]) {
+    const share = part(age, late, 2);
+    if (share <= 0) continue;
+    ctx.save(); ctx.globalAlpha = 0.55 * (1 - share); ctx.strokeStyle = '#cfdcff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y, out(share) * reach, out(share) * reach * 0.17, 0, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+};
+
+const glassButton = (words, x, y, width, height, main) => {
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, width, height, height / 2);
+  if (main) { ctx.shadowColor = '#9db8ff'; ctx.shadowBlur = 26; }
+  ctx.fillStyle = main ? '#dfe8ff' : 'rgba(20, 30, 66, 0.86)'; ctx.fill();
+  ctx.shadowBlur = 0; ctx.strokeStyle = main ? '#ffffff' : '#7f97d8'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  text(words, x + width / 2, y + height / 2 + 2, 28, main ? '#10162c' : '#dfe8ff', { align: 'center', bold: true });
+};
+
+const cross = () => {
+  ctx.save(); ctx.strokeStyle = '#dfe8ff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(1222, 54, 32, 0, TAU); ctx.fillStyle = 'rgba(20,30,66,.86)'; ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(1211, 43); ctx.lineTo(1233, 65); ctx.moveTo(1233, 43); ctx.lineTo(1211, 65); ctx.stroke(); ctx.restore();
+};
+
+const arrow = (x, y, side) => {
+  ctx.save(); ctx.strokeStyle = '#dfe8ff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, 34, 0, TAU); ctx.fillStyle = 'rgba(20,30,66,.86)'; ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - side * 6, y - 13); ctx.lineTo(x + side * 8, y); ctx.lineTo(x - side * 6, y + 13); ctx.stroke(); ctx.restore();
+};
+
+const pash = (x, y, size, shade = null) => BossPicture.draw(ctx, ARENA_PASH, { difficulty: 3, settings: { expMultiplier: 1 } }, x, y, size, shade);
+
+const rule = (x, y, width, color = '#7f97d8') => {
+  const g = ctx.createLinearGradient(x, 0, x + width, 0);
+  g.addColorStop(0, color); g.addColorStop(1, `${color}00`); ctx.fillStyle = g; ctx.fillRect(x, y, width, 1.5);
+};
+
+const chooseView = (t, age) => {
+  const horizon = 500;
+  const rank = RANKS[look.rank];
+  const beaten = rank.best !== null;
+  const tone = rank.gold ? '#ffdf94' : '#f2f6ff';
+  const scene = () => {
+    moon(330, 296, 214, { lit: rank.lit, gold: rank.gold ? 1 : 0 }, t);
+    halo(330, 380, 170, '#f0d9a0', rank.lit > 0.4 ? 0 : 0.2);
+    pash(330, 402 + Math.sin(t * 1.4) * 3, 340);
+  };
+  world(t, horizon); scene(); water(t, horizon);
+  mirror(t, horizon, 130, 0.42, 0.75, scene);
+  mistAt(t, horizon); ripple(330, horizon + 34, age);
+  text('Moonglass', 48, 54, 30, '#c9d6ff', { bold: true });
+  cross();
+  text('Master Pash', 330, 612, 42, '#f2f6ff', { align: 'center', bold: true, glow: 6 });
+  text('Recommended: level 75', 330, 650, 22, '#c9d6ff', { align: 'center' });
+  arrow(96, 620, -1); arrow(564, 620, 1);
+  const x = 680;
+  text('Best time', x, 116, 26, '#a9b9e6');
+  const wide = digits(beaten ? StarRow.time(rank.best) : '–:––.–', x - 4, 192, 124, beaten ? tone : '#5b6a97', { glow: beaten ? 14 : 0 });
+  moon(x + wide + 44, 176, 22, { lit: rank.lit, gold: rank.gold ? 1 : 0 }, t);
+  text(rank.name, x, 266, 26, tone, { bold: true });
+  if (beaten) {
+    text(rank.next, 1232, 266, 22, '#a9b9e6', { align: 'right' });
+    text('Ronin · Level 85 · 31 Dec 2026', x, 300, 22, '#a9b9e6');
+  } else text('Win once to light the moon', x, 300, 22, '#a9b9e6');
+  rule(x, 326, 552);
+  text('Best stun', x, 366, 24, '#a9b9e6');
+  digits(beaten ? '41,200' : '–', x + 128, 364, 50, beaten ? '#dfe8ff' : '#5b6a97');
+  rule(x, 400, 552);
+  const kept = beaten ? [rank.lit > 0.2, rank.lit > 0.5, rank.lit >= 0.5] : [false, false, false];
+  ['Break every Deep Breath (blue attack)', 'No touch from his Hundred Fists', 'Win within 150 seconds'].forEach((words, i) => {
+    MoonSign.draw(ctx, 'star', x + 14, 436 + i * 42, 13, kept[i] ? '#ffd36b' : '#46548a');
+    text(words, x + 42, 437 + i * 42, 23, kept[i] ? '#eef2ff' : '#a9b9e6');
+  });
+  text('All three stars: 1 Totem', x, 572, 22, kept.every(Boolean) ? '#8ff0c0' : '#a9b9e6');
+  glassButton('Fight', x, 606, 552, 80, true);
+};
+
+const NEWS = {
+  first: { time: 131.4, before: null, from: 0, to: 2 },
+  best: { time: 83.15, before: 118.75, from: 2, to: 3 },
+  gold: { time: 68.85, before: 71.6, from: 3, to: 4 },
+  slower: { time: 88.5, before: 84.2, from: 3, to: 3 },
+};
+
+const shatter = (words, y, age) => {
+  const size = 46;
+  if (age < 0) { digits(words, 640, y, size, '#8fa0cf', { align: 'center' }); return; }
+  const crack = part(age, 0, 0.18);
+  const fall = part(age, 0.24, 1.1);
+  if (fall >= 1) return;
+  const width = 190;
+  for (const { x, row, fall: speed, side, turn } of SHARDS) {
+    ctx.save();
+    ctx.globalAlpha = 1 - fall;
+    ctx.translate(640 + side * fall, y + fall * fall * 150 * speed);
+    ctx.rotate(turn * fall);
+    ctx.beginPath(); ctx.rect(-width / 2 + x * width, row ? 0 : -34, width / 8, 34); ctx.clip();
+    digits(words, 0, 0, size, '#c9d6ff', { align: 'center' });
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = 1 - fall; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath();
+  for (const [ax, ay, bx, by] of [[0, 0, -90, -26], [0, 0, -50, 28], [0, 0, 24, -34], [0, 0, 84, -8], [0, 0, 56, 30]]) { ctx.moveTo(640 + ax, y + ay); ctx.lineTo(640 + bx * crack * 0.5, y + by * crack * 0.7); ctx.lineTo(640 + bx * crack, y + by * crack); }
+  ctx.stroke(); ctx.restore();
+};
+
+const winView = (t, age) => {
+  const horizon = 392;
+  const news = NEWS[look.news];
+  const isBest = look.news !== 'slower';
+  const turned = isBest ? out(part(age, 2.35, 3.1)) : 1;
+  const from = RANKS[news.from];
+  const to = RANKS[news.to];
+  const goldNow = to.gold ? part(age, 2.35, 3.1) : 0;
+  const lit = from.lit + (to.lit - from.lit) * turned;
+  const counted = out(part(age, 0.5, 1.7));
+  const shown = counted >= 1 ? news.time : news.time * counted;
+  const lift = isBest ? Math.sin(Math.PI * part(age, 2.3, 2.75)) * 0.1 : 0;
+  const tone = goldNow > 0.5 ? '#ffdf94' : '#ffffff';
+  const big = () => { ctx.save(); ctx.translate(640, 306); ctx.scale(1 + lift, 1 + lift); digits(StarRow.time(shown), 0, 0, 150, tone, { align: 'center', glow: 12 + lift * 200 }); ctx.restore(); };
+  const scene = () => { moon(640, 130, 88, { lit, gold: goldNow }, t); };
+  world(t, horizon); scene(); water(t, horizon);
+  mirror(t, horizon, 90, 0.2, 0.8, () => { scene(); big(); });
+  mistAt(t, horizon);
+  ripple(640, horizon + 26, age - (isBest ? 2.35 : 1.7), 620);
+  text('Master Pash has fallen', 48, 54, 30, '#c9d6ff', { bold: true });
+  text('Ronin · Level 85', 1232, 54, 22, '#a9b9e6', { align: 'right' });
+  big();
+  const named = part(age, isBest ? 2.6 : 1.8, isBest ? 3 : 2.2);
+  if (isBest) {
+    if (news.before !== null) shatter(StarRow.time(news.before), 424, age - 1.95);
+    text(news.before === null ? 'First win' : `New best · ${(news.before - news.time).toFixed(1)}s faster`, 640, 424, 34, goldNow > 0.5 ? '#ffdf94' : '#a9f0ff', { align: 'center', bold: true, glow: 8, alpha: named });
+  } else text(`${(news.time - news.before).toFixed(1)}s behind your best, ${StarRow.time(news.before)}`, 640, 424, 28, '#c9d6ff', { align: 'center', alpha: named });
+  text(to.name, 760, 130, 28, goldNow > 0.5 ? '#ffdf94' : '#dfe8ff', { bold: true, alpha: named });
+  const stun = part(age, 3.2, 3.6);
+  ctx.save(); ctx.globalAlpha = stun;
+  text('Best stun', 628, 484, 24, '#a9b9e6', { align: 'right' });
+  const wide = digits(look.news === 'slower' ? '36,900' : '41,200', 646, 482, 44, '#eef2ff');
+  if (isBest && news.before !== null) text('New best', 660 + wide, 484, 22, '#a9f0ff', { bold: true });
+  ctx.restore();
+  ['Every breath broken', 'No Hundred Fists', 'Within 150 seconds'].forEach((words, i) => {
+    const age2 = age - 3.7 - i * 0.35;
+    const on = age2 >= 0 && !(look.news === 'first' && i === 1);
+    const grow = age2 >= 0 && age2 < 0.35 && on ? 1 + 0.9 * Math.sin((Math.PI * age2) / 0.35) : 1;
+    const x = 210 + i * 320;
+    MoonSign.draw(ctx, 'star', x, 548, 15 * grow, on ? '#ffd36b' : '#46548a');
+    text(words, x + 28, 549, 23, on ? '#eef2ff' : '#8d9bc8');
+  });
+  ['Leave', 'Other boss', 'Again'].forEach((words, i) => glassButton(words, 170 + i * 320, 606, 300, 80, i === 2));
+};
+
+const fightView = (t, age) => {
+  ctx.fillStyle = '#30344f'; ctx.fillRect(0, 0, W, H);
+  halo(640, 360, 640, '#4b5175', 0.8);
+  ctx.save(); ctx.strokeStyle = '#e9d8ab'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(640, 330, 650, 0, TAU); ctx.stroke(); ctx.restore();
+  pash(640, 230, 170);
+  ctx.fillStyle = '#15131f'; ctx.fillRect(418, 32, 444, 16); ctx.fillStyle = '#b26ee6'; ctx.fillRect(420, 34, 300, 12);
+  text('MASTER PASH · Lv 75', 420, 16, 18, '#ffffff', { bold: true });
+  const time = 60 + (age * 8) % 110;
+  const id = time < 70 ? 4 : time < 100 ? 3 : time < 150 ? 2 : 1;
+  const rank = RANKS[id];
+  const next = { 4: 70, 3: 100, 2: 150 }[id];
+  const base = RANKS[id].lit;
+  const late = time > 84.2;
+  moon(58, 58, 28, { lit: base, gold: rank.gold ? 1 : 0 }, t);
+  digits(StarRow.time(time), 102, 44, 38, late ? '#c9d2ee' : '#ffffff', { glow: 3 });
+  text(`Best ${StarRow.time(84.2)}`, 104, 80, 22, '#c9d6ff');
+  text(`${rank.name}${next ? ` for ${Math.ceil(next - time)}s more` : ''}`, 30, 114, 20, rank.gold ? '#ffdf94' : '#c9d6ff');
+  text('Sped up here, so you can watch the moon wane', 640, 690, 22, '#c9d6ff', { align: 'center' });
+};
+
+const VIEWS = { choose: ['Choose a boss', chooseView], win: ['After a win', winView], fight: ['Timer in a fight', fightView] };
+const PICKS = {
+  choose: RANKS.map(({ name }, i) => [name, () => { look.rank = i; }, () => look.rank === i]),
+  win: [['First win', 'first'], ['New best', 'best'], ['New best, Golden Moon', 'gold'], ['Slower win', 'slower']].map(([words, id]) => [words, () => { look.news = id; }, () => look.news === id]),
+  fight: [],
+};
+const restart = () => { look.at = performance.now() / 1000; };
+const makeButton = (words, on, press) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = words; b.setAttribute('aria-pressed', on); b.onclick = () => { press(); restart(); build(); }; return b; };
+const build = () => {
+  const views = document.getElementById('views');
+  const picks = document.getElementById('picks');
+  views.replaceChildren(views.firstElementChild, ...Object.entries(VIEWS).map(([id, [words]]) => makeButton(words, look.view === id, () => { look.view = id; })));
+  picks.replaceChildren(...(PICKS[look.view].length ? [Object.assign(document.createElement('span'), { textContent: look.view === 'win' ? 'Play' : 'Best time' })] : []), ...PICKS[look.view].map(([words, press, on]) => makeButton(words, on(), press)));
+};
+const draw = (t, age) => { ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.globalAlpha = 1; VIEWS[look.view][1](t, age); };
+window.show = (view, pick, age) => { look.still = age; look.view = view; if (view === 'win') look.news = pick; else if (pick !== null) look.rank = pick; build(); draw(3, age); };
+const frame = () => { const now = performance.now() / 1000; if (look.still === null) draw(now, now - look.at); requestAnimationFrame(frame); };
+build(); frame();
+</script></body></html>

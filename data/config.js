@@ -1270,6 +1270,7 @@ export const CONFIG = {
   feel: {
     hitStop: { defend: 0.2, dash: 0.1 },
     dodgeWindow: 0.25,
+    dodgeSlack: 15,
     squashFallbackRelease: 0.1,
     parrySlowMo: { duration: 0.3, factor: 0.3 },
     zoom: {

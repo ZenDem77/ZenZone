@@ -68,7 +68,7 @@ export class Burrower extends Enemy {
     world.camera.shake(shake);
     const reach = { x: this.x, y: this.y, radius: this.behavior.burrow.radius };
     if (player.alive && CombatSystem.circlesOverlap(reach, player)) CombatSystem.resolveHit(this, player, { attackType: 'gold', clock, world });
-    else CombatSystem.resolveMiss('gold', player, { clock, world });
+    else CombatSystem.resolveMiss('gold', player, { clock, world, reaches: (spot) => CombatSystem.circlesOverlap(reach, spot) });
   }
 
   sinkProgress() {

@@ -49,9 +49,10 @@ export class CombatSystem {
     return sounds.on?.[target?.tier?.material] ?? sounds.hit ?? 'hit';
   }
 
-  static resolveMiss(attackType, target, { clock, world }) {
-    if (attackType === 'normal' || !target.alive || !target.dashedRecently?.(clock)) return;
+  static resolveMiss(attackType, target, { clock, world, reaches }) {
+    if (attackType === 'normal' || !target.alive || !target.dodgeSpots?.(clock).some(reaches)) return false;
     target.onDashAvoid(attackType, clock, world);
+    return true;
   }
 
   static directionBetween(from, to) {

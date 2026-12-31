@@ -431,9 +431,9 @@ export class Pash extends DungeonBoss {
   lunge(clock, world) {
     const { player } = world;
     const direction = CombatSystem.directionBetween(this, player);
-    const reaches = Math.hypot(player.x - this.x, player.y - this.y) <= this.radius + this.move.punch + player.radius;
-    if (player.alive && reaches) CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, direction });
-    else CombatSystem.resolveMiss(this.attackType, player, { clock, world });
+    const reaches = ({ x, y, radius }) => Math.hypot(x - this.x, y - this.y) <= this.radius + this.move.punch + radius;
+    if (player.alive && reaches(player)) CombatSystem.resolveHit(this, player, { attackType: this.attackType, clock, world, direction });
+    else CombatSystem.resolveMiss(this.attackType, player, { clock, world, reaches });
   }
 
   onScriptStart(name, world) {

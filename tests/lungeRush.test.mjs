@@ -134,7 +134,7 @@ test('an invincible player is passed once and not hit again behind', () => {
   until(setup, () => enemy.time >= enemy.hitAt - 0.05);
   const spot = { x: player.x, y: player.y };
   player.invincibleUntil = game.clock + 0.1;
-  player.lastDashAt = game.clock;
+  player.noteDash(game.clock, player);
   const full = player.hp;
   settle(setup);
   assert.equal(player.hp, full);

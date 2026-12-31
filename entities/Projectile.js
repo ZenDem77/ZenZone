@@ -106,7 +106,17 @@ export class Projectile {
   }
 
   onMissed(clock, world) {
-    CombatSystem.resolveMiss(this.attackType, world.player, { clock, world });
+    return CombatSystem.resolveMiss(this.attackType, world.player, { clock, world, reaches: (spot) => this.flewAt(spot) });
+  }
+
+  flewAt({ x, y, radius }) {
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed === 0) return Math.hypot(x - this.x, y - this.y) < this.radius + radius;
+    const [dx, dy] = [x - this.x, y - this.y];
+    const along = (dx * this.vx + dy * this.vy) / speed;
+    const aside = Math.abs(dx * this.vy - dy * this.vx) / speed;
+    const reach = speed * (CONFIG.combat.flashDuration + CONFIG.feel.dodgeWindow) + this.radius + radius;
+    return aside < this.radius + radius && Math.abs(along) < reach;
   }
 
   sweptOverlap(previous, target) {
