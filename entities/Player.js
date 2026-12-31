@@ -830,6 +830,10 @@ export class Player {
 
   meetBoss() {}
 
+  get stacks() {
+    return null;
+  }
+
   get viewPoint() {
     return this;
   }

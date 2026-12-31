@@ -603,7 +603,12 @@ export class BossRoomState extends CombatState {
     if (!this.locked || this.staged || this.mercy) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    OutlinedText.render(ctx, 'LOCKED', spot.x, room.height - lockLabel.bottom, lockLabel.size);
+    OutlinedText.render(ctx, 'LOCKED', spot.x, room.height - this.lockLabelBottom, lockLabel.size);
+  }
+
+  get lockLabelBottom() {
+    const { bottom } = CONFIG.bossRoom.lockLabel;
+    return bottom > CONFIG.hud.healthBar.bottom ? bottom + this.stackBar.height : bottom;
   }
 
   get showsCanopy() {

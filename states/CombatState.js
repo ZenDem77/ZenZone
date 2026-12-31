@@ -37,6 +37,7 @@ import { JournalNews } from '../systems/JournalNews.js';
 import { LevelBadge } from '../ui/LevelBadge.js';
 import { ShieldOutline } from '../ui/ShieldOutline.js';
 import { SpilledBar } from '../ui/SpilledBar.js';
+import { StackBar } from '../ui/stacks/StackBar.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 import { TitleCard } from '../ui/TitleCard.js';
 import { StatusBar } from '../ui/StatusBar.js';
@@ -94,6 +95,7 @@ export class CombatState extends State {
     this.skillCluster = new SkillCluster();
     this.shieldOutline = new ShieldOutline(this.healthBar);
     this.spilledBar = new SpilledBar();
+    this.stackBar = new StackBar(this.healthBar);
     this.titleCard = new TitleCard();
     this.statusBar = new StatusBar(this.healthBar.centerX - bar.width / 2, this.healthBar.y);
     this.ultimateHint = new UltimateHint();
@@ -990,6 +992,8 @@ export class CombatState extends State {
     if (!this.holdsTitles) this.titleCard.update(realDt);
     this.shieldOutline.update(realDt, this.player.shieldTotal());
     this.spilledBar.update(realDt, this.player);
+    this.stackBar.update(realDt, this.player, this.game.clock, this.bodiesOnScreen());
+    this.statusBar.bottom = this.healthBar.y - this.stackBar.height;
     if (this.player) this.statusBar.update(realDt, StatusSystem.collect(this.player, this, this.game.clock));
     this.characterButton.update(realDt);
     this.journalButton.update(realDt);
@@ -1350,6 +1354,11 @@ export class CombatState extends State {
     ctx.restore();
   }
 
+  bodiesOnScreen() {
+    const { camera, player, enemies } = this;
+    return [player, ...enemies.filter(({ alive }) => alive)].map((body) => ({ ...camera.worldToScreen(body), radius: body.radius * camera.zoom }));
+  }
+
   renderHealthBar(ctx) {
     const { player, healthBar: bar } = this;
     bar.render(ctx, player.hp / player.maxHp, StatSystem.hpText(player), {
@@ -1362,6 +1371,7 @@ export class CombatState extends State {
 
   renderHudLayer(ctx, clock) {
     this.skillCluster.render(ctx, this.player, clock);
+    this.stackBar.render(ctx);
     this.renderHealthBar(ctx);
     const statuses = StatusSystem.collect(this.player, this, clock);
     this.statusBar.render(ctx, statuses);

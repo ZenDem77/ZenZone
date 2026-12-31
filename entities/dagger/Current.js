@@ -5,6 +5,7 @@ const EDGE = 1e-6;
 export class Current {
   constructor() {
     this.share = 0;
+    this.spends = 0;
   }
 
   get phase() {
@@ -44,6 +45,7 @@ export class Current {
   }
 
   spend(links) {
+    if (links > 0 && this.share > 0) this.spends++;
     this.set(this.share - links / CURRENT.links);
   }
 }

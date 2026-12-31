@@ -1556,7 +1556,7 @@ export const CONFIG = {
     zones: [
       { left: 425, top: 0, right: 855, bottom: 72 },
       { left: 1130, top: 0, right: 1280, bottom: 84 },
-      { left: 440, top: 640, right: 800, bottom: 720 },
+      { left: 440, top: 625, right: 800, bottom: 720 },
       { left: 950, top: 650, right: 1280, bottom: 720 },
       { left: 1008, top: 538, right: 1280, bottom: 720 },
     ],

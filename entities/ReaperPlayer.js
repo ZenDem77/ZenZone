@@ -56,6 +56,10 @@ export class ReaperPlayer extends Player {
     ReaperIcon.render(ctx, id, place);
   }
 
+  get stacks() {
+    return { share: this.blood.filled, spends: this.blood.spends };
+  }
+
   get scythe() {
     return this.body.figure.settings;
   }

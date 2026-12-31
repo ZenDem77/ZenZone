@@ -26,7 +26,7 @@ export const DAGGER_CHAPTERS = [
     rank: 0,
     title: { standard: 'Current', simple: 'Current' },
     pages: [
-      { scene: 'links', text: { standard: 'The three links at your feet are your bar. The fourth cut fills it the most, then a perfect guard and what comes after it.', simple: 'You have a bar with three links. Cut four fills it the most.' } },
+      { scene: 'links', text: { standard: 'The three links at your feet are your bar, and the chain above your HP shows them too. The fourth cut fills it the most, then a perfect guard and what comes after it.', simple: 'You have three links. The chain above your HP shows them. Cut four fills it the most.' } },
       { scene: 'linksKept', text: { standard: 'You never lose it, not even when you are hit. Only strong attacks use it up.', simple: 'You keep it when you get hit. Only strong attacks use it.' } },
     ],
     goal: { event: 'full', count: 1, text: { standard: 'Fill all three links', simple: 'Fill all three links' } },

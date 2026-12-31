@@ -1139,7 +1139,12 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - The player stands in a soft white ground light. Melee effects are blue and cyan (#5ee7ff), Ranged effects are mint (#7dffb5), Summoner effects are cream and rose (#ffd9bd), Mage effects are orchid pink (#ff9cec) and take the colors of the path's elements, Ronin effects are silver and violet (#cfc4ff), set per class in its heavy entry.
   - Each area has a grade over the scenery, below all entities: the meadow darkens slightly toward the screen edges (up to 30% #1f3d3a), and the boss room is a violet dusk (22% to 62% #1d1838).
   - While a red or gold cue is on screen, the scenery darkens by 22% (in over 0.12s, out over 0.3s) so the telegraph is the brightest thing in view. Enemy slashes are drawn in their attack color, and pale violet for normal attacks.
-  - **Status icons:** a row of 26 px icons (46 px on a phone) sits just above the HP bar, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn, Eye of the Storm, The Great Hunt, Falling Mountain and One Heart. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned, Frost (on Terence's ice) and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
+  - **Stack bars (ui/stacks/, numbers in data/stackBars.js):** each special class has a bar of its own on top of the HP bar, after the Forte bars of Wuthering Waves. It only shows the stacks the class already has and changes no rule; the signs around the character stay. A class names its bar with `stackBar` and reports its stacks with `stacks` (share from 0 to 1, and how often they were spent).
+    - **Ronin, MoonBar:** three crescents on each side light up from the outside in, one per point, and the moon in the middle grows with them. Full: it glows and petals drift by. A red or gold hit breaks the lost crescents into shards, and Moon Draw sends light out to both sides.
+    - **Reaper, BloodBar:** blood runs along a scythe blade past two notches, one per step. Full: the blade glows and drips, and a grin with two eyes opens on it. Lost blood splashes off, and Drink sweeps along the edge.
+    - **Assassin, ChainBar:** lightning runs through three links between two daggers. Full: the chain is white and tight, with sparks on the blades. Spent links shoot out through a dagger. Current is never lost, so nothing falls.
+    - An empty bar is half see-through 4s after the last fight. While the player or an enemy stands behind it, it is see-through too, so it hides nobody. Reduced flashes makes its light weaker and the lightning calmer. It grows with the HP bar on a phone and has no sound of its own, because gaining, losing and spending already have theirs.
+  - **Status icons:** a row of 26 px icons (46 px on a phone) sits just above the HP bar, or above the stack bar of a special class, starting at its left edge, for every temporary effect on the player (hud.statusBar in data/config.js). Buffs are green circles: Heal, Oathguard, Bloodrage (while its bonus is at least 1%), Aegis, Gale Step, Last Dawn, Eye of the Storm, The Great Hunt, Falling Mountain and One Heart. Class skill and ultimate buffs use the same symbol as their E or Q button. Debuffs are red rounded squares: Stunned, Frost (on Terence's ice) and Wading. A dark sweep covers the icon as its time runs out; Bloodrage and Wading have no timer. Hovering an icon shows its name, whether it is a buff or debuff, what it does with its current numbers, and the time left. Always-on passives have no icon, and hovering never blocks attacks.
   - The player's HP bar is green on a dark frame and turns orange (#ff9a5c) at 30% HP or less. **Poison on the bar:** the end of the HP that poison will still take is drawn dark green with moving light stripes. It is part of the same shape as the HP: it ends where the HP ends now and begins where the HP will be once the poison is over, so that edge stands still while the stripes shrink toward it (ui/PoisonPart.js, `bar` in data/kiyo/fight.js, tests/healthBar.test.mjs). While a shield is up (Aegis or Last Dawn), a blue outline wraps the HP bar and shrinks from the right as the shield absorbs damage, leaving a faint track; two shields count together, a hit flashes it white, and it fades when the shield is gone (ui/ShieldOutline.js, hud.shieldOutline). Enemy HP bars are pale violet (#c9a2ff). Labels in the world are white with a dark outline.
   - Menus show one violet button for the main action (Continue, or New Game without a save; Enter the world; Resume; Revive); all other buttons are leather brown.
 - **Theme:** everything to read sits on parchment, in a stitched leather frame, with dark brown ink; HUD pieces are night violet with thin brass edges. Every button is a plaque with cut corners and a brass line (ui/PlaqueRenderer.js). One serif font is used everywhere (theme.font). Panels come from ui/ThemePanel.js.
@@ -2106,6 +2111,7 @@ data/
   arenaSounds.js
   arenaText.js
   rescueScenes.js
+  stackBars.js
   totemScene.js
   zenAllFour.js
   zenSky.js
@@ -3051,6 +3057,12 @@ ui/
     RewardLine.js
     StarRow.js
     StunCounter.js
+  stacks/
+    BloodBar.js
+    ChainBar.js
+    MoonBar.js
+    StackBar.js
+    StackMeter.js
 world/
   Biome.js
   Discoveries.js

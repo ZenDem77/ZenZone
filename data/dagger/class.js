@@ -1,4 +1,5 @@
 import { DaggerPlayer } from '../../entities/DaggerPlayer.js';
+import { ChainBar } from '../../ui/stacks/ChainBar.js';
 import { TARGET_LOCK } from '../targetLock.js';
 import { DAGGER_ATTACK, DAGGER_GUARD, DAGGER_HEAVY, DAGGER_STATS } from './combat.js';
 import { DAGGER_GLYPHS } from './glyphs.js';
@@ -15,6 +16,7 @@ export const DAGGER_CLASS = {
   weapon: 'Dagger',
   range: 'Short',
   ownGuide: true,
+  stackBar: ChainBar,
   spaceSkill: { name: 'Chain Guard', description: 'Catches gold hits' },
   focus: {
     role: { standard: 'Hunter of one enemy', simple: 'One enemy at a time' },

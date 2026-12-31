@@ -6,6 +6,7 @@ const EDGE = 1e-6;
 export class SpilledBlood {
   constructor() {
     this.share = 0;
+    this.spends = 0;
   }
 
   get most() {
@@ -61,6 +62,7 @@ export class SpilledBlood {
 
   drink(player, share) {
     const amount = Math.min(this.share, share);
+    if (amount > 0) this.spends++;
     this.set(this.share - amount);
     player.heal(amount * player.maxHp);
     return amount;

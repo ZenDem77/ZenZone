@@ -18,7 +18,7 @@ export const REAPER_CHAPTERS = [
     title: { standard: 'Blood', simple: 'Blood' },
     pages: [
       { scene: 'bleed', bar: 'blood', text: { standard: 'The third swing costs {costPct}% of your HP. It is not gone: it stays on your bar as the dark part.', simple: 'Swing three takes a little HP. It stays as the dark part of your bar.' } },
-      { scene: 'bloodMarks', bar: 'blood', text: { standard: 'The dark part fills in three steps, at {lowPct}%, {halfPct}% and {fullPct}% of your HP. Each one makes your heavy attack stronger.', simple: 'It has three steps. Each step makes your heavy attack stronger.' } },
+      { scene: 'bloodMarks', bar: 'blood', text: { standard: 'The dark part fills in three steps, at {lowPct}%, {halfPct}% and {fullPct}% of your HP. Each one makes your heavy attack stronger. The scythe above your HP fills with it.', simple: 'It has three steps. Each step makes your heavy attack stronger. The scythe above your HP shows them.' } },
       { scene: 'bloodLost', bar: 'blood', text: { standard: 'A red hit spills half of it on the ground. A gold hit takes all of it.', simple: 'Red hits take half of it. Gold hits take all of it.' } },
     ],
     goal: { event: 'fullBlood', count: 3, text: { standard: 'Fill the dark part {count} times', simple: 'Fill the dark part {count} times' } },

@@ -104,6 +104,7 @@ One path, with the levels and costs of every class.
 - **Colors:** never red or gold as the main color, because those are warnings, and no body color another class has.
 - **Four looks,** each clearly richer than the last. Size, reach and hit area never change.
 - Class Select shows the full look from the start. Check that the weapon stays on the screen and clear of the list and the panel (`MENU_FIGURE.long` in `data/menuScreens.js`).
+- **A stack bar of its own** on top of the HP bar (`stackBar` in the class entry, shapes in `ui/stacks/`, numbers in `data/stackBars.js`). Its outline must differ from the others: the Ronin's is round, the Reaper's curved, the Assassin's straight. Show empty, filling, full, lost and spent.
 
 ## 7. Animation
 

@@ -18,7 +18,7 @@ export const SCROLL_CHAPTERS = [
     rank: 0,
     title: { standard: 'The Moon', simple: 'The Moon' },
     pages: [
-      { scene: 'phases', text: { standard: 'Two drops make a crescent, four a half moon and six a full moon.', simple: 'More light makes your moon bigger. Six drops fill it.' } },
+      { scene: 'phases', text: { standard: 'Two drops make a crescent, four a half moon and six a full moon. The bar above your HP shows it too.', simple: 'More light makes your moon bigger. Six drops fill it. Look above your HP too.' } },
       { scene: 'drawCrescent', text: { standard: 'Hold attack to charge, then let go. Moon Draw spends the moon in one wide cut.', simple: 'Hold attack, then let go. Your moon turns into one big cut.' } },
       { scene: 'drawPhases', text: { standard: 'The brighter the moon, the wider and stronger the cut: {crescentCut%}, {halfCut%} or {fullCut%} damage.', simple: 'A bigger moon makes a bigger cut.' } },
     ],

@@ -74,6 +74,10 @@ export class KatanaPlayer extends Player {
     this.body?.wear(id);
   }
 
+  get stacks() {
+    return { share: this.moon.points / MOON.points, spends: this.moon.spends };
+  }
+
   moonShown(clock) {
     if (!this.heavy.charging) return MOON.lit[this.moon.points];
     const phase = this.heavy.phase(clock);

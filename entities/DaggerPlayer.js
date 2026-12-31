@@ -624,6 +624,10 @@ export class DaggerPlayer extends Player {
     this.sign.render(ctx, this);
   }
 
+  get stacks() {
+    return { share: this.current.share, spends: this.current.spends };
+  }
+
   get viewPoint() {
     const { lead } = this.liveWire?.speed ?? {};
     const seen = this.view ?? this;
