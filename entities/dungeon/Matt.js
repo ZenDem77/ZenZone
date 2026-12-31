@@ -1,3 +1,4 @@
+import { CONFIG } from '../../data/config.js';
 import { CombatSystem } from '../../systems/CombatSystem.js';
 import { RootArt } from '../../render/bosses/RootArt.js';
 import { DungeonBoss } from './DungeonBoss.js';
@@ -54,8 +55,13 @@ export class Matt extends DungeonBoss {
     world.effects.sparks(this.x, this.y, face, shatter);
   }
 
-  advanceLunge(world) {
-    super.advanceLunge(world);
+  get rushProbe() {
+    return CONFIG.feel.forcedMoveProbeStep;
+  }
+
+  advanceLunge(world, clock) {
+    super.advanceLunge(world, clock);
+    if (this.state === 'staggered') return;
     const body = { x: this.x, y: this.y, radius: this.radius };
     if (world.map.obstacles.some((rect) => Matt.touches(body, rect))) this.crash(world);
   }

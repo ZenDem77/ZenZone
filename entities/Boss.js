@@ -224,8 +224,8 @@ export class Boss extends BossBase {
     if (this.alive && this.surge) this.drawIn(world.player, this.time - before, clock);
   }
 
-  trackTarget(player, dt) {
-    if (!this.styled) super.trackTarget(player, dt);
+  trackTarget(player, dt, world) {
+    if (!this.styled) super.trackTarget(player, dt, world);
   }
 
   isQuiet(world) {

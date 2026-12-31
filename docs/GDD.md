@@ -445,7 +445,11 @@ The evade slow affects enemies and projectiles but not the player or their beast
 
 ### 6.3 Enemy attack styles
 
-- **Lunge:** the enemy commits to the player's position, rushes there during the last 0.2s of the windup, and arrives exactly at the hit frame. Damage is checked only on arrival, so moving away makes it miss.
+- **Lunge (white):** the enemy commits to the player's position, rushes there during the last 0.2s of the windup, and arrives exactly at the hit frame. Damage is checked only on arrival, so moving away makes it miss.
+- **Red lunge (entities/LungeRush.js, `rush` in each enemy's lunge settings):** always covers its full lane, however close the player stands: 220 px for elites, legends and splitters, 190 px for shieldbearers, 360 px for Zen on Casual and Challenger, 760 px for Matt's charge (also as an echo). Apex Zen has Rift Step instead, and Kiyo's lunge keeps its own rules.
+  - The warning shows the whole lane, shortened only by a wall or by water, and it never turns: red lunges lock their aim the moment the warning shows, 0.5s before the hit.
+  - The enemy reaches the player exactly when the ring closes. A player who walks into it earlier holds it against their body until then. After the ring it rushes on at the same speed, and the rest of the lane hurts too, once.
+  - A hit stops it right there against the player's body. A dodge or a miss lets it rush past to the end of the lane, where it rests 0.3s longer (`turnaround`). Once dodged, it cannot hit again behind the player.
 - **Projectile:** the enemy fires at the player. Elites and legends never fire a red or gold projectile from closer than 280 px; they lunge instead.
 - **Slash:** a wide area slash (150°, 150 px radius for legends). A sweep animation plays over the last 0.12s, and the damage lands as it finishes.
 
@@ -2432,6 +2436,7 @@ entities/
   Surge.js
   Sword.js
   KatanaPlayer.js
+  LungeRush.js
   beasts/
     Bear.js
     Beast.js

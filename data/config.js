@@ -648,7 +648,7 @@ export const CONFIG = {
       homeTolerance: 6,
       returnHealPerSecond: 0,
       aimLockBeforeHit: 0.2,
-      lunge: { triggerRange: 360, maxDistance: 360, travelDuration: 0.2 },
+      lunge: { triggerRange: 360, maxDistance: 360, travelDuration: 0.2, rush: { distance: 360, duration: 0.24, turnaround: 0.3 } },
       slash: { triggerRange: 255, radius: 270, arcDegrees: 150, sweepDuration: 0.12, visualDuration: 0.2 },
       goldSlash: { triggerRange: 345, radius: 375, arcDegrees: 180, sweepDuration: 0.12, visualDuration: 0.25 },
       projectile: { triggerRange: 975, speed: 420, radius: 10, range: 1650, count: 3, spreadDegrees: 15, minColoredRange: 0 },

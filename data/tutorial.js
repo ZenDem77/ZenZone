@@ -214,7 +214,7 @@ export const TUTORIAL_LESSONS = [
       {
         title: { standard: 'Dash through red', simple: 'Dodge red attacks' },
         text: {
-          standard: 'Stand close to the dummy. Dash through or away just before the red ring closes: your dash makes you invincible for {dashInvincibility}s. Dodge {count} red attacks.',
+          standard: 'Stand close to the dummy. Dash through or to the side just before the red ring closes: your dash makes you invincible for {dashInvincibility}s. Dodge {count} red attacks.',
           simple: 'Dash just as the red ring closes.',
         },
         keys: ['RMB'],

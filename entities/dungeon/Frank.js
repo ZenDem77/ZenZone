@@ -82,8 +82,8 @@ export class Frank extends DungeonBoss {
     world.camera.shake(shake);
   }
 
-  trackTarget(player, dt) {
-    if (!this.burrowed) super.trackTarget(player, dt);
+  trackTarget(player, dt, world) {
+    if (!this.burrowed) super.trackTarget(player, dt, world);
   }
 
   beamSpeed() {

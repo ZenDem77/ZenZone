@@ -45,7 +45,7 @@ export const DUNGEON_BOSSES = {
       swipe: { style: 'slash', type: 'normal', windup: 0.55, reach: 190, radius: 215, arcDegrees: 150, sweepDuration: 0.12, visualDuration: 0.22 },
       sweep: { style: 'slash', type: 'red', windup: 0.95, reach: 230, radius: 265, arcDegrees: 210, sweepDuration: 0.14, visualDuration: 0.26 },
       stomp: { style: 'slash', type: 'gold', windup: 1.1, reach: 190, radius: 230, ...FULL_CIRCLE },
-      charge: { style: 'lunge', type: 'red', windup: 1.05, reach: 720, blind: true, maxDistance: 760, travelDuration: 0.42 },
+      charge: { style: 'lunge', type: 'red', windup: 1.05, reach: 720, blind: true, maxDistance: 760, travelDuration: 0.42, rush: { distance: 760, duration: 0.42, turnaround: 0.3 } },
       seeds: { style: 'projectile', type: 'normal', windup: 0.6, reach: 760, speed: 400, radius: 13, range: 1100, count: 5, spreadDegrees: 13 },
       roots: { style: 'cast', type: 'normal', windup: 0.7, reach: Infinity, blind: true, cast: 'roots' },
       thicket: { style: 'cast', type: 'normal', windup: 0.7, reach: Infinity, blind: true, cast: 'thicket' },

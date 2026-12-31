@@ -421,9 +421,9 @@ export class Kiyo extends DungeonBoss {
     this.swimAround(center, radius + KIYO.coilHead, Math.atan2(this.y - center.y, this.x - center.x), dt, speed);
   }
 
-  trackTarget(player, dt) {
+  trackTarget(player, dt, world) {
     if (this.diving && !this.stalking) return;
-    super.trackTarget(player, dt);
+    super.trackTarget(player, dt, world);
     if (this.lungeEnd) this.lungeEnd = this.lair.clamp(this.lungeEnd);
     this.follow(player);
     this.aimCue();
@@ -453,9 +453,9 @@ export class Kiyo extends DungeonBoss {
     this.y += Math.sin(this.angle) * speed * dt;
   }
 
-  advanceLunge(world) {
+  advanceLunge(world, clock) {
     if (!this.lungeStart && this.moveId === 'burst') this.breach(world);
-    super.advanceLunge(world);
+    super.advanceLunge(world, clock);
   }
 
   breach(world) {

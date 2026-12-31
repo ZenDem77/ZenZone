@@ -92,9 +92,11 @@ export const duel = ({ classId, path, rank, scene, skill, seed, seconds = 90 }) 
   seedRandom(seed);
   let guard = seconds * 60 * 4;
   let total = 0;
+  let chargedAt = null;
   while (game.clock < seconds && guard-- > 0) {
     if (!state.cinematic) bot.tick();
     game.update();
+    if (player.ultimate?.charged) chargedAt ??= game.clock;
     total += dealt(state.enemies);
     state.enemies.forEach((enemy) => { enemy.hp = HP; });
     player.hp = player.maxHp;
@@ -102,7 +104,7 @@ export const duel = ({ classId, path, rank, scene, skill, seed, seconds = 90 }) 
     state.enemies.forEach((enemy, index) => Object.assign(enemy, spots[index], { knockback: null }));
   }
   const { dodges, defends, wounds, skills, ultimates } = player.counters;
-  return { value: total / perHit(player, dummy) / game.clock, report: { faced: bot.faced, dodged: dodges.red + dodges.gold, parried: defends, wounds, skills, ultimates, ...bot.done } };
+  return { value: total / perHit(player, dummy) / game.clock, report: { chargedAt, faced: bot.faced, dodged: dodges.red + dodges.gold, parried: defends, wounds, skills, ultimates, ...bot.done } };
 };
 
 export const KINDS = { stand, duel, boss: bossDuel };

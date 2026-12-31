@@ -27,8 +27,8 @@ export const GLOSSARY_TERMS = [
     id: 'red attack',
     term: { standard: 'Red attack', simple: 'Red attack' },
     definition: {
-      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe.',
-      simple: 'Red attacks hit harder. They stun you. Dash to stay safe.',
+      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe. A red lunge always rushes its whole marked lane, so step or dash out of it, not straight back.',
+      simple: 'Red attacks hit harder. They stun you. Dash to stay safe. Get out of the red lane, not straight back.',
     },
   },
   {

@@ -1169,7 +1169,7 @@ export class CombatState extends State {
     const { player } = this;
     if (!player.alive || player.captor || player.isDashing(clock) || player.isHeavyDashing()) return;
     for (const enemy of this.enemies) {
-      if (enemy.intangible || player.passesThrough(enemy)) continue;
+      if (enemy.intangible || enemy.passing || player.passesThrough(enemy)) continue;
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const distance = Math.hypot(dx, dy);

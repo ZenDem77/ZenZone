@@ -10,6 +10,7 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { Projectile } from './Projectile.js';
 import { WoundSystem } from '../systems/WoundSystem.js';
 import { Surge } from './Surge.js';
+import { LungeRush } from './LungeRush.js';
 import { SurgeRing } from '../ui/SurgeRing.js';
 import { EnemyExpression } from '../ai/EnemyExpression.js';
 import { COMBAT_FACES } from '../data/expressions.js';
@@ -70,6 +71,7 @@ export class Enemy {
     this.holder = null;
     this.planAttack();
     this.hitAt = 0;
+    this.rush = null;
     this.lungeStart = null;
     this.lungeEnd = null;
     this.recoveryEndsAt = 0;
@@ -271,6 +273,7 @@ export class Enemy {
 
   isFlashing() {
     return this.state === 'windup'
+      && !this.rush?.spent
       && this.attackType !== 'normal'
       && this.attackType !== 'blue'
       && this.attackStyle !== 'projectile'
@@ -483,6 +486,19 @@ export class Enemy {
     this.windupHeard = false;
     this.lungeStart = null;
     this.lungeEnd = null;
+    this.rush = this.rushSettings ? new LungeRush(this, this.rushSettings) : null;
+  }
+
+  get rushSettings() {
+    return this.attackStyle === 'lunge' && this.attackType === 'red' ? this.attackSettings().rush : undefined;
+  }
+
+  get rushProbe() {
+    return 0;
+  }
+
+  get passing() {
+    return this.state === 'windup' && this.rush?.spent === true;
   }
 
   windupTime() {
@@ -536,6 +552,7 @@ export class Enemy {
   }
 
   aimLockTime() {
+    if (this.rush) return this.hitAt - CONFIG.combat.flashDuration;
     if (this.brain) return this.brain.aimLockTime();
     const lead = this.attackType === 'normal' ? this.behavior.aimLockBeforeHit : CONFIG.combat.flashDuration;
     return this.hitAt - lead;
@@ -556,12 +573,13 @@ export class Enemy {
       world.sound(`${this.attackType}Cue`, { at: this });
       world.onCueStart?.(this);
     }
-    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(this.quarry(world), dt);
+    if (this.time < this.aimLockTime() - CONFIG.loop.timeEpsilon) this.trackTarget(this.quarry(world), dt, world);
     else if (!this.aimLocked) {
       this.aimLocked = true;
       this.brain?.markAimLock(this.quarry(world));
     }
-    if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world);
+    if (this.attackStyle === 'lunge' && this.feintCancelAt === null && this.time >= this.lungeTravelStart() - CONFIG.loop.timeEpsilon) this.advanceLunge(world, clock);
+    if (this.rush || this.state !== 'windup') return;
     if (this.time < this.hitAt - CONFIG.loop.timeEpsilon) return;
 
     this.strike(clock, world);
@@ -634,12 +652,16 @@ export class Enemy {
     return false;
   }
 
-  trackTarget(player, dt) {
+  trackTarget(player, dt, world) {
     const point = this.brain ? this.brain.aimPoint(player) : player;
     if (this.brain) this.brain.turnFacing(point, dt);
     else this.faceToward(point);
     if (this.attackStyle !== 'lunge') return;
     const distance = Math.hypot(point.x - this.x, point.y - this.y);
+    if (this.rush) {
+      this.lungeEnd = this.rush.aim(distance - this.radius - (player.radius ?? 0), world);
+      return;
+    }
     const travel = Math.min(Math.max(distance - this.radius, 0), this.attackSettings().maxDistance);
     this.lungeEnd = {
       x: this.x + Math.cos(this.angle) * travel,
@@ -648,10 +670,14 @@ export class Enemy {
   }
 
   lungeTravelStart() {
-    return this.hitAt - this.attackSettings().travelDuration;
+    return this.rush ? this.rush.startsAt : this.hitAt - this.attackSettings().travelDuration;
   }
 
-  advanceLunge(world) {
+  advanceLunge(world, clock) {
+    if (this.rush) {
+      this.rush.advance(world, clock);
+      return;
+    }
     if (!this.lungeStart) {
       this.lungeStart = { x: this.x, y: this.y };
       this.lungeVoice(world);
@@ -761,6 +787,7 @@ export class Enemy {
   cancelAttack() {
     this.feintCancelAt = null;
     this.surge = null;
+    this.rush = null;
     this.lungeStart = null;
     this.state = 'chasing';
     this.planAttack();
@@ -865,7 +892,7 @@ export class Enemy {
     this.healAura.render(ctx, this.x, this.y, this.radius, this.regenGlow);
     if (this.state === 'staggered') this.renderStagger(ctx);
     if (this.state === 'alerted') AlertMark.render(ctx, this.x, this.y, this.radius, this.angle, this.time - this.alertStartedAt, this.alertEndsAt - this.alertStartedAt);
-    if (this.isFlashing()) {
+    if (this.isFlashing() && !this.rush?.past) {
       CueRing.render(ctx, this.x, this.y, this.radius, CONFIG.theme.telegraph[this.attackType], this.cueRemaining());
     }
 
