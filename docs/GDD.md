@@ -1076,7 +1076,9 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
 - **The place (world/MoonglassPlace.js, numbers in data/arena.js):** a round pool in a ring of broken moonstone, in a clearing kept free of rocks, trees, camps, gates and spawns. The water is a mirror you walk on without slowing down. It is always night and never raining inside it. One standing stone per boss shows its sign and the stars earned.
 - **First sight:** once per world, a 9s scene that cannot be skipped. The mirror shows giants, then the player, then the name.
 - **Looking in:** F at the edge, or the hand button on a phone. Touching the water does nothing.
-- **The list (ui/arena/):** one boss at a time with its picture, recommended level, how it is stunned, 3 stars, best time and best stun. Arrows, A and D, the wheel or a swipe change the boss; Enter or Fight starts, Escape or Close leaves.
+- **The list (ui/arena/):** a full screen of still water under a night sky, with a design of its own (colors, sizes and timings in data/moonglassScreen.js) instead of the parchment windows. One boss at a time stands before a huge moon and its reflection, with recommended level and how it is stunned. The best time is the largest thing on the screen (124 px), the best stun the second (50 px), then the 3 stars and the reward. Under the time stand the class, level and day of that win; records from before 2026-12-31 have none. The buttons are pale glass (MoonButton, MoonArrow, MoonClose). Arrows, A and D, the wheel or a swipe change the boss; Enter or Fight starts, Escape or Close leaves.
+- **Moon ranks (systems/MoonRank.js):** the best time lights the moon: Crescent for any win, then Half, Full and Golden. The limits are `ranks` in the boss entry (Master Pash: 150, 100 and 70s), the same for every class; a boss without its own uses MOON_RANKS.times. A boss never beaten has a dark moon. In test fights at level 85, mastered play averages 53s with the Assassin and 76s with the Swordsman and the Mage.
+- **Fight timer (ui/arena/FightTimer.js):** at the top left during the fight: the time, the best time, and a moon that shows the rank still in reach and for how long. When a limit passes, the moon wanes within 0.6s with a soft sound.
 - **The fight (states/ArenaState.js):** a round floor with a radius of 640 px over a dark mirror. The player starts with full HP, both dashes and every skill ready, and an empty ultimate. Levels count as everywhere else: each boss has a fixed level, so a higher player hits harder (up to 30% more, from 10 levels above) and is hurt less (down to 30%, from 24 levels above), and a lower one the other way round.
 - **Every real boss has a place of its own:** its entry names it (`place`), and world/ArenaMap.js picks the renderer. It is only for looks: the floor stays round, 640 px wide from the middle, and nothing stands on it. A boss without one gets the plain mirror.
   - **The Stone Palm (Master Pash; render/arena/, numbers in data/pash/palm.js):** the open palm of a giant stone hand high above the clouds, with old fist marks in the stone and a thin layer of water that still mirrors both fighters. Four fingers, one of them broken off, and a thumb rise around the edge, with a small pine, a lantern and a strip of cloth. In his second phase the fingers slowly close within 3.4s, with falling dust, a small shake and grinding stone; they never reach over the floor, and a new try opens them again.
@@ -1092,8 +1094,8 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
   - **Conditions (systems/ArenaStars.js):** win, a time limit, a number of parries or evades, never being hit by one named attack, never letting the boss finish a Deep Breath, or a number of hits in one stun. Every star also needs a win. Keep counts low: bots showed that no class reaches 8 parries in a fight, and that the Swordsman lands 9 hits at most in a 6s stun.
   - **During the fight:** a condition that fails shows one small notice, unless that star is already owned. The pause menu lists all three beside its buttons: earned, done, still possible, how far, or missed (ui/arena/StarPanel.js). Time in the pause menu and in ultimate scenes does not count.
   - **Names of attacks (effects/MoveSign.js, MOVE_SIGN in data/arena.js):** when a boss starts a move, its name appears above his head with a line in the color of the attack, stays at least 0.7s and fades once it fired or was broken. Near the top of the screen it moves below him, so it never covers his face. Every move of a real boss needs a name.
-  - **Result:** new stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). Each boss brings its own reward.
-  - **Reward (systems/ArenaReward.js):** a boss entry can name one item, given once per run when all three stars are owned. The boss card and the result show it. With a full bag it waits, and is handed over the next time the player looks into the water with room for it.
+  - **Result (ui/arena/ArenaResult.js, WIN_SCREEN):** the same water, with the time at 150 px under the moon. The time counts up, and on a new best the old time cracks and sinks, the moon turns to its new rank, and the screen says how much faster it was. A slower win says how far the best time is away. Then come the best stun of this fight, the stars and the reward. The buttons work from the first moment. A fall shows a dark moon, "Nothing is lost here", the time and the best time. New stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). Each boss brings its own reward.
+  - **Reward (systems/ArenaReward.js):** a boss entry can name one item, given once per run when all three stars are owned. The boss screen and the result show it. With a full bag it waits, and is handed over the next time the player looks into the water with room for it.
 - **Bosses (data/arenaBosses/):** level 75 and up, HP measured in player hits. Master Pash (docs/specs/master-pash.md) is the only one so far. The tests add two stand-ins of their own (tests/helpers/StandIns.mjs), which the game never sees. An entry with `finished: false` never shows in a release; without any boss the list says "The water shows nothing yet."
 
 #### Master Pash, The Far Fist
@@ -2110,6 +2112,7 @@ data/
   arenaRecordings.js
   arenaSounds.js
   arenaText.js
+  moonglassScreen.js
   rescueScenes.js
   stackBars.js
   totemScene.js
@@ -2650,8 +2653,10 @@ render/
   MoonstonePainter.js
   arena/
     CloudSea.js
+    MoonDisc.js
     PalmFingers.js
     PalmStone.js
+    StillWater.js
     StonePalm.js
   bosses/
     BossBody.js
@@ -2883,8 +2888,10 @@ systems/
   ArenaRoster.js
   ArenaStars.js
   ArenaVisit.js
+  ClearTime.js
   MaterialWorth.js
   MoonglassSystem.js
+  MoonRank.js
 tutorial/
   BossPreview.js
   CheckpointTrack.js
@@ -3051,11 +3058,17 @@ ui/
     ScrollTab.js
   arena/
     ArenaResult.js
-    BossCard.js
+    BigTime.js
     BossList.js
+    BossStage.js
+    FightTimer.js
+    MoonArrow.js
+    MoonButton.js
+    MoonClose.js
+    OldTime.js
+    RecordBoard.js
     StarPanel.js
     RewardLine.js
-    StarRow.js
     StunCounter.js
   stacks/
     BloodBar.js
@@ -3229,7 +3242,7 @@ Everything new, whatever it is (class, skill, boss, screen, quest, scene, lesson
   - Buttons and readouts at the left and right edges stay clear of the camera notch: they start from ScreenFit.edge and ScreenFit.right.
   - Zen's room and the lesson rooms stay 1280 wide in the middle, with their scenery around them.
   - `node tools/shot.mjs <scenario> <folder> --phone=1560x720x90` takes pictures at a phone's width, height and notch.
-- **Moonglass:** the hand button looks into the water, a swipe or the arrows change the boss, and every button in the list, the result and the pause menu is at least 76 px high.
+- **Moonglass:** the fight timer stands at the top left beside the notch, the hand button looks into the water, a swipe or the arrows change the boss, and every button in the list, the result and the pause menu is at least 76 px high (the close button 64 px).
 - **Closer camera** (systems/PlayView.js, numbers in PHONE_VIEW in data/phoneSizes.js): on phones only, characters and enemies are drawn 1.4 times bigger on the map and in dungeons, and up to 1.25 times in Zen's room.
   - The view steps back, to no less than 1.1 (1.0 in Zen's room), while the target being fought, an attacking enemy or a boss would be outside it, and comes closer again a moment after they are near. In Zen's room it also looks at the middle between the player and Zen, and shows the whole room during his skills and ultimate.
   - Lessons keep the normal distance, because their panel covers part of the screen.

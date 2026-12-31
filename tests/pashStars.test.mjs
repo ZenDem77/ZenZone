@@ -80,7 +80,7 @@ test('the first three stars give one Totem, once, and it survives a reload on th
   winNow(fight);
   assert.deepEqual([player.inventory.count(TOTEM.id), state.result.reward], [1, 'given']);
   assert.ok(!names.includes('totemGain'));
-  run(game, 4);
+  run(game, 5);
   assert.equal(names.filter((name) => name === 'totemGain').length, 1);
   game.render();
   state.fight({ intro: false });
@@ -138,7 +138,7 @@ test('a boss without a reward gives nothing, and the list still draws', () => {
 
 test('stars earned under the old placeholder conditions are cleared, times and stuns stay', () => {
   const old = new ArenaLog({ seen: true, visited: true, bosses: { pash: { stars: [true, true, true], time: 70, stun: 500, rewarded: true } } });
-  assert.deepEqual(old.record('pash'), { stars: [false, false, false], time: 70, stun: 500, rewarded: false });
+  assert.deepEqual(old.record('pash'), { stars: [false, false, false], time: 70, stun: 500, rewarded: false, by: null });
   old.noteWin('pash', { time: 60, stars: [true, false, false] });
   assert.deepEqual(new ArenaLog(old.serialize()).record('pash').stars, [true, false, false]);
 });

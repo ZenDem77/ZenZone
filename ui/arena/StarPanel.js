@@ -1,4 +1,4 @@
-import { ARENA_PANEL, STAR_PANEL } from '../../data/arena.js';
+import { STAR_COLORS, STAR_PANEL } from '../../data/arena.js';
 import { ARENA_TEXT } from '../../data/arenaText.js';
 import { CONFIG } from '../../data/config.js';
 import { MoonSign } from '../../render/MoonSign.js';
@@ -28,7 +28,7 @@ export class StarPanel {
   render(ctx, { x, y, width, height }, simple) {
     const { title, first, gap, star: mark, left, right, text, block, state: line } = StarPanel.size();
     const { theme } = CONFIG;
-    const { lit, dark } = ARENA_PANEL.star;
+    const { lit, dark } = STAR_COLORS;
     const colors = { earned: theme.textMuted, met: STAR_PANEL.good, failed: theme.danger, open: theme.textMuted };
     const say = (words, values) => TutorialText.pick(words, simple, values);
     ThemePanel.board(ctx, x, y, width, height);

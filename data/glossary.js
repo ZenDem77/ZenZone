@@ -468,7 +468,7 @@ export const GLOSSARY_TERMS = [
     id: 'safe stun',
     term: { standard: 'Safe stun', simple: 'Safe stun' },
     definition: {
-      standard: 'In [[Moonglass|moonglass]] a stunned boss lies still for a long time, and nothing can hurt you until it ends, so play your longest combo. The bar under its HP shows the time left. It trembles in the last {safeStunWarning}s, then pushes you away. Each boss is stunned in its own way, shown on its card.',
+      standard: 'In [[Moonglass|moonglass]] a stunned boss lies still for a long time, and nothing can hurt you until it ends, so play your longest combo. The bar under its HP shows the time left. It trembles in the last {safeStunWarning}s, then pushes you away. Each boss is stunned in its own way, shown under its name.',
       simple: 'In Moonglass a stunned boss cannot hurt you. Hit it as much as you can. It shakes before it wakes.',
     },
   },
@@ -476,8 +476,8 @@ export const GLOSSARY_TERMS = [
     id: 'moonglass',
     term: { standard: 'Moonglass', simple: 'Moonglass' },
     definition: {
-      standard: 'A still pool in the far northeast of {apexName}. Look in from its edge to choose a boss and fight it as often as you like, purely for fun. Bosses drop nothing there, a fall costs nothing, and you come back as you went in. Each boss has its own fixed [[level]], so a higher level hits it harder and takes less damage. Each boss has 3 stars to earn.',
-      simple: 'A pool in {apexName}. Choose a boss and fight for fun. You lose nothing.',
+      standard: 'A still pool in the far northeast of {apexName}. Look in from its edge to choose a boss and fight it as often as you like, purely for fun. Bosses drop nothing there, a fall costs nothing, and you come back as you went in. Each boss has its own fixed [[level]], so a higher level hits it harder and takes less damage. Each boss has 3 stars to earn, and your best time earns one of four ranks. The timer shows the best rank you can still reach.',
+      simple: 'A pool in {apexName}. Choose a boss and fight for fun. You lose nothing. Win faster for a better rank.',
     },
   },
   {

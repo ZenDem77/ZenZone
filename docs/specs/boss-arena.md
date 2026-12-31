@@ -26,9 +26,9 @@
 ## 2. How a visit goes
 
 1. The player walks up to the pool. **F: Look into the water** appears (agreed: an interact button). On a phone it is the hand button that already appears for talking. It opens the **boss list**. Touching the water alone does nothing.
-2. Each boss has a card with its portrait, name, 3 stars with their conditions, and best time. The player picks one and presses Fight. Its standing stone glows, its shape appears in the pool, and the player sinks through.
+2. Each boss has a full screen of still water with its picture before a moon, its best time as the largest thing, its best stun, and 3 stars with their conditions (drawn in docs/specs/moonglass-looks.html, approved 2026-12-31). The best time also gives a moon rank: Crescent, Half, Full or Golden. The player picks one and presses Fight. Its standing stone glows, its shape appears in the pool, and the player sinks through.
 3. A short intro plays, then the fight starts. Enter or a tap skips the intro.
-4. **After a win:** the time, the stars earned now and before, and the buttons Again, Other boss and Leave.
+4. **After a win:** the time and whether it is a new best, the moon rank, the best stun, the stars earned now and before, and the buttons Again, Other boss and Leave.
 5. **After a defeat:** the same buttons. Again starts over with the intro, like Retry (user, 2026-12-29).
 
 - **When it opens:** as soon as the player reaches Apex. It is for fun, so nobody should have to earn it.
