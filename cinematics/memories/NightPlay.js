@@ -47,7 +47,7 @@ export class NightPlay extends MemoryPlay {
 
   get nearGuest() {
     const reach = this.guests.filter((guest) => MemoryPlay.near(guest, this.hero, MEMORY_RULES.talk));
-    return reach.sort((a, b) => Math.hypot(a.x - this.hero.x, a.y - this.hero.y) - Math.hypot(b.x - this.hero.x, b.y - this.hero.y))[0] ?? null;
+    return reach.sort((a, b) => Number(a.heard) - Number(b.heard) || Math.hypot(a.x - this.hero.x, a.y - this.hero.y) - Math.hypot(b.x - this.hero.x, b.y - this.hero.y))[0] ?? null;
   }
 
   get walking() {

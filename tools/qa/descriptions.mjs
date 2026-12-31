@@ -61,9 +61,9 @@ export default async (page) => {
           if (height > room) say(`${part.name}: numbers ${Math.round(height - room)} px too long`);
           const list = tab.partRect(rect, index);
           if (page.parts.length > 1 && list.y + list.height > rect.y + rect.height) say(`${part.name}: the list is too long`);
-          if (tab.measure(part.name, Math.ceil(partLook.name * 0.8)) > partLook.width - partLook.padding * 2) say(`${part.name}: the name is cut off`);
+          if (tab.measure(part.name, Math.ceil(partLook.name * 0.98)) > partLook.width - partLook.padding * 2) say(`${part.name}: the name is cut off`);
           for (const { label, value } of tab.numberRows(part, state).rows) {
-            if (tab.measure(label, Math.ceil(numbers.label * 0.8), false) > numbers.width - tab.measure(value, numbers.value) - numbers.gap) say(`${part.name}: "${label}" is cut off`);
+            if (tab.measure(label, Math.ceil(numbers.label * 0.98), false) > numbers.width - tab.measure(value, numbers.value) - numbers.gap) say(`${part.name}: "${label}" is cut off`);
           }
         }
       }

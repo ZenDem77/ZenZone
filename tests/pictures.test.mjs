@@ -110,3 +110,18 @@ test('the screen keeps its size after the graphics card resets during a sharp sc
   loseGraphics(game.canvas);
   assert.deepEqual(sizes.at(-1), [1.5, 0, 0, 1.5, 0, 0]);
 }));
+
+test('the fallen player is still there after the graphics card resets while Zen carries them out', () => watched(() => {
+  const game = newRun('melee');
+  game.changeState('BossRoom', { player: game.run.player });
+  const state = game.currentState;
+  state.intro.finish(false);
+  run(game, 0.1);
+  state.player.hp = 0;
+  for (let i = 0; i < 300 && !state.dying; i++) game.update();
+  assert.ok(state.dying);
+  run(game, 1);
+  game.render();
+  loseGraphics(game.canvas);
+  game.render();
+}));

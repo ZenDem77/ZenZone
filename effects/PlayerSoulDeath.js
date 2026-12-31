@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { Easing } from '../cinematics/Easing.js';
+import { PictureShelf } from '../render/PictureShelf.js';
 import { SeededRandom } from '../render/SeededRandom.js';
 import { GlowDisc } from './GlowDisc.js';
 import { SummonCircle } from './SummonCircle.js';
@@ -16,7 +17,8 @@ export class PlayerSoulDeath {
     this.age = 0;
     const random = new SeededRandom(settings.seed);
     this.half = Math.ceil(settings.snapshotRadius);
-    this.snapshot = this.capture(player, clock);
+    this.shelf = new PictureShelf(1);
+    this.paint = () => this.capture(player, clock);
     this.cracks = this.buildCracks(random.fork(1));
     this.shards = this.buildShards(random.fork(2));
     this.sparks = this.buildSparks(random.fork(3));
@@ -28,6 +30,10 @@ export class PlayerSoulDeath {
 
   get finished() {
     return this.age >= this.settings.duration;
+  }
+
+  get snapshot() {
+    return this.shelf.take('player', this.paint);
   }
 
   ramp(start, duration) {

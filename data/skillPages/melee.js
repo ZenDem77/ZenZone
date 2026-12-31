@@ -81,7 +81,7 @@ const guardPage = ({ classDef, ultimate, passive }) => {
         },
         notes: ['Works on gold attacks only. Red, blue and white go through.', 'You cannot attack or dash while the sword is up.', passive?.swingMultiplier && 'It readies [[Oathguard|passives/oath]].'],
         rows: [
-          ['Press before the hit', `at most ${seconds(defend.window)}`],
+          ['Press before the hit', `up to ${seconds(defend.window)}`],
           ['Damage', percent(damage.multipliers.parry)],
           ['Stun', seconds(combat.parryEnemyStagger)],
           ['Dashes back', combat.parryDashRefund],

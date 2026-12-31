@@ -441,3 +441,17 @@ test('a paused memory says it is paused and how to go on, and goes on where it w
   assert.equal(currentState.paused, false);
   assert.equal(game.currentState, currentState);
 });
+
+test('between two guests of the night before, the one not heard yet speaks', () => {
+  const { game } = onMap(3, 90);
+  game.openMemory('night', { onClose: () => {} });
+  run(game, 0.5);
+  const { playing } = game.currentState;
+  const [near, far] = playing.guests.filter(({ id }) => ['ebba', 'hroald'].includes(id));
+  near.heard = true;
+  Object.assign(playing.hero, { x: near.x + 50, y: near.y - 27 });
+  assert.ok(Math.hypot(near.x - playing.hero.x, near.y - playing.hero.y) < Math.hypot(far.x - playing.hero.x, far.y - playing.hero.y));
+  assert.equal(playing.nearGuest, far);
+  far.heard = true;
+  assert.equal(playing.nearGuest, near);
+});

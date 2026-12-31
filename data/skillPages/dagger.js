@@ -163,7 +163,7 @@ const guardPage = ({ classDef: { skill }, ultimate, passive }) => ({
       },
       notes: ['Works on gold attacks only.', 'It deals no damage itself, but it readies [[Backstab|defend/backstab]].', passive && 'It calls a double from [[Second Shadow|passives/double]].', 'You cannot attack or dash while the chain is up.'],
       rows: [
-        ['Press before the hit', `at most ${seconds(CONFIG.defend.window)}`],
+        ['Press before the hit', `up to ${seconds(CONFIG.defend.window)}`],
         ['Perfect', `at most ${seconds(skill.perfect)}`],
         ['Stun', seconds(skill.stun)],
         ['Stun, perfect', seconds(skill.perfectStun)],

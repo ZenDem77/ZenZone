@@ -192,7 +192,7 @@ const guardPage = ({ classDef: { skill }, heavy, ultimate }) => ({
       },
       notes: ['Works on gold attacks only. Red, blue and white still hit.', 'You jump the way you move, or away from the attacker.', 'It deals no damage and does not stun the attacker.'],
       rows: [
-        ['Press before the hit', `at most ${seconds(CONFIG.defend.window)}`],
+        ['Press before the hit', `up to ${seconds(CONFIG.defend.window)}`],
         ['Distance', pixels(skill.distance)],
         ['On the attacker', `${skill.stacks} ${LOADS[heavy.element]}`],
         ['Cannot be hurt after', seconds(skill.invincibility)],

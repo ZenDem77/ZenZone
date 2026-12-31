@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import { DaggerWatch } from './DaggerWatch.mjs';
-import { PLANS } from './plans.mjs';
+import { ODD_PLANS } from './oddPlans.mjs';
+import { PLANS as USUAL_PLANS } from './plans.mjs';
 
+const PLANS = { ...USUAL_PLANS, ...ODD_PLANS };
 const [plan, from, step, budget, only] = process.argv.slice(2);
 const until = performance.now() + Number(budget) * 1000;
 const trace = (error) => (error.stack ?? String(error)).split('\n').slice(0, 6).map((line) => line.trim().replace(/file:\/\/\/.*?ZenZone\//, '')).join(' | ');
@@ -27,6 +29,7 @@ for (let seed = Number(from); performance.now() < until; seed += Number(step)) {
     const { dodges, ...rest } = counters;
     Object.entries({ ...rest, dodges: dodges.normal + dodges.red + dodges.gold }).forEach(([name, amount]) => note(name, amount));
   }
+  for (const name of setup?.game.sceneNames ?? []) note(name, 1);
   note('lightning calls', DaggerWatch.calls);
   DaggerWatch.calls = 0;
   note('playedMinutes', (setup?.played ?? 0) / 3600);

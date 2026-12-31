@@ -38,7 +38,7 @@ export const dashPage = ({ ultimate, chargeLink = 'ultimate/charge', perfectNote
         },
         notes: ['White attacks can be dodged too, but never count as perfect.', ...perfectNotes, ultimate && `It charges your [[ultimate|${chargeLink}]] by ${percent(CONFIG.ultimate.defenseCharge)}.`],
         rows: [
-          ['Dash before the hit', `at most ${seconds(feel.dodgeWindow)}`],
+          ['Dash before the hit', `up to ${seconds(feel.dodgeWindow)}`],
           ['Works on', 'Red, gold'],
           ultimate && ['Ultimate charge', `+${percent(CONFIG.ultimate.defenseCharge)}`],
         ],
@@ -132,7 +132,7 @@ export const evadePage = ({ classDef: { skill }, ultimate }, notes = []) => ({
       },
       notes: ['Works on gold attacks only. Red, blue and white still hit.', 'Hold a direction to choose the side.', 'It deals no damage and does not stun the attacker.', ...notes],
       rows: [
-        ['Press before the hit', `at most ${seconds(CONFIG.defend.window)}`],
+        ['Press before the hit', `up to ${seconds(CONFIG.defend.window)}`],
         ['Enemies slow down to', percent(skill.slowFactor)],
         ['Slow lasts', seconds(skill.slowDuration)],
         ['Slide', pixels(skill.slide.distance)],

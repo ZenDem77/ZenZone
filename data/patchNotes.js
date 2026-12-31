@@ -45,7 +45,7 @@ export const PATCH_NOTES = [
     { id: 'fixes', name: 'Bug Fixes', list: true, entries: [
       { text: 'Damage numbers in 3D ultimates no longer slide under the bottom bar.' },
       { text: 'Pausing a story memory now says it is paused and how to go on, instead of showing a dark screen.' },
-      { text: 'The evening around the fire near Zen’s Threshold now says to talk to everyone, marks who is left and ends after the last talk.' },
+      { text: 'The evening around the fire near Zen’s Threshold now says to talk to everyone, marks who is left, never repeats someone while another waits beside you, and ends after the last talk.' },
       { text: 'Long class descriptions fit their boxes.' },
       { text: 'Corrected texts about heavy attack levels, ultimate charging, the Swordsman’s Parry and Bloodthirst.' },
     ] },

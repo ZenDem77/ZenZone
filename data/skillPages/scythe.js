@@ -29,7 +29,7 @@ const attackPage = ({ classDef: { attack }, attackSpeed, stages }) => {
           ['Swing 3', percent(cuts[2].multiplier)],
           ['One every', seconds(attackSpeed)],
           ['Reach', `${pixels(cuts[0].reach)}, ${cuts[0].arcDegrees}°`],
-          ['Reach, swing 3', `${pixels(cuts[2].reach)}, all around`],
+          ['Reach, swing 3', `${pixels(cuts[2].reach)}, 360°`],
           ['Other enemies', percent(others)],
           ['Swing 3 costs', ofHp(cost)],
           ['Starts again after', seconds(restart)],
@@ -199,7 +199,7 @@ const guardPage = ({ ultimate, stages }) => {
           simple: 'Use it just before a gold attack hits you. You throw the enemy around you.',
         },
         notes: ['Works on gold attacks only. Red, blue and white still hit.', 'Hold a direction to choose the side.', 'Bosses do not move. You swing around them instead.', combos && 'It opens [[Payback|skill/payback]], or counts as a [[step|attack/steps]] of your combo.'],
-        rows: [['Press before the hit', `at most ${seconds(CONFIG.defend.window)}`], ...rows('normal')],
+        rows: [['Press before the hit', `up to ${seconds(CONFIG.defend.window)}`], ...rows('normal')],
       },
       {
         id: 'perfect',
@@ -208,7 +208,7 @@ const guardPage = ({ ultimate, stages }) => {
           standard: 'The same [[hook|defend/hook]], pressed in the very last moment. It hits just as hard, but the enemy is stunned for longer.',
           simple: 'Press at the very last moment for a longer stun.',
         },
-        rows: [['Press before the hit', `at most ${seconds(perfect)}`], ...rows('perfect')],
+        rows: [['Press before the hit', `up to ${seconds(perfect)}`], ...rows('perfect')],
       },
     ],
   };

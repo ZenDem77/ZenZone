@@ -1,6 +1,8 @@
 const [plan, seed, ticks = 40, classId = ''] = process.argv.slice(2);
 process.env.HUNT_CLASS = classId;
-const { PLANS } = await import('./plans.mjs');
+const { PLANS: USUAL_PLANS } = await import('./plans.mjs');
+const { ODD_PLANS } = await import('./oddPlans.mjs');
+const PLANS = { ...USUAL_PLANS, ...ODD_PLANS };
 const { setup, go } = PLANS[plan](Number(seed));
 const { game } = setup;
 const trail = [];

@@ -27,7 +27,7 @@ const attackPage = ({ classDef: { attack }, attackSpeed }) => {
           ['Cut 4', percent(cuts[3].multiplier)],
           ['One every', seconds(attackSpeed)],
           ['Reach', `${pixels(cuts[0].reach)}, ${arc(cuts[0].arcDegrees)}`],
-          ['Reach, cut 4', `${pixels(cuts[3].reach)}, all around`],
+          ['Reach, cut 4', `${pixels(cuts[3].reach)}, 360°`],
           ['Other enemies', percent(others)],
           ['Cut 3, cut 4', `${light(gains.cut3)} each`],
           ['Starts again after', seconds(restart)],
@@ -154,7 +154,7 @@ const guardPage = ({ ultimate, passive }) => {
           simple: 'Use it just before a gold attack hits you. You cut through the enemy.',
         },
         notes: ['Works on gold attacks only. Red, blue and white still hit.', 'You cannot attack or dash while the guard is up.', 'A gold shot is cut in two, and whoever fired it is stunned.', passive && 'It adds a thread to [[Unbroken|passives/unbroken]].'],
-        rows: [['Press before the hit', `at most ${seconds(CONFIG.defend.window)}`], ...rows('normal', gains.parry), ['Passes through', `up to ${pixels(pass.most)}`]],
+        rows: [['Press before the hit', `up to ${seconds(CONFIG.defend.window)}`], ...rows('normal', gains.parry), ['Passes through', `up to ${pixels(pass.most)}`]],
       },
       {
         id: 'perfect',
@@ -164,7 +164,7 @@ const guardPage = ({ ultimate, passive }) => {
           simple: 'Press at the very last moment. More light, longer stun.',
         },
         notes: ['Slowed attackers give you more time for it.', passive && 'It adds one thread to [[Unbroken|passives/unbroken]], like any parry.'],
-        rows: [['Press before the hit', `at most ${seconds(perfect)}`], ...rows('perfect', gains.perfect)],
+        rows: [['Press before the hit', `up to ${seconds(perfect)}`], ...rows('perfect', gains.perfect)],
       },
     ],
   };

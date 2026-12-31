@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
-const NAMES = ['map', 'crowd', 'boss', 'dungeon', 'kiyo', 'arena', 'touch', 'extremes', 'saves', 'menus', 'screens', 'lessons', 'domain'];
+const NAMES = ['map', 'crowd', 'boss', 'dungeon', 'kiyo', 'arena', 'touch', 'extremes', 'saves', 'menus', 'screens', 'lessons', 'domain', 'memories', 'quests', 'echoes', 'items', 'upgrades', 'trip', 'glitches'];
 const options = Object.fromEntries(process.argv.slice(2).map((option) => option.replace(/^--/, '').split('=')));
 const plans = options.plans?.split(',') ?? NAMES;
 const seconds = Number(options.seconds ?? 50);

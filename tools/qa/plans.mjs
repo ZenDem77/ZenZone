@@ -44,6 +44,16 @@ export const begin = (seed, { classId = null, rank = null } = {}) => {
   player.setPath(pathOf(random, classDef, rank), Math.floor(random() * 5));
   player.hp = player.maxHp;
   game.changeState('Map', { resume: true, rescale: true, player });
+  game.sceneNames = new Set();
+  const update = game.update.bind(game);
+  game.update = () => {
+    update();
+    const { currentState: state } = game;
+    [state.storyScene, state.ultimateScene, state.skillCast, state.rescue, state.dying?.effect].forEach((scene) => scene && game.sceneNames.add(scene.constructor.name));
+    game.sceneNames.add(game.currentStateName);
+    (game.run?.quests.active ?? []).forEach(({ id, stage, done }) => game.sceneNames.add(`${id} ${done ? 'done' : stage}`));
+    (game.run?.quests.finished ?? []).forEach((id) => game.sceneNames.add(`${id} paid`));
+  };
   const about = `${classDef.id} [${player.path}] lv${player.level} d${game.run.difficulty}`;
   return { game, random, player, about };
 };
@@ -69,7 +79,7 @@ const reload = (game) => {
   return null;
 };
 
-const play = (setup, { ticks, immortal = 0.7, reloads = 0.0004, blurs = 0.0005, bot: options, each = null }) => {
+export const play = (setup, { ticks, immortal = 0.7, reloads = 0.0004, blurs = 0.0005, bot: options, each = null }) => {
   const { game, random } = setup;
   const bot = new Bot(game, random, options);
   const walls = new WallWatch();
