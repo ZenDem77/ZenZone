@@ -104,6 +104,8 @@ export class TutorialText {
       cloverChestPct: percent(ITEM_DROPS.bossChest.find(({ item }) => item === 'luckyClover').chance),
       redMultiplier: damage.multipliers.red,
       goldMultiplier: damage.multipliers.gold,
+      earlyRed: damage.early.tiers.legend.red,
+      earlyGold: damage.early.tiers.legend.gold,
       levelFactor: percent(damage.levelFactorPerLevel),
       penetrationMax: percent(CONFIG.statGrowth.penetrationCap),
       growthMaxLevel: CONFIG.statGrowth.maxGrowthLevel,

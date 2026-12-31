@@ -27,7 +27,7 @@ export const GLOSSARY_TERMS = [
     id: 'red attack',
     term: { standard: 'Red attack', simple: 'Red attack' },
     definition: {
-      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe. A red lunge always rushes its whole marked lane, so step or dash out of it, not straight back.',
+      standard: 'An attack marked by a red outline and a red [[cue ring]]. It deals {redMultiplier%} [[damage]] ({earlyRed%} from Commons, Elites and Legends on {casualName} and {challengerName}) and leaves you [[staggered|stagger]] for {redStun}s. [[Dash]] through it to stay safe. A red lunge always rushes its whole marked lane, so step or dash out of it, not straight back.',
       simple: 'Red attacks hit harder. They stun you. Dash to stay safe. Get out of the red lane, not straight back.',
     },
   },
@@ -35,7 +35,7 @@ export const GLOSSARY_TERMS = [
     id: 'gold attack',
     term: { standard: 'Gold attack', simple: 'Gold attack' },
     definition: {
-      standard: 'The strongest attack, marked in gold. It deals {goldMultiplier%} [[damage]], causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
+      standard: 'The strongest attack, marked in gold. It deals {goldMultiplier%} [[damage]] ({earlyGold%} from Legends on {casualName} and {challengerName}), causes [[knockback]] and leaves you [[staggered|stagger]] for {goldStun}s. [[Dash]] through it, or beat it with a [[parry]], an [[evade]] or a [[blink]].',
       simple: 'Gold attacks hit hardest. They push you back. Use Space or dash.',
     },
   },
@@ -182,10 +182,10 @@ export const GLOSSARY_TERMS = [
     id: 'multiplier',
     term: { standard: 'Multiplier', simple: 'Multiplier' },
     definition: {
-      katana: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
-      scythe: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
-      dagger: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
-      standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. A full [[charge]] gives {maxMultiplier%}. Red hits deal {redMultiplier%} and gold hits {goldMultiplier%}.',
+      katana: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      scythe: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      dagger: { standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.', simple: 'It makes a hit stronger. 200% means twice the damage.' },
+      standard: 'How strong a hit is, as a percent of [[damage]]: 100% is a plain hit. A full [[charge]] gives {maxMultiplier%}. Red hits deal up to {redMultiplier%} and gold hits up to {goldMultiplier%}.',
       simple: 'It makes a hit stronger. 200% means twice the damage.',
     },
   },

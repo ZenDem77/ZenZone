@@ -23,6 +23,8 @@ export const DAGGER_RECORDINGS = {
   shadowCut: record(0.16, 0.8, steel(0.7, 0.85, 0, { length: 0.16 }), clip('clothSnap', 0.3, { rate: 1.2, length: 0.12 })),
   wireCall: record(0.72, 0.7, thunder(0.85, 1.12, 0, 1.3), strike(0.8, 1.15, 0.004, 0.9), clip('arcLong', 0.6, { rate: 1.1, start: 0.09 }), clip('deepThunder', 0.4, { rate: 1.1, start: 0.12, length: 1.4 })),
   wireCrackle: record(0.3, 0.7, clip('arc', 0.8, { rate: 1.25 })),
+  wireLaunch: record(0.62, 0.7, clip('gust', 0.7, { rate: 1.5, length: 0.7 }), clip('airSweep', 0.6, { rate: 0.75 }), clip('arcLong', 0.35, { rate: 1.3, length: 0.3 })),
+  wireStop: record(0.4, 0.7, clip('gust', 0.55, { rate: 1.1, length: 0.8 })),
   wireEnd: record(0.4, 0.7, clip('arcLong', 0.6, { rate: 1.5, length: 0.4 }), clip('airSweep', 0.5, { rate: 0.9 })),
   neverThere: record(0.3, 0.8, clip('airSweep', 0.6, { rate: 1.8 }), clip('clothSnap', 0.6, { rate: 1.1, length: 0.18 })),
   cloneRise: record(0.24, 0.8, clip('airRise', 0.6, { rate: 0.8, length: 0.34 }), clip('clothSnap', 0.5, { rate: 0.7, start: 0.12, length: 0.24 })),

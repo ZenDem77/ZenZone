@@ -68,7 +68,7 @@ test('the special classes show every passive before and after the upgrade', () =
   }
   for (const path of [[], ['shadowbound'], ['shadowbound', 'stormbound', 'umbra']]) {
     const { parts } = onPage('dagger', path);
-    assert.deepEqual(labels(parts('shadowbound')), ['Decoy: Second Shadow', 'Speed: Live Wire', 'Confusion: Never There']);
+    assert.deepEqual(labels(parts('shadowbound')), ['Decoy: Second Shadow', 'Speed: Gone in a Flash', 'Confusion: Never There']);
     assert.deepEqual(labels(parts('stormbound')), ['Skill (E): Shackle', 'Carry over: Long Chain']);
     assert.deepEqual(labels(parts('umbra')), ['Ultimate (Q): Nowhere to Run', 'Second ultimate: Last Link']);
   }

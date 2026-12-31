@@ -21,7 +21,7 @@ export const DAGGER_CHAIN_EXTRAS = {
 export const DAGGER_WIRE_EXTRAS = {
   liveWire: {
     type: LiveWire,
-    name: 'Live Wire',
+    name: 'Gone in a Flash',
     glyph: DAGGER_GLYPHS.liveWire,
     label: 'Speed',
     text: {
@@ -29,7 +29,7 @@ export const DAGGER_WIRE_EXTRAS = {
       simple: 'No fight? Hold dash. Lightning strikes you. You run very fast, and enemies can’t see you.',
     },
     hold: 0.5,
-    bonus: 700,
+    bonus: 1000,
     lasts: 3,
     fade: { lasts: 1 },
     gather: { name: 'wireGather', least: 0.2 },
@@ -37,6 +37,7 @@ export const DAGGER_WIRE_EXTRAS = {
     aura: { name: 'wireAura' },
     crackle: { sound: 'wireCrackle' },
     end: { sound: 'wireEnd' },
+    run: { launch: { sound: 'wireLaunch' }, stop: { sound: 'wireStop' } },
   },
   neverThere: {
     type: NeverThere,

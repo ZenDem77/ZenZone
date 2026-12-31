@@ -74,7 +74,7 @@ export const DAGGER_CHAPTERS = [
   {
     id: 'liveWire',
     rank: 1,
-    title: { standard: 'Live Wire', simple: 'Live Wire' },
+    title: { standard: 'Gone in a Flash', simple: 'Gone in a Flash' },
     pages: [
       { scene: 'wire', text: { standard: 'With no fight around, dash and keep holding for {wireHold}s. You call lightning down on yourself, and it stays: for {wireTime}s you run {wireBonus} px/s faster.', simple: 'No fight around? Dash and keep holding. Lightning strikes you, and you run very fast.' } },
       { scene: 'wirePast', text: { standard: 'You are too fast for eyes: enemies can’t see you, even while you stand still, and you run right through them. Only bosses and enemies sent after you still see you.', simple: 'Enemies can’t see you, and you run through them.' } },

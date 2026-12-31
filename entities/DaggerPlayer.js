@@ -591,6 +591,14 @@ export class DaggerPlayer extends Player {
     return this.place.trace.liftOf(enemy);
   }
 
+  renderSpeed(ctx, camera) {
+    this.liveWire?.speed.renderGround(ctx, camera);
+  }
+
+  renderWind(ctx, view) {
+    this.liveWire?.speed.renderWind(ctx, view);
+  }
+
   renderFloor(ctx) {
     this.place.under(ctx);
   }
@@ -617,7 +625,9 @@ export class DaggerPlayer extends Player {
   }
 
   get viewPoint() {
-    return this.view ?? this;
+    const { lead } = this.liveWire?.speed ?? {};
+    const seen = this.view ?? this;
+    return lead && (lead.x || lead.y) ? { x: seen.x + lead.x, y: seen.y + lead.y } : seen;
   }
 
   updateView(world) {
@@ -638,7 +648,7 @@ export class DaggerPlayer extends Player {
     const gap = from ? Math.hypot(goal.x - from.x, goal.y - from.y) : Infinity;
     if (gap > lost) this.view = goal;
     else if (gap > 0) {
-      const step = Math.min(1, most / gap);
+      const step = Math.min(1, (most + (this.liveWire?.bonus ?? 0) / 60) / gap);
       this.view = { x: from.x + (goal.x - from.x) * step, y: from.y + (goal.y - from.y) * step };
     }
   }

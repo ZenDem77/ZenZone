@@ -105,6 +105,10 @@ export class Enemy {
     this.expression = new EnemyExpression(this);
   }
 
+  get ownMultipliers() {
+    return this.tier.multipliers;
+  }
+
   get comesApart() {
     return CONFIG.deathEffects.tiers[this.tierId] !== 'explosion';
   }

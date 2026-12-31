@@ -111,7 +111,9 @@ export class StatSystem {
   }
 
   static enemyTier(tierId, tier, level, difficulty) {
-    return { ...tier, ...StatSystem.enemyStats(tierId, level, difficulty), weakestHit: StatSystem.weakestHit(difficulty) };
+    const { difficulties, tiers } = CONFIG.damage.early;
+    const multipliers = difficulties.includes(difficulty) ? tiers[tierId] : tier.multipliers;
+    return { ...tier, ...StatSystem.enemyStats(tierId, level, difficulty), weakestHit: StatSystem.weakestHit(difficulty), multipliers };
   }
 
   static weakestHit(difficulty) {

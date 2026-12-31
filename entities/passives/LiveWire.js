@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { DAGGER_WIRE_ART } from '../../data/dagger/wire.js';
+import { SpeedSense } from '../dagger/SpeedSense.js';
 import { DaggerArt } from '../../effects/dagger/DaggerArt.js';
 import { SkyStrike } from '../../effects/dagger/SkyStrike.js';
 import { WireAura } from '../../effects/dagger/WireAura.js';
@@ -17,6 +18,7 @@ export class LiveWire extends ClassPassive {
     super(settings, player);
     this.aura = new WireAura(player);
     this.trail = new WireTrail(player);
+    this.speed = new SpeedSense(player);
     this.random = new SeededRandom(811);
     this.reset();
   }
@@ -32,6 +34,7 @@ export class LiveWire extends ClassPassive {
     this.crackleAt = Infinity;
     this.aura.reset();
     this.trail.clear();
+    this.speed.reset();
   }
 
   get bonus() {
@@ -92,6 +95,7 @@ export class LiveWire extends ClassPassive {
   }
 
   tick(clock, world) {
+    this.speed.step(this.active, world, this.settings.run);
     if (this.player.isStaggered(clock)) Object.assign(this, { heldSince: null, gathered: 0 });
     if (!this.active) {
       if (clock >= this.fadesAt - EPSILON || this.exposed(clock)) this.fadesAt = -Infinity;
@@ -129,6 +133,7 @@ export class LiveWire extends ClassPassive {
   live(realDt, clock, world) {
     this.aura.update(realDt, this.active, this.gathered);
     this.wide = this.active ? Math.min(1, this.wide + realDt / VIEW.out) : Math.max(0, this.wide - realDt / VIEW.back);
+    this.speed.live(realDt, this.active);
     const turned = this.trail.update(realDt, clock, this.active);
     if (turned) world.effects.fanSparks(this.player.x, this.player.y, this.trail.heading, COLOR, TRAIL.sparks);
   }
@@ -146,6 +151,7 @@ export class LiveWire extends ClassPassive {
 
   renderUnder(ctx, clock) {
     this.trail.render(ctx, clock);
+    this.speed.renderBody(ctx, clock);
     this.aura.renderUnder(ctx, clock);
   }
 

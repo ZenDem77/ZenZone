@@ -1231,6 +1231,7 @@ export class CombatState extends State {
     if (backdropDim > 0) this.renderDim(ctx, backdropDim);
     this.water.render(ctx, [...(this.dying ? [] : [this.player]), ...enemies.filter(({ swims }) => !swims)]);
     this.deathEffects.renderGround(ctx);
+    if (!this.dying && !scene && !this.storyScene) this.player.renderSpeed(ctx, this.camera);
     this.drops.render(ctx, view);
     this.player.renderFloor(ctx);
     if (!this.dying) this.player.pathSkill?.renderGround(ctx, clock);
@@ -1265,6 +1266,7 @@ export class CombatState extends State {
       this.renderSkyLife(ctx);
     }
     this.effects.renderOver(ctx);
+    if (!this.dying && !scene && !this.storyScene) this.player.renderWind(ctx, view);
     this.storyScene?.renderWorld(ctx);
     if (!this.dying && !scene && !this.storyScene && !this.skillCast?.inking) {
       this.renderLabels(ctx);

@@ -1585,6 +1585,7 @@ export const CONFIG = {
   damage: {
     sneakMultiplier: 1.1,
     multipliers: { normal: 1, red: 1.5, gold: 3, blue: 1.5, parry: 2, heavy: 1, skill: 1, ultimate: 1, beast: 1, burn: 1, burst: 1 },
+    early: { difficulties: [1, 2], tiers: { common: { red: 1 }, elite: { red: 1 }, legend: { red: 1, gold: 2 } } },
     defenseConstant: 100,
     levelFactorPerLevel: 0.03,
     levelFactorMin: 0.3,

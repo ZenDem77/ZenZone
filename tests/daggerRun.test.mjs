@@ -8,6 +8,8 @@ import { DAGGER_LOOPS, DAGGER_SOUNDS } from '../data/dagger/sounds.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { CONFIG } from '../data/config.js';
 import { SkyStrike } from '../effects/dagger/SkyStrike.js';
+import { DAGGER_WIRE_ART } from '../data/dagger/wire.js';
+import { SonicRing } from '../effects/dagger/SonicRing.js';
 import { Comfort } from '../systems/Comfort.js';
 
 const TICK = 1 / 60;
@@ -73,15 +75,15 @@ test('dash held for 0.5s calls the lightning, and a tap is only a dash', () => {
   assert.equal(early.player.liveWire.active, false, 'let go too early');
 });
 
-test('the lightning adds 700 px a second for 3s, with the button let go', () => {
-  assert.deepEqual([WIRE.bonus, WIRE.lasts], [700, 3]);
+test('the lightning adds 1000 px a second for 3s, with the button let go', () => {
+  assert.deepEqual([WIRE.bonus, WIRE.lasts], [1000, 3]);
   const setup = charged();
   const { player, game } = setup;
   steer(setup);
   wait(setup, 0.2);
   const from = player.x;
   wait(setup, 1);
-  assert.ok(near(player.x - from, player.stat('moveSpeed') + 700, 16), `${player.x - from}`);
+  assert.ok(near(player.x - from, player.stat('moveSpeed') + 1000, 21), `${player.x - from}`);
   wait(setup, 1.6);
   assert.equal(player.liveWire.active, true);
   wait(setup, 0.3);
@@ -319,6 +321,39 @@ test('the aura covers the body, and running leaves a trail from both hands and t
   assert.equal(aura.shown, 0);
   assert.equal(trail.length, 0);
   assert.equal(trail.ghosts.length, 0);
+});
+
+test('starting to run cracks the air once, stopping lets the wind catch up, and standing blurs nothing', () => {
+  const setup = charged();
+  const { player, state } = setup;
+  const { speed } = player.liveWire;
+  const rings = added(setup, SonicRing);
+  const names = heard(setup);
+  wait(setup, 0.2);
+  assert.equal(speed.amount, 0);
+  assert.equal(names.includes(WIRE.run.launch.sound), false);
+  steer(setup);
+  wait(setup, 0.6);
+  assert.ok(speed.amount > 0.95, `${speed.amount}`);
+  assert.equal(rings.length, 1);
+  assert.equal(names.filter((name) => name === WIRE.run.launch.sound).length, 1);
+  const ahead = player.viewPoint.x - player.x;
+  assert.ok(ahead > DAGGER_WIRE_ART.speed.lead - 30 && ahead < DAGGER_WIRE_ART.speed.lead + 10, `the camera looks ahead, ${ahead}`);
+  assert.ok(state.effects.gusts.length > 0, 'the grass bends');
+  steer(setup, false);
+  wait(setup, 0.1);
+  assert.equal(names.filter((name) => name === WIRE.run.stop.sound).length, 1);
+  wait(setup, 0.6);
+  assert.equal(speed.amount, 0);
+  assert.ok(Math.abs(player.viewPoint.x - player.x) < 1, 'the camera comes back');
+  for (const { sound: name } of Object.values(WIRE.run)) assert.ok(DAGGER_SOUNDS[name], name);
+});
+
+test('a normal walk never blurs the world', () => {
+  const setup = arena(STEPS.shadowbound);
+  steer(setup);
+  wait(setup, 1);
+  assert.equal(setup.player.liveWire.speed.amount, 0);
 });
 
 test('with Reduced Flashes the aura holds its shape, and nothing blinks', () => {

@@ -1056,6 +1056,10 @@ export class Player {
 
   renderFloor() {}
 
+  renderSpeed() {}
+
+  renderWind() {}
+
   renderBeasts() {}
 
   renderSigns() {}
