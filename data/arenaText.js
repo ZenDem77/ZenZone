@@ -17,6 +17,7 @@ export const ARENA_TEXT = {
   firstWin: same('First win'),
   faster: both('New best · {apart}s faster', 'New best · {apart}s faster'),
   behind: both('{apart}s behind your best, {best}', '{apart}s slower than your best, {best}'),
+  stunNow: both('Best stun of this fight: {damage}', 'Best stun now: {damage}'),
   timerBest: same('Best {time}'),
   timerRank: both('{rank} for {left}s more', '{rank}: {left}s left'),
   bestTime: both('Best time: {time}', 'Best time: {time}'),

@@ -470,7 +470,9 @@ export class ReaperPlayer extends Player {
       world.sound('bloodLost');
     }
     this.scroll?.onHurt(type, lost);
-    const slips = this.attackConfig.slips[type];
+    const usual = this.attackConfig.slips[type];
+    const slips = this.ultimate?.slips?.(type, usual, clock) ?? usual;
+    if (slips < usual) this.takeBack(clock);
     this.unlanded = slips ? null : this.unlanded;
     if (!slips || !this.chain.open) return;
     if (this.chain.slip(slips, clock)) {
@@ -488,9 +490,10 @@ export class ReaperPlayer extends Player {
   }
 
   applyStagger(clock, duration, options) {
-    super.applyStagger(clock, duration, options);
-    this.chain.hold(clock + duration);
-    this.chain.stretch(clock, clock + duration);
+    const stun = this.ultimate?.shortenStun?.(duration, clock) ?? duration;
+    super.applyStagger(clock, stun, options);
+    this.chain.hold(clock + stun);
+    this.chain.stretch(clock, clock + stun);
   }
 
   updateWeapon(clock, world) {

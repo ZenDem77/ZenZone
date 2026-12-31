@@ -262,12 +262,11 @@ screens.forEach((screen) => {
     }
     const { state } = calm();
     state.pause();
-    const { panel, buttons } = state.pauseMenu;
+    const { buttons } = state.pauseMenu;
     const side = state.pauseMenu.sidePlace;
-    assert.ok(panel.x >= ScreenFit.edge && panel.x + panel.width <= side.x);
     assert.ok(side.x + side.width <= CONFIG.canvas.width - ScreenFit.edge);
     assert.ok(side.y >= 0 && side.y + side.height <= CONFIG.canvas.height);
-    buttons.forEach(({ x, width }) => assert.ok(x >= panel.x && x + width <= panel.x + panel.width));
+    buttons.forEach(({ x, y, width }) => assert.ok(x >= ScreenFit.edge && x + width <= ScreenFit.right && y >= side.y + side.height));
     assert.ok(StarPanel.size().text >= 20);
   });
 });

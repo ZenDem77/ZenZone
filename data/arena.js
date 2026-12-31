@@ -76,25 +76,6 @@ export const ARENA_SINK = {
 
 export const ARENA_REWARD_LINE = { size: 23, icon: 15, gap: 10 };
 
-export const STAR_COLORS = { lit: '#c98a14', dark: '#c3ac86' };
-
-export const STAR_PANEL = {
-  width: 400,
-  height: 452,
-  apart: 48,
-  good: '#3f7a2e',
-  title: { y: 44, size: 30 },
-  first: 88,
-  gap: 116,
-  star: { x: 44, y: 14, size: 15 },
-  left: 78,
-  right: 24,
-  text: 22,
-  block: 60,
-  state: { gap: 14, size: 20 },
-  touch: { width: 440, height: 520, title: { y: 50, size: 34 }, first: 98, gap: 134, text: 25, block: 68, state: { gap: 16, size: 23 } },
-};
-
 export const MOVE_SIGN = {
   size: 30,
   line: 6,

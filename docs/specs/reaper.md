@@ -24,7 +24,7 @@ A laughing, blood-loving maniac with a scythe, whose fighting is far more precis
 - The heavy makes him vanish for a moment and hits many times, with shakes and one damage number per hit.
 - Good combos make him laugh like a maniac. Bad ones make him furious at the player.
 - An 8s ultimate in **3D**, cinematic with anime impact frames, that opens on his closed eye and ends with the world as his eye. It deals no damage: he bleeds, takes much less damage, and his attacks get stronger, larger and wilder for a while.
-- The ultimate charges at least twice as fast as others and has a 20s cooldown that starts when it is used.
+- The ultimate charges at least twice as fast as others and has a 24s cooldown that starts when it is used.
 - In the ultimate he has human proportions but no visible face: a dark hooded figure with **one** glowing red eye. Everything else about him stays dark.
 
 **The rule he bends:** E costs blood instead of having a cooldown, comes at level 20, and skips the 0.42s cast pause, which would break every combo.
@@ -38,9 +38,9 @@ HP he spends stays on his HP bar as a dark section, up to 18% of max HP. It has 
 | Third click of a combo hits | Spends 3% of max HP |
 | Each E cut hits | Spends 3% of max HP. A miss costs nothing |
 | Heavy attack | Drinks the spilled blood back as HP |
-| Hit by a normal attack | Loses 3% of max HP from the dark section |
-| Hit by red | Loses half of it |
-| Hit by gold | Loses all of it |
+| Hit by a normal attack | Loses nothing |
+| Hit by red or gold | Loses one step (6% of max HP) |
+| Hit by blue | Loses two steps (12%) |
 
 - **30% floor:** his own attacks and bleeding never take him below 30% of max HP.
 - **At or below the floor** his attacks are free and take blood from the enemy instead, filling the dark section at half speed. Without this he could never heal again once he was low.
@@ -180,7 +180,7 @@ The name Death is the user's choice. Laughing Reaper and Crimson Psycho are prop
 **The story in one sentence:** he hurts himself so badly, and enjoys it so much, that the whole world becomes small.
 
 For 12s afterwards:
-- He takes **70% less damage**. At the 30% floor he then survives about as much as he would at full HP. Red and gold hits still stagger him.
+- He takes **70% less damage**. At the 30% floor he then survives about as much as he would at full HP. Red and gold hits still stagger him, but only half as long. A red hit takes no combo step and a gold hit only one.
 - He bleeds 2% of max HP per second into spilled blood, down to the floor.
 - His attacks deal 20% more damage and are **enhanced** (below). The ultimate itself deals none.
 
@@ -188,8 +188,8 @@ It needs no target in an area, only a fight.
 
 **Charge and cooldown (agreed)**
 - **Charge:** about 22 normal hits instead of the usual 41 to 57, so roughly 10s of steady fighting. It also charges while the effect is active.
-- **Cooldown:** 20s from the moment it is used. The effect takes the first 12s, which leaves 8s without it. The scene does not count, because the game clock is stopped.
-- **What this means:** in steady fighting the effect is active up to 60% of the time. Its damage bonus is therefore 20% and not the 35% first planned. The damage model decides the final number, counting the larger range too.
+- **Cooldown:** 24s from the moment it is used (20s at first). The effect takes the first 12s, which leaves 12s without it. The scene does not count, because the game clock is stopped.
+- **What this means:** in steady fighting the effect is active up to 50% of the time. Its damage bonus is therefore 20% and not the 35% first planned. The damage model decides the final number, counting the larger range too.
 
 ### Enhanced attacks (agreed: animation, range and shakes, not only numbers)
 
@@ -239,7 +239,7 @@ There is the full 8s scene and a **3s version**. Both give exactly the same effe
 | **Everywhere else** (the map and normal dungeon rooms) | The first use, then again once its own 40s cooldown is over | Every use during those 40s |
 
 - The 40s start when the full scene is used and run on the game clock. After **5s out of combat** they end at once, so the next fight opens with the full scene.
-- This only decides which scene plays. The ultimate's own 20s cooldown does not change.
+- This only decides which scene plays. The ultimate's own 24s cooldown does not change.
 - Every boss fight starts counting from the beginning, also after a defeat. The count and the 40s are part of the saved moment.
 
 **The 3s version**

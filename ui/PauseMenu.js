@@ -19,10 +19,17 @@ const SOUNDS = { resume: 'uiClose', retry: 'uiPress', settings: 'uiOpen', tutori
 const LABELS = { resume: PAUSE_TEXT.resume, retry: ARENA_TEXT.retry, settings: MENU_TEXT.settings, tutorial: MENU_TEXT.tutorial, leave: ARENA_TEXT.leaveWater, save: PAUSE_TEXT.saveExit };
 
 export class PauseMenu {
+  static labelOf(action) {
+    return LABELS[action];
+  }
+
+  static soundOf(action) {
+    return SOUNDS[action];
+  }
+
   constructor(game) {
     this.settingsPanel = new SettingsPanel(game);
     this.shown = OPTIONS;
-    this.side = null;
     this.build();
   }
 
@@ -35,19 +42,11 @@ export class PauseMenu {
     this.build();
   }
 
-  attach(side) {
-    this.side = side;
-    this.build();
-  }
-
   build() {
     this.touch = TouchMode.on;
     const { width, height } = CONFIG.canvas;
     const { panel, button } = this.settings;
-    const side = this.side?.constructor.size();
-    const across = panel.width + (side ? side.apart + side.width : 0);
-    this.panel = { x: (width - across) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
-    this.sidePlace = side ? { x: this.panel.x + panel.width + side.apart, y: (height - side.height) / 2, width: side.width, height: side.height } : null;
+    this.panel = { x: (width - panel.width) / 2, y: (height - panel.height) / 2, width: panel.width, height: panel.height };
     this.buttons = this.options.map((action, index) => Object.assign(new Button({
       x: this.panel.x + (panel.width - button.width) / 2,
       y: this.panel.y + button.y + index * button.spacing,
@@ -117,7 +116,6 @@ export class PauseMenu {
       button.label = pick(button.action === 'save' && leavesUnsaved ? PAUSE_TEXT.leave : LABELS[button.action]);
       button.render(ctx, mouse);
     });
-    this.side?.render(ctx, this.sidePlace, simple);
     if (TouchMode.on && !saveFailed) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

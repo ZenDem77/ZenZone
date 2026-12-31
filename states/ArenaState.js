@@ -19,22 +19,19 @@ import { ClearTime } from '../systems/ClearTime.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
 import { ArenaResult } from '../ui/arena/ArenaResult.js';
 import { FightTimer } from '../ui/arena/FightTimer.js';
-import { StarPanel } from '../ui/arena/StarPanel.js';
+import { MoonPause } from '../ui/arena/MoonPause.js';
 import { StunCounter } from '../ui/arena/StunCounter.js';
 import { BossPanel } from '../ui/BossPanel.js';
 import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { ArenaMap } from '../world/ArenaMap.js';
 import { CombatState } from './CombatState.js';
 
-const ARENA_OPTIONS = ['resume', 'retry', 'settings', 'leave'];
-
 export class ArenaState extends CombatState {
   constructor(game) {
     super(game, new ArenaMap());
     this.allowsCharacterScreen = false;
     this.allowsJournal = false;
-    this.pauseMenu.options = ARENA_OPTIONS;
-    this.pauseMenu.attach(new StarPanel(this));
+    this.pauseMenu = new MoonPause(game, this);
     this.bossPanel = new BossPanel();
     this.banner = new NoticeBanner(CONFIG.worldMap.notice);
     this.resultView = new ArenaResult();

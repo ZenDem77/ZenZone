@@ -40,6 +40,7 @@ export class ReaperNotes {
       encoreTime: encore,
       agonyTime: ultimate.duration,
       agonyReductionPct: percent(ultimate.reduction),
+      agonyStunPct: percent(ultimate.stunCut),
       agonyDamagePct: percent(ultimate.damage),
     };
   }

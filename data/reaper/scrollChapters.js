@@ -19,7 +19,7 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'bleed', bar: 'blood', text: { standard: 'The third swing costs {costPct}% of your HP. It is not gone: it stays on your bar as the dark part.', simple: 'Swing three takes a little HP. It stays as the dark part of your bar.' } },
       { scene: 'bloodMarks', bar: 'blood', text: { standard: 'The dark part fills in three steps, at {lowPct}%, {halfPct}% and {fullPct}% of your HP. Each one makes your heavy attack stronger. The scythe above your HP fills with it.', simple: 'It has three steps. Each step makes your heavy attack stronger. The scythe above your HP shows them.' } },
-      { scene: 'bloodLost', bar: 'blood', text: { standard: 'A red hit spills half of it on the ground. A gold hit takes all of it.', simple: 'Red hits take half of it. Gold hits take all of it.' } },
+      { scene: 'bloodLost', bar: 'blood', text: { standard: 'A red or gold hit spills one step of it on the ground, a blue hit two. Normal hits spill nothing.', simple: 'Red and gold hits take one step. Blue hits take two. Normal hits take none.' } },
     ],
     goal: { event: 'fullBlood', count: 3, text: { standard: 'Fill the dark part {count} times', simple: 'Fill the dark part {count} times' } },
     yard: { attack: false },
@@ -131,6 +131,7 @@ export const REAPER_CHAPTERS = [
     pages: [
       { scene: 'agony', text: { standard: 'Press Q and turn the scythe on yourself. For {agonyTime}s you take {agonyReductionPct}% less damage and deal {agonyDamagePct}% more.', simple: 'Press Q. For a while you are very hard to kill and hit harder.' } },
       { scene: 'agonyWild', bar: 'blood', text: { standard: 'Every attack reaches farther, and you bleed the whole time. The dark part fills by itself, so Drink often.', simple: 'You reach farther and the dark part fills by itself. Use your heavy attack often.' } },
+      { scene: 'agonyHits', text: { standard: 'Hits barely stop you. Stuns are {agonyStunPct}% shorter, a red hit takes no step of your combo and a gold hit only one.', simple: 'Stuns are shorter. Red hits do not break your combo, gold hits take one step.' } },
     ],
     goal: { event: 'agonyCombo', count: 6, text: { standard: 'Finish {count} combos during Agony Divine', simple: 'Finish {count} combos after pressing Q' } },
     yard: { attack: false, ultimate: true },

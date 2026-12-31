@@ -17,6 +17,7 @@ export const MOON_COLORS = {
   gold: '#ffdf94',
   fresh: '#a9f0ff',
   prize: '#8ff0c0',
+  missed: '#ff9aa8',
   line: '#7f97d8',
   starOn: '#ffd36b',
   starOff: '#46548a',
@@ -89,6 +90,22 @@ export const WIN_SCREEN = {
     fell: { counted: 0, crack: null, turn: null, turned: null, news: 0, stun: 0, stars: 0 },
   },
   sounds: { count: { sound: 'timeRise' }, crack: { sound: 'recordCrack' }, turn: { sound: 'recordRise' }, gold: { sound: 'moonGold' } },
+};
+
+export const PAUSE_SCREEN = {
+  open: 6,
+  horizon: 400,
+  title: { x: 48, y: 48, size: 30, width: 400 },
+  boss: { size: 24, width: 500 },
+  moon: { x: 330, y: 160, radius: 86 },
+  mirror: { width: 620, depth: 90, opacity: 0.3, squash: 0.6 },
+  time: { y: 340, size: 118, glow: 12 },
+  rank: { y: 438, size: 28, width: 540 },
+  best: { y: 480, size: 24 },
+  stun: { y: 516, size: 22 },
+  stars: { x: 680, y: 116, width: 552, height: 420, title: { y: 14, size: 26 }, first: 74, gap: 118, size: 15, left: 46, text: 25, state: { drop: 36, size: 22 } },
+  note: { y: 570, size: 22, width: 1000 },
+  button: { y: 606, width: 272, height: 80, gap: 18, size: 28 },
 };
 
 export const OLD_TIME = {

@@ -70,6 +70,11 @@ export default async (page) => {
   await page.shot('10-fell');
   await page.evaluate(fight, { time: 42.3 });
   await page.shot('11-timer');
+  await page.evaluate(() => { const s = window.game.currentState; s.keepStun({ damage: 30100 }); s.noteBossHit('storm'); s.checkStars(); s.pause(); window.step(0.6); });
+  await page.shot('13-pause');
+  await page.evaluate(() => { window.game.currentState.pauseMenu.settingsPanel.open(); window.step(0.1); });
+  await page.shot('14-pause-settings');
+  await page.evaluate(() => { window.game.currentState.pauseMenu.settingsPanel.close(); });
   await page.evaluate(fight, { time: 100.1 });
   await page.shot('12-timer-wanes');
 };

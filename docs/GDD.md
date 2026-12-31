@@ -149,8 +149,9 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
   |---|---|
   | The third swing hits, or a cut with E hits | Spends 3% of max HP. A miss costs nothing |
   | Drink | The blood its level needs (6%, 12% or 18%) comes back as HP |
-  | Hit by a normal or blue attack | −3% of max HP |
-  | Hit by red, hit by gold | Half of it, all of it |
+  | Hit by a normal attack | Nothing |
+  | Hit by red or gold | −1 step (6% of max HP) |
+  | Hit by blue | −2 steps (12%) |
 
 - **The floor:** his own attacks and bleeding never take him below 30% HP. Down there they are free and take half as much blood from the enemy instead, so he can always heal back up.
 - **Combos (entities/reaper/ComboChain.js, numbers in data/reaper/combat.js and chains.js).** What E does depends on the clicks before it. A click comes every 0.42s, an E cut every 0.45s, and 1.2s without an attack starts over. A dash or a hook never does: the combo waits and can go on for 2.5s afterwards.
@@ -168,7 +169,7 @@ Melee attacks with a sword. The hit area is a 120° arc in front of the player r
 - **Defending inside a combo (ComboChain.js, tests/reaperCounter.test.mjs):**
   - **A counter is a step (from level 20):** a perfect dodge of a red or gold attack, or a hook, during a combo takes the place of one E. After two clicks one E opens the wound, and after three clicks two E's finish Butchery. The next cut carries the damage and the blood of the one it skipped, so countering never costs damage. The finishing cut always has to be pressed. One step can wait at a time, and it shows as a small bone diamond among the combo marks, with its own sound.
   - **No wasted cuts:** a dash or a hook before a click or a cut lands gives that step back.
-  - **Hits take steps (slips in data/reaper/combat.js):** a red hit takes one step, a gold hit two, a waiting counter first. The lost marks break, and the combo waits until 2.5s after the stun. It is only dropped when no step is left. An unfinished Payback or Encore can then be started again. Normal and blue hits take none.
+  - **Hits take steps (slips in data/reaper/combat.js):** a red hit takes one step, a gold hit two, a waiting counter first. The lost marks break, and the combo waits until 2.5s after the stun. It is only dropped when no step is left. An unfinished Payback or Encore can then be started again. Normal and blue hits take none. During Agony Divine a red hit takes none and a gold hit one, and a cut the stun stopped can be done again.
 - **Spamming does not pay:** from level 20, clicks after a third swing that no E combo followed deal 40% less, until a combo is finished or 3s pass without a click. E alone wounds nobody, gives no Hysterics and opens no Encore. Measured on a still dummy, only clicks or only E give at most 45% of the full route's damage, and at most 60% together with Drink. Charging Drink never counts as dropping a combo.
 - **Drink (heavy attack, entities/reaper/Drink.js):** always ready. He vanishes, cuts the target from every side and lands behind it. Every hit is real, with its own small shake and its own number, fanned out. He cannot be hurt while gone. If a wounded enemy is hit, he heals 3% more, once per Drink.
 
@@ -325,11 +326,11 @@ Each class has two paths, except the Ronin, the Reaper and the Assassin, who hav
 | Pyromancer | Cataclyst | Cinderfall: a burning meteor wrapped in lightning | 340 px around the target, 215 to 350 px away | Survivors hold 3 burns for 6s, and lightning does not use them up |
 | Cryomancer | Winterborn | Stillwater: a giant wave freezes solid as it crashes, then shatters | 760 × 340 px lane | Survivors are frozen for 1.5s, also right after a thaw |
 | Blademaster | Kensei | Moonless Night: one draw in the dark, and every cut opens at once | 420 px around the player | The moon is full afterwards |
-| Crimson Psycho | Death | Agony Divine: he turns the scythe on himself | Himself; needs an enemy within 700 px | No damage. For 12s he takes 70% less damage, deals 20% more, bleeds 2% of max HP per second into spilled blood, and every attack is larger |
+| Crimson Psycho | Death | Agony Divine: he turns the scythe on himself | Himself; needs an enemy within 700 px | No damage. For 12s he takes 70% less damage, red and gold stuns are 50% shorter, he deals 20% more, bleeds 2% of max HP per second into spilled blood, and every attack is larger |
 | Stormbound | Umbra | Nowhere to Run: everyone nearby is held, then Last Link ends it | 420 px around the player; needs an enemy within 340 px | No damage of its own. For 6s nobody inside can move or attack, and they take 20% more damage |
 
 - While merged, the bear does not fight on its own. The heavy attack slams with its spirit, and Trade Places becomes a 200 px leap in the move direction with the same slam, damage and stun.
-- **Agony Divine (entities/ultimates/AgonyDivine.js, data/reaper/final.js)** breaks the rules below on purpose: it deals no damage, charges with 22 normal hits, and its 20s cooldown runs from the moment it is used, so 8s remain after the effect.
+- **Agony Divine (entities/ultimates/AgonyDivine.js, data/reaper/final.js)** breaks the rules below on purpose: it deals no damage, charges with 22 normal hits, and its 24s cooldown runs from the moment it is used, so 12s remain after the effect.
   - **Larger attacks:** swings 150 → 210 px, the third 160 → 240 px, Pounce 180 → 260 px, Open Wound 150 → 210 px, Butchery 150 → 230 px, Drink 100 → 140, 170 → 240 and 270 → 370 px. They have their own animations, shakes 1.6 times as strong and a deeper sound. The rhythm stays the same.
   - **Two lengths, one effect:** an 8s scene and a 3s one. In boss fights the long one plays on the 1st use, the 4th, the 7th and so on. Everywhere else it plays once, then rests for 40s, or until 5s have passed without fighting.
 
@@ -1088,11 +1089,11 @@ A still pool in the far northeast (7800, 1100) that shows the bosses of the past
   - **Ending:** it trembles for the last 2s, then a wave pushes a player within 220 px back by 90 px. A combo still running stretches the stun by up to 1s. The boss waits at least 1.5s before its next attack.
   - **Counter (ui/arena/StunCounter.js):** hits, damage and the best stun so far, at the left edge. A better total is saved.
 - **Nothing counts (systems/ArenaVisit.js):** no exp, drops, titles or quest progress, and totems and titles do not save the player. Leaving gives back the exact HP, cooldowns and place from before. Closing the game during a fight loads the save at the edge of the pool.
-- **Falling** opens the result, not the End Screen, and costs nothing. Again, the main button at the right, starts over with the intro, which can be skipped; Other boss opens the list; Leave wakes the player at the edge. The pause menu has its own four choices: Resume, Retry (from the start, with the intro), Settings and Leave the water.
+- **Falling** opens the result, not the End Screen, and costs nothing. Again, the main button at the right, starts over with the intro, which can be skipped; Other boss opens the list; Leave wakes the player at the edge. The pause menu (ui/arena/MoonPause.js, PAUSE_SCREEN) is a full screen of the same still water: the time of the fight largest, under the moon still in reach, then the best time, the best stun of this fight and the three stars. Its four buttons are Leave the water, Settings, Retry (from the start, with the intro) and Resume, the main one at the right. Settings open in their usual window over the water.
 - **Winning** is saved at once. If both fall together, the player wins.
 - **Stars:** 1 to 3 per boss, each with its own condition, and they may come from different fights. A fall earns none.
   - **Conditions (systems/ArenaStars.js):** win, a time limit, a number of parries or evades, never being hit by one named attack, never letting the boss finish a Deep Breath, or a number of hits in one stun. Every star also needs a win. Keep counts low: bots showed that no class reaches 8 parries in a fight, and that the Swordsman lands 9 hits at most in a 6s stun.
-  - **During the fight:** a condition that fails shows one small notice, unless that star is already owned. The pause menu lists all three beside its buttons: earned, done, still possible, how far, or missed (ui/arena/StarPanel.js). Time in the pause menu and in ultimate scenes does not count.
+  - **During the fight:** a condition that fails shows one small notice, unless that star is already owned. The pause menu lists all three: earned, done, still possible, how far, or missed (ui/arena/StarPanel.js). Time in the pause menu and in ultimate scenes does not count.
   - **Names of attacks (effects/MoveSign.js, MOVE_SIGN in data/arena.js):** when a boss starts a move, its name appears above his head with a line in the color of the attack, stays at least 0.7s and fades once it fired or was broken. Near the top of the screen it moves below him, so it never covers his face. Every move of a real boss needs a name.
   - **Result (ui/arena/ArenaResult.js, WIN_SCREEN):** the same water, with the time at 150 px under the moon. The time counts up, and on a new best the old time cracks and sinks, the moon turns to its new rank, and the screen says how much faster it was. A slower win says how far the best time is away. Then come the best stun of this fight, the stars and the reward. The buttons work from the first moment. A fall shows a dark moon, "Nothing is lost here", the time and the best time. New stars light up one after another, and the stones around the pool show them too. The first time all three are owned, the result says so and the record is marked once (`onThreeStars` in ArenaState). Each boss brings its own reward.
   - **Reward (systems/ArenaReward.js):** a boss entry can name one item, given once per run when all three stars are owned. The boss screen and the result show it. With a full bag it waits, and is handed over the next time the player looks into the water with room for it.
@@ -3065,6 +3066,7 @@ ui/
     MoonArrow.js
     MoonButton.js
     MoonClose.js
+    MoonPause.js
     OldTime.js
     RecordBoard.js
     StarPanel.js
@@ -3139,7 +3141,7 @@ The original order the game was built in. All of it is done; later work is liste
   - His laughs, scream and growls, which are free recordings: whether they sound like a maniac or silly, and whether they get tiring
   - Whether the combos feel good to press, and whether dropping one feels like the player's own fault
   - Whether Dread makes camps too easy (letting the others find their courage about 5s after a fight starts is the first thing to try)
-  - Whether Agony Divine every 20s stays exciting, and whether its scenes read well in motion
+  - Whether Agony Divine every 24s stays exciting, and whether its scenes read well in motion
   - The plain class rewards skill only a little before level 20
 - The Ronin in real play. Everything was measured and looked at in pictures, but nobody has played it by hand or heard its sounds yet:
   - Whether filling the moon with cuts alone feels too slow against Commons, and whether crescent and half moons have their moments or waiting for a full one is always right

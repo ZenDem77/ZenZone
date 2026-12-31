@@ -54,8 +54,7 @@ export class SpilledBlood {
   }
 
   lose(type) {
-    const loss = BLOOD.losses[type] ?? 0;
-    const lost = Math.min(this.share, BLOOD.halves.includes(type) ? this.share * loss : loss);
+    const lost = Math.min(this.share, BLOOD.losses[type] ?? 0);
     this.set(this.share - lost);
     return lost;
   }

@@ -197,3 +197,53 @@ test('on a wide phone every button is finger-sized, inside the screen, and every
     assert.ok(Math.min(width, height) >= 64 && x >= ScreenFit.edge && x + width <= ScreenFit.right && y >= 0 && y + height <= CONFIG.canvas.height);
   }
 });
+
+const paused = (seconds, options = {}) => {
+  const fight = arenaFight({ id: 'pash', ...options });
+  const { game, state } = fight;
+  state.foe.update = () => {};
+  game.run.arena.noteWin('pash', { time: 84.2, stars: [true, false, false], by: BY });
+  state.time = seconds;
+  state.noteBossHit('storm');
+  state.checkStars();
+  state.pause();
+  run(game, 0.5);
+  return fight;
+};
+
+test('the pause menu shows the time of the fight largest, the moon in reach, the best time and every star', () => {
+  const { game, state } = paused(42.3);
+  const words = written((ctx) => state.pauseMenu.render(ctx, game, { x: 0, y: 0 }));
+  const largest = Math.max(...words.map(({ size }) => size));
+  assert.equal(joined(words.filter(({ size }) => size === largest)), '0:42.3');
+  const all = words.map(({ text }) => text).join('|');
+  for (const part of ['Paused', 'Golden Moon for 28s more', 'Best time: 1:24.2', 'Earned', 'Missed in this fight', 'Still possible', 'Resume', 'Retry', 'Settings', 'Leave the water']) assert.ok(all.includes(part), part);
+});
+
+test('the pause menu keeps Resume as the one main button, at the far right', () => {
+  const { buttons } = paused(10).state.pauseMenu;
+  const right = buttons.toSorted((one, other) => one.x - other.x).at(-1);
+  assert.deepEqual([right.action, buttons.filter(({ quiet }) => !quiet).length], ['resume', 1]);
+});
+
+test('settings open on top of the paused water and lead back to it', () => {
+  const { game, state } = paused(10);
+  const { settings } = Object.fromEntries(state.pauseMenu.buttons.map((button) => [button.action, button]));
+  Object.assign(game.input.mouse, { x: settings.x + 20, y: settings.y + 20 });
+  game.input.pressed.push({ code: 'Mouse0', time: game.clock });
+  run(game, 1 / 60);
+  assert.equal(state.pauseMenu.settingsPanel.active, true);
+  game.render();
+  game.input.pressed.push({ code: 'Escape', time: game.clock });
+  run(game, 1 / 60);
+  assert.deepEqual([state.pauseMenu.settingsPanel.active, state.paused], [false, true]);
+});
+
+test('on a wide phone the pause menu stays readable, finger-sized and clear of the notch', () => {
+  ScreenFit.use({ long: 844, short: 390, notch: 47 });
+  PhoneSizes.use();
+  TouchMode.on = true;
+  const { game, state } = paused(42.3);
+  written((ctx) => state.pauseMenu.render(ctx, game, { x: 0, y: 0 })).forEach(({ text, size }) => assert.ok(size >= 20, `${text} at ${size}`));
+  for (const { x, y, width, height } of state.pauseMenu.buttons) assert.ok(Math.min(width, height) >= 76 && x >= ScreenFit.edge && x + width <= ScreenFit.right && y + height <= CONFIG.canvas.height);
+});

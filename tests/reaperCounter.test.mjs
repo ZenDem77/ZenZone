@@ -136,3 +136,25 @@ test('a slipped Payback or Encore can start again', () => {
   chain(again.setup, 'EEE');
   assert.deepEqual(again.landed, ['butchery1', 'butchery1', 'butchery2', 'butchery3']);
 });
+
+test('during Agony Divine a red hit takes no step and a gold hit only one', () => {
+  for (const [keys, type, left] of [['LLLEE', 'red', 'butchery2'], ['LLLEE', 'gold', 'butchery1'], ['LL', 'red', 'click2'], ['L', 'red', 'click1'], ['L', 'gold', null]]) {
+    const { setup, enemy, chain: combo } = ready(keys, DEATH);
+    setup.player.ultimate.until = setup.game.clock + 12;
+    strike(setup, enemy, type);
+    assert.equal(combo.step, left, `${keys} ${type}`);
+  }
+});
+
+test('during Agony Divine a cut that a red hit stops can be done again', () => {
+  const { setup, enemy, landed, chain: combo } = ready('LLLEE', DEATH);
+  setup.player.ultimate.until = setup.game.clock + 12;
+  cut(setup);
+  assert.equal(combo.open, false);
+  strike(setup, enemy, 'red');
+  assert.equal(combo.step, 'butchery2');
+  assert.equal(landed.includes('butchery3'), false);
+  wait(setup, 0.6);
+  slash(setup);
+  assert.equal(landed.at(-1), 'butchery3');
+});

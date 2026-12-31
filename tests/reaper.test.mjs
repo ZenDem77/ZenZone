@@ -376,13 +376,28 @@ test('the full scene plays 1st and 4th in a boss fight, and every 40 seconds out
   assert.equal(ultimate.showsFull(clock + 5.1, {}), true);
 });
 
+test('red and gold stuns are half as long during Agony Divine, and full length again after it', () => {
+  const setup = arena(DEATH);
+  const { player, game, state } = setup;
+  const stunned = (type, duration) => {
+    player.applyStagger(game.clock, duration, { type, world: state });
+    return player.staggeredUntil - game.clock;
+  };
+  near(stunned('red', 0.7), 0.7, 'red before');
+  player.ultimate.land(game.clock);
+  near(stunned('red', 0.7), 0.35, 'red during');
+  near(stunned('gold', 1.4), 0.7, 'gold during');
+  player.ultimate.until = game.clock;
+  near(stunned('gold', 1.4), 1.4, 'gold after');
+});
+
 test('the cooldown runs from the moment he uses it', () => {
   const setup = arena(DEATH);
   const { player, game, state } = setup;
   foe(setup, 90);
   player.ultimate.charge = 1;
   assert.equal(player.ultimate.use(game.clock, state), true);
-  near(player.ultimate.readyAt - game.clock, 20, 'cooldown');
+  near(player.ultimate.readyAt - game.clock, 24, 'cooldown');
   assert.ok(state.ultimateScene.duration >= 2);
 });
 
@@ -414,14 +429,14 @@ test('blood, scenes and the rest of his state survive a save', () => {
   near(other.player.notDoneYet.readyAt - other.game.clock, 50, 'rest', 1e-3);
 });
 
-test('red and gold hits wash blood away and end a combo of one step', () => {
-  for (const [type, left] of [['normal', 0.15], ['red', 0.09], ['gold', 0]]) {
+test('red and gold hits wash one stack of blood away, blue hits two, and normal hits none', () => {
+  for (const [type, left] of [['normal', 0.18], ['red', 0.12], ['gold', 0.12], ['blue', 0.06]]) {
     const setup = arena(LAUGHING, { blood: 0.18 });
     foe(setup, 90);
     click(setup);
     setup.player.onHurt(type, setup.game.clock, setup.state);
     near(setup.player.blood.share, left, type);
-    assert.equal(setup.player.chain.open, type === 'normal');
+    assert.equal(setup.player.chain.open, type === 'normal' || type === 'blue');
   }
 });
 
