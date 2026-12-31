@@ -67,7 +67,7 @@ One new class is therefore: 1 base class, 2 paths, 2 passives, 2 E skills with c
 | What enemies may sidestep and what the aim line shows | `heavyShape` and `shotReach` in the player class |
 | Turning to a marked enemy by itself (close-range classes) | `targetLock: TARGET_LOCK` in the class entry (`data/targetLock.js`); call `super.renderHeavyPreview` so the mark is drawn |
 | Turning to a marked enemy by itself (ranged classes) | a lock of its own in `data/targetLock.js` with the reach of its normal shot, `shotTime` in the entity (`CasterPlayer` has it), and `aimed: true` plus `aimShape` on every skill and ultimate that is aimed. Texts say "your target", never "the marked enemy" |
-| Skill cards on the Skills page | `data/skillCards.js` |
+| Texts and numbers of the Skills page | `data/skillPages/<class>.js`, listed in `systems/SkillPages.js` (example: `melee.js`) |
 
 The class id is saved in save files, so it can never change later. Old saves must keep loading.
 
@@ -185,7 +185,10 @@ Every action gets its own sound in the same part of the work: attack, hit, heavy
 ## 7. Texts
 
 - Every text has a standard and a simple version, with `{placeholders}` for numbers. A damage multiplier is written `{multiplier%}`, which shows ×2.4 as 240%; on skill cards use `WholeNumber.percent`.
-- On the Skills page a card has room for one line of text (about 62 characters) above its numbers, and an E skill or ultimate for two lines. Look at the page with all minor upgrades.
+- **The Skills page says what everything does** (docs/specs/skills-page.md). Every class gets a file in `data/skillPages/` with one part per hit, charge level, skill, passive and ultimate: a text, notes for special cases, and every number (damage, range, area, stun, invincibility, cooldown, costs). At most six parts per tile.
+  - Numbers come from the settings the page is given. A number that a small upgrade changes names it: `{ from: 'skill.lasts' }`.
+  - Name another move as a violet link, `[[Black Bolt|heavy/bolt]]` (tile, then part). A link to a locked move turns into plain text by itself.
+  - `node tools/shot.mjs tools/qa/descriptions.mjs` (also with `--phone=1560x720x90`) reports every text that does not fit, and `tests/skillsPage.test.mjs` every ability without a page. Look at it with `tools/scenes/skills.mjs`.
 - **Never compare classes with each other**, for example "more HP than the Archer" or "the ranged one". More classes will come, so each text describes only its own class.
 - Class Select needs a `group` (`beginner` or `advanced`), a `swingSound` (its normal attack sound, played when the class is chosen) and `focus` texts for the class and both paths: a short role, and one or two sentences on how it plays. Speeds are shown as words; check that the new class's numbers get fitting ones (`data/speedWords.js`).
 - Also update the glossary, lesson 9 (`data/tutorial.js`), and any text that names a single class, such as parry, evade, heavy attack and pierce in `data/glossary.js`.
@@ -195,7 +198,7 @@ Every action gets its own sound in the same part of the work: attack, hit, heavy
 The game is ready for more classes. A sixth one still has to be added here:
 
 - **Class Select** has room for five classes in a group (`ui/menu/ClassList.js`). A new class needs its `group`, a pose for its small picture (`CLASS_VIEW.list.portrait.poses` in `data/menuScreens.js`), and a smaller size in `MENU_FIGURE.long` if its weapon leaves the screen. Look at it in every upgrade on a computer and a phone (`tools/scenes/phone.mjs`, scenes `03-`).
-- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, `figure` in `data/characterScreen.js`, skill cards (`data/skillCards.js`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Mage's and the Ronin's attack, heavy attack and stats are in their own folders (`data/mage/`, `data/katana/`) instead of `data/config.js`; do the same for new classes.
+- **Settings by class id:** `restAngle` and both `aim` settings in `data/config.js`, `figure` in `data/characterScreen.js`, Skills page texts (`data/skillPages/`), lesson texts, looks (`data/classLooks.js`), and the hero's looks in `data/worldEnd/heroModel.js`. The Mage's and the Ronin's attack, heavy attack and stats are in their own folders (`data/mage/`, `data/katana/`) instead of `data/config.js`; do the same for new classes.
 - **Weapon by class:** `HeroModel.js`, `render/LaidWeapon.js`, and `hero.reach` in `UltimateSolid.js`.
 - **Enemy strength** no longer depends on the list of classes: `statGrowth.reference` in `data/config.js` stays as it is.
 - **Tools:** the buttons in `tools/classUltimates/`, `tools/morning/` and `tools/ultimates/`, and the distances and the bots in `tools/balance/`.

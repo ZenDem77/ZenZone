@@ -5,9 +5,6 @@ export const CHARACTER_TEXT = {
     growth: { standard: 'From levels', simple: 'From levels' },
     none: { standard: 'No bonuses from titles or your class yet.', simple: 'No extra bonuses yet.' },
   },
-  skills: {
-    cooldown: { standard: 'Cooldown: {time}', simple: 'Wait: {time}' },
-  },
   levels: {
     empty: { standard: 'No materials yet. Defeat enemies and walk over their drops.', simple: 'No materials yet. Beat enemies to get some.' },
     max: { standard: 'You are at the level cap.', simple: 'This is the highest level here.' },

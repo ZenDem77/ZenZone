@@ -4,11 +4,11 @@ import { ScreenFit } from '../systems/ScreenFit.js';
 import { TextFit } from './TextFit.js';
 
 export class ScreenTitle {
-  static render(ctx, title, note = '', width = CHARACTER_VIEW.title.width) {
+  static render(ctx, title, note = '', width = CHARACTER_VIEW.title.width, lift = 0) {
     const { title: look, margin } = CHARACTER_VIEW;
     const x = ScreenFit.edge + margin;
-    ScreenTitle.write(ctx, title, x, look, { bold: true, width });
-    if (note) ScreenTitle.write(ctx, note, x, { ...look, ...look.note }, { width });
+    ScreenTitle.write(ctx, title, x, { ...look, y: look.y - lift }, { bold: true, width });
+    if (note) ScreenTitle.write(ctx, note, x, { ...look, ...look.note, y: look.note.y - lift }, { width });
   }
 
   static write(ctx, value, x, { y, size, line, color, outline }, { bold = false, width, align = 'left' }) {

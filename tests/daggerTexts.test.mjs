@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { newRun, run } from './helpers/headless.mjs';
 import { CLASSES, getClass } from '../data/classes.js';
 import { GUIDE_MOMENTS } from '../data/guide.js';
-import { skillCards } from '../data/skillCards.js';
 import { KEYBOARD_WORDS } from '../data/touchWords.js';
 import { ClassSystem } from '../systems/ClassSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { SkillPages } from '../systems/SkillPages.js';
 import { TouchMode } from '../systems/TouchMode.js';
 import { LessonList } from '../tutorial/LessonList.js';
 import { TutorialText } from '../tutorial/TutorialText.js';
@@ -96,15 +96,18 @@ test('no text of the class names a key on a phone', () => {
   }
 });
 
-test('the skill cards show the numbers the class really has', () => {
+test('the Skills page shows the numbers the class really has', () => {
   const { player } = newRun('dagger').currentState;
-  player.setPath(['shadowbound', 'stormbound', 'umbra']);
-  const card = (slot) => skillCards(player).find((entry) => entry.slot === slot);
-  assert.deepEqual(card('attack').stats, [['Damage', '40%'], ['Reach', '90 px']]);
-  assert.deepEqual(card('heavy').stats, [['Charge', '0.3s'], ['Damage', '50%'], ['Reach', '100 px']]);
-  assert.equal(card('defend').title, 'Chain Guard');
-  assert.equal(card('skill').title, 'Shackle');
-  assert.equal(card('ultimate').title, 'Nowhere to Run');
+  player.setPath(['shadowbound', 'stormbound', 'umbra'], 4);
+  const pages = SkillPages.of(player);
+  const part = (slot, id) => pages.find((page) => page.slot === slot).parts.find((entry) => entry.id === id);
+  const value = (slot, id, label) => part(slot, id).rows.find((row) => row.label === label).value;
+  assert.equal(value('attack', 'string', 'Cuts 1, 2, 3'), '40% each');
+  assert.equal(value('heavy', 'charge', 'No link: damage'), '50%');
+  assert.deepEqual(['spark', 'surge', 'bolt'].map((id) => value('heavy', id, 'Damage')), ['100%', '210%', '400%']);
+  assert.equal(part('defend', 'guard').name, 'Chain Guard');
+  assert.equal(part('skill', 'shackle').name, 'Shackle');
+  assert.equal(part('ultimate', 'nowhere').name, 'Nowhere to Run');
 });
 
 test('the buttons show the marks of the class at every step', () => {

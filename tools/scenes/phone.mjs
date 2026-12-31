@@ -179,7 +179,7 @@ export default async (page) => {
   await scene('34-assassin-about', () => { window.play('dagger', []); window.game.exitRun(true); window.game.changeState('ClassSelect', { classId: 'dagger' }); window.step(1); });
   await scene('34-assassin-saves', () => { window.play('dagger', ['shadowbound', 'stormbound', 'umbra'], 85); window.game.exitRun(true); window.game.changeState('SlotSelect', { mode: 'load' }); window.step(1); });
   await scene('34-assassin-stats', () => { window.play('dagger', ['shadowbound', 'stormbound', 'umbra'], 85); window.book('stats'); });
-  await scene('34-assassin-skills', () => { window.book('skills'); window.game.currentState.characterScreen.activeTab.chosen = 'ultimate'; window.step(0.3); });
+  await scene('34-assassin-skills', () => { window.book('skills'); window.game.currentState.characterScreen.activeTab.jump('ultimate'); window.step(0.3); });
   for (const [id, part] of [['shadowbound', 0], ['stormbound', 0], ['stormbound', 2], ['umbra', 0], ['umbra', 1]]) {
     await scene(`34-assassin-class-${id}-${part}`, (stage, index) => {
       window.book('class');

@@ -2,7 +2,7 @@ const fade = (text) => ({ color: '#fbe9b8', outline: '#140f30', ...text });
 
 export const CHARACTER_VIEW = {
   margin: 32,
-  title: fade({ y: 56, size: 40, line: 5, width: 520, note: { y: 90, size: 22, line: 4, color: '#e4dcff' } }),
+  title: fade({ y: 56, size: 40, line: 5, width: 520, wideLift: 14, note: { y: 90, size: 22, line: 4, color: '#e4dcff' } }),
   close: { size: 64, top: 16 },
   list: { width: 204, height: 76, top: 128, gap: 12, icon: 17, iconX: 40, iconLine: 2.8, labelX: 72, label: 24, padding: 10, tall: { label: 22, line: 25 }, news: { radius: 8, inset: 10 }, active: '#8a5a24', activeInk: '#ffe9b0' },
   panel: { top: 98, bottom: 24, padding: { x: 26, y: 20 }, width: 540 },
@@ -31,9 +31,23 @@ export const CHARACTER_VIEW = {
     detail: { gap: 16, padding: 16, title: 28, line: 29 },
   },
   skills: {
-    tile: { size: 64, gap: 6, icon: 0.3, line: 2.6, fill: '#3b2f63', chosen: '#8a5a24', edge: '#1a1230', ring: '#ffd98a', color: '#f4efff', radius: 14 },
-    body: { gap: 38, cooldown: 32, text: 34, line: 27, stats: 14, row: 31 },
-    key: { height: 34, padding: 13, size: 20, line: 1.6 },
+    gap: 22,
+    tile: { width: 124, height: 80, gap: 10, icon: 19, iconY: 30, labelY: 69, label: 20, line: 2.6, chosenLine: 4, fill: '#3b2f63', chosen: '#8a5a24', edge: '#1a1230', ring: '#ffd98a', color: '#f4efff', active: '#ffe9b0', radius: 14 },
+    dot: { inset: 8, radius: 8 },
+    part: { top: 20, width: 212, height: 64, step: 74, padding: 16, name: 21, nameY: 39, taggedY: 29, tag: 20, tagY: 52, line: 1.6, chosenLine: 3.5, fill: '#ead6a6', edge: '#a9854a', tagActive: '#ffe2a0', radius: 12 },
+    column: 26,
+    title: { y: 26, size: 28, below: 20 },
+    text: { size: 21, line: 27, gap: 8 },
+    link: { finger: 64 },
+    note: { size: 20, line: 25, gap: 3, indent: 22, gem: 5, gemX: 6, gemY: 7 },
+    numbers: { width: 292, y: 24, row: 35, label: 20, value: 21, gap: 12, ruleY: 10, improved: { gap: 4, line: 28, indent: 20, gem: 6 } },
+    back: { width: 330, height: 64, fontSize: 21 },
+    divider: { width: 1.5, opacity: 0.25 },
+    passives: [
+      { type: 'line', points: [[0, -0.8], [0.7, 0], [0, 0.8], [-0.7, 0], [0, -0.8]] },
+      { type: 'fill', points: [[0, -0.4], [0.35, 0], [0, 0.4], [-0.35, 0]] },
+    ],
+    key: { height: 34, padding: 13, size: 20, line: 1.6, gap: 12 },
   },
   level: {
     size: 42,

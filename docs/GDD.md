@@ -67,7 +67,7 @@ Play game > choose a class > enter the map > fight enemies > level up > get stro
 
 In code and in the rest of this document, the Swordsman is also called melee and the Archer ranged. Saves keep the ids melee, ranged, summon, mage, katana, scythe and dagger. Attack speeds: Swordsman one swing every 0.8s, Archer one arrow every 0.75s, Summoner one bolt every 0.9s, Mage one bolt every 0.8s, Ronin one cut every 0.5s, Reaper one swing every 0.42s, Assassin one cut every 0.36s.
 
-Melee attacks with a sword. The hit area is a 120° arc in front of the player reaching 120 px past the body; the damage sweep crosses it over 0.15s, alternating direction each swing, and each enemy takes damage as the sweep passes over it. The sword itself is drawn only and never changes the hit area, hit detection, damage timing, attack speed, or range. Its parts are sized from the player radius r, each with a 3 px dark outline (#3d4650): a hand (radius 0.28r, the player's blue) at 0.95r from the player's center; a gold (#e0b84c) pommel (radius 0.18r) 0.12r behind the hand; a navy (#2c3a55) grip 0.7r long and 0.22r wide with 3 diagonal wrap lines; a gold crossguard 1.15r wide from 0.7r to 0.9r past the hand; and a blade from 0.9r past the hand to exactly the melee range, 0.55r wide at the base, straight for 70% of its length and then tapering to a point, white on its upper half and steel (#c3ced9) on its lower half, with a 2 px fuller line from 12% to 72% of its length. Each swing (T = the melee attack speed, 0.8s at base) has a strike over 15% of T with ease-in-cubic, timed so the sword crosses the arc center at the middle of the damage sweep; a follow-through over 15% of T that overshoots the arc end by 12°; and a settle over 70% of T with a 4° bounce, after which the sword rests on that side until the next swing. During the strike a 4 px white gleam runs from the blade base to the tip, and a tapered white crescent follows the tip and fades over 0.15s. The full hit area shows as a faint wedge (12% fill, 2 px edge at 30%; config showSwingArea, default on). Each enemy hit throws 5 white-yellow sparks from the contact point, lasting 0.2s. At rest the sword bobs 2 px at 1.2 Hz and sways 3° at 0.6 Hz. While a parry is active, the sword eases over 0.08s into a guard held across the front, perpendicular to the aim and 0.9r ahead of the player; a successful parry flashes it white for 0.1s with sparks at its center. Ranged uses a bow: an arc 26 px from the player's center, 4 px thick, that rotates toward the mouse and bends from 100° at rest to 140° at full draw, with a 2 px string between its tips whose nock point moves back 14 px at full draw, the arrow resting on it. Each attack cycle lasts the attack speed T (0.7s at base): draw for 50% of T, release for 10%, and settle for 40% while the string vibrates and the bow relaxes. The arrow leaves at the end of the draw, toward wherever the player is aiming at that moment. A dash or stagger cancels the draw and fires nothing. The arrow has a 28 × 4 px wooden shaft (darker brown #8d6857 on its upper half, lighter #bd8a59 below), a barbed 9 × 11 px steel head, two swept-back 11 × 5 px feathers and a 2 px nock, all in sage gray (#9cbeaa) with white highlights and a 2 px navy outline (#161c2e), drawn the same for normal and heavy arrows, turned to its direction of travel, with a 5-segment trail lasting 0.15s and 6 sparks lasting 0.2s on a hit; its hitbox is a circle of 8 px radius. It flies at 900 px/s for the first 180 px, then slows at a constant 3240 px/s² over the last 120 px to 180 px/s, fades out over its last 0.1s, and disappears at 300 px. Evade's enemy slow does not affect the player's arrows. A reach indicator shows where the arrow will land (see §12). While the heavy attack is on cooldown, holding left mouse keeps attacking at the attack-speed rate; when it becomes ready while the button is still held, charging starts right after the current attack finishes (§6.2). **Adding a class:** each class is a data entry in data/classes.js (stats, attack settings, space-key skill) plus a small class file, so a new class does not change existing systems.
+Melee attacks with a sword. The hit area is a 120° arc in front of the player reaching 120 px past the body; the damage sweep crosses it over 0.15s, alternating direction each swing, and each enemy takes damage as the sweep passes over it. The sword itself is drawn only and never changes the hit area, hit detection, damage timing, attack speed, or range. Its parts are sized from the player radius r, each with a 3 px dark outline (#3d4650): a hand (radius 0.28r, the player's blue) at 0.95r from the player's center; a gold (#e0b84c) pommel (radius 0.18r) 0.12r behind the hand; a navy (#2c3a55) grip 0.7r long and 0.22r wide with 3 diagonal wrap lines; a gold crossguard 1.15r wide from 0.7r to 0.9r past the hand; and a blade from 0.9r past the hand to exactly the melee range, 0.55r wide at the base, straight for 70% of its length and then tapering to a point, white on its upper half and steel (#c3ced9) on its lower half, with a 2 px fuller line from 12% to 72% of its length. Each swing (T = the melee attack speed, 0.8s at base) has a strike over 15% of T with ease-in-cubic, timed so the sword crosses the arc center at the middle of the damage sweep; a follow-through over 15% of T that overshoots the arc end by 12°; and a settle over 70% of T with a 4° bounce, after which the sword rests on that side until the next swing. During the strike a 4 px white gleam runs from the blade base to the tip, and a tapered white crescent follows the tip and fades over 0.15s. The full hit area shows as a faint wedge (12% fill, 2 px edge at 30%; config showSwingArea, default on). Each enemy hit throws 5 white-yellow sparks from the contact point, lasting 0.2s. At rest the sword bobs 2 px at 1.2 Hz and sways 3° at 0.6 Hz. While a parry is active, the sword eases over 0.08s into a guard held across the front, perpendicular to the aim and 0.9r ahead of the player; a successful parry flashes it white for 0.1s with sparks at its center. Ranged uses a bow: an arc 26 px from the player's center, 4 px thick, that rotates toward the mouse and bends from 100° at rest to 140° at full draw, with a 2 px string between its tips whose nock point moves back 14 px at full draw, the arrow resting on it. Each attack cycle lasts the attack speed T (0.75s at base): draw for 50% of T, release for 10%, and settle for 40% while the string vibrates and the bow relaxes. The arrow leaves at the end of the draw, toward wherever the player is aiming at that moment. A dash or stagger cancels the draw and fires nothing. The arrow has a 28 × 4 px wooden shaft (darker brown #8d6857 on its upper half, lighter #bd8a59 below), a barbed 9 × 11 px steel head, two swept-back 11 × 5 px feathers and a 2 px nock, all in sage gray (#9cbeaa) with white highlights and a 2 px navy outline (#161c2e), drawn the same for normal and heavy arrows, turned to its direction of travel, with a 5-segment trail lasting 0.15s and 6 sparks lasting 0.2s on a hit; its hitbox is a circle of 8 px radius. It flies at 900 px/s for the first 180 px, then slows at a constant 3240 px/s² over the last 120 px to 180 px/s, fades out over its last 0.1s, and disappears at 300 px. Evade's enemy slow does not affect the player's arrows. A reach indicator shows where the arrow will land (see §12). While the heavy attack is on cooldown, holding left mouse keeps attacking at the attack-speed rate; when it becomes ready while the button is still held, charging starts right after the current attack finishes (§6.2). **Adding a class:** each class is a data entry in data/classes.js (stats, attack settings, space-key skill) plus a small class file, so a new class does not change existing systems.
 
 **Heavy attack:** each class has its own heavy attack, with its cooldown, charge time, range and charge pose in its own heavy entry in data/classes.js (values in config classHeavy). Melee: a heavy dash that pierces through enemies and ends in a 180° sword swing (5.0s cooldown, 0.5s charge, 60–240 px). Ranged: a heavy arrow that pierces every enemy along its 400 px reach (5.0s cooldown, 0.5s charge). Summoner: calls a wolf to the cursor (below). Mage: a burst at the cursor that sets off marks (below). Ronin: one wide cut that spends the moon, without a cooldown (below). See §6.2.
 
@@ -1225,7 +1225,11 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
 - **Character screen (ui/character/CharacterScreen.js, numbers in data/characterScreen.js): one design for computer and phone, built like the character screens of Genshin Impact, Honkai: Star Rail, Wuthering Waves and Zenless Zone Zero. Press C or the character button; the game pauses underneath, and Esc, C or the red X at the top right closes it. It cannot open during the boss intro. The night sky of the menus fills the screen. Top left: the class name, level / cap and difficulty. Left: the pages as large named buttons with a dot when one has something new. Middle: the character, drawn large with the real player renderer over a round stage with an HP bar, always in view; it breathes, follows the mouse, attacks only when clicked itself, wears the look chosen on the Class page and glows on a level-up. Top right: the three class crystals with their counts; pointing at one or tapping it tells what it is for and where it comes from. Right: a parchment panel with the chosen page. It opens on Class when an upgrade is affordable, on Level when a level is, on the scroll when a chapter is unread, and otherwise on the page used last.**
   - **Stats:** six tiles; clicking one shows its breakdown below (base, level growth, titles and class).
   - **Level:** the level, the progress bar, the target selector, the material chips (tagged D1/D2/D3 by difficulty), Take back, stats with green +X gains, the next checkpoint and what is at risk if you fall, and Level Up.
-  - **Skills:** one tile per ability with its glyph; the chosen one shows its key, cooldown, description and numbers (data/skillCards.js).
+  - **Skills (ui/character/SkillsTab.js, systems/SkillPages.js, texts in data/skillPages/, design in docs/specs/skills-page.md):** says what every unlocked attack, skill and passive does, with all its numbers; how to play the special classes stays in their guides. The character steps aside, so the page fills the screen beside the list. One row of tiles (Attack, Heavy, Dash, Guard, Skill, Ultimate, Heal, Passives), below them the parts of the chosen one, its text with notes, and its numbers, without scrolling.
+    - **Violet words** name another move. A click or tap opens it, and a Back button leads back step by step. Locked moves are plain words and never linked.
+    - **New:** parts that an upgrade added or improved have a dot until they are opened, and so does the page in the list (systems/SkillNews.js, not saved). Improved numbers are green, with the name of the small upgrade.
+    - **Secrets of The Loose Link** stay hidden here until their chapter is done.
+    - Every class has full texts, one file each in data/skillPages/. tests/skillsPage.test.mjs checks that nothing is missing and that every violet word leads somewhere.
   - **Class:** each path as one line of three looks with its small upgrades as points between them; the chosen one is described below. One button upgrades after a second click or says what is missing (§4.1).
   - **Moon Scroll, Bandage Notes or The Loose Link:** only in a run of a special class, there from the start (§12.3). On this page the character steps aside and fades out (`hidesFigure` in ui/character/ScrollTab.js), so the page fills the screen beside the page list and the drawing is up to 1.2 times as big. All its signs stand in one row, and the character is back on the next page.
 - **Journal (ui/character/Journal.js, numbers in data/journalView.js, texts in data/journalText.js):** the same design as the character screen, for computer and phone, without scrolling. Press B or the Journal button; Esc, B or the red X closes it. It holds what you collect: Inventory from the start, Quests and Memories on Apex, Companion once Snow is found, and Titles with the first title or from Challenger on. A page appears only once it can be used (systems/BookPages.js), as on the character screen and in the Save Book.
@@ -1242,7 +1246,7 @@ An old martial artist whose punches fly as fists of air. Level 75, 262 player hi
   - **Keys:** up and down turn the pages, left and right turn the parts or arrows of a page first, Enter presses the big button.
   - **Sound:** it opens and closes with the sound of a book.
   - **News:** a page gets a dot when it holds something new: a new item that is not a material, a finished quest, a new title, a memory, a keepsake or a higher bond (systems/JournalNews.js). The Journal opens on that page first, else on the page used last. The dots are not saved; loading a game starts without any.
-- **Save Book (states/SaveDetailState.js, ui/saves/SaveBook.js):** the character screen's list, character and panel instead of a book. Stats and Skills are the same pages as on the character screen; the others have a version made for the panel. Titles shows five at a time with arrows, Everyday and Renowned apart. A tap on a keepsake or an item explains it below. In Memories a tap on a seen one plays it and comes back to the same page. Up and down change the page; left and right turn the titles first.
+- **Save Book (states/SaveDetailState.js, ui/saves/SaveBook.js):** the character screen's list, character and panel instead of a book. Stats and Skills are the same pages as on the character screen (the Skills page covers the figure and the buttons at the bottom, which are back on the next page); the others have a version made for the panel. Titles shows five at a time with arrows, Everyday and Renowned apart. A tap on a keepsake or an item explains it below. In Memories a tap on a seen one plays it and comes back to the same page. Up and down change the page; left and right turn the titles first.
 - **Text fitting: no text leaves its box. Buttons and single-line labels shrink their font to fit (down to 70%, textFit.minScale), text blocks such as lesson card summaries wrap and shrink, and an ellipsis is used only as a last resort (ui/TextFit.js).**
 - **Materials look: drops are small shapes with a 2 px dark outline and a soft shadow, bobbing 2 px: a diamond for Shards, a hexagon for Crystals and a glowing core for Cores, colored by rarity, with a count label when merged.**
 - **Tutorial hub: Tutorial in the menu opens a hub of 14 lessons in three groups (Basics: moving, attacking, heavy attack, dash; Combat: enemy types, attack colors, parry, evade or blink, stun and knockback, class skills; World: materials and leveling, the map, the boss room, saving, what comes later). The three groups and the glossary are a list on the left, the class stands in the middle with arrows to change it, and the lessons of the group are in the panel. Nothing is locked; finished lessons show a check, the first unfinished one is chosen and marked Start here, and one button starts the chosen lesson. New players learn the essentials from the first-run guide (see 12.2) while they play; the lessons are extra practice to master each mechanic, and the guide’s last tip points to the pause button and says to choose Tutorial there. Each lesson runs in a practice room, step by step, with Replay, Back and one main button that says Ready, Next or, while the task is open, Skip step, and practice options (dummy auto or manual, speed, timing, reset room). The class skills lesson lends the player each path's level 50 class in turn, so they can try both E skills on a dummy before earning one, then a final class with a full charge to try its ultimate; its cooldown is 6s there (tutorial.skillCooldown), and the player's own run is not touched. The character screen in the materials lesson shows Stats, Level, Skills and Class for the practice hero, and there is no Journal. The menu's lessons offer the Swordsman, the Archer, the Summoner and the Mage. During a Ronin run the list has 13 lessons in plain wording, without the one about class skills (without in data/tutorial.js, tutorial/LessonList.js). All text lives in data/tutorial.js and reads numbers from config through placeholders, so it never drifts from the game.**
@@ -2072,7 +2076,16 @@ data/
   items.js
   sounds.js
   soundParts.js
-  skillCards.js
+  skillPages/
+    common.js
+    dagger.js
+    katana.js
+    mage.js
+    melee.js
+    ranged.js
+    scythe.js
+    summon.js
+    text.js
   speedWords.js
   statusEffects.js
   summonFinals.js
@@ -2143,7 +2156,6 @@ data/
     agonyScore.js
     blood.js
     book.js
-    cards.js
     chains.js
     class.js
     combat.js
@@ -2194,7 +2206,6 @@ data/
     script.js
     solid.js
   mage/
-    cards.js
     class.js
     combat.js
     effects.js
@@ -2227,7 +2238,6 @@ data/
     war.js
   katana/
     book.js
-    cards.js
     class.js
     combat.js
     comboPage.js
@@ -2257,7 +2267,6 @@ data/
     pash.js
   dagger/
     book.js
-    cards.js
     class.js
     combat.js
     comboList.js
@@ -2866,6 +2875,8 @@ systems/
   PlayView.js
   SaveSystem.js
   SceneMode.js
+  SkillNews.js
+  SkillPages.js
   Smoothness.js
   FrameRate.js
   StepClock.js
@@ -3178,6 +3189,7 @@ The original order the game was built in. All of it is done; later work is liste
 - Drop chances, bond points and scene timings are first values **(proposed)**
 - The recorded combat and cutscene sounds were matched to the old ones by measurement only and have not been heard yet; tools/sounds/index.html compares them
 - The new menu sounds (portal dive, quill, menu wind) have not been heard yet
+- The new Skills page in real play, on a computer and a real phone (docs/specs/skills-page.md)
 - Class Select, Saves, Save Book, Journal, lessons, glossary and the changed windows in real play, on a computer and on a real phone (docs/specs/menu-screens.md, docs/specs/journal-and-ui.md)
 - Zen's ultimate on other computers: the 3D scene holds about 180 frames per second at 1.25× size on the development PC, but has not been tried on weaker ones
 - tools/ultimates/index.html plays both versions outside the fight; keep it as a viewer or remove it

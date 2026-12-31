@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skills page: mockup</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#10131d;color:#eef2ff;font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+main{max-width:1600px;margin:0 auto;padding:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:12px}
+.set{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;color:#dfe7ff;background:#1b2133;border:1px solid #384260;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:#8a5a24;border-color:#ffe9b0;color:#ffe9b0}
+button:focus-visible{outline:2px solid #9fd0ff;outline-offset:2px}
+canvas{display:block;width:100%;border-radius:10px;touch-action:manipulation}
+</style></head><body><main><div class="bar" id="bar"></div><canvas id="view"></canvas></main>
+<script type="module">
+const query = new URLSearchParams(location.search);
+const phone = query.has('phone');
+const { ScreenFit } = await import('../../systems/ScreenFit.js');
+const { TouchMode } = await import('../../systems/TouchMode.js');
+const { PhoneSizes } = await import('../../systems/PhoneSizes.js');
+if (phone) { ScreenFit.use({ long: 1560, short: 720, notch: 90 }); TouchMode.on = true; PhoneSizes.use(); }
+const { CONFIG } = await import('../../data/config.js');
+const { getClass } = await import('../../data/classes.js');
+const { CHARACTER_VIEW } = await import('../../data/characterScreen.js');
+const { CHARACTER_TABS } = await import('../../data/characterTabs.js');
+const { CURRENT } = await import('../../data/dagger/current.js');
+const { DAGGER_FOLLOW, DAGGER_SHADOWS } = await import('../../data/dagger/combat.js');
+const { DOMAIN_CUTS, DOMAIN_ROWS } = await import('../../data/dagger/domain.js');
+const { ClassSystem } = await import('../../systems/ClassSystem.js');
+const { WholeNumber } = await import('../../systems/WholeNumber.js');
+const { TouchWords } = await import('../../tutorial/TouchWords.js');
+const { Backdrop } = await import('../../ui/Backdrop.js');
+const { GlyphRenderer } = await import('../../ui/GlyphRenderer.js');
+const { NewsDot } = await import('../../ui/NewsDot.js');
+const { ScreenTitle } = await import('../../ui/ScreenTitle.js');
+const { TextFit } = await import('../../ui/TextFit.js');
+const { ThemePanel } = await import('../../ui/ThemePanel.js');
+const { PageList } = await import('../../ui/character/PageList.js');
+const { CloseButton } = await import('../../ui/character/CloseButton.js');
+
+const pct = (value) => WholeNumber.percent(value);
+const sec = (value) => `${value}s`;
+const px = (value) => `${value} px`;
+const LINKS = { gain: (share) => `${Math.round(share * CURRENT.links * 100)}% of a link` };
+
+const COMMON = ({ ultimate, dashParts = [] }) => {
+  const { dash, feel, heal } = CONFIG;
+  return {
+    dash: { label: 'Dash', key: 'RMB', cooldown: sec(dash.cooldown), parts: [
+      { id: 'dash', name: 'Dash', text: 'Burst in the direction you move. Nothing can hit you during the first moments, and you pass through enemies. The first dash starts the cooldown, and when it ends both dashes are back.', simple: 'Move fast in one direction. Nothing can hit you for a moment.',
+        notes: ['A dash does not stop a heavy attack you are charging.', 'Rocks stop you.'],
+        rows: [['Dashes', dash.charges], ['Cooldown for both', sec(dash.cooldown)], ['Cannot be hit', sec(dash.invincibility)], ['Distance', px(Math.round(dash.speed * dash.duration))]] },
+      { id: 'perfect', name: 'Perfect dodge', text: `Dash in the last moment before a red or gold attack lands, and it counts as a perfect dodge. The attack must really have hit you: a dash far away from it gives nothing.`, simple: 'Dash just before a red or gold attack hits you.',
+        notes: ['White attacks can be dodged too, but never count as perfect.', ultimate && `Charges your ultimate by ${pct(CONFIG.ultimate.defenseCharge)}.`],
+        rows: [['Dash before the hit', `at most ${sec(feel.dodgeWindow)}`], ['Works on', 'Red, gold'], ultimate && ['Ultimate charge', `+${pct(CONFIG.ultimate.defenseCharge)}`]] },
+      ...dashParts,
+    ] },
+    heal: { label: 'Heal', key: 'Z', cooldown: sec(heal.cooldown), parts: [
+      { id: 'heal', name: 'Heal', text: 'Restores HP little by little. You can move and attack meanwhile. Any damage you take stops the rest, and the cooldown does not come back.', simple: 'Get HP back slowly. Getting hurt stops it.',
+        notes: ['Cannot be used while you are stunned.'],
+        rows: [['Heals', `${pct(heal.totalFraction)} of max HP`], ['Over', sec(heal.duration)], ['Cooldown', sec(heal.cooldown)]] },
+    ] },
+  };
+};
+
+const ultimateNotes = ['With nobody in reach, it does nothing and keeps its charge.', `Time stands still during it, and you cannot be hurt for ${sec(CONFIG.ultimate.guardAfter)} after.`];
+
+const swordsman = ({ classDef, step, heavy, passive, skill, ultimate }) => {
+  const { attack } = classDef;
+  const { dash } = classDef.heavy;
+  const { defend, combat, damage, ultimate: ult } = CONFIG;
+  const common = COMMON({ ultimate });
+  return [
+    { slot: 'attack', label: 'Attack', key: 'LMB', cooldown: sec(classDef.stats.attackSpeed), parts: [
+      { id: 'swing', name: 'Sword swing', text: 'Sweep your sword through a wide arc in front of you. Everyone in it is hit once, as the blade passes, for full damage. Hold the button to keep swinging while the heavy attack rests.', simple: 'Swing your sword. It hits everyone in front of you.',
+        notes: ['Does not stop enemies from attacking.', 'Puts out one of the two marks of a blue attack.', `Sleeping or eating enemies take ${pct(damage.sneakMultiplier - 1)} more.`],
+        rows: [['Damage', pct(damage.multipliers.normal)], ['One swing every', sec(classDef.stats.attackSpeed)], ['Reach', px(attack.reach)], ['Arc', `${attack.arcDegrees}°`], ['Targets', 'All in the arc']] },
+    ] },
+    { slot: 'heavy', label: 'Heavy', key: 'HOLD LMB', cooldown: sec(heavy.cooldown), parts: [
+      { id: 'charge', name: 'Charging', text: 'Hold attack to charge. The damage grows in even steps until the charge is full, and you can hold it as long as you like. You walk slower meanwhile, but you can dash without losing the charge.', simple: 'Hold attack. The longer you hold, the harder it hits.',
+        notes: ['A stun ends the charge, but does not use up the cooldown.', 'The cooldown starts when you let go.'],
+        rows: [['Full charge', sec(heavy.chargeTime)], [`Every ${sec(CONFIG.heavyAttack.stepDuration)}`, `+${pct(CONFIG.heavyAttack.maxMultiplier * CONFIG.heavyAttack.stepDuration / heavy.chargeTime)}`], ['Move speed', pct(CONFIG.heavyAttack.heavyChargeMoveMultiplier)], ['Cooldown', sec(heavy.cooldown), 'heavy.cooldown']] },
+      { id: 'strike', name: 'Dash and swing', text: `Let go to dash through everyone on the way, then swing in a half circle where you land. Each enemy is hit once, by the dash or by the swing, and is stunned and pushed away.${heavy.healShare ? ' If it hits, you heal, once per heavy attack.' : ''}`, simple: 'Let go to dash through enemies and swing.',
+        notes: ['Breaks a blue attack at once.', 'Rocks stop the dash.', 'Clever enemies may step aside.'],
+        rows: [['Damage at full charge', pct(CONFIG.heavyAttack.maxMultiplier)], ['Dash', `${heavy.minRange} to ${px(heavy.range)}`], ['Swing', `${dash && heavy.swing.arcDegrees}°, ${px(attack.reach)}`], ['Stun', sec(combat.hitEffects.heavy.stagger)], ['Push', px(dash.hit.knockback.distance)], heavy.healShare && ['Heals', `${pct(heavy.healShare)} of max HP`, 'heavy.healShare']] },
+    ] },
+    { slot: 'dash', ...common.dash },
+    { slot: 'defend', label: 'Guard', key: 'SPACE', cooldown: 'None', parts: [
+      { id: 'parry', name: 'Parry', text: 'Raise your sword for a moment. If a gold attack lands meanwhile, you block it, strike back and stun the attacker. You get one dash back. If nothing lands, you only lose that moment.', simple: 'Block a gold attack just before it hits you. You hit back.',
+        notes: ['Works on gold attacks only. Red, blue and white go through.', 'You cannot attack or dash while the sword is up.'],
+        rows: [['Press before the hit', `at most ${sec(defend.window)}`], ['Damage', pct(damage.multipliers.parry)], ['Stun', sec(combat.parryEnemyStagger)], ['Dashes back', combat.parryDashRefund], ['Cannot be hurt after', sec(classDef.skill.push.invincibility)], ultimate && ['Ultimate charge', `+${pct(ult.defenseCharge)}`]] },
+    ] },
+    skill && { slot: 'skill', label: 'Skill', key: 'E', cooldown: sec(skill.cooldown), parts: [
+      { id: 'shield', name: 'Aegis', text: 'Put up a shield that takes damage instead of your HP. A hit it fully absorbs does not stop your Heal.', simple: 'A shield protects you.',
+        notes: ['Red and gold hits still stun you or push you back.', 'If more damage comes than the shield holds, you take the rest.'],
+        rows: [['Shield', `${pct(skill.shieldShare)} of max HP`, 'skill.shieldShare'], ['Lasts', sec(skill.duration)], ['Cooldown', sec(skill.cooldown)]] },
+      { id: 'burst', name: 'Burst', text: 'When the shield breaks or its time runs out, it bursts and hits everyone around you. It does so every time, also when nothing hit the shield.', simple: 'When the shield ends, it hurts enemies near you.',
+        notes: ['Breaks a blue attack at once.', 'Does not stun.'],
+        rows: [['Damage', pct(skill.burstMultiplier), 'skill.burstMultiplier'], ['Around you', px(skill.burstRadius)]] },
+    ] },
+    ultimate && { slot: 'ultimate', label: 'Ultimate', key: 'Q', cooldown: sec(ultimate.cooldown), parts: [
+      { id: 'dawn', name: 'Last Dawn', text: 'A giant sword of light falls on your target. Everyone in the area is hit at the same time for full damage.', simple: 'A giant sword falls on your enemies.', notes: ultimateNotes,
+        rows: [['Damage', pct(ultimate.multiplier)], ['Area', px(ultimate.radius)], ['Range', px(ultimate.castRange)], ['Cooldown', sec(ultimate.cooldown)]] },
+      { id: 'light', name: 'Shield of light', text: 'The sword leaves a shield on you. It works beside Aegis: Aegis takes the damage first, then this one.', simple: 'You also get a big shield.', notes: ['It does not burst when it ends.'],
+        rows: [['Shield', `${pct(ultimate.shieldShare)} of max HP`], ['Lasts', sec(ultimate.duration)]] },
+      { id: 'charge', name: 'Charge', text: 'The damage you deal charges it, whatever attack it comes from. One hit on many enemies charges it only a little more than on one. The ultimate itself charges nothing.', simple: 'Hit enemies to charge it.', notes: ['It needs a full charge and no cooldown.'],
+        rows: [['Full after', `about ${Math.round(ultimate.chargeHits)} swings`], ['Parry, perfect dodge', `+${pct(ult.defenseCharge)}`], ['Extra enemies in a hit', `${pct(ult.groupCharge.share)} each`]] },
+    ] },
+    { slot: 'heal', ...common.heal },
+    passive && { slot: 'passives', label: 'Passives', key: null, cooldown: null, parts: [
+      { id: 'oath', name: 'Oathguard', text: 'You always take less damage. After a parry or a perfect dodge your sword shines, and your next swing hits much harder. The swing uses it up, also when it misses.', simple: 'You take less damage. Parry or dodge, then swing for a big hit.',
+        notes: ['Only normal swings use it, not the heavy attack.', 'Another parry or perfect dodge starts the time again. It does not add up.'],
+        rows: [['Damage you take', `−${pct(1 - passive.damageTaken)}`], ['Next swing', pct(passive.swingMultiplier)], ['Time to use it', sec(passive.window), 'passive.window']] },
+    ] },
+  ];
+};
+
+const assassin = ({ classDef, heavy, passive, skill, ultimate, extras }) => {
+  const { attack } = classDef;
+  const { defend, combat, damage, ultimate: ult } = CONFIG;
+  const { gains, links, shackled } = CURRENT;
+  const phases = heavy.phases.map((phase, index) => (index === 3 ? { ...phase, multiplier: heavy.maxMultiplier } : phase));
+  const follow = (perfect) => pct(perfect ? DAGGER_FOLLOW.perfect : DAGGER_FOLLOW.second);
+  const followRows = [['Chain throw', pct(DAGGER_FOLLOW.throw.multiplier)], ['Throw reach', px(DAGGER_FOLLOW.reach)], ['Strike', follow(false)], ['Strike, perfect', follow(true)], ['Time for each click', sec(DAGGER_FOLLOW.window)], ['Fills', LINKS.gain(gains.follow)], ['Fills, perfect', 'One link']];
+  const common = COMMON({ ultimate, dashParts: [
+    { id: 'reel', name: 'Reel In', text: 'After a dash that avoided an attack, your next two attacks change. The first throws your chain, the second pulls you to the enemy and strikes. Then the string goes on with the third cut.', simple: 'Dodge, then attack twice. The chain pulls you back to the enemy.',
+      notes: ['Dodging a white attack works too, but only a perfect dodge gives the stronger strike.'], rows: followRows },
+  ] });
+  const row = (id) => DOMAIN_ROWS.find((entry) => entry.id === id);
+  const bolt = (index, text, simple, notes) => {
+    const { name, time, multiplier, hits, reach } = phases[index];
+    return { id: name, name, text, simple, notes, rows: [['Damage', pct(multiplier), index === 3 && 'heavy.maxMultiplier'], hits > 1 && ['Hits', hits], ['Links spent', index], ['Charge', sec(time)], ['Reach', px(reach)], ['Others in the way', pct(heavy.others)], ['Stun', sec(combat.hitEffects.heavy.stagger)]] };
+  };
+  return [
+    { slot: 'attack', label: 'Attack', key: 'LMB', cooldown: sec(classDef.stats.attackSpeed), parts: [
+      { id: 'string', name: 'Four cuts', text: 'One: you rush to your target. Two and three: you cut twice from one side, then twice from the other. Four: you are gone for a moment and cut from behind. Hold a direction to choose the side.', simple: 'Attack four times. The last cut comes from behind.',
+        notes: ['Wait too long and you start again at one. A dash in between is fine.', 'You cannot be hurt while you are gone.', 'Each cut puts out marks of a blue attack.'],
+        rows: [['Cuts 1, 2, 3', `${pct(attack.cuts[0].multiplier)} each`], ['Cut 4', pct(attack.cuts[3].multiplier)], ['One every', sec(classDef.stats.attackSpeed)], ['Rush', px(attack.rush)], ['Reach', `${px(attack.reach)}, ${attack.arcDegrees}°`], ['Other enemies', pct(attack.others)], ['Starts again after', sec(attack.restart)], ['Cut 4 fills', LINKS.gain(gains.last)]] },
+      { id: 'shadows', name: 'Burnt shadows', text: 'Cuts two, three and four leave a shadow where you stood. A moment later it makes the same cut on your target again.', simple: 'Your cuts leave shadows. They cut again, a bit weaker.',
+        secret: 'Each shadow that hits also fills your links a little.',
+        notes: ['Shadows cannot put out the marks of a blue attack.'],
+        rows: [['Damage', `${pct(DAGGER_SHADOWS.share)} of the cut`], ['Cuts after', sec(DAGGER_SHADOWS.after)], ['At once', `${DAGGER_SHADOWS.most} at most`], ['Reach', px(DAGGER_SHADOWS.reach)], ['Fills', LINKS.gain(gains.shadow), null, true]] },
+    ] },
+    { slot: 'heavy', label: 'Heavy', key: 'HOLD LMB', cooldown: 'None', parts: [
+      { id: 'flick', name: 'Charging', text: 'Hold attack and let go. How far it charges depends on your full links, and letting go spends them. With no full link you only flick your daggers. You walk slower while you charge.', simple: 'Hold attack, then let go. Full links make it stronger.',
+        notes: ['Let go early and you only spend what you reached.', 'A dash keeps the charge. A stun ends it.', 'Every level breaks a blue attack.'],
+        rows: [['No link: damage', pct(phases[0].multiplier)], ['No link: charge', sec(phases[0].time)], ['No link: reach', px(phases[0].reach)], ['Move speed', pct(heavy.moveShare)], ['Cooldown', 'None']] },
+      bolt(1, 'You flash through your target once and come out on the other side.', 'You flash through the enemy once.', ['You can still dash, guard or heal during it.']),
+      bolt(2, 'You flash through your target three times. The damage is split over the three hits.', 'You flash through the enemy three times.', ['You can still dash, guard or heal during it. The hits still land.']),
+      bolt(3, 'For a moment everything stands still. Then you strike through your target as a single bolt of black lightning.', 'One huge strike through the enemy.', ['Nothing can hurt you until it lands.', passive && 'Your doubles repeat it. See Passives.']),
+    ] },
+    { slot: 'dash', ...common.dash },
+    { slot: 'defend', label: 'Guard', key: 'SPACE', cooldown: 'None', parts: [
+      { id: 'guard', name: 'Chain Guard', text: 'Hold the chain up for a moment. If a gold attack lands meanwhile, you catch it and stun the attacker. You get one dash back. In the very last moment it is a perfect parry, with a longer stun.', simple: 'Catch a gold attack just before it hits you. The enemy is stunned.',
+        notes: ['Works on gold attacks only.', 'It deals no damage itself.', 'You cannot attack or dash while the chain is up.'],
+        rows: [['Press before the hit', `at most ${sec(defend.window)}`], ['Perfect', `at most ${sec(classDef.skill.perfect)}`], ['Stun', sec(classDef.skill.stun)], ['Stun, perfect', sec(classDef.skill.perfectStun)], ['Dashes back', combat.parryDashRefund], ['Cannot be hurt after', sec(classDef.skill.safe)], ['Perfect fills', LINKS.gain(gains.perfectParry)], ultimate && ['Ultimate charge', `+${pct(ult.defenseCharge)}`]] },
+      { id: 'backstab', name: 'Backstab', text: 'After a guard that caught an attack, your next two attacks change. The first throws your chain, the second puts you behind the enemy and stabs. Then the string goes on with the third cut.', simple: 'Guard, then attack twice. You stab the enemy from behind.',
+        notes: ['Only a perfect parry gives the stronger strike.'], rows: followRows },
+    ] },
+    skill && { slot: 'skill', label: 'Skill', key: 'E', cooldown: sec(skill.cooldown), parts: [
+      { id: 'shackle', name: 'Shackle', text: 'Throw a chain that hits your target and holds on. While it holds, your first cut reaches it from farther away, every shadow cuts twice, and your links fill faster.', simple: 'Chain one enemy. You reach it from far away and fill your links faster.',
+        notes: ['The chain does not hold the enemy still.', 'A perfect parry does not fill faster.', 'With nobody in reach it is not used up.'],
+        rows: [['Damage', pct(skill.multiplier)], ['Reach', px(skill.reach)], ['Holds', sec(skill.lasts), 'skill.lasts'], ['First cut reaches', px(skill.clickReach)], ['Links fill', `${shackled}× as fast`], ['Cooldown', sec(skill.cooldown)]] },
+      { id: 'snap', name: 'Snap', text: 'Use the skill again while the chain holds. The chain breaks, and you strike from behind the enemy, from wherever you are.', simple: 'Use it again to break the chain and strike from behind.',
+        secret: 'In the last second, when the chain hums, the same strike hits much harder.',
+        notes: ['If you wait too long, the chain falls off without a strike.', 'The cooldown runs from the throw, not from the Snap.'],
+        rows: [['Damage', pct(skill.snap)], ['In the last second', pct(skill.late), 'skill.late', true]] },
+      { id: 'slip', name: 'Slip', text: 'Throw the chain while an enemy in reach is about to land a red or gold attack. Time stops, you slip behind it, and the chain hits harder. The attack is stopped and the enemy stunned.', simple: 'Use it when red or gold is coming. You slip behind the enemy.',
+        notes: ['Your doubles come at once, even while they rest.', 'It counts as a dodge, so Reel In is ready after it.'],
+        rows: [['Damage', pct(skill.slipped)], ['Stun', sec(skill.slipStun)], ['Works on', 'Red, gold'], ['Cannot be hurt after', sec(skill.safe)]] },
+    ] },
+    ultimate && { slot: 'ultimate', label: 'Ultimate', key: 'Q', cooldown: sec(ultimate.cooldown), parts: [
+      { id: 'nowhere', name: 'Nowhere to Run', text: 'Everyone around you is held. They cannot move or attack, and they take more damage. You cannot walk, dash, guard or charge either, but nothing can hurt you. Enemies and shots from outside stay out.', simple: 'Nobody near you can move or attack. Cut as fast as you can.',
+        notes: ['Holds bosses for the full time.', 'It ends early when nobody inside is left.', 'It deals no damage itself.'],
+        rows: [['Lasts', sec(ultimate.lasts)], ['Area', px(ultimate.radius)], ['Needs an enemy within', px(ultimate.castRange)], ['They take', `+${pct(ultimate.bonus)}`], ['Cooldown, once it ends', sec(ultimate.cooldown)], ['Full after', `${ultimate.chargeHits} normal hits`]] },
+      { id: 'cuts', name: 'Cuts inside', text: 'Attack turns you into lightning that dashes through your target. The skill button chains it from where you stand. Both hit from any distance, and a shadow repeats each one.', simple: 'Attack and the skill button both hit your target from anywhere.',
+        notes: ['One press is one cut. Holding does nothing more.', 'Nothing in here charges the ultimate.'],
+        rows: [['Damage', pct(DOMAIN_CUTS.multiplier)], ['One every', sec(DOMAIN_CUTS.every)], ['Shadow', `${pct(DOMAIN_CUTS.shadow)} of the cut`], ['Fills', LINKS.gain(gains.cut)]] },
+      { id: 'rows', name: 'Three combos', text: 'Four presses in the right order end in a finishing blow on top of the last cut. The first combo fills all your links, each one after it adds one link. A wrong order costs nothing.', simple: 'Four presses in the right order give an extra blow.',
+        notes: ['The orders are in The Loose Link, under Combos.', 'Gallows adds its time once.'],
+        rows: [['Thousand Cuts', `+${pct(row('thousand').multiplier)}`], ['Gallows', `+${pct(row('gallows').multiplier)}`], ['Gallows adds', sec(row('gallows').extend)], ['Execution', `+${pct(row('execution').multiplier)}`], [`Below ${pct(row('execution').low)} HP`, `+${pct(row('execution').lowMultiplier)}`]] },
+      { id: 'last', name: 'Last Link', text: 'Use the ultimate again inside, with three full links. Your shadows strike your target one after another, then you cut through it. Everyone else inside is hit too, and whoever is left is stunned. That ends it.', simple: 'Use it again with full links. Your shadows strike, then you.',
+        secret: 'Every combo you finish first makes it stronger, up to four.',
+        notes: [`Not in the first ${sec(ultimate.last.notBefore)}.`, 'It spends all three links.'],
+        rows: [['Your target', pct(ultimate.last.multipliers[0])], ...[1, 2, 3, 4].map((count) => [`After ${count} combo${count > 1 ? 's' : ''}`, pct(ultimate.last.multipliers[count]), null, true]), ['Everyone else', pct(ultimate.last.others)], ['Stun', sec(ultimate.last.stun)]] },
+    ] },
+    { slot: 'heal', ...common.heal },
+    { slot: 'passives', label: 'Passives', key: null, cooldown: null, parts: [
+      { id: 'current', name: 'The Current', tag: 'Your links', text: 'Three chain links beside you, also shown above your HP. Your heavy attack spends them. They never fade, and getting hit takes nothing away.', simple: 'Three links. Fill them, then use a heavy attack.',
+        notes: ['They empty when you fall.'],
+        rows: [['Cut four', LINKS.gain(gains.last)], ['Follow-up', LINKS.gain(gains.follow)], ['Perfect follow-up', 'One link'], ['Perfect parry', LINKS.gain(gains.perfectParry)], skill && ['On a chained enemy', `${shackled}× as fast`]] },
+      passive && { id: 'double', name: 'Second Shadow', tag: 'Decoy', text: `Avoid any attack with a dash or a guard, and ${passive.clones > 1 ? `${passive.clones} doubles appear` : 'a double appears'}. Enemies attack ${passive.clones > 1 ? 'them' : 'it'} instead of you. A double fights beside you, cannot be hurt, and stuns those near it when it goes.`, simple: 'Dodge or guard, and a double appears. Enemies attack it, not you.',
+        secret: 'Everyone falls for it: bosses, and even Zen.',
+        notes: ['A blue attack is never stopped by it.', 'After your Black Bolt, each double strikes through your target too.'],
+        rows: [['Doubles', passive.clones, 'passive.clones'], ['Stays, rests', `${sec(passive.lasts)}, ${sec(passive.rest)}`], ['Cuts', `${pct(passive.share)} every ${sec(passive.every)}`], ['Draws enemies within', px(passive.reach)], ['Black Bolt', `${pct(passive.echo.share)} of yours`], ['Stun at the end', sec(passive.vanish.stun)], ['Stun area', px(passive.vanish.radius)], ['Same enemy again after', sec(passive.vanish.rest)]] },
+      extras.liveWire && { id: 'wire', name: 'Lightspeed', tag: 'Speed', text: 'Outside a fight, dash and keep holding. Lightning strikes you, and you run far faster, straight through enemies. They cannot see you, not even when you stand still, and for a moment after it ends.', simple: 'No fight? Hold dash. You run very fast, and enemies cannot see you.',
+        notes: ['Bosses and enemies sent after you still see you.', 'A hit you give or take, a stun, a charge or the ultimate ends it.', 'After it, both dashes rest.'],
+        rows: [['Hold', sec(extras.liveWire.hold)], ['Lasts', sec(extras.liveWire.lasts)], ['Speed', `+${WholeNumber.text(extras.liveWire.bonus)} px/s`], ['Unseen after', sec(extras.liveWire.unseen)]] },
+      extras.neverThere && { id: 'never', name: 'Never There', tag: 'Confusion', text: 'You circle your target so fast that it loses you. From the second cut in a row on, white attacks miss you.', simple: 'Keep cutting, and white attacks miss you.',
+        notes: ['Red, gold and blue attacks still hit.'],
+        rows: [['Works on', 'White'], ['After your last cut', sec(extras.neverThere.lasts)], ['Same boss again after', sec(extras.neverThere.bossRest)]] },
+      extras.longChain && { id: 'chain', name: 'Long Chain', tag: 'Carry over', text: 'When the chained enemy dies, the chain takes the nearest one and starts again with its full time. With nobody near, it waits a moment.', simple: 'When the chained enemy dies, the chain takes the next one.',
+        notes: ['Taking a new enemy deals no damage.'],
+        rows: [['Reach', px(extras.longChain.reach)], ['Waits', sec(extras.longChain.wait)]] },
+    ] },
+  ];
+};
+
+const BUILDS = {
+  melee: { pages: swordsman, branch: 0, tabs: CHARACTER_TABS.filter(({ id }) => id !== 'scroll') },
+  dagger: { pages: assassin, branch: 0, tabs: CHARACTER_TABS },
+};
+const DIAMOND = [{ type: 'line', points: [[0, -0.8], [0.7, 0], [0, 0.8], [-0.7, 0], [0, -0.8]] }, { type: 'fill', points: [[0, -0.4], [0.35, 0], [0, 0.4], [-0.35, 0]] }];
+
+const state = { id: query.get('class') ?? 'melee', step: Number(query.get('step') ?? 3), minors: true, simple: false, found: false, slot: 'attack', part: 0, seen: new Set() };
+const canvas = document.getElementById('view');
+Object.assign(canvas, { width: CONFIG.canvas.width, height: CONFIG.canvas.height });
+const ctx = canvas.getContext('2d');
+const list = new PageList();
+const words = CHARACTER_VIEW.text;
+const family = CONFIG.characterScreen.font;
+let taps = [];
+
+const model = () => {
+  const { pages, branch: at } = BUILDS[state.id];
+  const classDef = getClass(state.id);
+  const branch = classDef.paths[at];
+  const stages = [branch, branch.next, branch.finals[0]].slice(0, state.step);
+  const open = branch.minors.filter(({ after }) => state.minors && after <= state.step);
+  const pick = (source, target) => source && Object.assign({}, source, ...open.filter((minor) => minor.target === target).map(({ changes }) => changes));
+  const extras = Object.assign({}, ...stages.map((stage) => stage.extras ?? {}));
+  const found = pages({ classDef, step: state.step, extras, heavy: pick(classDef.heavy, 'heavy'), passive: pick(stages[0]?.passive, 'passive'), skill: pick(stages[1]?.skill, 'skill'), ultimate: stages[2]?.ultimate })
+    .filter(Boolean).map((page) => ({ ...page, parts: page.parts.filter(Boolean).map((part) => ({ ...part, notes: (part.notes ?? []).filter(Boolean), rows: part.rows.filter(Boolean) })) }));
+  const improvedBy = (key) => { const [target, field] = (key || '').split('.'); return open.find((minor) => minor.target === target && field in minor.changes)?.name; };
+  const glyphs = { ...classDef.skillGlyphs, heal: CONFIG.skillCluster.icons.heal.glyph, skill: stages[1]?.skill.glyph ?? stages[1]?.glyph, ultimate: stages[2]?.glyph, passives: DIAMOND };
+  return { classDef, pages: found, improvedBy, glyphs, name: stages.at(-1)?.name ?? classDef.name };
+};
+const mark = (page, part) => `${state.id}/${page.slot}/${part.id}/${JSON.stringify(part.rows)}`;
+
+const text = (value, x, y, { size = words.body, color = words.color, bold = false, align = 'left' } = {}) => {
+  ctx.font = TextFit.font(size, { bold, family }); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillText(String(value), x, y);
+};
+const lines = (value, width, size, options) => { ctx.font = TextFit.font(size, { family, ...options }); return TextFit.lines(ctx, value, width); };
+const plate = ({ x, y, width, height }, { fill, edge, line, radius = 12 }) => { ctx.beginPath(); ctx.roundRect(x, y, width, height, radius); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = line; ctx.stroke(); };
+const tile = CHARACTER_VIEW.skills.tile;
+const worst = [];
+
+const draw = () => {
+  taps = [];
+  const { pages, glyphs, name, improvedBy } = model();
+  const page = pages.find(({ slot }) => slot === state.slot) ?? pages[0];
+  const part = page.parts[Math.min(state.part, page.parts.length - 1)];
+  state.seen.add(mark(page, part));
+  const fresh = (owner) => owner.parts.some((entry) => !state.seen.has(mark(owner, entry)));
+  Backdrop.render(ctx, 'page');
+  ScreenTitle.render(ctx, name, `Lv ${[10, 45, 72, 90][state.step]} / 100 · Apex`);
+  const tabs = BUILDS[state.id].tabs.map((definition) => { const look = definition.looks?.[state.id] ?? definition; return { look, label: look.label }; });
+  list.render(ctx, tabs, { active: 2, fresh: () => false });
+  const right = ScreenFit.right - CHARACTER_VIEW.margin;
+  const { size, top } = CHARACTER_VIEW.close;
+  const close = new CloseButton({ x: 0, y: 0, width: 0 });
+  Object.assign(close, { x: right - size, y: top, width: size, height: size });
+  close.render(ctx, { x: -1, y: -1 });
+  const panel = { x: list.right + 36, y: CHARACTER_VIEW.panel.top };
+  panel.width = right - panel.x; panel.height = CONFIG.canvas.height - panel.y - CHARACTER_VIEW.panel.bottom;
+  ThemePanel.board(ctx, panel.x, panel.y, panel.width, panel.height);
+  const box = { x: panel.x + 24, y: panel.y + 18, width: panel.width - 48, height: panel.height - 34 };
+
+  const gap = 10; const wide = Math.min(124, (box.width - gap * 7) / 8);
+  pages.forEach((entry, index) => {
+    const rect = { x: box.x + index * (wide + gap), y: box.y, width: wide, height: 80 };
+    const active = entry === page;
+    plate(rect, { fill: active ? tile.chosen : tile.fill, edge: active ? tile.ring : tile.edge, line: active ? 4 : 2.6, radius: 14 });
+    ctx.save(); ctx.translate(rect.x + wide / 2, rect.y + 30); GlyphRenderer.draw(ctx, glyphs[entry.slot], 19, { color: tile.color, lineWidth: 2.6 }); ctx.restore();
+    text(entry.label, rect.x + wide / 2, rect.y + 69, { size: 20, bold: active, color: active ? '#ffe9b0' : tile.color, align: 'center' });
+    if (fresh(entry)) NewsDot.render(ctx, rect.x + wide - 8, rect.y + 8, 8);
+    taps.push({ rect, run: () => { state.slot = entry.slot; state.part = 0; } });
+  });
+
+  const bodyY = box.y + 80 + 20; const single = page.parts.length === 1;
+  const listWidth = single ? 0 : 212;
+  page.parts.forEach((entry, index) => {
+    if (single) return;
+    const rect = { x: box.x, y: bodyY + index * 74, width: listWidth, height: 64 };
+    const active = entry === part;
+    plate(rect, { fill: active ? tile.chosen : '#ead6a6', edge: active ? tile.ring : '#a9854a', line: active ? 3.5 : 1.6 });
+    ctx.font = TextFit.font(21, { bold: true, family }); ctx.fillStyle = active ? '#ffe9b0' : words.color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    TextFit.fillLine(ctx, entry.name, rect.x + 16, rect.y + (entry.tag ? 29 : 39), listWidth - 28, 21, { bold: true, family });
+    if (entry.tag) text(entry.tag, rect.x + 16, rect.y + 52, { size: 20, color: active ? '#ffe2a0' : words.muted });
+    if (!state.seen.has(mark(page, entry))) NewsDot.render(ctx, rect.x + listWidth - 8, rect.y + 8, 8);
+    taps.push({ rect, run: () => { state.part = index; } });
+  });
+
+  const numbersWidth = 292; const between = 26;
+  const x = box.x + (single ? 0 : listWidth + between);
+  const numbersX = box.x + box.width - numbersWidth;
+  const width = numbersX - between - x;
+  let y = bodyY + 26;
+  let keyWidth = 0;
+  if (page.key) {
+    const key = TouchWords.caps([page.key])[0].label;
+    keyWidth = ctx.measureText('').width; ctx.font = TextFit.font(20, { bold: true, family }); keyWidth = ctx.measureText(key).width + 26;
+    ctx.beginPath(); ctx.roundRect(x + width - keyWidth, bodyY, keyWidth, 34, 17); ctx.strokeStyle = words.color; ctx.lineWidth = 1.6; ctx.stroke();
+    text(key, x + width - keyWidth / 2, bodyY + 24, { size: 20, bold: true, align: 'center' });
+  }
+  ctx.fillStyle = words.color; ctx.textAlign = 'left'; TextFit.fillLine(ctx, part.name, x, y, width - keyWidth - 12, 28, { bold: true, family });
+  y += 40;
+  const paragraph = (value, options = {}) => { for (const line of lines(value, width - (options.inset ?? 0), options.size ?? 21)) { text(line, x + (options.inset ?? 0), y, options); y += options.size === 20 ? 25 : 27; } };
+  paragraph(state.simple ? part.simple : part.text);
+  if (part.secret && state.found) paragraph(part.secret, { color: words.accent });
+  if (part.secret && !state.found) paragraph('The Loose Link still keeps something about this.', { size: 20, color: words.muted });
+  y += 8;
+  if (!state.simple) for (const note of part.notes) { ctx.fillStyle = words.accent; ThemePanel.gem(ctx, x + 6, y - 7, 5); paragraph(note, { size: 20, inset: 22, color: words.muted }); y += 3; }
+  const textEnd = y - 20;
+
+  ctx.fillStyle = 'rgba(59, 42, 26, 0.25)'; ctx.fillRect(numbersX - between / 2, bodyY, 1.5, box.y + box.height - bodyY);
+  y = bodyY + 24;
+  const improved = [];
+  for (const [label, value, key, secret] of part.rows) {
+    if (secret && !state.found) continue;
+    const by = improvedBy(key);
+    if (by) { improved.push(by); }
+    ctx.font = TextFit.font(21, { bold: true, family });
+    const valueWidth = ctx.measureText(String(value)).width;
+    text(value, numbersX + numbersWidth, y, { size: 21, bold: true, align: 'right', color: by ? words.good : words.color });
+    ctx.fillStyle = words.muted; ctx.textAlign = 'left';
+    TextFit.fillLine(ctx, label, numbersX, y, numbersWidth - valueWidth - 12, 20, { family });
+    ctx.fillStyle = 'rgba(59, 42, 26, 0.18)'; ctx.fillRect(numbersX, y + 10, numbersWidth, 1);
+    y += 35;
+  }
+  for (const by of new Set(improved)) { y += 4; ctx.fillStyle = words.good; ThemePanel.gem(ctx, numbersX + 6, y - 7, 6); text(`Improved by ${by}`, numbersX + 20, y, { size: 20, color: words.good }); y += 28; }
+  const end = Math.max(textEnd, y - 28);
+  return { page: page.slot, part: part.id, spare: Math.round(box.y + box.height - end), parts: page.parts.length };
+};
+
+const sets = [
+  [['Swordsman', () => ({ id: 'melee', slot: 'attack', part: 0 }), () => state.id === 'melee'], ['Assassin', () => ({ id: 'dagger', slot: 'attack', part: 0 }), () => state.id === 'dagger']],
+  ['Level 1', 'Level 20', 'Level 50', 'Final'].map((label, step) => [label, () => ({ step }), () => state.step === step]),
+  [['Small upgrades', () => ({ minors: !state.minors }), () => state.minors], ['Simple words', () => ({ simple: !state.simple }), () => state.simple], ['Secrets found', () => ({ found: !state.found }), () => state.found]],
+  [[phone ? 'Show as computer' : 'Show as phone', () => { location.search = `?${phone ? '' : 'phone&'}class=${state.id}&step=${state.step}`; return {}; }, () => false]],
+];
+const refresh = () => {
+  const bar = document.getElementById('bar'); bar.replaceChildren();
+  for (const set of sets) {
+    const group = document.createElement('div'); group.className = 'set';
+    for (const [label, change, on] of set) { const button = document.createElement('button'); button.textContent = label; button.setAttribute('aria-pressed', on()); button.onclick = () => { Object.assign(state, change()); refresh(); }; group.append(button); }
+    bar.append(group);
+  }
+  return draw();
+};
+canvas.addEventListener('click', (event) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) * canvas.width) / rect.width; const y = ((event.clientY - rect.top) * canvas.height) / rect.height;
+  const hit = taps.find(({ rect: r }) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height);
+  if (hit) { hit.run(); refresh(); }
+});
+const seeAll = () => model().pages.forEach((page) => page.parts.forEach((part) => state.seen.add(mark(page, part))));
+seeAll();
+refresh();
+window.mock = { state, model, refresh };
+</script></body></html>

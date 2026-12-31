@@ -3,6 +3,7 @@ import { CHARACTER_TABS } from '../../data/characterTabs.js';
 import { CONFIG } from '../../data/config.js';
 import { ClassSystem } from '../../systems/ClassSystem.js';
 import { LevelSystem } from '../../systems/LevelSystem.js';
+import { SkillNews } from '../../systems/SkillNews.js';
 import { TutorialText } from '../../tutorial/TutorialText.js';
 import { ScreenTitle } from '../ScreenTitle.js';
 import { CrystalBar } from './CrystalBar.js';
@@ -12,6 +13,7 @@ import { TabScreen } from './TabScreen.js';
 const NEWS = {
   level: (player) => LevelSystem.canAffordLevel(player),
   class: (player) => ClassSystem.hasUpgrade(player),
+  skills: (player, { game }) => SkillNews.any(game.run ?? player, player),
 };
 
 export class CharacterScreen extends TabScreen {
@@ -80,7 +82,7 @@ export class CharacterScreen extends TabScreen {
 
   isFresh(tab, { player, state }) {
     const { definition } = tab;
-    return NEWS[definition.id]?.(player) ?? definition.tab.hasNews?.(state.game.run) ?? false;
+    return NEWS[definition.id]?.(player, state) ?? definition.tab.hasNews?.(state.game.run) ?? false;
   }
 
   startingIndex({ player, state }) {
@@ -132,6 +134,7 @@ export class CharacterScreen extends TabScreen {
   renderTitle(ctx, { player, state }) {
     const { simpleMode } = state.game.tutorialProgress;
     const difficulty = CONFIG.difficulty.levels[player.difficulty - 1]?.name ?? '';
-    ScreenTitle.render(ctx, player.className, TutorialText.pick(CHARACTER_TEXT.level, simpleMode, { level: player.level, cap: player.levelCap, difficulty }));
+    const { width, wideLift } = this.view.title;
+    ScreenTitle.render(ctx, player.className, TutorialText.pick(CHARACTER_TEXT.level, simpleMode, { level: player.level, cap: player.levelCap, difficulty }), width, this.activeTab.hidesFigure ? wideLift : 0);
   }
 }

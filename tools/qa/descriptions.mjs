@@ -3,6 +3,8 @@ export default async (page) => {
   const rows = await page.evaluate(async () => {
     const { CLASSES } = await import('/data/classes.js');
     const { TouchMode } = await import('/systems/TouchMode.js');
+    const { RichText } = await import('/tutorial/RichText.js');
+    const { TutorialText } = await import('/tutorial/TutorialText.js');
     const { game } = window;
     const { ctx } = game;
     const found = new Set();
@@ -39,17 +41,33 @@ export default async (page) => {
         }
       }
     };
-    const checkSkills = (player, note) => {
+    const checkSkills = (player, simple, note) => {
       const { tab, rect } = page('skills');
-      const { gap, cooldown, text, line, stats, row } = tab.view.skills.body;
-      const cards = tab.cards(player, game.currentState);
-      const tile = tab.tileRect(rect, 0, cards.length);
-      for (const { title, description, stats: numbers } of cards) {
-        checked++;
-        const lines = tab.wrap(ctx, description, rect.width, tab.words.body).length;
-        const over = tile.y + tile.height + gap + cooldown + text + lines * line + stats + numbers.length * row - rect.y - rect.height;
-        if (over > row) found.add(`skills page: ${player.className}, ${title}: ${Math.round(over - row)} px too long${note}`);
+      const { numbers, back, part: partLook } = tab.page;
+      const { currentState: state } = game;
+      const say = (words) => found.add(`skills page: ${player.className}, ${words}${note}`);
+      const pages = tab.pages(player);
+      const linked = new Set(pages.flatMap(({ parts }) => parts.flatMap(({ text, secret, notes }) => [text, secret?.text, ...notes].filter(Boolean).flatMap((entry) => RichText.tokens(TutorialText.pickRich(entry, simple)).map(({ term }) => term)))).filter(Boolean));
+      const { isDone } = game.run.scroll ?? {};
+      for (const known of isDone ? [false, true] : [false]) {
+        if (isDone) game.run.scroll.isDone = () => known;
+        for (const page of pages) for (const [index, part] of page.parts.entries()) {
+          checked++;
+          const place = tab.columns(rect, page);
+          const room = place.bottom - place.top;
+          const words = tab.layoutWords(ctx, place.width, part, state).height + (linked.has(`${page.slot}/${part.id}`) ? back.height : 0);
+          if (words > room) say(`${part.name}: words ${Math.round(words - room)} px too long`);
+          const height = tab.numbersHeight(part, state);
+          if (height > room) say(`${part.name}: numbers ${Math.round(height - room)} px too long`);
+          const list = tab.partRect(rect, index);
+          if (page.parts.length > 1 && list.y + list.height > rect.y + rect.height) say(`${part.name}: the list is too long`);
+          if (tab.measure(part.name, Math.ceil(partLook.name * 0.8)) > partLook.width - partLook.padding * 2) say(`${part.name}: the name is cut off`);
+          for (const { label, value } of tab.numberRows(part, state).rows) {
+            if (tab.measure(label, Math.ceil(numbers.label * 0.8), false) > numbers.width - tab.measure(value, numbers.value) - numbers.gap) say(`${part.name}: "${label}" is cut off`);
+          }
+        }
       }
+      if (isDone) delete game.run.scroll.isDone;
     };
     for (const classDef of CLASSES) for (const first of classDef.paths) for (const last of first.finals) {
       const path = [first.id, first.next.id, last.id];
@@ -60,7 +78,7 @@ export default async (page) => {
           game.tutorialProgress.simpleMode = simple;
           const note = `${simple ? ' (simple)' : ''}${touch ? ' (touch)' : ''}`;
           checkClass(player, simple, note);
-          checkSkills(player, note);
+          checkSkills(player, simple, note);
         }
         TouchMode.on = false;
       }

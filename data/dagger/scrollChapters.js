@@ -15,7 +15,7 @@ export const DAGGER_CHAPTERS = [
     rank: 0,
     title: { standard: 'Shadows', simple: 'Shadows' },
     pages: [
-      { scene: 'shadows', text: { standard: 'Every cut leaves a shadow where you stood. A moment later it repeats the cut for {shadowPct}% of its damage.', simple: 'Every cut leaves a shadow. It makes the same cut again, a bit weaker.' } },
+      { scene: 'shadows', text: { standard: 'Cuts two, three and four leave a shadow where you stood. A moment later it repeats the cut for {shadowPct}% of its damage.', simple: 'Every cut after the first leaves a shadow. It makes the same cut again, a bit weaker.' } },
       { scene: 'shadowFill', secret: true, text: { standard: 'Each shadow that hits also fills your bar a little. So stay close and keep cutting: your shadows charge you while you dodge.', simple: 'Shadows that hit also fill your bar. Keep attacking, and they help you.' } },
     ],
     goal: { event: 'shadowLink', count: 1, text: { standard: 'Keep cutting, and find out what else your shadows do', simple: 'Keep attacking. What else do your shadows do?' } },

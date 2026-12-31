@@ -197,10 +197,14 @@ test('pages, stats and skills answer to a tap, and choosing a skill does not mak
     const swing = figure.swing.bind(figure);
     figure.swing = () => { swings++; swing(); };
     const skills = screen.activeTab;
-    const cards = skills.cards(state.player, state);
-    tap(skills.tileRect(screen.contentRect, 1, cards.length));
-    assert.equal(skills.chosen, cards[1].slot);
-    assert.equal(swings, 0);
+    const pages = skills.pages(state.player);
+    tap(skills.tileRect(screen.contentRect, 1, pages.length));
+    assert.equal(skills.chosen, pages[1].slot);
+    show(1);
+    tap({ x: figure.center.x, y: figure.center.y });
+    assert.equal(swings, 0, 'the character steps aside on this page');
+    tap(screen.tabRect(screen.indexOf('stats')));
+    show(1);
     tap({ x: figure.center.x, y: figure.center.y });
     assert.equal(swings, 1);
     show(1);
