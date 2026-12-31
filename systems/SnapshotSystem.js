@@ -158,6 +158,7 @@ export class SnapshotSystem {
       lastAttackKey: boss.lastAttackKey,
       normalsSinceRed: boss.normalsSinceRed,
       redsSinceGold: boss.redsSinceGold,
+      ...(boss.skills?.allFour?.used ? { allFour: true } : {}),
       ultimate: boss.ultimate ? { charge: boss.ultimate.charge, used: boss.ultimate.used } : null,
     };
   }
@@ -179,6 +180,7 @@ export class SnapshotSystem {
     const { charge, used } = data.ultimate ?? {};
     boss.ultimate.charge = isNumber(charge) ? Math.min(1, Math.max(0, charge)) : 0;
     boss.ultimate.used = used === true;
+    if (boss.skills.allFour) boss.skills.allFour.used = data.allFour === true;
   }
 
   static isValid(snapshot) {

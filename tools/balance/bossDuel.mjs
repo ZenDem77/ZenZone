@@ -94,7 +94,7 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
   let breathing = false;
   let coughedAt = foe.coughAt;
   for (let guard = limit * 120; guard > 0 && game.clock - start < limit; guard--) {
-    if ((state.lair && state.lair.head !== foe) || state.storyScene || foe.hp <= 1 || !foe.alive || game.currentState !== state) break;
+    if ((state.lair && state.lair.head !== foe) || (state.storyScene && name !== 'zen') || foe.hp <= 1 || !foe.alive || game.currentState !== state) break;
     if (!state.cinematic) {
       if (careful && foe.storm) game.input.mouse.buttons.clear();
       else bot.tick();

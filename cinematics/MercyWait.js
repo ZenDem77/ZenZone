@@ -33,7 +33,7 @@ export class MercyWait {
   static begins({ boss, player, ultimateScene }) {
     const floor = boss.maxHp * MERCY.floor;
     const free = player.alive && !player.captor && !player.forcedMove;
-    return boss.alive && boss.hp <= floor + 0.5 && free && !ultimateScene && !boss.ultimate?.casting;
+    return boss.alive && boss.hp <= floor + 0.5 && free && !ultimateScene && !boss.steady;
   }
 
   get laying() {

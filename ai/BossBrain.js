@@ -209,7 +209,7 @@ export class BossBrain extends EnemyBrain {
   advance() {
     if (this.midCombo) {
       this.step++;
-      const pause = (this.combo.link ?? BOSS_AI.pause.link) * this.enemy.rules.tempo;
+      const pause = (this.combo.link ?? BOSS_AI.pause.link) * (this.enemy.rules.link ?? 1) * this.enemy.rules.tempo;
       this.stepStartedAt = this.enemy.time + pause;
       return pause;
     }

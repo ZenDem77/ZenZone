@@ -108,6 +108,7 @@ export class ApexBrain extends BossBrain {
   }
 
   get opening() {
+    if (this.enemy.move?.opening) return this.enemy.move.opening;
     return super.opening * (this.combo?.followed ? APEX_AI.dash.opening : 1);
   }
 

@@ -1260,7 +1260,7 @@ export class CombatState extends State {
     scene?.renderOver(ctx);
     this.skillCast?.renderOver(ctx);
     this.water.renderSpray(ctx);
-    if (!this.skillCast?.inking) {
+    if (this.showsCanopy) {
       this.map.renderCanopy(ctx, this.camera, this.dying ? enemies : [this.player, ...enemies, ...this.keptInView()]);
       this.renderSkyLife(ctx);
     }
@@ -1284,6 +1284,10 @@ export class CombatState extends State {
     if (this.showsGuide) this.game.guide.renderHud(ctx);
     if (this.paused) this.renderPaused(ctx);
     if (this.showsGuide) this.game.guide.renderOverlay(ctx, this.game.input.mouse);
+  }
+
+  get showsCanopy() {
+    return !this.skillCast?.inking;
   }
 
   enemiesInView(enemies) {

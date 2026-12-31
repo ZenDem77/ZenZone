@@ -6,6 +6,7 @@ import { SeededRandom } from '../SeededRandom.js';
 import { WarningZone } from '../WarningZone.js';
 import { RiftSpace } from './RiftSpace.js';
 import { ShardBurst } from './ShardBurst.js';
+import { TearArt } from './TearArt.js';
 
 const { step: STEP } = STYLE_ART;
 
@@ -54,6 +55,7 @@ export class StepArt {
       ctx.closePath();
     }, HAZARD_VIEW.colors[boss.attackType], progress);
     ctx.restore();
+    if (boss.tear) TearArt.crack(ctx, { ...exit, windupStartedAt: boss.windupStartedAt }, boss.tear, progress);
     const open = Easing.outBack(Easing.clamp01(progress / 0.5), 1.4);
     StepArt.gash(ctx, boss, open, 3, boss.time);
     StepArt.gash(ctx, exit, open, 8, -boss.time);

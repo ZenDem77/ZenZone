@@ -16,19 +16,21 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { StatSystem } from '../systems/StatSystem.js';
 import { ClearSpot } from '../ui/ClearSpot.js';
 import { BossBase } from './BossBase.js';
+import { AllFour } from './zen/AllFour.js';
 import { BrokenStars } from './zen/BrokenStars.js';
 import { Grasp } from './zen/Grasp.js';
 import { OldFriends } from './zen/OldFriends.js';
 import { Rally } from './zen/Rally.js';
 import { RiftChain } from './zen/RiftChain.js';
 import { RiftStep } from './zen/RiftStep.js';
+import { Stillness } from './zen/Stillness.js';
 import { Swap } from './zen/Swap.js';
 import { Tear } from './zen/Tear.js';
 import { WallThrow } from './zen/WallThrow.js';
 import { ZenUltimate } from './zen/ZenUltimate.js';
 
 const MINDS = { planner: BossBrain, apex: ApexBrain };
-const SKILLS = { grasp: Grasp, chain: RiftChain, rally: Rally, swap: Swap, friends: OldFriends };
+const SKILLS = { grasp: Grasp, chain: RiftChain, rally: Rally, swap: Swap, friends: OldFriends, still: Stillness };
 const ARTS = { step: RiftStep, stars: BrokenStars };
 
 export class Boss extends BossBase {
@@ -57,6 +59,7 @@ export class Boss extends BossBase {
     this.redsSinceGold = 0;
     this.moveId = null;
     this.move = null;
+    this.tear = null;
     this.weakPoint = null;
     this.blast = null;
     this.restedAt = {};
@@ -64,6 +67,7 @@ export class Boss extends BossBase {
     Object.values(this.moves).filter(({ art }) => ARTS[art]).forEach((move) => { this.skills[move.art] ??= new ARTS[move.art](this, move); });
     this.ultimate = this.kit?.ultimate ? new ZenUltimate(this, this.kit.ultimate) : null;
     if (this.ultimate) this.skills.worldEnd = this.ultimate;
+    if (this.kit?.allFour) this.skills.allFour = new AllFour(this, this.kit.allFour);
     this.peaceful = false;
     this.leastHp = 0;
     this.spent = null;
@@ -87,7 +91,8 @@ export class Boss extends BossBase {
   }
 
   get rules() {
-    return this.kit.rules;
+    const { rules, late } = this.kit;
+    return late && this.phase === 2 ? { ...rules, ...late } : rules;
   }
 
   get moves() {
@@ -114,6 +119,18 @@ export class Boss extends BossBase {
     return super.foolable && !this.casting && !this.ultimate?.casting;
   }
 
+  get still() {
+    return this.skills.still?.holding === true || (this.casting && this.moveId === 'still' && this.state === 'windup');
+  }
+
+  get remembering() {
+    return this.skills.allFour?.casting === true;
+  }
+
+  get steady() {
+    return Boolean(this.ultimate?.casting || this.skills.still?.guarded || this.skills.allFour?.casting);
+  }
+
   get awaiting() {
     return Object.values(this.skills).some((skill) => skill.pending);
   }
@@ -135,7 +152,7 @@ export class Boss extends BossBase {
   }
 
   get phase() {
-    return this.hp <= this.maxHp * BOSS_PHASE.at ? 2 : 1;
+    return this.hp <= this.maxHp * (this.kit?.phaseAt ?? BOSS_PHASE.at) ? 2 : 1;
   }
 
   createBrain() {
@@ -162,9 +179,15 @@ export class Boss extends BossBase {
   perform(id, hold, world, options) {
     super.perform(id, hold, world, options);
     if (this.styled) this.faceToward(this.brain.fixedAim(this.quarry(world)));
+    this.tear = this.tearFor(this.move);
     if (this.move.rest) this.restedAt[id] = this.time + this.move.rest;
     if (this.casting) this.skills[id].prepare(world);
     if (this.stepping) this.skills.step.prepare(world);
+  }
+
+  tearFor({ tear = null, lateTear = null }) {
+    if (!['slash', 'step'].includes(this.attackStyle)) return null;
+    return tear ?? (this.phase === 2 ? lateTear : null);
   }
 
   isFlashing() {
@@ -172,7 +195,7 @@ export class Boss extends BossBase {
   }
 
   goldHitIn(player) {
-    const own = this.casting ? Infinity : super.goldHitIn(player);
+    const own = this.casting || (this.stepping && !this.skills.step.reaches(player)) ? Infinity : super.goldHitIn(player);
     return Math.min(own, ...this.hazards.map((hazard) => hazard.goldHitIn?.(player) ?? Infinity));
   }
 
@@ -197,6 +220,7 @@ export class Boss extends BossBase {
     if (this.alive) this.ultimate?.watch(world);
     super.update(dt, clock, world);
     if (this.alive) this.skills.stars?.tick(world);
+    if (this.alive) this.skills.allFour?.tick(this.time - before);
     if (this.alive && this.surge) this.drawIn(world.player, this.time - before, clock);
   }
 
@@ -215,7 +239,7 @@ export class Boss extends BossBase {
 
   slash(clock, world) {
     super.slash(clock, world);
-    if (this.alive && this.move?.tear) this.hazards.push(new Tear(this, { ...this.move.tear, x: this.x, y: this.y, angle: this.angle }));
+    if (this.alive && this.tear && this.state !== 'staggered') this.hazards.push(new Tear(this, { ...this.tear, x: this.x, y: this.y, angle: this.angle }));
   }
 
   pin(holder, clock, world) {
@@ -243,7 +267,7 @@ export class Boss extends BossBase {
   }
 
   startAction(world) {
-    return this.ultimate?.begin(world) ?? false;
+    return Boolean(this.ultimate?.begin(world) || this.skills.allFour?.begin(world));
   }
 
   runScript(dt, clock, world) {
@@ -261,7 +285,7 @@ export class Boss extends BossBase {
 
   struck(attackType, clock, world) {
     super.struck(attackType, clock, world);
-    if (!['beast', 'burst'].includes(attackType)) this.weakPoint?.onStruck(clock, world);
+    if (!['beast', 'burst'].includes(attackType)) this.weakPoint?.onStruck(clock, world, attackType);
   }
 
   releaseSurge(clock, world) {
@@ -287,11 +311,11 @@ export class Boss extends BossBase {
   }
 
   applyStagger(clock, duration, options) {
-    if (!this.ultimate?.casting) super.applyStagger(clock, duration, options);
+    if (!this.steady) super.applyStagger(clock, duration, options);
   }
 
   applyKnockback(direction, settings) {
-    if (!this.ultimate?.casting) super.applyKnockback(direction, settings);
+    if (!this.steady) super.applyKnockback(direction, settings);
   }
 
   reel(duration) {
@@ -402,7 +426,7 @@ export class Boss extends BossBase {
       return;
     }
     if (this.state !== 'windup' || this.attackStyle !== 'slash') return;
-    if (this.move.tear) TearArt.crack(ctx, this, this.move.tear, (this.time - this.windupStartedAt) / (this.hitAt - this.windupStartedAt));
+    if (this.tear) TearArt.crack(ctx, this, this.tear, (this.time - this.windupStartedAt) / (this.hitAt - this.windupStartedAt));
     const settings = this.attackSettings();
     const share = this.cutShare(settings, this.time - this.hitAt);
     if (share > 0) CutArt.render(ctx, this, { settings, angle: this.angle, attackType: this.attackType }, share);

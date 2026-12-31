@@ -11,6 +11,7 @@ export const ZEN_LINES = {
   why: [line('…Why?')],
   praise: [line('…Batak.')],
   plea: [line('…Don’t let her watch.')],
+  count: [line('One.'), line('Two.'), line('Three.'), line('Four.'), line('…Five.')],
   rematch: [[line('Did she laugh today?')], [line('Again? …All right.')]],
   named: [line('…Snow.')],
   farewell: [line('Two, then.')],

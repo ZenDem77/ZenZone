@@ -20,7 +20,6 @@ import { MorningSet } from '../cinematics/morning/MorningSet.js';
 import { EndingStage } from '../cinematics/ending/EndingStage.js';
 import { SpokenLine } from '../cinematics/SpokenLine.js';
 import { REMATCH_SCENES } from '../data/ending.js';
-import { BOSS_PHASE } from '../data/dungeonBosses.js';
 import { ZEN_LINES, ZEN_SPEECH } from '../data/zenLines.js';
 import { Companion } from '../entities/Companion.js';
 import { BondSystem } from '../systems/BondSystem.js';
@@ -29,6 +28,8 @@ import { ClassSystem } from '../systems/ClassSystem.js';
 import { MercyWait } from '../cinematics/MercyWait.js';
 import { STORY_BLOSSOM } from '../data/items.js';
 import { StoryProgress } from '../systems/StoryProgress.js';
+import { SkyBreakScene } from '../cinematics/SkyBreakScene.js';
+import { OpenSky } from '../render/zen/OpenSky.js';
 import { CarryOut } from '../cinematics/CarryOut.js';
 import { MERCY, ROOM_FLOWERS } from '../data/storyScenes.js';
 import { FlowerRenderer } from '../render/FlowerRenderer.js';
@@ -47,6 +48,8 @@ export class BossRoomState extends CombatState {
     this.backstage = new Backstage();
     this.meter = new WorldMeter();
     this.floor = null;
+    this.heavens = null;
+    this.sky = null;
     this.barFillStart = Infinity;
     this.boss = null;
     this.crystalGained = false;
@@ -82,7 +85,10 @@ export class BossRoomState extends CombatState {
     this.boss.expression.snap(this.player);
     this.ending = null;
     this.plea = null;
-    this.pleaded = this.boss.hp <= this.boss.maxHp * BOSS_PHASE.at;
+    this.pleaded = this.boss.phase === 2;
+    this.sky = null;
+    this.heavens = this.boss.styled ? new OpenSky(this.room) : null;
+    if (this.skyWaits) this.openSky();
     this.enemies = [this.boss];
     this.floor = null;
     this.meter.reset();
@@ -117,7 +123,21 @@ export class BossRoomState extends CombatState {
     const { ultimate } = this.boss;
     if (!ultimate) return this.buildSteps();
     const repair = ultimate.used ? [() => { this.floor = this.backstage.floor(this); }] : [];
-    return [...this.buildSteps(), ...this.backstage.steps(this), ...repair];
+    return [...this.buildSteps(), () => { this.heavens.picture.getContext('2d'); }, ...this.backstage.steps(this), ...repair];
+  }
+
+  get skyWaits() {
+    const { boss, player, sky } = this;
+    return !sky && this.heavens !== null && boss.phase === 2 && boss.alive && player.alive && !this.mercy;
+  }
+
+  get skyCanBreak() {
+    const { boss, player } = this;
+    return !boss.script && !boss.held && ['chasing', 'recovery'].includes(boss.state) && !player.captor && !player.forcedMove && !this.ultimateScene && !this.skillCast && !this.dying && !this.rescue;
+  }
+
+  openSky() {
+    this.sky = this.heavens;
   }
 
   get worldEndReady() {
@@ -326,6 +346,7 @@ export class BossRoomState extends CombatState {
     this.focus.updateRealtime(realDt, this.game.time, this.camera, this.room);
     super.updateRealtime(realDt);
     this.floor?.update(realDt);
+    this.sky?.update(realDt);
     this.meter.update(realDt, this.boss.ultimate);
     this.outro.update(realDt);
   }
@@ -414,7 +435,7 @@ export class BossRoomState extends CombatState {
 
   updatePlea(dt) {
     const { boss, player } = this;
-    if (!this.pleaded && boss.alive && player.alive && boss.grieving && !boss.ultimate?.casting && !this.ultimateScene && boss.state !== 'windup') {
+    if (!this.pleaded && boss.alive && player.alive && boss.grieving && !boss.ultimate?.casting && !this.ultimateScene && boss.state !== 'windup' && !this.skyWaits) {
       this.pleaded = true;
       this.plea = new SpokenLine(ZEN_LINES.plea, { simple: this.game.tutorialProgress.simpleMode, onWord: () => this.sound('zenWord') });
     }
@@ -555,6 +576,10 @@ export class BossRoomState extends CombatState {
       this.game.saveRun();
       return;
     }
+    if (this.skyWaits && this.skyCanBreak) {
+      this.playScene(new SkyBreakScene(this));
+      return;
+    }
     this.updatePlea(dt);
     this.focus.update(this, clock);
   }
@@ -568,7 +593,9 @@ export class BossRoomState extends CombatState {
     const { lockLabel } = CONFIG.bossRoom;
     const spot = WorldPortal.spot(room);
     const time = this.staged ? gateScene.time : this.game.clock;
+    this.sky?.render(ctx);
     this.floor?.render(ctx);
+    this.boss.skills.allFour?.renderFloor(ctx, room);
     FlowerRenderer.row(ctx, ROOM_FLOWERS.x, ROOM_FLOWERS.y, this.game.run.story.ended ? 5 : 4, ROOM_FLOWERS);
     WorldPortal.render(ctx, spot, gateScene.gateOpening(), time, gateScene.gateTheme);
     if (this.locked) WorldPortal.renderSeal(ctx, spot, time, gateScene.sealOpacity());
@@ -577,6 +604,10 @@ export class BossRoomState extends CombatState {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     OutlinedText.render(ctx, 'LOCKED', spot.x, room.height - lockLabel.bottom, lockLabel.size);
+  }
+
+  get showsCanopy() {
+    return !this.sky && super.showsCanopy;
   }
 
   renderLabels(ctx) {

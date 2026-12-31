@@ -688,7 +688,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Selection (Casual):** a random weighted pick, 30% normal, 40% red, 30% gold, never the same attack twice in a row, with a 0.8s pause between attacks. The two guarantees below back this up; with both set to 2, the actual mix comes out near 26% normal, 42% red, 32% gold at close range.
 - **Red guarantee (Casual):** if red has not triggered after 2 normal attacks, the next attack is red unless a gold attack triggers.
 - **Gold guarantee (Casual):** if gold has not triggered after 2 red attacks, the next attack is gold.
-- **Combos (Challenger and Apex):** up to 4 attacks, 0.28s apart (0.24s in the triple slash), then an opening of 1.5s on Challenger and 1.3s on Apex. He chooses by distance, corners and the player's habits (§9.2), never uses the same combo twice in a row, and holds back while the player is stunned. If the player is out of reach, he swaps the next attack for one that reaches farther. Below half HP he adds two longer combos on Challenger and four on Apex.
+- **Combos (Challenger and Apex):** up to 4 attacks, 0.28s apart (0.24s in the triple slash), then an opening of 1.5s on Challenger and 1.3s on Apex. He chooses by distance, corners and the player's habits (§9.2), never uses the same combo twice in a row, and holds back while the player is stunned. If the player is out of reach, he swaps the next attack for one that reaches farther. In his second half (below 50% HP on Challenger, 60% on Apex) he adds two longer combos on Challenger and five on Apex.
 - **Fair warnings:** windups are never shorter than on Casual, and some combos hold an attack 0.3–0.4s longer. He has no break bar, so a parry is what stops him: it ends the whole combo. On Apex, answering a skill the right way stuns him too.
 - **Apex stats:** he is level 105 with the stats of level 90, 10% less HP and 36% less damage (20% less than the first version, except for his ultimate); his defense stays the same. The level gap weakens hits on him by 70% at most, the same limit as every other enemy on Apex, and it raises his own damage as usual (§7.2).
 - **His own style (Apex, data/zenStyle.js; art in render/zen/):** his plain attacks work differently here. Warnings are never shorter than on Casual, and he can still feint them. **Fixed aim:** every attack aims once, when its warning appears, and never turns after the player (at most 90 px ahead of a moving player). A thin crack in the World Cut warning shows where the tear will open. He swings his whole body through a hit and keeps a fierce face for 0.34s (animation/ZenAnimator.js). Planned next steps are in docs/specs/zen-apex-style.md.
@@ -705,7 +705,7 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
 - **Changed combos (Apex, ai/ComboBook.js):** a combo that misses the player twice in a row comes back with different attacks. One hit restarts the count.
 - **Fakes (Apex):** he feints 40% of the time instead of 15% against players who often dash too early.
 - **Who he is:** quiet, not angry. He lost his laughter in the first gate, and nothing in his face smiles until the true ending.
-- **Faces (ai/ZenExpression.js, data/zenFaces.js):** calm half-closed eyes and a flat mouth. Eyes narrow for normal and blue attacks and turn red or gold for colored ones, growing as before; lowered while he recovers, shut tight when stunned, a 0.12s blink when hit, tired at 25% HP, closed while an Old Friends echo appears. He does not react to feints or dodges. When the player falls he closes his eyes, then lifts them and carries them toward the portal (cinematics/CarryOut.js, 2.6s the first time, 1.4s after that; Enter skips). Once The Door has been played, he also sets their weapon down beside them. On Apex, grief shows from half HP. After the true ending he is calm, with the faintest smile. Faces never change an attack or its timing.
+- **Faces (ai/ZenExpression.js, data/zenFaces.js):** calm half-closed eyes and a flat mouth. Eyes narrow for normal and blue attacks and turn red or gold for colored ones, growing as before; lowered while he recovers, shut tight when stunned, a 0.12s blink when hit, tired at 25% HP, closed while an Old Friends echo appears, in Stillness and during All Four. He does not react to feints or dodges. When the player falls he closes his eyes, then lifts them and carries them toward the portal (cinematics/CarryOut.js, 2.6s the first time, 1.4s after that; Enter skips). Once The Door has been played, he also sets their weapon down beside them. On Apex, grief shows from half HP. After the true ending he is calm, with the faintest smile. Faces never change an attack or its timing.
 - **Lines (data/zenLines.js, cinematics/SpokenLine.js):** words appear 0.28s apart, each with one low tone, and paired lines are 0.9s apart. Difficulty lines play after the name card on the first visit only; the intro waits for them and Enter still skips.
 
   | When | First | Then |
@@ -713,27 +713,38 @@ Zen is the octagon boss, tuned **(proposed)** to be difficult but doable at the 
   | Casual, intro | “Go home.” | |
   | Challenger, intro | “You came back.” | “They never could.” |
   | Apex, intro | “I once… counted five.” | “Once.” (every sound stops) |
-  | Apex, half HP, once per fight | “…Don’t let her watch.” | |
+  | Apex, below 60% HP, once per fight | “…Don’t let her watch.” | |
+  | Apex, All Four, one with each friend and the last with his own blow | “One.” “Two.” “Three.” “Four.” | “…Five.” |
   | The last fight, intro, first visit | “You know now.” | “And you still came.” |
   | The last fight, at the end | “Go on.” | “…Why?” |
   | Every rematch after the ending, in turn | “Did she laugh today?” | “Again? …All right.” |
 
 - **Flowers:** four lie on the floor of his room from the first fight on, never explained until Ebba. After the ending there are five.
 - **Seeing Snow:** in the intro he freezes for 1s on Casual, and looks away with one brow slipping on Challenger.
-- **Skills (Apex, data/zenSkills.js, entities/zen/, drawn in render/zen/):** six attacks the player can answer. Each has a windup of its own and rests before it comes back, and combos with a skill not seen yet in this fight are four times as likely.
+- **Skills (Apex, data/zenSkills.js, entities/zen/, drawn in render/zen/):** seven attacks the player can answer. Each has a windup of its own and rests before it comes back, and combos with a skill not seen yet in this fight are four times as likely.
 
   | Skill | What happens | Answer | Rests |
   |---|---|---|---|
   | Grasp (red, 0.95s) | A giant hand reaches 335 px, holds the player for 1.05s and throws them into a wall. Catch and wall are half a red hit each | Dash the hand, or press Space while the gold ring closes (the last 0.5s): the player breaks free and Zen is stunned for 0.9s. There is one try | 9s |
   | Rift Chain (red, 0.95s) | A chain up to 760 px long (a quarter of a red hit) drags the player to Zen in 0.42s, then a slash follows after 0.6s (the other three quarters) | Dash sideways, or hit Zen during the pull or the slash windup: the chain breaks and he is stunned for 1s | 9s |
-  | Return (gold, 1s) | A golden orb flies at the player. Zen sends it back 2 times, 3 below half HP, from 380 up to 680 px/s. Missing it is one gold hit | Space sends it back. When Zen misses, he takes a parry hit ×2.5 and is stunned for 2.4s. Dashing through it ends the rally with no winner | 16s |
+  | Return (gold, 1s) | A golden orb flies at the player. Zen sends it back 2 times, 3 in the second half, from 380 up to 680 px/s. Missing it is one gold hit | Space sends it back. When Zen misses, he takes a parry hit ×2.5 and is stunned for 2.4s. Dashing through it ends the rally with no winner | 16s |
   | Swap (normal, 0.6s) | Zen trades places with the player. The spot he left explodes 1s later (125 px, one normal hit) | Move right after landing | 8s |
-  | Old Friends (0.75s, below half HP) | An echo of Matt, Qyrie, Terence or Frank does one attack (charge, moonslash, icicles or dive) with Zen's strength. Nobody comes twice before all four have come, and Zen holds back until the echo has struck | The same as in their own fights. A parry on an echo hurts Zen | 11s |
+  | Old Friends (0.75s, second half) | An echo of Matt, Qyrie, Terence or Frank does one attack (charge, moonslash, icicles or dive) with Zen's strength. Nobody comes twice before all four have come, and Zen holds back until the echo has struck | The same as in their own fights. A parry on an echo hurts Zen | 11s |
   | Collapse (blue, 2.2s) | Zen pulls the player in slowly (80 px/s, to 125 px), then a blast fills the room and throws them into a wall. Blast and wall are half a blue hit each, and all dashes are lost | 3 normal hits, or one heavy, E, Q or parry, stun him for 1.6s | First after 14s, then every 24s |
 
+  | Stillness (normal, 0.7s) | Zen closes his eyes and stands completely still for 1.7s, while a white ring around him runs out and “Be still.” shows. Any hit from the player draws an instant counter: a Rift Step beside them after 0.42s (0.9 of a hit, 205 px) | Wait until the ring is empty: he opens up for 2.2s. After a hit, leave the shown area | 11s |
+
+  - Stillness: hits in the first 0.12s, beasts, burns and ultimates do not wake him, and stuns and pushes do not take hold.
   - Collapse starts only within 420 px of the player. Its power falls silent for 0.35s before the blast, and hits still count then, so an Archer has time for three arrows.
   - While held, thrown or just freed, the player cannot be hurt by anything else. Zen being stunned or beaten always lets the player go, and no skill is feinted.
   - A key shows next to the player whenever one helps: Space in the hand, the attack button on the chain.
+- **Second half (Apex, data/zenSky.js, cinematics/SkyBreakScene.js, render/zen/OpenSky.js):** starts at 60% HP (kit.phaseAt; Challenger stays at half). Once he is between attacks, a 2.6s scene pauses the fight: he cuts the air, the picture cracks and falls away, and the room is left as a floor of drifting plates under an open sky, for the rest of the fight and after loading a save. It can be skipped like other scenes. The plates are only a picture: the walls stay where they were.
+  - The pauses inside his combos are half as long.
+  - Rift Step and the gold slash leave a tear too (0.45 of a normal hit). Their warnings show the crack from the start, and an attack that was already coming keeps its first shape.
+  - A parry or stun that lands with one of his slashes leaves no tear.
+- **All Four (Apex, data/zenAllFour.js, entities/zen/AllFour.js):** once per fight, after the ultimate, below 30% HP. Zen glides to the top of the room and closes his eyes, the room darkens, and four lights circle him. Matt, Qyrie, Terence and Frank come one after another with their Old Friends attack at 0.7 of its damage, each only when the one before has struck, while he counts them. Then the lights join him, he says “…Five.” and comes out of a rift beside the player with one gold blow (1.35s, 285 px).
+  - It can be parried, dashed or left like any gold attack. A parry stuns him; otherwise he is open for 3s.
+  - Until his own blow nothing stuns or pushes him, but he can be hurt and beaten. If something holds him, he goes on with the friend whose turn it was.
 - He never reads key presses, only what the player does on screen, and he forgets it all when the fight starts over or a save is loaded.
 - **Ultimate: Worldfall (Apex, data/zenUltimate.js, entities/zen/ZenUltimate.js):** once per fight Zen tears the sky open, pulls two worlds through and crashes them together with the player in between. Devices that can't run this 3D scene get the 2D one, Only One World, where he makes the two worlds out of the boss room itself. The rules are the same for both; §12 describes the scenes.
   - **Meter:** two small worlds under his HP bar close in as he hits the player. 6 hits fill it. A parry or evade takes back 1 hit, a dash through a red or gold attack 0.5, and breaking Collapse 1.5.
@@ -1368,6 +1379,7 @@ Every synthesized sound is a recipe in data/sounds.js, built from six layer type
   - Terence: cracking ice, glass shards and frozen wind. The room freeze builds for its whole length, then shatters.
   - Frank: flickering flames, embers and sand. Digging and the sun beams sound for as long as they last, and two bells ring when the beams change direction.
 - **Zen's skills (Apex):** 22 recipes in data/zenSounds.js, a windup and a release for each skill. Grasp creaks like knuckles under a cold choir, Rift Chain rattles and snaps like glass, and the golden orb rings higher with every return. Swap is two sweeps crossing each other, Old Friends plays one note per friend, and Collapse rises for its whole charge, goes silent, then bursts.
+- **Zen's second half (Apex):** Stillness swallows the wind and leaves one bell; the counter breaks it like glass. When the room breaks open, one long blade is heard, then ice cracking across the whole picture, then a deep fall into open wind. In All Four a choir calls four light notes, they rise again as the lights join him, and the last blow carries all four.
 - **Morning (§9.4):** wind until the door closes, then near silence. Recorded footsteps in snow, a campfire and morning birds, with a soft synthesized bass as the sun rises. The song's first four notes play during the look back, and the fifth returns with the sun.
 - **Trip to the next world:** eight sounds (CROSSING_SOUNDS in data/crossing.js), layered with free recordings the game already had (data/crossingRecordings.js): the pull away, the fall, one note per ring, a landing and a short theme for each world, and a bell when the light reaches the new world.
 - **Zen's ultimate:** its own soundtrack, 24.5s in 3D and 15s in 2D, with a separate ending for a parry (cinematics/worldEnd/sound/, data/worldEnd/). Synthesized bass, choirs and tearing are layered with free recordings of icebergs, a rockfall and thunder (assets/audio/worldEnd/, sources in CREDITS.md). It builds until the worlds close in, falls silent for the heartbeat, then ends in one deep boom; in 3D the worlds touch in near silence first. The other sounds fade out while it plays, and the scene follows its clock. Two short sounds announce it: one when the two small worlds touch, one for the warning.
@@ -1657,6 +1669,7 @@ cinematics/
   MercyWait.js
   RescueScene.js
   SceneCamera.js
+  SkyBreakScene.js
   TotemScene.js
   agony/
     shaders/
@@ -2089,6 +2102,9 @@ data/
   arenaText.js
   rescueScenes.js
   totemScene.js
+  zenAllFour.js
+  zenSky.js
+  zenStillness.js
   zenStyle.js
   kiyo/
     body.js
@@ -2538,6 +2554,7 @@ entities/
     WorldSplitter.js
     ZeroStar.js
   zen/
+    AllFour.js
     BrokenStars.js
     FriendEcho.js
     Grasp.js
@@ -2547,6 +2564,7 @@ entities/
     RiftChain.js
     RiftStep.js
     StarShard.js
+    Stillness.js
     Swap.js
     Tear.js
     WallThrow.js
@@ -2639,18 +2657,21 @@ render/
     SnagArt.js
     Whirlpool.js
   zen/
+    AllFourArt.js
     ChainArt.js
     CollapseArt.js
     CutArt.js
     FriendArt.js
     GraspArt.js
     OmenArt.js
+    OpenSky.js
     OrbArt.js
     RiftSpace.js
     ShardBurst.js
     SkillPrompt.js
     StarArt.js
     StepArt.js
+    StillArt.js
     SwapArt.js
     TearArt.js
   menu/

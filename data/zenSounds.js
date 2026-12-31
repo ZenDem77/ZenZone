@@ -63,12 +63,33 @@ const STYLE = {
   starsFall: zen({ gain: 0.8, reverb: 0.5, noises: [{ filter: 'bandpass', from: 2400, to: 500, q: 0.9, attack: 0.001, decay: 0.24, peak: 0.8 }], runs: [{ notes: SPLINTERS, pick: [5, 7], gap: 0.045, jitter: 0.7, spread: 1, voice: SPLINTER }] }),
 };
 
+const STILLNESS = {
+  stillDraw: zen({ gain: 0.6, reverb: 0.75, choirs: [{ notes: [VOID.D4, VOID.Bb3], glide: 0.94, vowel: OOH, attack: 0.5, decay: 0.3, peak: 0.45 }], noises: [{ filter: 'bandpass', from: 3400, to: 420, q: 2.2, attack: 0.5, decay: 0.2, peak: 0.4 }] }),
+  stillHold: zen({ gain: 0.6, reverb: 0.8, bells: [{ from: 466.2, ratio: 2.01, index: 0.7, attack: 0.006, decay: 1.6, peak: 0.2 }, { from: 932.3, ratio: 2.76, index: 0.5, attack: 0.01, decay: 1.2, peak: 0.08 }], tones: [{ from: VOID.Bb2, to: VOID.Bb2, attack: 0.3, decay: 1.4, peak: 0.16 }] }),
+  stillBreak: zen({ gain: 1.1, drive: 1.7, reverb: 0.45, noises: [{ filter: 'bandpass', from: 5600, to: 700, q: 0.8, attack: 0.001, decay: 0.2, peak: 1.1 }], bells: [{ from: 932.3, to: 466.2, ratio: 2.76, index: 1.9, decay: 0.5, peak: 0.24 }], runs: [{ notes: SPLINTERS, pick: [7, 9], start: 0.01, gap: 0.03, jitter: 0.7, spread: 1, voice: SPLINTER }] }),
+  stillOpen: zen({ gain: 0.7, reverb: 0.7, noises: [{ filter: 'bandpass', from: 1500, to: 380, q: 1.4, attack: 0.12, decay: 0.7, peak: 0.6 }], bells: [{ from: 466.2, to: 415.3, ratio: 1.5, index: 0.9, attack: 0.01, decay: 1.1, peak: 0.16 }] }),
+};
+
+const FOUR = {
+  allCall: zen({ gain: 0.7, reverb: 0.85, choirs: [{ notes: [VOID.Eb3, VOID.Bb3, VOID.D4], glide: 1.06, vowel: OOH, attack: 0.8, hold: 0.2, decay: 0.8, peak: 0.6 }], runs: [{ notes: FRIENDS, gap: 0.17, spread: 0.8, lastDecay: 1.6, voice: { ...LIGHT, decay: 1, peak: 0.2 } }] }),
+  allGather: zen({ gain: 0.75, reverb: 0.7, choirs: [{ notes: [VOID.Eb4, 466.2, 622.3], glide: 1.12, vowel: AAH, attack: 0.8, decay: 0.2, peak: 0.6 }], noises: [{ filter: 'bandpass', from: 400, to: 5200, q: 2, attack: 0.85, decay: 0.1, peak: 0.6 }], runs: [{ notes: [...FRIENDS].reverse(), start: 0.1, gap: 0.14, spread: 0.6, voice: LIGHT }] }),
+  fifthDraw: zen({ gain: 0.7, reverb: 0.7, choirs: [{ notes: [VOID.Eb3, VOID.Bb3, VOID.Eb4], glide: 1.12, vowel: AAH, attack: 1.15, decay: 0.2, peak: 0.6 }], noises: [{ filter: 'bandpass', from: 320, to: 4200, q: 2.4, attack: 1.2, decay: 0.12, peak: 0.7 }], tones: [{ from: VOID.Eb2, to: VOID.Eb3, attack: 1.2, decay: 0.14, peak: 0.24 }] }),
+  fifthOut: zen({ gain: 1, drive: 2, reverb: 0.7, noises: [{ filter: 'bandpass', from: 6400, to: 320, q: 0.8, attack: 0.002, decay: 0.45, peak: 1.2 }, { filter: 'lowpass', from: 170, attack: 0.008, decay: 0.9, peak: 1 }], runs: [{ notes: FRIENDS, start: 0.03, gap: 0.05, spread: 0.7, lastDecay: 1.6, voice: { ...LIGHT, peak: 0.24 } }], bells: [{ from: VOID.Eb4, ratio: 1.5, index: 1.8, decay: 1.4, peak: 0.24 }] }),
+};
+
+const SKY = {
+  skyHush: zen({ gain: 0.6, reverb: 0.85, choirs: [{ notes: [VOID.Eb3, VOID.Bb3], glide: 1.06, vowel: OOH, attack: 0.5, decay: 0.3, peak: 0.45 }], tones: [{ from: VOID.Eb2, to: VOID.D1 * 2, attack: 0.4, decay: 0.4, peak: 0.3 }] }),
+  skyCut: zen({ gain: 1, drive: 1.5, reverb: 0.6, noises: [{ filter: 'bandpass', from: 7200, to: 1100, q: 1, attack: 0.002, decay: 0.32, peak: 1 }], bells: [{ from: 1244.5, to: 622.3, ratio: 1.41, index: 1.8, decay: 0.9, peak: 0.2 }] }),
+  skyCrack: zen({ gain: 0.9, reverb: 0.4, runs: [{ notes: SPLINTERS, pick: [12, 15], gap: 0.045, jitter: 0.8, spread: 1, voice: { ...SPLINTER, decay: 0.16 } }], noises: [{ filter: 'bandpass', from: 900, to: 3800, q: 2, attack: 0.55, decay: 0.1, peak: 0.6, flicker: { rate: 26, depth: 0.9 } }] }),
+  skyBreak: zen({ gain: 0.9, drive: 2.2, reverb: 0.75, noises: [{ filter: 'bandpass', from: 4600, to: 260, q: 0.5, attack: 0.001, decay: 0.7, peak: 1.2 }, { filter: 'lowpass', from: 150, attack: 0.006, decay: 1.3, peak: 1.3 }], runs: [{ notes: SPLINTERS, pick: [10, 13], start: 0.05, gap: 0.06, jitter: 0.8, spread: 1, voice: SPLINTER }], choirs: [{ notes: [VOID.Eb4, 466.2, 622.3], vowel: AAH, attack: 0.35, decay: 1, peak: 0.45 }] }),
+};
+
 const WORLDS = {
   worldsTouch: zen({ gain: 0.7, reverb: 0.8, bells: [{ from: VOID.Eb4, ratio: 1.41, index: 1.5, attack: 0.01, decay: 1.5, peak: 0.2 }, { from: 440, ratio: 1.41, index: 1.2, start: 0.11, attack: 0.01, decay: 1.4, peak: 0.16 }], choirs: [{ notes: [VOID.Eb3, VOID.Bb3], vowel: OOH, attack: 0.3, decay: 1, peak: 0.4 }], tones: [{ from: VOID.Eb2, to: VOID.D1 * 2, attack: 0.2, decay: 0.9, peak: 0.3 }] }),
   worldOmen: zen({ gain: 0.6, drive: 1.5, reverb: 0.7, tones: [{ from: VOID.D1, to: VOID.Eb2, attack: 1.9, decay: 0.12, peak: 0.6 }, { type: 'triangle', from: VOID.Eb2, to: VOID.Eb3, attack: 1.9, decay: 0.12, peak: 0.2, wobble: { rate: 5, depth: 4 } }], choirs: [{ notes: [VOID.Eb3, VOID.Bb3, VOID.D4], glide: 1.06, vowel: AAH, attack: 1.8, decay: 0.2, peak: 0.6 }], noises: [{ filter: 'bandpass', from: 240, to: 3200, q: 1.4, attack: 1.92, decay: 0.08, peak: 0.6 }, { filter: 'lowpass', from: 90, to: 320, attack: 1.85, decay: 0.15, peak: 0.8, flicker: { rate: 9, depth: 0.5 } }] }),
 };
 
-export const ZEN_SOUNDS = { ...GRASP, ...CHAIN, ...ORB, ...SWAP, ...ECHOES, ...COLLAPSE, ...STYLE, ...WORLDS };
+export const ZEN_SOUNDS = { ...GRASP, ...CHAIN, ...ORB, ...SWAP, ...ECHOES, ...COLLAPSE, ...STYLE, ...STILLNESS, ...FOUR, ...SKY, ...WORLDS };
 
 export const ZEN_VOICES = {
   grasp: ['graspDraw', 'graspReach'],
@@ -80,4 +101,6 @@ export const ZEN_VOICES = {
   cut: ['cutDraw', 'cutSwing'],
   step: ['stepDraw', 'stepOut'],
   stars: ['starsDraw', 'starsScatter'],
+  still: ['stillDraw', 'stillHold'],
+  fifth: ['fifthDraw', 'fifthOut'],
 };

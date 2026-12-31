@@ -2,11 +2,16 @@ const CUT = { style: 'slash', art: 'cut', voice: 'cut' };
 const STEP = { style: 'step', art: 'step', voice: 'step', blind: true, reach: 640, instead: 'shots', arcDegrees: 210, sweepDuration: 0.12, visualDuration: 0.24 };
 const TEAR = { type: 'normal', share: 0.45, delay: 0.75, sound: 'tearSnap' };
 
+const LATE = { ...TEAR, share: 0.45 };
+
 export const ZEN_STYLE = {
   slash: { ...CUT, type: 'normal', reach: 255, instead: 'lunge', share: 0.85, tear: { ...TEAR, radius: 215, width: 54, arcDegrees: 150 } },
   redSlash: { ...CUT, type: 'red', reach: 255, instead: 'redLunge', share: 0.85, tear: { ...TEAR, delay: 0.85, length: 560, width: 58 } },
-  lunge: { ...STEP, type: 'normal', windup: 0.55, share: 0.9, gap: 128, radius: 200 },
-  redLunge: { ...STEP, type: 'red', windup: 0.9, share: 0.9, gap: 136, radius: 230 },
+  lunge: { ...STEP, type: 'normal', windup: 0.55, share: 0.9, gap: 128, radius: 200, lateTear: { ...LATE, radius: 162, width: 52, arcDegrees: 150 } },
+  redLunge: { ...STEP, type: 'red', windup: 0.9, share: 0.9, gap: 136, radius: 230, lateTear: { ...LATE, delay: 0.85, radius: 190, width: 56, arcDegrees: 160 } },
+  gold: { type: 'gold', reach: Infinity, lateTear: { ...LATE, delay: 0.85, radius: 300, width: 60, arcDegrees: 150 } },
+  fifth: { ...STEP, voice: 'fifth', type: 'gold', windup: 1.35, share: 1, gap: 120, radius: 285, arcDegrees: 230, opening: 3 },
+  stillCut: { ...STEP, type: 'normal', windup: 0.42, share: 0.9, gap: 122, radius: 205 },
   shots: {
     type: 'normal', style: 'projectile', art: 'stars', voice: 'stars', windup: 0.5, reach: 975, share: 0.35,
     count: 5, orbit: 118, spin: 2.6, gather: 0.22, lock: 0.24, pull: 26, lead: 0.12, speed: 640, radius: 13, range: 1500, keep: 2,

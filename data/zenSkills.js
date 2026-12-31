@@ -58,5 +58,9 @@ export const ZEN_SKILLS = {
       { id: 'frank', move: 'dive', distance: 270 },
     ],
   },
+  still: {
+    type: 'normal', style: 'skill', windup: 0.7, reach: Infinity, blind: true, rest: 11, cue: false,
+    hold: { time: 1.7, grace: 0.12 }, opening: 2.2, counter: 'stillCut', shake: { magnitude: 6, duration: 0.16, decay: true },
+  },
   surge: { type: 'blue', style: 'surge', windup: 2.2, still: 0.35, marks: 3, stun: 1.6, reach: Infinity, blind: true, within: 420, pace: { first: 14, cooldown: 24 }, share: 0.5, pull: { speed: 80, near: 125 } },
 };

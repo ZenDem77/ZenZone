@@ -77,7 +77,7 @@ export class ZenUltimate extends ZenSkill {
   }
 
   begin(world) {
-    if (!this.pending || !this.hasRoom(world)) return false;
+    if (!this.pending || world.skyWaits || !this.hasRoom(world)) return false;
     const { boss } = this;
     boss.brain.interrupted();
     boss.knockback = null;

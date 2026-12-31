@@ -7,10 +7,11 @@ export class OldFriends extends ZenSkill {
     super(boss, settings);
     this.waiting = [];
     this.call = null;
+    this.sent = null;
   }
 
   get echo() {
-    return this.boss.hazards.find((hazard) => hazard instanceof FriendEcho) ?? null;
+    return this.boss.hazards.includes(this.sent) ? this.sent : null;
   }
 
   get pending() {
@@ -25,7 +26,8 @@ export class OldFriends extends ZenSkill {
   strike(clock, world) {
     const { boss, call, settings } = this;
     const from = FriendArt.lightAt(boss, settings.calls, call, call, 1);
-    boss.hazards.push(new FriendEcho(boss, { ...call, from }, settings, world));
+    this.sent = new FriendEcho(boss, { ...call, from }, settings, world);
+    boss.hazards.push(this.sent);
     boss.attackVoice('friends', world);
   }
 

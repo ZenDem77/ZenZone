@@ -13,11 +13,12 @@ export class Rally extends ZenSkill {
   }
 
   get pending() {
-    return Boolean(this.orb?.alive) && !this.orb.loose;
+    return Boolean(this.orb?.alive) && !this.orb.loose && this.world.projectiles.includes(this.orb);
   }
 
   strike(clock, world) {
     const { boss, settings } = this;
+    this.world = world;
     this.returnsLeft = settings.returns[boss.phase - 1];
     this.orb = new RallyOrb(this, world.player);
     this.swungAt = boss.time;

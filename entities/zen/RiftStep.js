@@ -1,5 +1,6 @@
 import { STYLE_ART } from '../../data/zenStyle.js';
 import { StepArt } from '../../render/zen/StepArt.js';
+import { CombatSystem } from '../../systems/CombatSystem.js';
 import { ZenSkill } from './ZenSkill.js';
 
 const QUARTER = Math.PI / 2;
@@ -34,10 +35,16 @@ export class RiftStep extends ZenSkill {
     this.exit = { ...spot, angle: Math.atan2(target.y - spot.y, target.x - spot.x) };
   }
 
+  reaches(player) {
+    const { radius, arcDegrees } = this.boss.move;
+    return this.exit !== null && CombatSystem.circleInArc(this.exit, this.exit.angle, radius, arcDegrees, player);
+  }
+
   strike(clock, world) {
     const { boss, exit } = this;
     this.left = { at: boss.time, from: { x: boss.x, y: boss.y }, to: { x: exit.x, y: exit.y } };
     Object.assign(boss, { x: exit.x, y: exit.y, angle: exit.angle });
+    if (boss.moveId === boss.kit.allFour.finisher) boss.skills.allFour.strikeLast();
     boss.brain.refocus(world.player);
     boss.startSquash(boss.angle, STYLE_ART.step.out);
     boss.slash(clock, world);

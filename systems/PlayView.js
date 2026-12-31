@@ -18,7 +18,7 @@ export class PlayView {
   }
 
   static casting(boss) {
-    return Boolean(boss.casting || boss.ultimate?.casting || boss.surge);
+    return Boolean(boss.casting || boss.ultimate?.casting || boss.remembering || boss.surge);
   }
 
   static matters(enemy, state) {
