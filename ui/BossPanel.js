@@ -1,5 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { BOSS_PANEL, BOSS_PHASE } from '../data/dungeonBosses.js';
+import { YoriArt } from '../render/bosses/YoriArt.js';
 import { OutlinedText } from './OutlinedText.js';
 import { ProgressBar } from './ProgressBar.js';
 
@@ -36,6 +37,10 @@ export class BossPanel {
   renderBreak(ctx, boss, left, y, width) {
     const { height, back, color, full, flash } = BOSS_PANEL.bar;
     const { gauge, collapsed, time } = boss;
+    if (gauge.count && !collapsed) {
+      YoriArt.signs(ctx, boss, left + width / 2, y);
+      return;
+    }
     const share = collapsed ? boss.collapseLeft : gauge.value;
     const fresh = time - gauge.gainedAt < flash || (collapsed && (boss.stun?.trembling ?? true) && Math.sin(time * 18) > 0);
     ctx.fillStyle = back;

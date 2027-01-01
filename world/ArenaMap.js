@@ -1,9 +1,10 @@
 import { ARENA_FLOOR } from '../data/arena.js';
+import { OldStar } from '../render/arena/OldStar.js';
 import { StonePalm } from '../render/arena/StonePalm.js';
 import { MirrorFloor } from '../render/MirrorFloor.js';
 import { GameMap } from './GameMap.js';
 
-const PLACES = { mirror: MirrorFloor, stonePalm: StonePalm };
+const PLACES = { mirror: MirrorFloor, stonePalm: StonePalm, oldStar: OldStar };
 
 export class ArenaMap extends GameMap {
   constructor() {

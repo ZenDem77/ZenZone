@@ -230,7 +230,7 @@ test('it closes the domain, stuns survivors 1s and counts as one ultimate', () =
   same(enemy.staggerEndsAt - enemy.time, 1, 'the stun', 0.05);
   assert.equal(player.counters.ultimates, 1);
   assert.equal(player.current.share, 0);
-  same(player.ultimate.cooldownRemaining(game.clock), 30, 'the cooldown', 0.05);
+  same(player.ultimate.cooldownRemaining(game.clock), 24, 'the cooldown', 0.05);
   assert.equal(player.ultimate.charge, 0, 'it does not charge the next one');
 });
 

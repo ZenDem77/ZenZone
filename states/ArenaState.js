@@ -9,6 +9,12 @@ import { OneFinger } from '../cinematics/pash/OneFinger.js';
 import { PashRehearsal } from '../cinematics/pash/PashRehearsal.js';
 import { BreathSet } from '../cinematics/pash/solid/BreathSet.js';
 import { ThroughMirror } from '../cinematics/pash/ThroughMirror.js';
+import { StarAnswer } from '../cinematics/yori/StarAnswer.js';
+import { StarCut } from '../cinematics/yori/StarCut.js';
+import { StarGather } from '../cinematics/yori/StarGather.js';
+import { StarLens } from '../cinematics/yori/StarLens.js';
+import { StarRehearsal } from '../cinematics/yori/StarRehearsal.js';
+import { StarSet } from '../cinematics/yori/solid/StarSet.js';
 import { CinematicOverlay } from '../cinematics/CinematicOverlay.js';
 import { MoveSign } from '../effects/MoveSign.js';
 import { DungeonBoss } from '../entities/dungeon/DungeonBoss.js';
@@ -26,6 +32,10 @@ import { NoticeBanner } from '../ui/NoticeBanner.js';
 import { ArenaMap } from '../world/ArenaMap.js';
 import { CombatState } from './CombatState.js';
 
+const SCENE_SETS = { pash: BreathSet, yori: StarSet };
+const REHEARSALS = { pash: PashRehearsal, yori: StarRehearsal };
+const STAR_SCENES = { gather: StarGather, answer: StarAnswer, cut: StarCut };
+
 export class ArenaState extends CombatState {
   constructor(game) {
     super(game, new ArenaMap());
@@ -41,6 +51,7 @@ export class ArenaState extends CombatState {
     this.visit = null;
     this.foe = null;
     this.breath = null;
+    this.lens = null;
     this.stars = null;
     this.missed = new Set();
     this.saved = null;
@@ -85,6 +96,10 @@ export class ArenaState extends CombatState {
     return this.intro !== null || super.cinematic;
   }
 
+  get framed() {
+    return super.framed || this.lens !== null;
+  }
+
   mourned() {
     return this.intro ? this.boss : null;
   }
@@ -96,7 +111,7 @@ export class ArenaState extends CombatState {
     this.banner.clear();
     this.notice.clear();
     this.fight({ intro: true });
-    this.breath = this.foe.scenesSeen ? new BreathSet() : null;
+    this.breath = SCENE_SETS[entry.id] ? new SCENE_SETS[entry.id]() : null;
     this.fadeAge = 0;
     const { arena } = this.game.run;
     if (!arena.visited) this.banner.queue([TutorialText.pick(ARENA_TEXT.firstVisit, this.simple)]);
@@ -104,7 +119,7 @@ export class ArenaState extends CombatState {
   }
 
   loadSteps() {
-    return [() => this.render(this.game.ctx), ...this.sceneSteps(), ...(this.foe.scenesSeen ? PashRehearsal.steps(this) : [])];
+    return [() => this.render(this.game.ctx), ...this.sceneSteps(), ...(REHEARSALS[this.entry.id]?.steps(this) ?? []), () => this.map.visuals.warm()];
   }
 
   sceneSteps() {
@@ -133,6 +148,8 @@ export class ArenaState extends CombatState {
     const { clock, run } = this.game;
     const { spawn, delay, guard } = ARENA_FLOOR;
     this.stopStunLoop();
+    this.lens = null;
+    this.camera.rest();
     this.moveSign.reset();
     map.visuals.settle();
     this.enemies = [];
@@ -159,6 +176,22 @@ export class ArenaState extends CombatState {
     this.holdFight();
     this.ultimateScene = new Scene(this, boss, { kind, short: boss.scenesSeen.has(kind) });
     boss.scenesSeen.add(kind);
+  }
+
+  playStar(kind, boss) {
+    this.lens = null;
+    this.holdFight();
+    this.ultimateScene = new STAR_SCENES[kind](this, boss);
+  }
+
+  openLens(from) {
+    this.lens = new StarLens(from);
+  }
+
+  followLens(realDt) {
+    if (!this.lens || this.cinematic) return;
+    this.lens.update(realDt, this, this.cameraTarget());
+    if (this.lens.done) this.lens = null;
   }
 
   retry() {
@@ -266,12 +299,17 @@ export class ArenaState extends CombatState {
     this.stars.noteBreath();
   }
 
+  noteAnswer(answered) {
+    this.stars.noteAnswer(answered);
+  }
+
   updateRealtime(realDt) {
     const { visuals } = this.map;
     const change = realDt / ARENA_STUN.calm;
     visuals.calm = Math.max(0, Math.min(1, visuals.calm + (this.foe?.stun.active ? change : -change)));
     this.banner.update(realDt);
     this.fadeAge += realDt;
+    this.followLens(realDt);
     super.updateRealtime(realDt);
   }
 
@@ -347,6 +385,12 @@ export class ArenaState extends CombatState {
   }
 
   updatePaused() {
+    const { info } = this.pauseMenu;
+    if (info.active && !this.result) {
+      info.handleInput(this.game.input);
+      this.game.setPointer(this.pauseMenu.isHovering(this.game.input.mouse));
+      return;
+    }
     if (!this.result) {
       super.updatePaused();
       return;
@@ -376,7 +420,7 @@ export class ArenaState extends CombatState {
 
   renderLabels(ctx) {
     this.boss?.renderLabels(ctx, this.simple, this.camera);
-    if (!this.cinematic) this.moveSign.render(ctx, this.foe, this.camera.visibleBounds(), this.simple);
+    if (!this.cinematic && !this.lens) this.moveSign.render(ctx, this.foe, this.camera.visibleBounds(), this.simple);
   }
 
   renderHud(ctx) {

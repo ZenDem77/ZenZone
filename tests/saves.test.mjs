@@ -4,6 +4,7 @@ import { newRun, storage } from './helpers/headless.mjs';
 import { CONFIG } from '../data/config.js';
 import { UPGRADE_CRYSTAL } from '../data/items.js';
 import { CheckpointSystem } from '../systems/CheckpointSystem.js';
+import { LevelPlanner } from '../systems/LevelPlanner.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 
 const { levels, checkpointRules } = { levels: CONFIG.difficulty.levels, checkpointRules: CONFIG.progression.checkpointRules };
@@ -154,4 +155,55 @@ test('a save deleted in another tab does not come back', () => {
   tapOn(game, game.otherTab.playButton);
   assert.equal(game.currentStateName, 'Menu');
   assert.equal(storage.has(SaveSystem.slotKey(1)), false);
+});
+
+test('levels up to 75 need half the exp, and the levels after stay as they were', () => {
+  const costs = [1, 20, 50, 75, 76, 99].map((level) => LevelPlanner.levelCost(level));
+  assert.deepEqual(costs, [5, 246, 809, 1370, 2789, 9000]);
+});
+
+test('a save with more exp than a level needs now still loads, and the rest comes back as materials', () => {
+  for (const [difficulty, level] of [[1, 2], [1, 19], [2, 20], [2, 49], [3, 50], [3, 75]]) {
+    const game = newRun('melee');
+    while (game.run.player.level < level) levelUp(game.run.player);
+    enter(game, difficulty);
+    game.saveRun();
+    const key = SaveSystem.slotKey(1);
+    const before = LevelPlanner.baseCost(level) - 1;
+    const old = { ...JSON.parse(storage.get(key)), levelProgress: before };
+    storage.set(key, JSON.stringify(old));
+    SaveSystem.writeCheckpoint(1, difficulty, { level, levelProgress: before, inventory: old.inventory });
+    const held = LevelPlanner.expOf(old.inventory, difficulty);
+    const worth = (data) => data.levelProgress + LevelPlanner.expOf(data.inventory, difficulty);
+    const data = SaveSystem.load(1);
+    assert.ok(data, `level ${level}`);
+    assert.ok(data.levelProgress < LevelPlanner.levelCost(level));
+    assert.ok(worth(data) >= before + held, `level ${level}`);
+    assert.ok(worth(data.checkpoint) >= before + held, `checkpoint ${level}`);
+    assert.equal(game.continueRun(1), true);
+    assert.equal(game.run.player.level, level);
+    assert.equal(game.run.player.levelProgress, data.levelProgress);
+  }
+});
+
+test('a deleted save with more exp than a level needs now can still be restored', () => {
+  const game = newRun('melee');
+  while (game.run.player.level < 30) levelUp(game.run.player);
+  enter(game, 2);
+  game.saveRun();
+  SaveSystem.deleteSlot(1, 1);
+  const kept = JSON.parse(storage.get(CONFIG.save.deletedKey));
+  kept[0].save.levelProgress = LevelPlanner.baseCost(30) - 1;
+  storage.set(CONFIG.save.deletedKey, JSON.stringify(kept));
+  assert.equal(SaveSystem.deletedSaves().length, kept.length);
+  assert.equal(SaveSystem.restoreDeleted(0), 1);
+  assert.equal(SaveSystem.load(1).level, 30);
+});
+
+test('exp that no version ever allowed still counts as damage', () => {
+  const game = newRun('melee');
+  game.saveRun();
+  const key = SaveSystem.slotKey(1);
+  storage.set(key, JSON.stringify({ ...JSON.parse(storage.get(key)), levelProgress: 1e9 }));
+  assert.equal(SaveSystem.load(1), null);
 });

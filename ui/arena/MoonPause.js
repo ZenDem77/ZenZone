@@ -14,12 +14,13 @@ import { TutorialText } from '../../tutorial/TutorialText.js';
 import { PauseMenu } from '../PauseMenu.js';
 import { TextFit } from '../TextFit.js';
 import { BigTime } from './BigTime.js';
+import { BossInfo } from './BossInfo.js';
 import { BossStage } from './BossStage.js';
 import { FightTimer } from './FightTimer.js';
 import { MoonButton } from './MoonButton.js';
 import { StarPanel } from './StarPanel.js';
 
-const ACTIONS = ['resume', 'retry', 'settings', 'leave'];
+const ACTIONS = ['resume', 'info', 'retry', 'settings', 'leave'];
 
 export class MoonPause extends PauseMenu {
   constructor(game, fight) {
@@ -27,6 +28,7 @@ export class MoonPause extends PauseMenu {
     this.game = game;
     this.fight = fight;
     this.side = new StarPanel(fight);
+    this.info = new BossInfo(game);
     this.water = new StillWater();
     this.time = new BigTime();
     this.age = 0;
@@ -55,17 +57,30 @@ export class MoonPause extends PauseMenu {
 
   open() {
     super.open();
+    this.options = this.fight.entry?.info ? ACTIONS : ACTIONS.filter((action) => action !== 'info');
+    this.info.close();
     this.age = 0;
     this.opacity = 0;
+  }
+
+  isHovering(mouse) {
+    return this.info.active ? this.info.isHovering(mouse) : super.isHovering(mouse);
   }
 
   handleInput(input) {
     this.age += this.game.step;
     this.opacity = Math.min(1, this.opacity + this.game.step * PAUSE_SCREEN.open);
-    return super.handleInput(input);
+    const action = super.handleInput(input);
+    if (action !== 'info') return action;
+    this.info.open(this.fight.entry);
+    return null;
   }
 
   render(ctx, game, mouse) {
+    if (this.info.active) {
+      this.info.render(ctx, mouse);
+      return;
+    }
     const simple = game.tutorialProgress.simpleMode;
     const { horizon, moon, mirror } = PAUSE_SCREEN;
     const { fight } = this;

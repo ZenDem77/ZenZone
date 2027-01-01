@@ -16,10 +16,10 @@ test('every boss entry is complete', () => {
   for (const entry of ARENA_BOSSES) {
     assert.ok(entry.level >= 75 && entry.level <= 100, entry.id);
     assert.ok(entry.stun.time > 0 && entry.hits > 0 && entry.stars.length === 3, entry.id);
-    assert.ok([entry.hint, ...entry.stars.map(({ text }) => text)].every((text) => text.standard && text.simple), entry.id);
+    assert.ok([...entry.stars.map(({ text }) => text)].every((text) => text.standard && text.simple), entry.id);
   }
-  assert.deepEqual(ArenaRoster.shown(false).map(({ id }) => id), ['pash', 'matt', 'frank']);
-  assert.deepEqual(ArenaRoster.shown(true).map(({ id }) => id), ['pash']);
+  assert.deepEqual(ArenaRoster.shown(false).map(({ id }) => id), ['pash', 'yori', 'matt', 'frank']);
+  assert.deepEqual(ArenaRoster.shown(true).map(({ id }) => id), ['pash', 'yori']);
 });
 
 const blows = (level) => {
@@ -244,6 +244,8 @@ test('the list turns with the arrows, closes with Escape and fights with Enter',
   tap('ArrowLeft');
   assert.equal(list.entry.id, 'pash');
   tap('ArrowRight');
+  assert.equal(list.entry.id, 'yori');
+  tap('ArrowRight');
   assert.equal(list.entry.id, 'matt');
   tap('ArrowRight');
   assert.equal(list.entry.id, 'frank');
@@ -252,6 +254,7 @@ test('the list turns with the arrows, closes with Escape and fights with Enter',
   tap('Escape');
   assert.deepEqual([state.bossListOpen, state.paused], [false, false]);
   tap('KeyF');
+  tap('ArrowRight');
   tap('ArrowRight');
   tap('ArrowRight');
   tap('Enter');

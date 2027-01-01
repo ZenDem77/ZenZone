@@ -399,7 +399,7 @@ test('with only fingers: open the list, swipe to a boss, fight, and leave from t
   }
   touch.end(1);
   show();
-  assert.equal(state.bossList.entry.id, 'matt');
+  assert.equal(state.bossList.entry.id, 'yori');
   tap(state.bossList.fightButton);
   assert.ok(until(game, () => game.currentStateName === 'Arena'));
   const arena = game.currentState;

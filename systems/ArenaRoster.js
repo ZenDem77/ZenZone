@@ -1,4 +1,5 @@
 import { ARENA_BOSSES } from '../data/arenaBosses/index.js';
+import { BladeStun } from '../entities/arena/BladeStun.js';
 import { ArenaStun } from '../entities/arena/ArenaStun.js';
 import { BarStun } from '../entities/arena/BarStun.js';
 import { MomentStun } from '../entities/arena/MomentStun.js';
@@ -6,7 +7,7 @@ import { Device } from './Device.js';
 import { DungeonSpawner } from './DungeonSpawner.js';
 import { StatSystem } from './StatSystem.js';
 
-const METHODS = { bar: BarStun, moments: MomentStun };
+const METHODS = { bar: BarStun, moments: MomentStun, blades: BladeStun };
 
 export class ArenaRoster {
   static shown(released = Device.released) {

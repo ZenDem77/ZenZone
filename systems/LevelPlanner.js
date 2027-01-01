@@ -4,10 +4,10 @@ import { MaterialWorth } from './MaterialWorth.js';
 
 export class LevelPlanner {
   static levelCost(level) {
-    const { startLevel } = CONFIG.leveling.lateCurve;
+    const { early, lateCurve: { startLevel, firstStep } } = CONFIG.leveling;
+    if (level <= early.upTo) return Math.round(LevelPlanner.baseCost(level) * early.share);
     const steps = level + 1 - startLevel;
     if (steps <= 0) return LevelPlanner.baseCost(level);
-    const { firstStep } = CONFIG.leveling.lateCurve;
     const rate = LevelPlanner.lateRate();
     return Math.round(LevelPlanner.baseCost(startLevel - 1) + firstStep * (rate ** steps - 1) / (rate - 1));
   }

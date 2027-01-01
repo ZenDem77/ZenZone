@@ -113,6 +113,10 @@ export const DUNGEON_TIERS = {
     ...ALL_ROOM, name: 'Master Pash', material: 'armor', sides: 32, radius: 40, color: '#e2b98d', outline: '#3a2418', light: { color: '#f4e6c0', opacity: 0.45 }, face: { ink: '#3a2418' }, mapDot: { color: '#f4e6c0', radius: 5 }, moveSpeed: 0,
     recovery: 0.5, exp: 0, attackTypeWeights: { normal: 1 },
   },
+  yori: {
+    ...ALL_ROOM, name: 'Yori', material: 'armor', sides: 32, radius: 44, color: '#2b2630', outline: '#0d0c11', light: { color: '#fff3e6', opacity: 0.35 }, face: { ink: '#0d0c11' }, mapDot: { color: '#fff3e6', radius: 5 }, moveSpeed: 95,
+    recovery: 0.5, exp: 0, attackTypeWeights: { normal: 1 },
+  },
 };
 
 export const DUNGEON_BEHAVIORS = {
@@ -147,6 +151,7 @@ export const ENEMY_STAT_TARGETS = {
   terence: { playerHitsToKill: 60, enemyHitsToKill: 6, defenseMultiplier: 1 },
   frank: { playerHitsToKill: 63.6, enemyHitsToKill: 6, defenseMultiplier: 1 },
   pash: { playerHitsToKill: 200, enemyHitsToKill: 6, defenseMultiplier: 1 },
+  yori: { playerHitsToKill: 200, enemyHitsToKill: 6, defenseMultiplier: 1 },
   kiyo: { playerHitsToKill: 200, enemyHitsToKill: 6, defenseMultiplier: 1 },
   dummy: { enemyHitsToKill: 1500, defenseMultiplier: 0 },
   dodge: { enemyHitsToKill: 1500, defenseMultiplier: 0 },

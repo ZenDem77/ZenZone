@@ -24,7 +24,7 @@ export class BossStage {
   }
 
   static renderWords(ctx, entry, x, age, simple) {
-    const { name, level, hint, horizon, ripple } = BOSS_SCREEN;
+    const { name, level, horizon, ripple } = BOSS_SCREEN;
     StillWater.ripple(ctx, x, horizon + ripple.y, age, ripple.reach);
     ctx.save();
     ctx.textAlign = 'center';
@@ -33,9 +33,6 @@ export class BossStage {
     TextFit.fillLine(ctx, BossStage.nameOf(entry), x, name.y, name.width, name.size, { bold: true });
     ctx.fillStyle = MOON_COLORS.soft;
     TextFit.fillLine(ctx, TutorialText.pick(ARENA_TEXT.level, simple, { level: entry.level }), x, level.y, name.width, level.size);
-    ctx.fillStyle = MOON_COLORS.muted;
-    ctx.textBaseline = 'top';
-    TextFit.fillBlock(ctx, TutorialText.pick(entry.hint, simple), x, hint.y, hint.width, hint.height, hint.size, { minSize: 20 });
     ctx.restore();
   }
 }

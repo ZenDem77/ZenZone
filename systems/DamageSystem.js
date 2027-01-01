@@ -13,7 +13,7 @@ export class DamageSystem {
     if (target.isBody) return target.take({ attacker, amount: flat === null ? full : full * (1 + target.vulnerableBonus), attackType, clock, worth });
     const unshielded = target.pathSkill?.absorb(full, clock, world) ?? full;
     const taken = target.ultimate?.absorb(unshielded, clock, world) ?? unshielded;
-    const kept = Math.max(leaves, target.leastHp ?? 0);
+    const kept = Math.max(leaves, target.floorFor?.(attackType) ?? target.leastHp ?? 0);
     const softened = kept > 0 ? Math.min(taken, Math.max(0, target.hp - kept)) : taken;
     const spared = target.blessings?.survive(softened, clock, world) ?? softened;
     const stood = target.title?.survive(spared, clock, world) ?? spared;
@@ -27,9 +27,15 @@ export class DamageSystem {
     if (world && attacker) attacker.dread?.provoke(target, world, calm);
     if (attackType !== 'burn') attacker?.noteCombat?.(clock);
     target.noteCombat?.(clock);
+    if (amount <= 0 && target.immune) DamageSystem.refuse(target, world);
     if (amount > 0) world?.damageNumbers?.spawn({ attacker, target, amount, attackType, player: world.player });
     if (sneaks) world.onSneakHit?.(target);
     return amount;
+  }
+
+  static refuse(target, world) {
+    world?.damageNumbers?.refuse(target);
+    world?.sound(CONFIG.damageNumbers.immune.sound, { at: target });
   }
 
   static drain(target, amount, { leaves = 1 } = {}) {

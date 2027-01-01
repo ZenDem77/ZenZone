@@ -183,7 +183,7 @@ Chains the player to one enemy.
 - **Attacks are lightning dashes** through the target to its other side, one bright bolt each (made flashier, with heavier thunder, at the user's request after the first version), and **E is a chain** that wraps around the target and stays (agreed on 2026-12-30). They hit only the target. Pointing at another enemy, or tapping them, changes the target.
 - **The place keeps what was done:** a line for every dash, a chain for every E, and brighter lines, more shadows and more lit chains with every finished combo (agreed on 2026-12-30).
 - Dead enemies do not end it, but it closes when nobody is left inside.
-- Damage dealt inside does not charge the next ultimate. The cooldown of 30s starts when it closes.
+- Damage dealt inside does not charge the next ultimate. The cooldown of 24s starts when it closes (30s until 2027-01-01, changed by the user).
 
 ### The three combos
 
@@ -452,7 +452,7 @@ The real bots were stronger than the rough model of this spec: 112% badly, 133% 
 | Break bar full inside the domain | The collapse starts when the domain closes |
 | The safe stun in Moonglass | The domain can be used; it does not make the stun longer |
 | Kiyo | Every cut goes to the head. The domain holds it above the water |
-| Zen held again and again | The clone's stun rests 10s, and the domain 30s, so he is never held without a pause |
+| Zen held again and again | The clone's stun rests 10s, and the domain 24s, so he is never held without a pause |
 | Saving | Current, a chain, clones and an open domain are saved with their time left |
 | Leaving, dying, laying the weapon down | Chain, shadows, clones and domain are gone at once |
 

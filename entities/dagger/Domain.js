@@ -43,7 +43,7 @@ export class Domain {
   }
 
   static stands(enemy) {
-    return enemy.alive && !(enemy.leastHp > 0 && enemy.hp <= enemy.leastHp);
+    return enemy.alive && (enemy.immune || !(enemy.leastHp > 0 && enemy.hp <= enemy.leastHp));
   }
 
   reopen(place, clock, world, left) {

@@ -11,7 +11,6 @@ const MATT = {
   sign: 'root',
   floor: { deep: '#0b1026', glow: '#6d5a8f', mist: '#ffcf87' },
   stun: { method: 'bar', time: 12, gains: { normal: 0.008 } },
-  hint: { standard: 'Fill his stun bar: parry, evade, dodge, and hit him.', simple: 'Fill the bar to stun him.' },
   stars: [
     { kind: 'win', text: { standard: 'Win the fight', simple: 'Win' } },
     { kind: 'time', need: 120, text: { standard: 'Win within {need} seconds', simple: 'Win in {need}s' } },
@@ -30,7 +29,6 @@ const FRANK = {
   sign: 'sun',
   floor: { deep: '#10102a', glow: '#8a6a55', mist: '#ffe3a0' },
   stun: { method: 'moments', time: 6, at: [0.75, 0.5, 0.25] },
-  hint: { standard: 'He is stunned at 75%, 50% and 25% HP.', simple: 'He falls at 75%, 50% and 25% HP.' },
   stars: [
     { kind: 'win', text: { standard: 'Win the fight', simple: 'Win' } },
     { kind: 'unhit', need: 'hands', text: { standard: 'Never get hit by his signature attack', simple: 'Dodge his big attack' } },

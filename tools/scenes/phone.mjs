@@ -253,6 +253,41 @@ export default async (page) => {
     window.step(4);
     if (state.ultimateScene) throw new Error('The scene never ends');
   });
+  await scene('46-moonglass-yori-blades', async () => {
+    const { ARENA_BOSSES } = await import('/data/arenaBosses/index.js');
+    const arena = window.game.currentState;
+    window.pash = arena.entry;
+    arena.entry = ARENA_BOSSES.find(({ id }) => id === 'yori');
+    arena.map.dress(arena.entry);
+    arena.fight({ intro: false });
+    const { foe, player, map } = arena;
+    Object.assign(foe, { dormantUntil: -Infinity, state: 'chasing', x: map.center.x, y: map.center.y - 160 });
+    foe.brain.restUntil = Infinity;
+    Object.assign(player, { x: map.center.x + 60, y: map.center.y + 160 });
+    window.step(0.3);
+    foe.perform('roads', 0, arena);
+    window.step(4);
+  });
+  await scene('46-moonglass-yori-immune', async () => {
+    const { DamageSystem } = await import('/systems/DamageSystem.js');
+    const arena = window.game.currentState;
+    arena.foe.hp = arena.foe.leastHp;
+    window.step(0.1);
+    DamageSystem.refuse(arena.foe, arena);
+    window.step(0.1);
+  });
+  await scene('46-moonglass-yori-star', () => {
+    const arena = window.game.currentState;
+    for (let index = 0; index < 120 && !arena.ultimateScene; index++) window.step(0.1);
+    window.step(1.2);
+  });
+  await scene('46-moonglass-yori-after', () => {
+    const arena = window.game.currentState;
+    for (let index = 0; index < 120 && (arena.ultimateScene || arena.foe.star); index++) window.step(0.1);
+    window.step(1);
+    arena.entry = window.pash;
+    arena.map.dress(arena.entry);
+  });
   await scene('47-moonglass-pause', () => { window.key('Escape'); window.step(0.3); });
   await scene('48-moonglass-result', () => {
     const state = window.game.currentState;

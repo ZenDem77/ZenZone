@@ -9,7 +9,7 @@ const software = process.argv.includes('--software');
 const save = option('save', '');
 const SCENES = {
   menu: {}, calm: { map: 0 }, 'fight 20': { map: 20 }, 'fight 60': { map: 60 }, 'stress 150': { map: 150 }, sparks: { map: 20, sparks: true },
-  paused: { map: 20, pause: true }, zen: { room: 'zen' }, dungeon: { room: 'dungeon' }, moonglass: { room: 'moonglass' }, kiyo: { room: 'kiyo' },
+  paused: { map: 20, pause: true }, zen: { room: 'zen' }, dungeon: { room: 'dungeon' }, moonglass: { room: 'moonglass' }, yori: { room: 'yori' }, kiyo: { room: 'kiyo' },
 };
 
 const page = await openBrowser({ name: 'chrome', extra: software ? ['--disable-gpu', '--disable-accelerated-2d-canvas'] : [] });
@@ -35,6 +35,13 @@ const enter = (scene) => page.evaluate((plan) => {
   if (plan.room === 'moonglass') {
     state.bossList.open();
     state.sinkInto(state.bossList.entry);
+    state.bossList.close();
+    game.currentState.intro.skip();
+  }
+  if (plan.room === 'yori') {
+    Object.assign(player, state.moonglass.place.edge);
+    state.bossList.open();
+    state.sinkInto(state.bossList.entries.find(({ id }) => id === 'yori'));
     state.bossList.close();
     game.currentState.intro.skip();
   }

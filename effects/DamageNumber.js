@@ -6,7 +6,7 @@ export class DamageNumber {
     this.target = target;
     this.x = x;
     this.y = y;
-    this.text = WholeNumber.text(value);
+    this.text = typeof value === 'string' ? value : WholeNumber.text(value);
     this.style = style;
     this.size = size;
     this.drift = drift;

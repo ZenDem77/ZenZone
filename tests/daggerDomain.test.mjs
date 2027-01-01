@@ -418,7 +418,7 @@ test('it closes when nobody is left, on death, on leaving, and when the boss die
   closed(fight, [fight.boss], 'the boss is dead');
 });
 
-test('the cooldown of 30s starts when it closes, and damage inside does not charge', () => {
+test('the cooldown of 24s starts when it closes, and damage inside does not charge', () => {
   const setup = umbra();
   const { player, game } = setup;
   const enemy = foe(setup, 200);
@@ -429,7 +429,7 @@ test('the cooldown of 30s starts when it closes, and damage inside does not char
   enemy.alive = false;
   wait(setup, 0.05);
   assert.ok(!player.domain);
-  same(player.ultimate.cooldownRemaining(game.clock), 30, 'after an early end', 0.1);
+  same(player.ultimate.cooldownRemaining(game.clock), 24, 'after an early end', 0.1);
   const other = foe(setup, 200);
   wait(setup, TICK);
   player.pierce(other, 1, {}, game.clock, setup.state);
@@ -453,7 +453,7 @@ test('an open domain survives saving with its time left', () => {
   same(later.player.domain.left(later.game.clock), 4, 'the time left', 0.1);
   wait(later, 4.1);
   assert.ok(!later.player.domain && !found.held);
-  same(later.player.ultimate.cooldownRemaining(later.game.clock), 30, 'the cooldown', 0.2);
+  same(later.player.ultimate.cooldownRemaining(later.game.clock), 24, 'the cooldown', 0.2);
   assert.ok(later.player.captor === null);
 });
 

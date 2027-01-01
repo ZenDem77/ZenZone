@@ -1,6 +1,7 @@
 import { getClass } from '../../data/classes.js';
 import { CONFIG } from '../../data/config.js';
 import { PATCH_NOTES_VIEW } from '../../data/patchNotesView.js';
+import { BossIcon } from '../../render/BossIcon.js';
 import { GlyphRenderer } from '../GlyphRenderer.js';
 import { TextFit } from '../TextFit.js';
 import { ThemePanel } from '../ThemePanel.js';
@@ -60,11 +61,13 @@ export class NotesPage {
   layEntry(ctx, entry, from) {
     const { inset, portrait, tag, name, point, change, colors } = PATCH_NOTES_VIEW.page;
     const classDef = entry.class ? getClass(entry.class) : null;
-    const x = inset + (classDef ? portrait.room : 0);
+    const pictured = Boolean(classDef || entry.boss);
+    const x = inset + (pictured ? portrait.room : 0);
     const room = this.width - inset - x;
-    const title = classDef?.name ?? entry.name;
+    const title = classDef?.name ?? entry.name ?? (entry.boss ? BossIcon.nameOf(entry.boss) : undefined);
     let y = from;
     if (classDef) this.add(y, portrait.least, (at, top) => this.renderPortrait(at, classDef, inset, top + portrait.drop));
+    if (entry.boss) this.add(y, portrait.least, (at, top) => BossIcon.render(at, entry.boss, inset, top + portrait.drop, portrait.size));
     if (entry.tag) {
       this.add(y, tag.height, (at, top) => NotesPage.renderTag(at, entry.tag, x, top));
       y += tag.height + tag.below;
@@ -82,12 +85,26 @@ export class NotesPage {
       });
       y = this.layText(ctx, text, x + point.indent, y, room - point.indent);
     }
+    if (entry.gallery) y = this.layGallery(entry.gallery, x, y, room);
     if (entry.changes) y += change.above;
     for (const row of entry.changes ?? []) {
       this.add(y, change.height, (at, top) => NotesPage.renderChange(at, row, { x, y: top, width: Math.min(room, change.width) }));
       y += change.step;
     }
-    return classDef ? Math.max(y, from + portrait.least) : y;
+    return pictured ? Math.max(y, from + portrait.least) : y;
+  }
+
+  layGallery(ids, x, from, room) {
+    const { gallery } = PATCH_NOTES_VIEW.page;
+    const { columns, height, gap } = gallery;
+    const cell = room / columns;
+    const rows = Math.ceil(ids.length / columns);
+    const top = from + gallery.above;
+    for (let row = 0; row < rows; row++) {
+      const shown = ids.slice(row * columns, (row + 1) * columns);
+      this.add(top + row * (height + gap), height, (at, y) => shown.forEach((id, index) => NotesPage.renderFace(at, id, x + cell * (index + 0.5), y, cell)));
+    }
+    return top + rows * height + (rows - 1) * gap;
   }
 
   layText(ctx, value, x, from, room) {
@@ -131,6 +148,15 @@ export class NotesPage {
   renderPortrait(ctx, classDef, x, y) {
     const { portraits } = this;
     portraits.renderPortrait(ctx, classDef, { x: x - portraits.look.portrait.x, y, height: PATCH_NOTES_VIEW.page.portrait.size }, false);
+  }
+
+  static renderFace(ctx, id, x, y, width) {
+    const { gallery, colors } = PATCH_NOTES_VIEW.page;
+    BossIcon.render(ctx, id, x - gallery.size / 2, y, gallery.size);
+    ctx.fillStyle = colors.ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    TextFit.fillLine(ctx, BossIcon.nameOf(id), x, y + gallery.y, width, gallery.name, { bold: true, family: CONFIG.characterScreen.font });
   }
 
   static write(ctx, value, x, y, { size, color, bold = false, align = 'left' }) {

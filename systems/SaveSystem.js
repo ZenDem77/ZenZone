@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { SMOOTH } from '../data/smooth.js';
 import { FRAME_RATE } from '../data/frameRate.js';
 import { getClass } from '../data/classes.js';
+import { materialsFor } from '../data/items.js';
 import { ClassSystem } from './ClassSystem.js';
 import { CheckpointSystem } from './CheckpointSystem.js';
 import { LevelPlanner } from './LevelPlanner.js';
@@ -182,8 +183,9 @@ export class SaveSystem {
     return CheckpointSystem.fallback(data.level, data.difficulty);
   }
 
-  static normalizeCheckpoint(checkpoint, data) {
-    if (CheckpointSystem.isOutdated(checkpoint, data)) return CheckpointSystem.fallback(data.level, data.difficulty);
+  static normalizeCheckpoint(stored, data) {
+    if (CheckpointSystem.isOutdated(stored, data)) return CheckpointSystem.fallback(data.level, data.difficulty);
+    const checkpoint = SaveSystem.fitProgress(stored, data.difficulty);
     return {
       level: checkpoint.level,
       levelProgress: SaveSystem.isValidProgress(checkpoint.levelProgress, checkpoint.level, data.difficulty) ? checkpoint.levelProgress : 0,
@@ -203,6 +205,19 @@ export class SaveSystem {
     const stacks = SaveSystem.isInventory(inventory) ? { ...inventory } : {};
     Object.entries(LevelPlanner.refund(pool - levelProgress, difficulty)).forEach(([id, count]) => { stacks[id] = (stacks[id] ?? 0) + count; });
     return { levelProgress, inventory: stacks };
+  }
+
+  static fitProgress(data, difficulty) {
+    const { level, levelProgress, inventory } = data ?? {};
+    const cap = CONFIG.difficulty.levels[difficulty - 1]?.levelCap;
+    if (!SaveSystem.isWholeNumber(level, 1, cap - 1)) return data;
+    const most = LevelPlanner.levelCost(level) - 1;
+    if (!SaveSystem.isWholeNumber(levelProgress, most + 1, LevelPlanner.baseCost(level) - 1)) return data;
+    const least = Math.min(...materialsFor(difficulty).map(({ exp }) => exp));
+    const moved = Math.ceil((levelProgress - most) / least) * least;
+    const stacks = SaveSystem.isInventory(inventory) ? { ...inventory } : {};
+    Object.entries(LevelPlanner.refund(moved, difficulty)).forEach(([id, count]) => { stacks[id] = (stacks[id] ?? 0) + count; });
+    return { ...data, levelProgress: Math.max(0, levelProgress - moved), inventory: stacks };
   }
 
   static isInventory(value) {
@@ -234,7 +249,7 @@ export class SaveSystem {
 
   static read(key) {
     const stored = SaveSystem.parse(key);
-    const data = SaveSystem.isValidOldVersion(stored) ? SaveSystem.migrate(stored) : stored;
+    const data = SaveSystem.fitProgress(SaveSystem.isValidOldVersion(stored) ? SaveSystem.migrate(stored) : stored, stored?.difficulty);
     return SaveSystem.isValid(data) ? data : null;
   }
 
@@ -323,7 +338,8 @@ export class SaveSystem {
   static deletedSaves() {
     const stored = SaveSystem.parse(CONFIG.save.deletedKey);
     if (!Array.isArray(stored)) return [];
-    return stored.filter((entry) => SaveSystem.isValid(entry?.save)).slice(0, CONFIG.save.deletedLimit).map(({ slot, deletedAt, save, checkpoints }) => ({
+    const fitted = stored.map((entry) => (entry?.save ? { ...entry, save: SaveSystem.fitProgress(entry.save, entry.save.difficulty) } : entry));
+    return fitted.filter((entry) => SaveSystem.isValid(entry?.save)).slice(0, CONFIG.save.deletedLimit).map(({ slot, deletedAt, save, checkpoints }) => ({
       slot: SaveSystem.slots.includes(slot) ? slot : 1,
       deletedAt: SaveSystem.isWholeNumber(deletedAt, 0) ? deletedAt : 0,
       save: { ...save, name: SaveSystem.cleanName(save.name), classPath: ClassSystem.cleanPath(getClass(save.classId), save.classPath) },

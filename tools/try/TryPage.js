@@ -5,7 +5,7 @@ import { PhoneSizes } from '../../systems/PhoneSizes.js';
 import { ScreenFit } from '../../systems/ScreenFit.js';
 
 const LEVELS = [{ level: 10, difficulty: 1 }, { level: 30, difficulty: 2 }, { level: 60, difficulty: 3 }, { level: 85, difficulty: 3 }];
-const PLACES = [['map', 'Open map'], ['pash', 'Master Pash'], ['zen', 'Zen']];
+const PLACES = [['map', 'Open map'], ['pash', 'Master Pash'], ['yori', 'Yori'], ['zen', 'Zen']];
 const EXTRAS = [['charged', 'Ultimate always charged'], ['safe', 'HP never runs out']];
 
 export class TryPage {
@@ -75,7 +75,8 @@ export class TryPage {
     player.hp = player.maxHp;
     game.changeState('Map', { resume: true, rescale: true, player });
     if (chosen.places === 'zen') game.changeState('BossRoom', { player });
-    if (chosen.places === 'pash') game.currentState.sinkInto(ArenaRoster.shown().find(({ id }) => id === 'pash'));
+    const entry = ArenaRoster.shown().find(({ id }) => id === chosen.places);
+    if (entry) game.currentState.sinkInto(entry);
   }
 
   help() {

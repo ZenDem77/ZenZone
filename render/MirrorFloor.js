@@ -76,6 +76,10 @@ export class MirrorFloor {
 
   rouse() {}
 
+  warm() {}
+
+  carve() {}
+
   renderCanopy() {}
 
   renderGiants(ctx) {
