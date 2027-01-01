@@ -67,6 +67,25 @@ const cycle = async (page, kind, seed) => page.evaluate(async (what, round) => {
     run(0.1);
     for (let i = 0; i < 90 && state.storyScene; i++) run(0.1);
   }
+  if (part === 'yori') {
+    const { ARENA_BOSSES } = await import('/data/arenaBosses/index.js');
+    const { LoadingScreen } = await import('/ui/LoadingScreen.js');
+    Object.assign(player, game.currentState.moonglass.place.edge);
+    game.currentState.moonglass.standHere(player);
+    game.currentState.sinkInto(ARENA_BOSSES.find(({ id }) => id === 'yori'));
+    const state = game.currentState;
+    game.timeOf = (action) => { action(); return 0; };
+    for (const step of state.breath.steps(state)) while (step() === LoadingScreen.WAIT) await new Promise((done) => { setTimeout(done, 5); });
+    state.intro?.skip();
+    run(0.5);
+    for (const mark of [0.75, 0.25]) {
+      state.foe.dormantUntil = -Infinity;
+      state.foe.hp = state.foe.maxHp * mark;
+      for (let i = 0; i < 150; i++) { player.hp = player.maxHp; run(0.05); }
+    }
+    if (!state.breath.picture) throw new Error(`No 3D: ${state.breath.trouble?.message}`);
+    state.leave();
+  }
   if (part === 'menus') {
     for (let i = 0; i < 5; i++) {
       const state = game.currentState;

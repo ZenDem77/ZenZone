@@ -13,11 +13,19 @@ export class PashFigure {
     this.lean = 0;
     this.squash = 1;
     this.speeds = { lift: 0, lean: 0, squash: 0 };
-    this.cloth = Object.fromEntries(Object.keys(PASH_MOTION.cloth).map((part) => [part, { x: 0, y: 0, vx: 0, vy: 0 }]));
+    this.cloth = Object.fromEntries(Object.keys(this.motion.cloth).map((part) => [part, { x: 0, y: 0, vx: 0, vy: 0 }]));
     this.blow = null;
     this.bow = 0;
     this.last = null;
     this.staged = null;
+  }
+
+  get motion() {
+    return PASH_MOTION;
+  }
+
+  get blows() {
+    return PASH_POSES.blows;
   }
 
   get punching() {
@@ -30,7 +38,7 @@ export class PashFigure {
   }
 
   strike(id) {
-    const blow = PASH_POSES.blows[id];
+    const blow = this.blows[id];
     if (blow) this.blow = { id, until: this.boss.time + blow.time };
   }
 
@@ -61,16 +69,16 @@ export class PashFigure {
       hand.x += hand.vx * dt;
       hand.y += hand.vy * dt;
       hand.open += (pose.open[index] - hand.open) * Math.min(1, dt * 22);
-      const lag = Math.min(1, dt * PASH_MOTION.ribbon.lag);
+      const lag = Math.min(1, dt * this.motion.ribbon.lag);
       hand.tail.x += (hand.x - hand.tail.x) * lag;
       hand.tail.y += (hand.y - hand.tail.y) * lag;
     });
-    const { body } = PASH_MOTION;
+    const { body } = this.motion;
     Object.keys(this.speeds).forEach((part) => {
       this.speeds[part] += ((pose[part] - this[part]) * body - this.speeds[part] * 2 * 0.8 * Math.sqrt(body)) * dt;
       this[part] += this.speeds[part] * dt;
     });
-    Object.entries(PASH_MOTION.cloth).forEach(([part, settings]) => this.blowCloth(this.cloth[part], settings, dt, speed));
+    Object.entries(this.motion.cloth).forEach(([part, settings]) => this.blowCloth(this.cloth[part], settings, dt, speed));
   }
 
   blowCloth(cloth, { stiff, damp, drag, most, wind, rate }, dt, speed) {

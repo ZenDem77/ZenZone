@@ -17,6 +17,7 @@ import { TouchTargets } from '../../systems/TouchTargets.js';
 import { Bot, randomFrom } from './Bot.mjs';
 import { DaggerWatch } from './DaggerWatch.mjs';
 import { inspect, WallWatch } from './inspect.mjs';
+import { YoriWatch } from './YoriWatch.mjs';
 
 const KEY = `${CONFIG.save.slotKeyPrefix}1`;
 const pick = (random, list) => list[Math.floor(random() * list.length)];
@@ -178,7 +179,7 @@ const arenaProblem = (game, kept) => {
   if (state.result && !state.paused) return 'the world moves behind the result';
   if (player.captor && player.captor !== player.domain && player.captor !== state.ultimateScene) return 'the player is held outside a scene';
   if (state.mirror.staged && state.mirror.staged !== state.ultimateScene) return 'the mirror stays staged after a scene';
-  if (!state.ultimateScene && state.foe.figure?.staged) return 'the boss keeps the pose of a scene';
+  if (!state.ultimateScene && !state.cinematic && state.foe.alive && state.foe.figure?.staged) return 'the boss keeps the pose of a scene';
   if (state.map.reach(state.foe) > state.map.floor) return 'the boss left the floor';
   if (![state.camera.x, state.camera.y, state.camera.baseZoom, state.time].every(Number.isFinite)) return 'the camera or the time is not a number';
   if (state.result?.won && state.foe.alive) return 'won against a living boss';
@@ -400,6 +401,59 @@ export const PLANS = {
         return null;
       }
       return arenaProblem(game, kept);
+    } }) };
+  },
+  yori: (seed) => {
+    const setup = begin(seed);
+    const { game, player, random } = setup;
+    game.run.difficulty = 3;
+    Object.assign(player, { levelCap: 100, level: 60 + Math.floor(random() * 41) });
+    player.hp = player.maxHp;
+    game.run.arena.seen = true;
+    const solid = random() < 0.35;
+    graphics.make = () => (solid ? fakeGl() : null);
+    SceneMode.apply({ scenesTold: true });
+    game.changeState('Map', { resume: true, rescale: true, player });
+    setup.about += ` yori lv${player.level}${solid ? ' 3D' : ''}`;
+    const entry = ARENA_BOSSES.find(({ id }) => id === 'yori');
+    const watch = new YoriWatch();
+    const answers = pick(random, [0, 0.5, 1]);
+    let kept = null;
+    let scene = null;
+    return { setup, go: () => play(setup, { ticks: 5400, immortal: 0.75, bot: { menus: 0.0015 }, each: (i) => {
+      const state = game.currentState;
+      if (game.currentStateName === 'Map' && i % 60 === 0 && state.moonglass && state.player.alive && !state.player.domain && !state.cinematic && !state.paused && !state.dying) {
+        Object.assign(state.player, state.moonglass.place.edge);
+        state.moonglass.standHere(state.player);
+        state.enterArena(entry);
+      }
+      if (game.currentStateName !== 'Arena') {
+        kept = null;
+        return arenaProblem(game);
+      }
+      if (solid && kept === null) loadScenes(state);
+      kept ??= belongings(game);
+      const { foe } = state;
+      if (state.ultimateScene?.beats && state.ultimateScene !== scene && state.ultimateScene.isSolid) game.sceneNames.add(`${state.ultimateScene.constructor.name} 3D`);
+      scene = state.ultimateScene;
+      const free = state.entry.id === 'yori' && !state.cinematic && !state.paused && foe.alive && state.player.alive;
+      if (free) {
+        if (random() < 0.003 && foe.hp > foe.leastHp + 1) foe.hp = foe.leastHp + (random() < 0.5 ? 1 : foe.maxHp * 0.01);
+        if (random() < 0.003) foe.gauge.add('blade', foe.time);
+        if (random() < 0.0015 && !foe.collapsed) foe.collapse(state);
+        if (random() < 0.001 && foe.leastHp === 0) foe.hp = 1;
+        if (random() < (foe.star ? 0.01 : 0.0006)) state.player.hp = 1;
+        const coming = state.goldHitIn(state.player);
+        if (coming < 0.2 && coming > 0.04 && random() < answers * 0.3) setup.bot.press('Space');
+      }
+      sceneActs(game, random);
+      if (game.currentState !== state) return arenaProblem(game);
+      if (state.result && random() < 0.08) {
+        if (random() < 0.6) state.fight({ intro: false });
+        else state.leave({ list: random() < 0.5 });
+        return null;
+      }
+      return arenaProblem(game, kept) ?? (state.cinematic || state.paused ? null : watch.check(state));
     } }) };
   },
   kiyo: (seed) => {

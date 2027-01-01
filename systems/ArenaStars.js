@@ -3,6 +3,10 @@ const RULES = {
   time: { lasts: true, state: ({ need }, { time }) => (time > need ? 'failed' : 'open') },
   unhit: { lasts: true, state: ({ need }, { hitBy }) => (hitBy.has(need) ? 'failed' : 'open') },
   breath: { lasts: true, state: (_, { breaths }) => (breaths > 0 ? 'failed' : 'open') },
+  answers: {
+    count: ({ answers }) => answers,
+    state: ({ need }, { answers, unanswered }) => (unanswered > 0 ? 'failed' : answers >= need ? 'met' : 'open'),
+  },
   defends: { count: ({ defends }) => defends },
   stunHits: { count: ({ stunHits }) => stunHits },
 };
@@ -12,7 +16,7 @@ export class ArenaStars {
     this.list = stars;
     this.player = player;
     this.before = player.counters.defends;
-    this.facts = { time: 0, defends: 0, stunHits: 0, breaths: 0, hitBy: new Set() };
+    this.facts = { time: 0, defends: 0, stunHits: 0, breaths: 0, answers: 0, unanswered: 0, hitBy: new Set() };
   }
 
   update({ time, stun }) {
@@ -30,14 +34,18 @@ export class ArenaStars {
     this.facts.breaths += 1;
   }
 
+  noteAnswer(answered) {
+    this.facts[answered ? 'answers' : 'unanswered'] += 1;
+  }
+
   count(index) {
     return RULES[this.list[index].kind].count?.(this.facts) ?? null;
   }
 
   stateOf(star) {
     const { count, state } = RULES[star.kind];
-    if (count) return count(this.facts) >= star.need ? 'met' : 'open';
-    return state(star, this.facts);
+    if (state) return state(star, this.facts);
+    return count(this.facts) >= star.need ? 'met' : 'open';
   }
 
   status() {

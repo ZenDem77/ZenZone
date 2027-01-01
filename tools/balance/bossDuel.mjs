@@ -33,6 +33,7 @@ const dungeon = (id) => (classId, path) => {
 
 const ROOMS = {
   arenaPash: moonglass('pash'),
+  arenaYori: moonglass('yori'),
   kiyo: (classId, path, seed) => {
     const visit = wake(lakeVisit({ classId, path, seed }));
     return { ...visit, foe: visit.state.lair.head };
@@ -61,7 +62,7 @@ export const bossDuel = ({ classId, path, foe: name, seed, skill = 'decently', l
   const face = () => Object.assign(game.input.mouse, state.camera.worldToScreen(foe));
   const bot = new (BOTS[classId] ?? DuelBot)({ game, state, player, dummy: foe, face }, SKILLS[skill], random);
   let seen = null;
-  const sense = name === 'arenaPash' ? new PashSense(foe, state) : null;
+  const sense = ['arenaPash', 'arenaYori'].includes(name) ? new PashSense(foe, state) : null;
   const plan = (type) => {
     bot.faced++;
     const { answers, perfect } = SKILLS[skill];

@@ -20,7 +20,7 @@ afterEach(() => {
   TouchTargets.clear();
 });
 
-const open = (phone) => {
+const open = (phone, version = null) => {
   const game = newRun();
   TouchMode.on = phone;
   const hands = handsOn(game, phone);
@@ -31,7 +31,12 @@ const open = (phone) => {
   hands.tap(menu.notesButton);
   hands.show(0.5);
   assert.equal(game.currentStateName, 'PatchNotes');
-  return { game, menu, state: game.currentState, ...hands };
+  const state = game.currentState;
+  if (version) {
+    state.show(state.versions.findIndex((notes) => notes.version === version));
+    hands.show(TICK);
+  }
+  return { game, menu, state, ...hands };
 };
 
 [false, true].forEach((phone) => {
@@ -52,7 +57,7 @@ const open = (phone) => {
 });
 
 test('the page follows a finger, glides on after a flick and stops at both ends', () => {
-  const { game, state } = open(true);
+  const { game, state } = open(true, '1.1.0');
   const { touch } = game.input;
   const from = { x: state.box.x + 200, y: 600 };
   const drag = (by, steps) => {
@@ -76,7 +81,7 @@ test('the page follows a finger, glides on after a flick and stops at both ends'
 });
 
 test('the wheel, the keys and a held mouse scroll the page', () => {
-  const { game, state } = open(false);
+  const { game, state } = open(false, '1.1.0');
   game.input.wheel = 200;
   run(game, TICK);
   assert.equal(state.scroll.at, 200);
@@ -92,8 +97,10 @@ test('the wheel, the keys and a held mouse scroll the page', () => {
 
 test('arrows turn between versions only when there are more than one', () => {
   const { state, tap, key } = open(false);
-  assert.deepEqual(state.arrows, []);
   const [now] = state.versions;
+  state.versions = [now];
+  state.show(0);
+  assert.deepEqual(state.arrows, []);
   state.versions = [{ ...now, version: '1.2.0' }, now];
   state.show(0);
   tap(state.olderButton);

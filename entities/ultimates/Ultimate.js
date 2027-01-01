@@ -1,5 +1,6 @@
 import { CONFIG } from '../../data/config.js';
 import { CombatSystem } from '../../systems/CombatSystem.js';
+import { DamageSystem } from '../../systems/DamageSystem.js';
 
 export class Ultimate {
   constructor(settings, player) {
@@ -57,10 +58,17 @@ export class Ultimate {
       world.ultimateHint.show(true);
       return false;
     }
+    if (Ultimate.refused(this.targets, world)) return false;
     this.charge = 0;
     this.readyAt = clock + this.settings.cooldown;
     this.player.counters.ultimates++;
     world.startUltimate(this);
+    return true;
+  }
+
+  static refused(targets, world) {
+    if (!targets.every(({ immune, head }) => (head ? head.immune : immune))) return false;
+    targets.forEach((target) => DamageSystem.refuse(target, world));
     return true;
   }
 

@@ -118,6 +118,10 @@ export class Enemy {
     return profile ? new EnemyBrain(this, profile) : null;
   }
 
+  get immune() {
+    return false;
+  }
+
   get controlShare() {
     return 1;
   }

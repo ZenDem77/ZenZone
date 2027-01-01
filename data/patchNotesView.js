@@ -22,6 +22,7 @@ export const PATCH_NOTES_VIEW = {
     name: { size: 25, y: 22, line: 34 },
     text: { size: 21, y: 19, line: 28 },
     point: { above: 5, gem: 5, gemX: 6, gemY: 12, indent: 24 },
+    gallery: { above: 12, columns: 4, size: 84, name: 20, y: 110, height: 120, gap: 10 },
     change: { above: 8, width: 640, height: 38, step: 44, radius: 8, padding: 14, y: 26, size: 21, label: 20, gap: 12, arrow: { width: 24, y: 19, head: 7, spread: 6, line: 2.4 } },
     colors: { ink: '#3b2a1a', muted: '#6b543c', accent: '#8a5f12', rule: 'rgba(59, 42, 26, 0.2)', chip: 'rgba(138, 95, 18, 0.13)' },
   },

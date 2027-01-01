@@ -42,15 +42,15 @@ export const STILL_WATER = {
 
 export const BOSS_SCREEN = {
   open: 5,
-  horizon: 500,
+  horizon: 466,
   title: { x: 48, y: 48, size: 30 },
-  moon: { x: 330, y: 288, radius: 208 },
-  boss: { y: 402, size: 340, bob: 3, rate: 1.4, glow: 170 },
-  mirror: { width: 620, depth: 116, opacity: 0.42, squash: 0.75 },
-  ripple: { y: 34, reach: 420 },
-  name: { y: 588, size: 42, width: 380 },
-  level: { y: 624, size: 22 },
-  hint: { y: 645, size: 22, width: 470, height: 58 },
+  moon: { x: 330, y: 258, radius: 204 },
+  boss: { y: 368, size: 340, bob: 3, rate: 1.4, glow: 170 },
+  mirror: { width: 620, depth: 84, opacity: 0.42, squash: 0.75 },
+  ripple: { y: 14, reach: 290 },
+  name: { y: 551, size: 42, width: 380 },
+  level: { y: 585, size: 22 },
+  info: { y: 606, width: 260, height: 80, size: 28 },
   arrow: { x: [58, 526], y: 550, size: 76 },
   board: { x: 680, width: 552 },
   best: { y: 116, size: 26 },
@@ -105,7 +105,21 @@ export const PAUSE_SCREEN = {
   stun: { y: 516, size: 22 },
   stars: { x: 680, y: 116, width: 552, height: 420, title: { y: 14, size: 26 }, first: 74, gap: 118, size: 15, left: 46, text: 25, state: { drop: 36, size: 22 } },
   note: { y: 570, size: 22, width: 1000 },
-  button: { y: 606, width: 272, height: 80, gap: 18, size: 28 },
+  button: { y: 606, width: 216, height: 80, gap: 16, size: 27 },
+};
+
+export const INFO_SCREEN = {
+  horizon: 660,
+  mirror: { width: 10, depth: 10, opacity: 0, squash: 1 },
+  icon: { x: 48, y: 24, size: 92 },
+  name: { x: 160, y: 54, size: 40, width: 800 },
+  level: { y: 93, size: 22 },
+  columns: [{ x: 48, width: 568 }, { x: 664, width: 568 }],
+  body: { y: 142, bottom: 700 },
+  group: { size: 26, rule: 35, line: 46, after: 14 },
+  row: { size: 23, line: 30, after: 10 },
+  text: { size: 22, line: 27 },
+  dot: { size: 9, line: 1.5, room: 28 },
 };
 
 export const OLD_TIME = {

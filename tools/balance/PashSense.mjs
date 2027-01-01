@@ -14,8 +14,8 @@ export class PashSense {
     if (!first || first.at > NOTICE) return null;
     const landsAt = clock + first.at;
     const fresh = landsAt - this.lastLanding > SAME;
-    if (fresh) this.lastLanding = landsAt;
-    return { type: first.answer === 'dash' ? 'red' : 'gold', landsAt: this.lastLanding, fresh };
+    this.lastLanding = landsAt;
+    return { type: first.answer === 'dash' ? 'red' : 'gold', landsAt, fresh };
   }
 
   leaveStorm(player) {

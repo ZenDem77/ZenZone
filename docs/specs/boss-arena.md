@@ -205,7 +205,7 @@ A boss stays out of the list until **every** line is done.
 - [ ] Stun time in seconds, and which combos fit into it (§5.2)
 - [ ] About how many stuns in one fight
 - [ ] Whether method or time change in the second phase
-- [ ] The one line on the boss card that explains it
+- [ ] An info page (`info` in its entry): how to stun it, what its red, gold and blue attacks ask, its special attacks and its ultimate, without giving the scene away
 
 **Fight**
 - [ ] A set of moves, each with its own first sign, so no two look alike. The user decides how many are normal, red, gold and blue
@@ -218,7 +218,7 @@ A boss stays out of the list until **every** line is done.
 - [ ] Body, faces and every attack drawn with canvas shapes
 - [ ] **An arena of its own (required by the user, 2026-12-29):** its own place with its own ground, surroundings and edge, not the shared mirror floor in other colors. It is only for looks, so nothing gets in the way of combos
 - [ ] A name for every move, shown when it starts (`MoveSign`)
-- [ ] Intro, defeat scene and portrait for its card
+- [ ] Intro, defeat scene, portrait for its card, and a square icon in `data/bossIcons.js`
 - [ ] It looks right in all 2D and 3D ultimates and in Flicker. A body that is not one round shape needs its own 3D model, as Kiyo did
 - [ ] Its own sounds for every attack, the break, the stun, getting up and the defeat, with free recordings listed in `CREDITS.md`
 

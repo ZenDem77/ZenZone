@@ -39,8 +39,8 @@ test('Pash is on the list at level 75 with a 9s stun bar', () => {
   assert.equal(ArenaRoster.shown(false)[0].id, 'pash');
 });
 
-test('a released game shows him and only him', () => {
-  assert.deepEqual(ArenaRoster.shown(true).map(({ id }) => id), ['pash']);
+test('a released game shows him first, then Yori', () => {
+  assert.deepEqual(ArenaRoster.shown(true).map(({ id }) => id), ['pash', 'yori']);
 });
 
 test('his name can be written in the intro', () => {

@@ -7,6 +7,7 @@ import { CLIPS } from '../data/clips.js';
 import { RECORDINGS, LOOP_RECORDINGS } from '../data/recordings.js';
 import { SOUNDS, LOOPS } from '../data/sounds.js';
 import { PASH_SOUNDS } from '../data/pash/sounds.js';
+import { YORI_SOUNDS } from '../data/yori/sounds.js';
 import { BOSS_VOICES, BOSS_SOUNDS } from '../data/bossSounds.js';
 import { ZEN_VOICES } from '../data/zenSounds.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
@@ -63,7 +64,7 @@ test('every clip file exists, is mono and is credited next to its folder', () =>
 });
 
 test('all boss moves and all of Zen\'s skills have a recording', () => {
-  const names = [...Object.keys(BOSS_SOUNDS), ...Object.keys(PASH_SOUNDS), ...Object.values(BOSS_VOICES).flatMap(({ moves }) => Object.values(moves).flat()), ...Object.values(ZEN_VOICES).flat()];
+  const names = [...Object.keys(BOSS_SOUNDS), ...Object.keys(PASH_SOUNDS), ...Object.keys(YORI_SOUNDS), ...Object.values(BOSS_VOICES).flatMap(({ moves }) => Object.values(moves).flat()), ...Object.values(ZEN_VOICES).flat()];
   assert.deepEqual(names.filter((name) => !RECORDINGS[name]), []);
 });
 

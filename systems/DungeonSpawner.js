@@ -13,9 +13,10 @@ import { Summoner } from '../entities/dungeon/Summoner.js';
 import { Terence } from '../entities/dungeon/Terence.js';
 import { Enemy } from '../entities/Enemy.js';
 import { Pash } from '../entities/pash/Pash.js';
+import { Yori } from '../entities/yori/Yori.js';
 import { StatSystem } from './StatSystem.js';
 
-const TYPES = { shieldbearer: Shieldbearer, bomber: Bomber, mender: Mender, burrower: Burrower, splitter: Splitter, summoner: Summoner, matt: Matt, qyrie: Qyrie, moonTwin: MoonTwin, terence: Terence, frank: Frank, pash: Pash };
+const TYPES = { shieldbearer: Shieldbearer, bomber: Bomber, mender: Mender, burrower: Burrower, splitter: Splitter, summoner: Summoner, matt: Matt, qyrie: Qyrie, moonTwin: MoonTwin, terence: Terence, frank: Frank, pash: Pash, yori: Yori };
 
 export class DungeonSpawner {
   static create(kind, point, level, run, share = 1) {

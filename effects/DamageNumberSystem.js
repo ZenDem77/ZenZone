@@ -92,6 +92,13 @@ export class DamageNumberSystem {
     if (this.numbers.length > settings.maxActive) this.numbers.splice(0, this.numbers.length - settings.maxActive);
   }
 
+  refuse(target) {
+    const { immune: { text, gap, top }, styles: { immune: style }, spawnOffset } = this.settings;
+    if (this.numbers.some((number) => number.target === target && number.style === style && number.age < gap)) return;
+    const y = Math.max(target.y - target.radius - spawnOffset, this.camera.visibleBounds().top + top);
+    this.numbers.push(new DamageNumber({ target, x: target.x, y, value: text, style, size: style.size, drift: 0 }));
+  }
+
   clearSpot(owner, target, { lift, half, clear, near, edge }) {
     const { spawnOffset, rise } = this.settings;
     const { left, right, top } = this.camera.visibleBounds();

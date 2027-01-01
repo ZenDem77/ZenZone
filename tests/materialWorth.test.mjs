@@ -37,11 +37,11 @@ test('Casual and Challenger materials keep 2% of their worth on Apex, never less
   }
 });
 
-test('ten Challenger Legends farmed at the cap no longer buy a level on Apex, and fifty buy only a few', () => {
-  const few = holder(3, 50, legends(10));
-  assert.equal(LevelSystem.canAffordLevel(few), false);
-  assert.equal(LevelPlanner.highestReachable(holder(3, 50, legends(50))), 54);
-  assert.equal(LevelSystem.canAffordLevel(holder(3, 50, { core1: 300 })), false);
+test('Challenger Legends farmed at the cap buy hardly any levels on Apex: none for five, one for ten, seven for fifty', () => {
+  assert.equal(LevelSystem.canAffordLevel(holder(3, 50, legends(5))), false);
+  assert.equal(LevelPlanner.highestReachable(holder(3, 50, legends(10))), 51);
+  assert.equal(LevelPlanner.highestReachable(holder(3, 50, legends(50))), 57);
+  assert.equal(LevelSystem.canAffordLevel(holder(3, 50, { core1: 150 })), false);
 });
 
 test('mixed materials still level up to the target on Apex and lose no exp', () => {

@@ -106,11 +106,12 @@ export class NowhereToRun extends Ultimate {
 
   begin(clock, world) {
     this.wantedAt = null;
-    if (!world.enemies.some((enemy) => this.reaches(enemy))) {
+    const near = world.enemies.filter((enemy) => this.reaches(enemy));
+    if (near.length === 0) {
       world.ultimateHint.show(true);
       return false;
     }
-    if (world.enemies.some(({ ultimate }) => ultimate?.casting)) return false;
+    if (world.enemies.some(({ ultimate }) => ultimate?.casting) || Ultimate.refused(near, world)) return false;
     this.aim(world);
     this.charge = 0;
     this.usedAt = clock;

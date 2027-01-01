@@ -17,12 +17,16 @@ export class PashBow {
     boss.figure.blow = null;
   }
 
+  get settings() {
+    return PASH_BOW;
+  }
+
   get length() {
-    return PASH_BOW.time;
+    return this.settings.time;
   }
 
   get alive() {
-    return this.age < PASH_BOW.time;
+    return this.age < this.settings.time;
   }
 
   ramp([from, to]) {
@@ -30,30 +34,43 @@ export class PashBow {
   }
 
   update(dt) {
-    const { boss, world } = this;
+    const { boss, settings } = this;
     this.age += dt;
     boss.time += dt;
+    this.pose(dt);
+    if (!this.spoke && this.age >= settings.voice) {
+      this.spoke = true;
+      this.sigh();
+    }
+    if (!this.wet && this.age >= settings.water) {
+      this.wet = true;
+      this.splash();
+    }
+  }
+
+  sigh() {
+    this.world.sound('pashDeath', { at: this.boss });
+  }
+
+  splash() {
+    this.world.sound('pashSink', { at: this.boss });
+  }
+
+  pose(dt) {
+    const { boss } = this;
     boss.figure.bow = Math.max(0.001, this.ramp(PASH_BOW.down));
     boss.figure.update(dt);
     boss.expression.id = 'gentle';
-    if (!this.spoke && this.age >= PASH_BOW.voice) {
-      this.spoke = true;
-      world.sound('pashDeath', { at: boss });
-    }
-    if (!this.wet && this.age >= PASH_BOW.water) {
-      this.wet = true;
-      world.sound('pashSink', { at: boss });
-    }
   }
 
   render(ctx) {
     const { boss, age } = this;
     const { x, y, radius } = boss;
-    const { line, depth, rings, ring } = PASH_BOW;
-    const down = this.ramp(PASH_BOW.sink) * depth * radius;
+    const { line, depth, rings, ring, sink } = this.settings;
+    const down = this.ramp(sink) * depth * radius;
     const water = y + line * radius;
     this.half(ctx, water, 1, () => {
-      ctx.globalAlpha = ARENA_FLOOR.reflection * (1 - this.ramp(PASH_BOW.sink));
+      ctx.globalAlpha = ARENA_FLOOR.reflection * (1 - this.ramp(sink));
       ctx.translate(x, y + radius * 1.9 - down * 0.5);
       ctx.scale(1, -1);
       ctx.translate(-x, -y);
@@ -81,7 +98,7 @@ export class PashBow {
 
   half(ctx, water, side, paint) {
     const { x, radius } = this.boss;
-    const reach = radius * 5;
+    const reach = radius * (this.settings.clip ?? 5);
     ctx.save();
     ctx.beginPath();
     ctx.rect(x - reach, side > 0 ? water : water - reach, reach * 2, reach);

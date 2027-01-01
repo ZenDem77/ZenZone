@@ -8,8 +8,8 @@ const REAL = ARENA_BOSSES.map(({ id }) => id);
 const { apexVisit, standAt } = await import('./helpers/moonglass.mjs');
 const { StandIns } = await import('./helpers/StandIns.mjs');
 
-test('the game offers only Master Pash, not Matt or Frank', () => {
-  assert.deepEqual(REAL, ['pash']);
+test('the game offers Master Pash and Yori, not Matt or Frank', () => {
+  assert.deepEqual(REAL, ['pash', 'yori']);
 });
 
 test('a save with records of Matt and Frank still opens the pool', () => {
@@ -24,10 +24,10 @@ test('a save with records of Matt and Frank still opens the pool', () => {
   run(game, 0.05);
   state.openBossList('matt');
   game.render();
-  assert.deepEqual(state.bossList.entries.map(({ id }) => id), ['pash']);
+  assert.deepEqual(state.bossList.entries.map(({ id }) => id), ['pash', 'yori']);
   assert.equal(state.bossList.entry.id, 'pash');
   press(game, 'ArrowRight');
   run(game, 0.03);
-  assert.equal(state.bossList.entry.id, 'pash');
-  assert.deepEqual(state.map.landscape.props.filter(({ kind }) => kind === 'moonstone').map(({ boss }) => boss), ['pash']);
+  assert.equal(state.bossList.entry.id, 'yori');
+  assert.deepEqual(state.map.landscape.props.filter(({ kind }) => kind === 'moonstone').map(({ boss }) => boss), ['pash', 'yori']);
 });

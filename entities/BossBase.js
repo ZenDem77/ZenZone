@@ -23,6 +23,10 @@ export class BossBase extends Enemy {
     return CONFIG.boss.controlShare;
   }
 
+  get shotType() {
+    return Projectile;
+  }
+
   get shotColor() {
     return this.tier.color;
   }
@@ -136,7 +140,7 @@ export class BossBase extends Enemy {
     const { count = 1, spreadDegrees = 0, speed, radius, range } = this.attackSettings();
     for (let index = 0; index < count; index++) {
       const angle = this.angle + ((index - (count - 1) / 2) * spreadDegrees * Math.PI) / 180;
-      world.projectiles.push(new Projectile({
+      world.projectiles.push(new this.shotType({
         x: this.x + Math.cos(angle) * this.radius,
         y: this.y + Math.sin(angle) * this.radius,
         angle,

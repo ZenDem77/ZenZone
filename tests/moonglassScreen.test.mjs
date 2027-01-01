@@ -103,7 +103,7 @@ test('the best time is the largest thing on the boss screen, and the best stun c
   assert.equal(joined(words.filter(({ size }) => size === sizes[1])), '41,200');
   assert.ok(sizes[0] >= sizes[1] * 2);
   const all = words.map(({ text }) => text).join('|');
-  for (const part of ['Full Moon', 'Golden Moon: within 1:10', 'Ronin · Level 85 · 31 Dec 2026', 'Master Pash', 'Recommended: level 75', 'Parry and evade', 'Hundred Fists']) assert.ok(all.includes(part), part);
+  for (const part of ['Full Moon', 'Golden Moon: within 1:10', 'Ronin · Level 85 · 31 Dec 2026', 'Master Pash', 'Recommended: level 75', 'Info', 'Hundred Fists']) assert.ok(all.includes(part), part);
 });
 
 test('a boss that was never beaten shows a dark moon and an empty time', () => {

@@ -15,8 +15,8 @@ import { ThemePanel } from './ThemePanel.js';
 import { SettingsPanel } from './settings/SettingsPanel.js';
 
 const OPTIONS = ['resume', 'settings', 'tutorial', 'save'];
-const SOUNDS = { resume: 'uiClose', retry: 'uiPress', settings: 'uiOpen', tutorial: 'uiOpen', leave: 'uiClose', save: null };
-const LABELS = { resume: PAUSE_TEXT.resume, retry: ARENA_TEXT.retry, settings: MENU_TEXT.settings, tutorial: MENU_TEXT.tutorial, leave: ARENA_TEXT.leaveWater, save: PAUSE_TEXT.saveExit };
+const SOUNDS = { resume: 'uiClose', retry: 'uiPress', settings: 'uiOpen', info: null, tutorial: 'uiOpen', leave: 'uiClose', save: null };
+const LABELS = { resume: PAUSE_TEXT.resume, retry: ARENA_TEXT.retry, settings: MENU_TEXT.settings, info: ARENA_TEXT.info.button, tutorial: MENU_TEXT.tutorial, leave: ARENA_TEXT.leaveWater, save: PAUSE_TEXT.saveExit };
 
 export class PauseMenu {
   static labelOf(action) {

@@ -327,6 +327,7 @@ The game is stable on Chrome and Edge. Play on one Android phone and one iPhone 
 | `node tools/qa/hunt.mjs --plans=memories,quests,echoes,items,upgrades,trip,glitches --coverage=1` | bots that misuse story scenes, quests, items, upgrades, the world trip and the browser; `--coverage=1` lists the scenes they reached |
 | `node tools/qa/hunt.mjs --class=dagger --seed=1` | the same with one class in every run |
 | `node tools/qa/hunt.mjs --plans=domain --place=zen` | the Assassin with Nowhere to Run, chain and doubles; place: map, crowd, zen, dungeon, arena or lake |
+| `node tools/qa/hunt.mjs --plans=yori --coverage=1` | Yori with every class: his blades, HP marks, ultimate and the camera |
 | `node tools/qa/replay.mjs <plan> <seed>` | replays one bot run |
 | `node tools/qa/live.mjs <folder>` | real input in Chrome, Edge and emulated phones |
 | `node tools/qa/storage.mjs` | full storage, two tabs, fullscreen |

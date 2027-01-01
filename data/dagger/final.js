@@ -39,7 +39,7 @@ export const DAGGER_FINAL = {
       },
     },
     chargeHits: 42,
-    cooldown: 30,
+    cooldown: 24,
     castRange: 340,
     radius: 420,
     reloadSlack: 24,
